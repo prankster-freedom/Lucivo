@@ -8,11 +8,16 @@ tags: ["Lucivo", "SRS", "発表モード", "museum-walk"]
 
 発表モードの 1 つ「ミュージアム・ウォーク」の要求を定める。
 
-対応する全体 SRS: [doc/1.SRS.md](../../../1.SRS.md)／目次: [README.md](README.md)／デザイン仕様: [museum-walk.md](../../../0.DTP/features/modes/museum-walk.md)
+- 対応する全体 SRS: [doc/1.SRS.md](../../../1.SRS.md)
+- 目次: [README.md](README.md)
+- デザイン仕様: [museum-walk.md](../../../0.DTP/features/modes/museum-walk.md)
+- サブドメイン分類: **Core / プラグイン**（高揮発性）
 
 ## 機能要求の詳細
 
-### FR-056: ミュージアム・ウォーク（Web 版）
+### FR-PRESENTMODE-001: ミュージアム・ウォーク（Web 版）
+
+（旧 ID: `FR-056`）
 
 - 文書を 1 枚ずつのスライドで切り替えるのではなく、1 本の連続した建築空間（回廊・広間・小部屋）として構成し、歩いて読み進む展示・閲覧体験を提供すること（#63、`RGH-142`、`DTP-MWLK-010`〜`070`）。
 - **主たる利用場面**: 大画面での展示閲覧と、スマートフォン（縦長画面）での回遊閲覧を主とし、発表（プレゼンリモコンでのコマ送り）用途は前提としない。
