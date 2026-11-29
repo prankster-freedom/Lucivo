@@ -636,7 +636,7 @@ export function setupFrontMatterToggle() {
   });
 }
 
-// フローのアニメーション（シグナル・ライト）の表示 ON / OFF（FR-STAGE-001, DD-STAGE-010〜060, #79）
+// フローのアニメーション（シグナル・ライト）の表示 ON / OFF（FR-STAGE-001, DD-STAGE-014, #79）
 export function setupAnimationToggle() {
   const btn = document.getElementById('btn-toggle-animation');
   if (!btn) return;

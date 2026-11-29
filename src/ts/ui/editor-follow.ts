@@ -1,5 +1,5 @@
 // @ts-nocheck
-// エディタ・プレビュー間の双方向スクロール追従（FR-WORKSPACE-003, DD-WORKSPACE-060〜062, 065）と章ナビゲーション（FR-STAGE-008）
+// エディタ・プレビュー間の双方向スクロール追従（FR-WORKSPACE-003, DD-WORKSPACE-060〜063）と章ナビゲーション（FR-STAGE-008）
 import { isModalOpen, setModalOpen, state, runtime } from './state';
 
 export function closeShortcutModal() {
