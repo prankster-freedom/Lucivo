@@ -9,7 +9,7 @@
 
 const assert = require('assert');
 const { parseRefs, expandRef, isReversed, SKIP_ALL, isOldIdAllowed } = require('../tools/doc-id-refs.cjs');
-const { analyze, parseTcRows, isAutomated } = require('../tools/check-traceability.cjs');
+const { analyze, parseTcRows, isAutomated, parseStrict, GAP_KINDS } = require('../tools/check-traceability.cjs');
 
 const lines = (...rows) => rows.join('\n');
 const refs = text => parseRefs(text).map(r => `${r.type}:${r.domain}:${r.from}-${r.to}${r.first ? '' : '*'}`);
@@ -140,6 +140,21 @@ const gapIds = (result, kind) => result.gaps.filter(g => g.kind === kind).map(g 
   const files = baseFiles();
   files.push({ path: 'doc/4.test_spec/README.md', text: '| FR-VISUAL-777 | 例 |' });
   assert.deepStrictEqual(kinds(analyze(files)), ['undefined-ref']);
+}
+
+// --strict は、欠けの種類を選べる
+assert.strictEqual(parseStrict(['--gaps']), null);
+assert.deepStrictEqual([...parseStrict(['--strict'])], GAP_KINDS);
+assert.deepStrictEqual([...parseStrict(['--strict=tc-no-impl,arc-no-dd'])].sort(), ['arc-no-dd', 'tc-no-impl']);
+assert.deepStrictEqual([...parseStrict(['--gaps', '--strict=no-tc'])], ['no-tc']);
+assert.throws(() => parseStrict(['--strict=tc-no-impl,typo']), /typo/);
+assert.throws(() => parseStrict(['--strict=']), /不正/);
+
+// PERFORMANCE（横断）の ARC は、詳細設計がなくても arc-no-dd にしない。ほかの領域の ARC は従来どおり
+{
+  const files = baseFiles();
+  files[2].text += '\n' + lines('| `ARC-PERFORMANCE-001` | 判断 |');
+  assert.deepStrictEqual(gapIds(analyze(files), 'arc-no-dd'), ['ARC-VISUAL-002']);
 }
 
 console.log('check-traceability: all tests passed.');
