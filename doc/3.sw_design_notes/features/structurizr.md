@@ -1,0 +1,58 @@
+---
+title: Lucivo 詳細設計書 STRUCTURIZR（C4 モデルの描画）
+description: Structurizr DSL の解析・ビュー解決・ELK レイアウト・C4 描画と多ビュー操作の詳細設計と、STRUCTURIZR ドメインの責務・統合契約・変更軸。
+tags: ["Lucivo", "詳細設計", "STRUCTURIZR", "C4"]
+---
+
+# STRUCTURIZR（C4 モデルの描画）の詳細設計
+
+要求: [structurizr.md](../../1.SRS/features/structurizr.md)（`FR-STRUCTURIZR-001`〜`004`）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.5（`ARC-STRUCTURIZR-001`〜`007`）／主なソース: `src/ts/diagram/structurizr/*`（Web 版限定の `js/structurizr.js`）／知識スキル: `.claude/skills/structurizr/`
+
+## 設計の 5 要素
+
+### Functional Responsibilities
+
+- Structurizr DSL の 2 パス解析と C4 図の描画、未対応構文の扱い
+- 多ビュー切替・階層ドリルダウン、式フィルタ・`filtered` ビュー・内蔵テーマ
+- ステージ発表内でのビュー切替と、全ビューの印刷
+
+### Encapsulated Knowledge
+
+- Structurizr DSL の構文と識別子のスコープ（`!identifiers hierarchical`、`!const` / `!var`）
+- ビューの解決と式フィルタ、ELK の複合座標と文字幅の事前計測、C4 の SVG 構造と配色
+
+### Subdomain Classification
+
+Core（揮発性: 高。対応構文を段階的に拡張している）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 4.1。
+
+### Integration Contracts
+
+結合度の評価は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 4.2 が正本で、本書では再評価しない。
+
+| 相手                         | 方向                     | 強度     | 共有する知識                                   | 契約の定義箇所        |
+| :--------------------------- | :----------------------- | :------- | :--------------------------------------------- | :-------------------- |
+| `WORKSPACE`・`STAGE`・`FILEIO` | 呼び出し側 → STRUCTURIZR | Contract | `LucivoStructurizr` Facade（4 メソッド）     | `ARC-STRUCTURIZR-001`, `002` |
+| 内部の 4 段パイプライン（`parser` → `view-resolver` → `layout` → `renderer`） | 内部 | Model（距離は Low） | `StructurizrWorkspace` / `ViewLayout` | `ARC-STRUCTURIZR-001` |
+| Vendor（`elkjs`、約 1.6 MB） | STRUCTURIZR → ライブラリ | Contract | レイアウトの入出力。スタンドアロン版へ含めない | `ARC-STRUCTURIZR-002` |
+
+### Change Vectors
+
+次の変更は、STRUCTURIZR だけで済む。
+
+- 対応する DSL 構文の追加（Issue `#483`）、ビューの種類・式フィルタの拡張
+- 内蔵テーマ・レイアウトの調整
+
+## Structurizr（C4 モデル）の解析・レイアウト・描画と多ビュー操作
+
+| ID                 | 項目                                               | 設計                                                                                                                                                                                                                                                                                                                                                                                                                        |                                                      |     |     |
+| :----------------- | :------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --- | --- |
+| DD-STRUCTURIZR-010 | `:scope > svg` 制約との整合                        | `applyReadableFit()`・`updateSlabSplit()`・`fitSceneDiagrams()` はビューポート（`[data-stage-index]`）直下の子 `<svg>` を前提とする。Structurizr カードでも画面表示中の `<svg>` をビューポート直下に置き、ビュー切替バー（`.lucivo-structurizr-bar`）と全ビュー印刷コンテナ（`.lucivo-structurizr-print-all`）をビューポートの兄弟要素として配置することで、既存倍率・2 段組み・パン/ズーム・発表フィットをそのまま共有する |                                                      |     |     |
+| DD-STRUCTURIZR-011 | ELK 複合座標の絶対座標化とレイアウトキャッシュ     | `elkjs` の複合ノード（`hierarchyHandling: 'INCLUDE_CHILDREN'`）では子要素座標が親境界相対、エッジ座標が `edge.container` 相対で返るため、`elk-layout.ts` で再帰的に絶対座標へ正規化する。計算済み `ViewLayout` は `fnv1aHash(code) + ':' + viewKey` でキャッシュし、外観・スタイル・モード切替時に ELK を再実行しない                                                                                                       |                                                      |     |     |
+| DD-STRUCTURIZR-012 | レキサーでの `#HEX` カラーと `#` コメントの区別    | Structurizr DSL の `styles` は引用符なしの `#1168bd` 形式と `#` 行コメントを併用するため、`lexer.ts` では `/^#[0-9a-fA-F]{3,8}(?:[\s}]                                                                                                                                                                                                                                                                                      | $)/` に一致しない `#` のみをコメントとして読み飛ばす |     |     |
+| DD-STRUCTURIZR-013 | エクスポート時の CSS 変数インライン展開            | 画面上の C4 SVG は `--c4-*` トークンを参照してテーマ切替に即時追従するが、単体 SVG / PNG 書き出し時は `cloneSvgWithInlineStyles()` がライブ DOM から `getComputedStyle()` で実色を取得してクローンへ展開し、外部ビューアーでの色崩れを防ぐ                                                                                                                                                                                  |                                                      |     |     |
+| DD-STRUCTURIZR-014 | 非同期プリレンダリングと印刷フック                 | 初期ビュー描画直後に `requestIdleCallback`（フォールバック `setTimeout`）で全ビューを `.lucivo-structurizr-print-all` へ順次格納する。Lucivo 印刷メニュー（`#menu-print`）では `window.LucivoStructurizr.ensureAllViewsRendered()` を `await` してから `window.print()` を呼ぶ                                                                                                                                              |                                                      |     |     |
+| DD-STRUCTURIZR-015 | 階層識別子スコープ解決（`!identifiers hierarchical`） | 公式仕様（`docs.structurizr.com/dsl/identifiers`）に従い、`group` は識別子スコープに含めず親要素の識別子のみをスタックに積んで完全修飾識別子（例: `ss.wa`, `ss.api.ctrl`）を登録する。Pass 2 の参照解決（`resolveIdentifier`）は参照箇所のスコープスタックを深さ降順に探索してからルートへフォールバックし、ブロック内相対参照・上位参照・ドット修飾参照を統一的に解決する。`collectViewRefs` では `=` / `->` を伴う式フィルタのみスキップし、ドット修飾識別子を通常参照として受理する |  |  |  |
+| DD-STRUCTURIZR-016 | 定数・変数展開（`!const` / `!constant` / `!var`）  | `lexer.ts` の `WORD` 読み込みで引用符なしの `${NAME}` を `{` / `}` ブロック記号と誤認しないよう一体トークンとして切り出し、`parser.ts` の `next()` で定義済み定数マップを用いて逐次展開する（未定義 `${...}` はそのまま保持）。`!const` / `!constant` は再定義時に `DUPLICATE_IDENTIFIER` 警告で既存値を維持し、`!var` は再定義を許可する                                                                                   |                                                      |     |     |
+| DD-STRUCTURIZR-017 | 内蔵 `default` テーマのカスケード順（`themes.ts`） | オフライン完結原則（`NFR-001`）を維持するため外部 URL は引き続き `THEME_IGNORED` 警告とする一方、`theme default` / `themes default` は `themes.ts` の内蔵プリセットへ解決する。Pass 2 で `[...themeStyles, ...workspaceStyles]` の順に合成することで、DSL 内の記述順にかかわらずワークスペース `styles` が常に優先上書きされる                                                                                              |                                                      |     |     |
+| DD-STRUCTURIZR-018 | 式フィルタのトークン再構築と逐次評価（`expression.ts`） | `parser.ts` の `collectViewRules()` で空白なしの隣接トークン列・スペース区切りの `->` / `&&` / `                                                                                                                                                                                                                                                                                                                       |                                                      | ` および引用符付き式文字列を 1 式へ再構築し、Pass 2 で識別子参照を内部要素 ID へ正規化して未定義参照や未対応要素型を `ParseWarning` へ収集する。`view-resolver.ts` は `ViewSpec.rules` を記述順に逐次評価し、要素追加時は新規追加要素に関わる関係を自動有効化、関係式 `exclude` は要素を残してエッジのみ除外、関係式 `include` は両端要素がビューに存在する関係のみ再有効化する |  |
+| DD-STRUCTURIZR-019 | `filtered` ビュー解決とベースビュー非表示          | 公式仕様（`docs.structurizr.com/dsl/cookbook/filtered-view/`）に従い、`filtered <baseKey> <include                                                                                                                                                                                                                                                                                                                          | exclude> <tags> [key]` はベースビューを解決したうえで `tags` の OR 一致でノード・エッジをフィルタリングし、端点が欠けたエッジと空境界を除去して `autoLayout` を継承する。`resolveAllStructurizrViews()` では `filtered` ビューに参照されたベースビューを一覧から隠し（ドリルダウン先も対応する `filtered` ビューへ補正）、`view=<baseKey>` が明示指定された場合のみ `controller.ts` がベースビューを表示対象へ補完する |  |  |

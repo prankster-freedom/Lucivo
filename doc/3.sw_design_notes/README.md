@@ -1,24 +1,35 @@
 ---
 title: Lucivo 詳細設計書 目次
-description: Lucivo の機能単位（Feature-based）の詳細設計書一覧。
+description: Lucivo の詳細設計（9 ドメイン＋配布）の一覧、DD の ID 体系、旧 ID との対応表。
 tags: ["Lucivo", "詳細設計"]
 ---
 
 # 詳細設計書 目次
 
-機能単位（Feature-based）の詳細設計書は `features/<feature名>.md` に配置する（`swe3` スキル）。
+詳細設計は、要求・アーキテクチャと同じ 9 ドメインで分ける（`doc/README.md` 4.2）。各書の冒頭に、`design` スキルの 5 要素（Functional Responsibilities / Encapsulated Knowledge / Subdomain Classification / Integration Contracts / Change Vectors）を置く。結合度の評価は [2.ARCHITECTURE.md](../2.ARCHITECTURE.md) 4.2 を正本とし、詳細設計では再評価しない。
 
-| feature        | 略号   | 詳細設計書                                      | 対応する要求                        |
-| :------------- | :----- | :---------------------------------------------- | :---------------------------------- |
-| file-loading   | `FILE` | [file-loading.md](features/file-loading.md)     | [file-loading.md](../1.SRS/features/file-loading.md) (`FR-006`, `FR-007`, `FR-013`, `FR-014`) |
-| diagram-rendering | `DIAG` | [diagram-rendering.md](features/diagram-rendering.md) | [diagram-rendering.md](../1.SRS/features/diagram-rendering.md) (`FR-001`〜`003`, `FR-005`, `FR-008`, `FR-015`, `FR-037`, `NFR-002`, `NFR-004`, `NFR-005`) |
-| markdown-typography | `MD` | [markdown-typography.md](features/markdown-typography.md) | [markdown-typography.md](../1.SRS/features/markdown-typography.md) (`FR-002`, `FR-003`, `FR-009`, `FR-034`) |
-| math-rendering | `MATH` | [math-rendering.md](features/math-rendering.md) | [math-rendering.md](../1.SRS/features/math-rendering.md) (`FR-010`, `NFR-003`) |
-| front-matter   | `FM`   | [front-matter.md](features/front-matter.md)     | [front-matter.md](../1.SRS/features/front-matter.md) (`FR-011`, `NFR-003`, `NFR-006`) |
-| edge-style     | `EDGE` | [edge-style.md](features/edge-style.md)         | [edge-style.md](../1.SRS/features/edge-style.md) (`FR-004`, `FR-012`) |
-| visual-templates | `VTPL` | [visual-templates.md](features/visual-templates.md) | [visual-templates.md](../1.SRS/features/visual-templates.md) (`FR-016`, `FR-017`, `FR-020`, `FR-021`, `FR-026`, `FR-027`, `FR-029`〜`FR-032`, `FR-035`, `FR-036`) |
-| stage-show     | `LIGHT`, `SHOW` | [stage-show.md](features/stage-show.md) | [stage-show.md](../1.SRS/features/stage-show.md) (`FR-018`, `FR-019`, `FR-022`, `FR-023`, `FR-025`, `FR-028`, `FR-033`) |
-| modes          | `SHOW` | [modes/README.md](features/modes/README.md)     | [modes/README.md](../1.SRS/features/modes/README.md) (`FR-054`〜。発表モード) |
-| offline        | `OFF`  | [offline.md](features/offline.md)               | [1.SRS.md](../1.SRS.md) (`NFR-008`) |
+| ドメイン      | 詳細設計書                                                      | 対応する要求                                       | サブドメイン |
+| :------------ | :-------------------------------------------------------------- | :------------------------------------------------- | :----------- |
+| `WORKSPACE`   | [workspace.md](features/workspace.md)                           | [workspace.md](../1.SRS/features/workspace.md)     | Supporting   |
+| `FILEIO`      | [file-io.md](features/file-io.md)                               | [file-io.md](../1.SRS/features/file-io.md)         | Supporting   |
+| `MARKDOWN`    | [markdown.md](features/markdown.md)                             | [markdown.md](../1.SRS/features/markdown.md)       | Generic      |
+| `MERMAID`     | [mermaid.md](features/mermaid.md)（トピック: `features/mermaid/`） | [mermaid.md](../1.SRS/features/mermaid.md)      | Core         |
+| `STRUCTURIZR` | [structurizr.md](features/structurizr.md)                       | [structurizr.md](../1.SRS/features/structurizr.md) | Core         |
+| `VISUAL`      | [visual.md](features/visual.md)（トピック: `features/visual/`） | [visual.md](../1.SRS/features/visual.md)           | Core         |
+| `STAGE`       | [stage.md](features/stage.md)                                   | [stage.md](../1.SRS/features/stage.md)             | Core         |
+| `PRESENTMODE` | [modes/README.md](features/modes/README.md)                     | [modes/README.md](../1.SRS/features/modes/README.md) | Core / プラグイン |
+| `I18N`        | [i18n.md](features/i18n.md)                                     | [i18n.md](../1.SRS/features/i18n.md)               | Generic      |
+| `DELIVERY`（横断） | [delivery.md](features/delivery.md)                        | `NFR-008`（[1.SRS.md](../1.SRS.md)）               | 横断         |
 
 - 全体要求仕様書: [1.SRS.md](../1.SRS.md)
+- 配置の規則: 入口は `features/<ドメイン>.md`。40 KB を超えるドメイン（`MERMAID`・`VISUAL`）は、入口の下に `features/<ドメイン>/<トピック>.md` を置く。
+
+## ID 体系
+
+- 詳細設計の ID は `DD-<DOMAIN>-<nnn>`。`<DOMAIN>` は上の表の識別子で、要求（`FR-*`）・アーキテクチャ（`ARC-*`）と同じ。
+- 番号は 3 桁で、トピック（`##` の節）ごとに 10 の位から始める（`-010`〜、`-020`〜）。1 つのトピックに DD が 10 件を超えるときは、続く帯を使う。後から DD を足すときは、同じトピックの帯の空きか、次の帯を使う。
+- 上流の要求・アーキテクチャへの参照は、表の「対応する要求」の列と、節の見出しに書く。
+
+## 旧 ID との対応
+
+旧い略号の DD ID から新しい ID を引く表は、[dd-id-migration.md](dd-id-migration.md) にある。
