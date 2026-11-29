@@ -19,7 +19,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 | `STAGE`         | [stage.md](stage.md)               | [stage.md](../3.sw_design_notes/features/stage.md)               | `tests/e2e/stage/*.cjs`                                |
 | `PRESENTMODE`   | [modes/README.md](modes/README.md) | [modes/README.md](../3.sw_design_notes/features/modes/README.md) | `tests/e2e/present-modes.cjs`, `tests/e2e/modes/*.cjs` |
 | `I18N`          | [i18n.md](i18n.md)                 | [i18n.md](../3.sw_design_notes/features/i18n.md)                 | `tests/e2e/i18n.cjs`, `tests/build-html-pages.test.cjs` |
-| `DELIVERY`（横断） | [delivery.md](delivery.md)      | [delivery.md](../3.sw_design_notes/features/delivery.md)         | `tests/e2e/delivery.cjs`, `tests/build-color-tone-tables.test.cjs`, `tests/check-doc-quality.test.cjs` |
+| `DELIVERY`（横断） | [delivery.md](delivery.md)      | [delivery.md](../3.sw_design_notes/features/delivery.md)         | `tests/e2e/delivery.cjs`, `tests/build-color-tone-tables.test.cjs`, `tests/check-doc-quality.test.cjs`, `tests/check-traceability.test.cjs` |
 | `PERFORMANCE`（横断） | [performance.md](performance.md) | [workspace.md](../3.sw_design_notes/features/workspace.md), [markdown.md](../3.sw_design_notes/features/markdown.md) | `tests/e2e/performance/*.cjs` |
 
 - 旧 TC ID との対応表: [tc-id-migration.md](tc-id-migration.md)
@@ -40,7 +40,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 - 初期設定: リポジトリ直下で `npm install` と `npx playwright install chromium` を実行する。
 - 自動確認（E2E）: リポジトリ直下で `npm test`（`node tests/e2e.cjs`）を実行する。`npm test` の前処理（`pretest`）がスタンドアロン版を `dist/` に作り、その `index.html` を `file://` で開いて Chromium（Playwright）で確認する。Web 版のテストは `public/` を手元のサーバーで配る。`node tests/e2e.cjs` を直接実行するときは、先に `npm run build:standalone`（Web 版も確認する場合は `npm run build:prod`）を実行する。
 - 部分実行: 特定の機能やテストケースだけを確かめるときは、`node tests/e2e.cjs <スイート名または TC ID>` を実行する（例: `node tests/e2e.cjs TC-WORKSPACE-035`、`node tests/e2e.cjs testCoverAndTables`）。`work/test/results.json` は、該当する TC の結果だけが差分更新される。
-- 単体テスト・静的検査: `npm run lint` で、制御文字・見えない空白の検査、文書の静的検査（`tools/check-doc-quality.cjs`。`TC-DELIVERY-022`）、モード整合性検査、ESLint、TypeScript 型検査、`npm run test:unit`（Node 単体テスト 10 ファイル）を一括実行する。
+- 単体テスト・静的検査: `npm run lint` で、制御文字・見えない空白の検査、文書の静的検査（`tools/check-doc-quality.cjs`。`TC-DELIVERY-022`）、モード整合性検査、ESLint、TypeScript 型検査、`npm run test:unit`（Node 単体テスト 11 ファイル。ID のつながりの検査 `tools/check-traceability.cjs` の単体テストは `TC-DELIVERY-023`）を一括実行する。
 - 出力: `work/test/results.json`（TC ごとの合否と詳細）、`work/test/shots/`（図・ゲラの画像）。いずれも git 管理外。
 - 目視確認: 「確認方法」が目視の TC は、`work/test/shots/` の画像で確認する。
 - 規模の目安: E2E 自動確認は並列（`workers=3`）で約 8 分、目視確認は 280 枚程度の画像。
