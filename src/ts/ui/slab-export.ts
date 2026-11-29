@@ -20,7 +20,7 @@ export function clearVisualStageSpotlight(container) {
 export const SLAB_IMAGE_EXPORT_ENABLED = false;
 
 // スラブの操作バー（画像コピー・PNG保存、FR-VISUAL-017, DD-VISUAL-070）
-// ボタンの文字ラベルは CSS ::after で表示し、テキストノードを持たせないことでスラブ本文の内容一致（TC-VTPL-003）を保つ
+// ボタンの文字ラベルは CSS ::after で表示し、テキストノードを持たせないことでスラブ本文の内容一致（TC-VISUAL-012）を保つ
 export function buildSlabActionsHtml() {
   if (!SLAB_IMAGE_EXPORT_ENABLED) return '';
   return `

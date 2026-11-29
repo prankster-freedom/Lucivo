@@ -3,7 +3,7 @@
 // Visualモードのページ単位で、表紙と各章を比率の箱（ページ）にし、収まらない章は段階的に詰め、
 // 最後の段階でも収まらなければ、本文の切れ目で続きのページに分ける。
 // ページの形はここで 1 回だけ決め、ステージ発表（一様な拡大）と印刷（1 対 1）は、その結果をそのまま使う。
-// 計算後のスタイル（getComputedStyle）は読まない（TC-VTPL-010）。余白は CSS（visual-page.css）と同じ定数で持つ。
+// 計算後のスタイル（getComputedStyle）は読まない（TC-VISUAL-019）。余白は CSS（visual-page.css）と同じ定数で持つ。
 import { state } from './state';
 import { t } from '../i18n';
 import { updateAllSlabSplits } from '../diagram/svg-postprocess';
@@ -506,7 +506,7 @@ function clearPageMarks(page: HTMLElement) {
   page.querySelectorAll(':scope > .page-continued').forEach(n => n.remove());
   ['fitStep', 'pageGroup', 'pageNo', 'pageCount'].forEach(k => delete page.dataset[k]);
   ['--page-zoom', '--page-zoom-extra', '--page-body-height', '--page-center-pad'].forEach(p => page.style.removeProperty(p));
-  // 空になった style 属性は消し、決め直した後の DOM を、描き直した DOM と同じにする（TC-PERF-013）
+  // 空になった style 属性は消し、決め直した後の DOM を、描き直した DOM と同じにする（TC-PERFORMANCE-013）
   if (!page.getAttribute('style')) page.removeAttribute('style');
   page.querySelectorAll('.exhibition-viewport, .diagram-viewport').forEach(vp => (vp as HTMLElement).style.removeProperty('--fit-area-height'));
 }

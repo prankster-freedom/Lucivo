@@ -168,7 +168,7 @@ function scheduleSequence(edges) {
   });
 }
 
-// 図の結線の順序と時刻を 1 回だけ求める。図が初めて画面に入ったときに呼ぶ（TC-PERF-002 の再描画の軽さを保つ）
+// 図の結線の順序と時刻を 1 回だけ求める。図が初めて画面に入ったときに呼ぶ（TC-PERFORMANCE-002 の再描画の軽さを保つ）
 export function buildPlan(flow) {
   const { svg } = flow;
   const rootInverse = svg.getScreenCTM().inverse();
