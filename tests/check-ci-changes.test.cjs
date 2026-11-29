@@ -40,8 +40,12 @@ async function runTests() {
   console.log('  -> isDocPath passed.');
 
   // 以降は過去のコミット（f56470a・e0a099d など）を参照する。浅いクローン（shallow clone）では
-  // それらが存在せず失敗するため、CI（fetch-depth: 0）以外では履歴に依存するテストを省略する。
+  // それらが存在せず失敗するため、CI の外（手元・AI のクラウド環境など）では履歴に依存するテストを省略する。
+  // CI（fetch-depth: 0）で浅いクローンになっているのは設定の誤りなので、省略せず失敗させる。
   if (isShallowRepository()) {
+    if (process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true') {
+      throw new Error('Shallow clone in CI: set fetch-depth: 0 in the workflow (history-dependent tests cannot run).');
+    }
     console.log('Skipping history-dependent tests: shallow clone detected (use fetch-depth: 0 or git fetch --unshallow).');
     console.log('All tests passed successfully!');
     return;
