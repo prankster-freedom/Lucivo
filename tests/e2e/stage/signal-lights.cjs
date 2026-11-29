@@ -290,5 +290,6 @@ async function testSignalLight(browser) {
 
 
 module.exports = {
-  testSignalLight
+  testSignalLight,
+  inspectLightHead
 };

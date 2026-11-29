@@ -30,6 +30,7 @@ const {
   openWebPageWithSample,
   waitForSettled
 } = require('../helpers.cjs');
+const { inspectLightHead } = require('./signal-lights.cjs');
 
 
 function inspectShow() {
