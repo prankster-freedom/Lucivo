@@ -8,7 +8,7 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 
 要求: `NFR-008`（[1.SRS.md](../../1.SRS.md) 5 章）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-001`〜`010`）／主なソース: `tools/build-vendor.cjs`, `public/vendor/`, `tools/build-app.cjs`
 
-`DELIVERY` は 9 ドメインに属さない横断領域で、アーキテクチャ設計書の識別子と同じにしている。テストは [offline.md](../../4.test_spec/offline.md) を参照する。
+`DELIVERY` は 9 ドメインに属さない横断領域で、アーキテクチャ設計書の識別子と同じにしている。テストは [offline.md](../../4.test_spec/delivery.md) を参照する。
 
 ## 設計の 5 要素
 
@@ -176,7 +176,7 @@ flowchart TD
 ### 変更するときの注意
 
 - `samples/samples-data.js` はビルドの出力でコミットしない（`doc/2.ARCHITECTURE.md` 6.1）。`tools/build-app.cjs` が、出力先（`public/` または `dist/`）に毎回作る。このスクリプトは、出力先を受け取る関数 `buildSamplesData(outRoot)` を書き出し、単体でも実行できる。
-- `samples/*.md` は、常に `public/samples/` から読む。ここを変えた後は、ビルドし直さないと `file://` で古いサンプルが読み込まれ、`TC-FILE-003` の一致検証が失敗する。
+- `samples/*.md` は、常に `public/samples/` から読む。ここを変えた後は、ビルドし直さないと `file://` で古いサンプルが読み込まれ、`TC-FILEIO-012` の一致検証が失敗する。
 - 改行コードは LF（`\n`）に統一し、先頭の UTF-8 BOM（`\uFEFF`）は除いて出力する。
 
 ### tools/build-vendor.cjs

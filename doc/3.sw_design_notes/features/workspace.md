@@ -90,7 +90,7 @@ flowchart TD
 ### DD-WORKSPACE-030 版の埋め込み（`FR-WORKSPACE-009`）
 
 - `tools/build-app.cjs` が、esbuild の `define` で `__LUCIVO_VERSION__` を `package.json` の `version` に置き換える。`ts/ui/update-check.ts` の `APP_VERSION` がこれを読む。
-- 版を変えたら `npm run build:prod` で `js/app.js` を作り直す。作り直し忘れは TC-FILE-034（表示の版と `package.json` の版の一致）で見つかる。
+- 版を変えたら `npm run build:prod` で `js/app.js` を作り直す。作り直し忘れは TC-WORKSPACE-033（表示の版と `package.json` の版の一致）で見つかる。
 
 ### DD-WORKSPACE-031 更新の確認の表示（`FR-WORKSPACE-009`）
 
@@ -181,7 +181,7 @@ flowchart TD
 - **要素の探索範囲**: 図のカードの要素は、表示中のコンテナの中だけから探す。`document` 全体から探すと、別のモードの同じ番号のカードを拾う（`DD-WORKSPACE-012`）。
 - **図の枠はレンダラーへ移していない**: 図の枠（`.lucivo-slot` の `outerHTML` の置き換え）は、SVG のキャッシュの状態で中身が変わる。HTML に含めると、差分の再描画がブロックの HTML をキャッシュする前提が崩れるため、描画のあとに差し込む（#287）。
 - **見出しの元の行**: `renderApp()` は最上位のトークンの `raw` の改行を数えて `srcLine` を付ける。トークンを足す・除く処理（図のスロットへの置き換えなど）を入れるときも、行の数え方は元のトークンの `raw` で進める。`renderer.heading`（`setupMarkedHeadings()`）を別の拡張で上書きすると、`data-src-line` が出力されず、編集位置への追従（`FR-WORKSPACE-003`）が止まる（`DD-WORKSPACE-060`）。
-- **プレビューのスクロール**: J/K の章移動と編集位置への追従は、`previewScrollTopOf()` と `scrollBehavior()` を共有する。上端からの余白（`PREVIEW_SCROLL_MARGIN`）を変えると、両方とテスト（`TC-DIAG-022`）に効く。
+- **プレビューのスクロール**: J/K の章移動と編集位置への追従は、`previewScrollTopOf()` と `scrollBehavior()` を共有する。上端からの余白（`PREVIEW_SCROLL_MARGIN`）を変えると、両方とテスト（`TC-WORKSPACE-013`）に効く。
 - **モーダル開閉の共通化**: `#zoom-modal` と `#shortcut-modal` の表示状態確認・開閉は `isModalOpen(id)` / `setModalOpen(id, open)` に統一しており、`stage.js` からもこれを参照する。
 - **キーボードナビゲーションと入力抑止**: `setupKeyboardShortcuts()` は非発表時に動作し、`document.activeElement` が `isEditableElement`（textarea / input / select）の場合はショートカットを抑止して文字入力を優先する（`DD-WORKSPACE-090`）。
 - **遅延読み込み**: `window.mermaid` / `window.katex` は、図・数式が現れるまで存在しない。`window.LucivoStage` は Visualモードの描画で読み込むまで存在しない。`setupMermaid()` は Mermaid がなければ何もしないため、描画の直前（`processDirtyBlocks()` で `loadLibrary('mermaid')` を待った後）に呼ぶ。
