@@ -9,7 +9,7 @@ tags: ["Lucivo", "SRS", "visual"]
 本ドキュメントは、Lucivo の Visualモードにおける表紙・目次、章（スラブ）の記述パターンに応じた誌面雛形・ベクター装飾・インタラクティブスポットライト、誌面の表、コードショーケース、数式補足グラフ、版面比率（16:10 / 10:16）、および印刷・PDF 出力に関する機能要求仕様を定義する。
 
 - 対応する全体 SRS: [doc/1.SRS.md](../../1.SRS.md)
-- デザイン仕様: [0.DTP/features/visual-templates.md](../../0.DTP/features/visual-templates.md)
+- デザイン仕様: [0.DTP/features/visual.md](../../0.DTP/features/visual.md)
 - サブドメイン分類: **Core**（高揮発性 — Exhibition-Grade の誌面組版・差別化の核）
 
 ## 対象機能要求一覧
