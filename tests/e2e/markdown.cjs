@@ -146,7 +146,7 @@ async function testMarkdownTypography(browser) {
   const page = await openApp(browser);
   await waitRendered(page);
   await loadSample(page);
-  const checks = { heading: 'TC-MD-001', list: 'TC-MD-002', link: 'TC-MD-003', code: 'TC-MD-004', blockquote: 'TC-MD-005', table: 'TC-MD-006', hr: 'TC-MD-007', html: 'TC-MD-008', task: 'TC-MD-022' };
+  const checks = { heading: 'TC-MARKDOWN-010', list: 'TC-MARKDOWN-011', link: 'TC-MARKDOWN-012', code: 'TC-MARKDOWN-013', blockquote: 'TC-MARKDOWN-014', table: 'TC-MARKDOWN-015', hr: 'TC-MARKDOWN-016', html: 'TC-MARKDOWN-017', task: 'TC-MARKDOWN-022' };
   const byTc = {};
   for (const mode of MD_MODES) {
     await setMode(page, mode);
@@ -158,7 +158,7 @@ async function testMarkdownTypography(browser) {
     }
     await page.screenshot({ path: path.join(SHOT_DIR, `md-${tag}.png`), clip: res.clip });
   }
-  // TC-MD-004 追加: 日本語を含む文字で全角 1 文字 = 半角 2 文字（1:2 等幅）になることを実測する（#259）
+  // TC-MARKDOWN-013 追加: 日本語を含む文字で全角 1 文字 = 半角 2 文字（1:2 等幅）になることを実測する（#259）
   const monoRatio = await page.evaluate(async () => {
     await document.fonts.load('14px "M PLUS 1 Code"', 'あいうえお1234567890');
     await document.fonts.ready;
@@ -169,8 +169,8 @@ async function testMarkdownTypography(browser) {
     const half = c.measureText('1234567890').width;
     return { ok: Math.abs(full - half) < 0.5 && full > 0, full, half, font: getComputedStyle(ed).fontFamily };
   });
-  (byTc['TC-MD-004'] = byTc['TC-MD-004'] || []).push({ mode: 'mono-1to2', ok: monoRatio.ok, detail: monoRatio });
-  // TC-MD-023 折りたたみの開閉（DD-MARKDOWN-030）。開くとシェブロンが 90 度回り、中身の高さが 0 から伸びる。動きを減らす設定では即時に開く
+  (byTc['TC-MARKDOWN-013'] = byTc['TC-MARKDOWN-013'] || []).push({ mode: 'mono-1to2', ok: monoRatio.ok, detail: monoRatio });
+  // TC-MARKDOWN-023 折りたたみの開閉（DD-MARKDOWN-030）。開くとシェブロンが 90 度回り、中身の高さが 0 から伸びる。動きを減らす設定では即時に開く
   const toggleDetails = () => page.evaluate(async () => {
     const d = document.querySelector('#visual-stage-container details');
     const s = d.querySelector('summary');
@@ -191,21 +191,21 @@ async function testMarkdownTypography(browser) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const still = await toggleDetails();
   await page.emulateMedia({ reducedMotion: null });
-  record('TC-MD-023', motion.open && motion.rotate === '90deg' && motion.running > 0 && motion.midHeight < motion.endHeight && motion.interp === 'allow-keywords'
+  record('TC-MARKDOWN-023', motion.open && motion.rotate === '90deg' && motion.running > 0 && motion.midHeight < motion.endHeight && motion.interp === 'allow-keywords'
     && still.open && still.running === 0 && still.midHeight === still.endHeight, JSON.stringify({ motion, still }));
   for (const [tc, rows] of Object.entries(byTc)) {
     const failed = rows.filter(r => !r.ok);
     record(tc, failed.length === 0, failed.length ? JSON.stringify(failed) : `${rows.length} モード`);
   }
-  // TC-MD-009 サンプルの HTML の例に独自の class がない
+  // TC-MARKDOWN-018 サンプルの HTML の例に独自の class がない
   const sample = fs.readFileSync(SAMPLE, 'utf8').replace(/```[\s\S]*?```/g, '');
-  record('TC-MD-009', !/<[a-z][^>]*\sclass=/i.test(sample), '');
-  // TC-MD-011 発展サンプル（notation_sample_extra1.md）の存在と HTML に独自 class がないこと
+  record('TC-MARKDOWN-018', !/<[a-z][^>]*\sclass=/i.test(sample), '');
+  // TC-MARKDOWN-020 発展サンプル（notation_sample_extra1.md）の存在と HTML に独自 class がないこと
   const EXTRA_SAMPLE = path.join(APP_DIR, 'samples', 'notation_sample_extra1.md');
   const hasExtra = fs.existsSync(EXTRA_SAMPLE);
   const extraContent = hasExtra ? fs.readFileSync(EXTRA_SAMPLE, 'utf8').replace(/```[\s\S]*?```/g, '') : '';
-  record('TC-MD-011', hasExtra && !/<[a-z][^>]*\sclass=/i.test(extraContent), `extra sample exists: ${hasExtra}`);
-  if (page.consoleErrors.length) record('TC-MD-CONSOLE', false, JSON.stringify(page.consoleErrors));
+  record('TC-MARKDOWN-020', hasExtra && !/<[a-z][^>]*\sclass=/i.test(extraContent), `extra sample exists: ${hasExtra}`);
+  if (page.consoleErrors.length) record('TC-MARKDOWN-CONSOLE', false, JSON.stringify(page.consoleErrors));
   await page.close();
 }
 
@@ -244,22 +244,22 @@ async function testMathRendering(browser) {
   const page = await openApp(browser);
   await waitRendered(page);
   await loadSample(page);
-  const rows = { 'TC-MATH-001': [], 'TC-MATH-002': [] };
+  const rows = { 'TC-MARKDOWN-040': [], 'TC-MARKDOWN-041': [] };
   for (const mode of MD_MODES) {
     await setMode(page, mode);
     const r = await page.evaluate(inspectMath, mode.style !== 'std');
     const tag = `${mode.style}-${mode.appearance}`;
     const m = r.rendered;
-    rows['TC-MATH-001'].push({ tag, ok: m.total === 5 && m.inline === 3 && m.display === 2 && m.katex === 5 && m.errors === 0, ...m });
-    rows['TC-MATH-002'].push({ tag, ok: Object.values(r.notMath).every(Boolean), ...r.notMath });
+    rows['TC-MARKDOWN-040'].push({ tag, ok: m.total === 5 && m.inline === 3 && m.display === 2 && m.katex === 5 && m.errors === 0, ...m });
+    rows['TC-MARKDOWN-041'].push({ tag, ok: Object.values(r.notMath).every(Boolean), ...r.notMath });
   }
   for (const [tc, list] of Object.entries(rows)) record(tc, list.every(x => x.ok), JSON.stringify(list));
-  if (page.consoleErrors.length) record('TC-MATH-CONSOLE', false, JSON.stringify(page.consoleErrors));
+  if (page.consoleErrors.length) record('TC-MARKDOWN-CONSOLE2', false, JSON.stringify(page.consoleErrors));
 
-  // TC-MATH-009（HTML エクスポートの数式）は、0.2.0 で HTML の書き出しを外したため保留（CR-001）
+  // TC-MARKDOWN-046（HTML エクスポートの数式）は、0.2.0 で HTML の書き出しを外したため保留（CR-001）
   await setMode(page, { style: 'std', appearance: 'light' });
 
-  // TC-MATH-003 誤りのある数式・TC-MATH-006 安全性
+  // TC-MARKDOWN-042 誤りのある数式・TC-MARKDOWN-045 安全性
   const doc = [
     '誤り: $\\frac{1}{$ の後も描画が続く。正しい数式 $a^2$。',
     '',
@@ -281,11 +281,11 @@ async function testMathRendering(browser) {
       xss: !!window.__xss
     };
   }, doc);
-  record('TC-MATH-003', bad.errorShown && bad.validRendered, JSON.stringify(bad));
-  record('TC-MATH-006', bad.jsLinks === 0 && bad.imgs === 0 && !bad.xss, JSON.stringify(bad));
+  record('TC-MARKDOWN-042', bad.errorShown && bad.validRendered, JSON.stringify(bad));
+  record('TC-MARKDOWN-045', bad.jsLinks === 0 && bad.imgs === 0 && !bad.xss, JSON.stringify(bad));
   await page.close();
 
-  // TC-MATH-004 KaTeX を読み込めない場合は原文を表示する
+  // TC-MARKDOWN-043 KaTeX を読み込めない場合は原文を表示する
   const ctx = await browser.newContext();
   await ctx.route('**/vendor/katex/**', route => route.abort());
   const offline = await ctx.newPage();
@@ -300,7 +300,7 @@ async function testMathRendering(browser) {
     const root = document.getElementById('standard-doc-container');
     return { katex: !!window.katex, text: Array.from(root.querySelectorAll('.lucivo-math')).map(e => e.textContent).slice(0, 2), h1: !!root.querySelector('h1') };
   });
-  record('TC-MATH-004', !raw.katex && raw.text[0] === '$E = mc^2$' && raw.h1 && pageErrors.length === 0, JSON.stringify({ ...raw, pageErrors }));
+  record('TC-MARKDOWN-043', !raw.katex && raw.text[0] === '$E = mc^2$' && raw.h1 && pageErrors.length === 0, JSON.stringify({ ...raw, pageErrors }));
   await ctx.close();
 }
 
@@ -347,11 +347,11 @@ async function testFrontMatter(browser) {
   await loadSample(page);
   const sampleYaml = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(SAMPLE, 'utf8'))[1].replace(/\r/g, '');
 
-  // TC-FM-001 起動直後は OFF で、フロントマターが本文に現れない
+  // TC-MARKDOWN-050 起動直後は OFF で、フロントマターが本文に現れない
   const off = await page.evaluate(inspectFrontMatter, false);
-  record('TC-FM-001', off.pressed === 'false' && !off.present && !off.leakedYaml && !off.hrBeforeH1 && off.h1 === 'Lucivo サンプル文書', JSON.stringify(off));
+  record('TC-MARKDOWN-050', off.pressed === 'false' && !off.present && !off.leakedYaml && !off.hrBeforeH1 && off.h1 === 'Lucivo サンプル文書', JSON.stringify(off));
 
-  // TC-FM-002 ON にすると、本文モードごとに書いたとおりの YAML が色分けされて本文の前に表示される
+  // TC-MARKDOWN-051 ON にすると、本文モードごとに書いたとおりの YAML が色分けされて本文の前に表示される
   await page.click('#btn-front-matter');
   await waitRendered(page);
   const rows = [];
@@ -366,17 +366,17 @@ async function testFrontMatter(browser) {
     const box = await page.$(`${isVisual ? '#visual-stage-container' : '#standard-doc-container'} .front-matter`);
     if (box) await box.screenshot({ path: path.join(SHOT_DIR, `fm-${mode.style}-${mode.appearance}.png`) });
   }
-  record('TC-FM-002', rows.every(r => r.ok), JSON.stringify(rows));
+  record('TC-MARKDOWN-051', rows.every(r => r.ok), JSON.stringify(rows));
 
-  // TC-FM-003 Visual Stage で OFF にでき、通常モードに戻っても OFF のまま
+  // TC-MARKDOWN-052 Visual Stage で OFF にでき、通常モードに戻っても OFF のまま
   await page.click('#btn-front-matter');
   await waitRendered(page);
   const visOff = await page.evaluate(inspectFrontMatter, true);
   await setMode(page, { style: 'std', appearance: 'light' });
   const stdOff = await page.evaluate(inspectFrontMatter, false);
-  record('TC-FM-003', !visOff.present && visOff.pressed === 'false' && !stdOff.present && stdOff.pressed === 'false', JSON.stringify({ visOff, stdOff }));
+  record('TC-MARKDOWN-052', !visOff.present && visOff.pressed === 'false' && !stdOff.present && stdOff.pressed === 'false', JSON.stringify({ visOff, stdOff }));
 
-  // TC-FM-004 フロントマターでない --- は水平線のまま。ON でも枠は出ない
+  // TC-MARKDOWN-053 フロントマターでない --- は水平線のまま。ON でも枠は出ない
   await page.click('#btn-front-matter');
   const notFm = await page.evaluate(() => {
     const ed = document.getElementById('markdown-editor');
@@ -393,10 +393,10 @@ async function testFrontMatter(browser) {
     results.empty = { fm: !!root.querySelector('.front-matter'), h1: !!root.querySelector('h1'), hr: root.querySelectorAll('hr').length };
     return results;
   });
-  record('TC-FM-004', !notFm.unclosed.fm && notFm.unclosed.hr === 1 && !notFm.middle.fm && notFm.middle.hr === 2 && notFm.empty.fm && notFm.empty.h1 && notFm.empty.hr === 0,
+  record('TC-MARKDOWN-053', !notFm.unclosed.fm && notFm.unclosed.hr === 1 && !notFm.middle.fm && notFm.middle.hr === 2 && notFm.empty.fm && notFm.empty.h1 && notFm.empty.hr === 0,
     JSON.stringify(notFm));
 
-  // TC-FM-005 フロントマターの中の HTML は文字として表示され、実行されない
+  // TC-MARKDOWN-054 フロントマターの中の HTML は文字として表示され、実行されない
   const safe = await page.evaluate(() => {
     const ed = document.getElementById('markdown-editor');
     ed.value = '---\ntitle: <img src=x onerror="window.__fmxss=1">\n# <script>window.__fmxss=2</script>\n---\n本文';
@@ -406,12 +406,12 @@ async function testFrontMatter(browser) {
   });
   await page.waitForTimeout(200);
   const xssAfter = await page.evaluate(() => !!window.__fmxss);
-  record('TC-FM-005', safe.fm && safe.imgs === 0 && safe.shown && !safe.xss && !xssAfter, JSON.stringify({ ...safe, xssAfter }));
-  if (page.consoleErrors.length) record('TC-FM-CONSOLE', false, JSON.stringify(page.consoleErrors));
+  record('TC-MARKDOWN-054', safe.fm && safe.imgs === 0 && safe.shown && !safe.xss && !xssAfter, JSON.stringify({ ...safe, xssAfter }));
+  if (page.consoleErrors.length) record('TC-MARKDOWN-CONSOLE3', false, JSON.stringify(page.consoleErrors));
   await page.close();
 }
 
-// 記述パターン別の雛形（FR-VISUAL-001）: 章ごとの雛形を調べる。ページ内で実行する。
+// フォルダ構成のツリー（TC-MARKDOWN-024〜026）
 async function testTree(browser) {
   const page = await openStagePage(browser);
   const md = [
@@ -451,14 +451,14 @@ async function testTree(browser) {
     ['|folder|project', 'tee|folder|src', 'pipe,end|code|main.py', 'end|folder|assets'],
     ['|folder|docs', 'tee|folder|guide', 'pipe,end|doc|intro.md', 'end|file|...']
   ];
-  // TC-MD-017: 段落・言語名なし・ASCII・字下げの書き方を、階層・枝の形・アイコン・注釈として読む
-  record('TC-MD-017', JSON.stringify(fast.trees) === JSON.stringify(expected) && fast.notes.join() === '本体,説明' && fast.lineShown,
+  // TC-MARKDOWN-024: 段落・言語名なし・ASCII・字下げの書き方を、階層・枝の形・アイコン・注釈として読む
+  record('TC-MARKDOWN-024', JSON.stringify(fast.trees) === JSON.stringify(expected) && fast.notes.join() === '本体,説明' && fast.lineShown,
     JSON.stringify({ trees: fast.trees, notes: fast.notes, lineShown: fast.lineShown }));
-  // TC-MD-018: text と書いたコードブロック、罫線が 1 行だけの段落、記号の入った普通の文章は、ツリーにしない
-  record('TC-MD-018', fast.pres.length === 1 && fast.pres[0] === '├ そのまま' && fast.paras.length === 2,
+  // TC-MARKDOWN-025: text と書いたコードブロック、罫線が 1 行だけの段落、記号の入った普通の文章は、ツリーにしない
+  record('TC-MARKDOWN-025', fast.pres.length === 1 && fast.pres[0] === '├ そのまま' && fast.paras.length === 2,
     JSON.stringify({ pres: fast.pres, paras: fast.paras }));
 
-  // TC-MD-019: Visualモード（Light / Dark）でも同じツリーを描き、同梱の発展サンプルの 12 章もツリーになる
+  // TC-MARKDOWN-026: Visualモード（Light / Dark）でも同じツリーを描き、同梱の発展サンプルの 12 章もツリーになる
   const visualRows = [];
   for (const appearance of ['light', 'dark']) {
     await setMode(page, { style: 'cards', appearance });
@@ -469,94 +469,14 @@ async function testTree(browser) {
   await page.evaluate(() => { currentSampleFile = 'notation_sample_extra1.md'; });
   await setDocument(page, fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample_extra1.md'), 'utf8'));
   const sample = await inspect();
-  record('TC-MD-019', visualRows.every(r => r.same && r.lineShown) && sample.trees.length === 3
+  record('TC-MARKDOWN-026', visualRows.every(r => r.same && r.lineShown) && sample.trees.length === 3
     && sample.trees[1].join('/') === '|folder|資料/tee|doc|企画書.md/tee|folder|画像フォルダ/pipe,end|image|全体図.png/end|doc|議事録.md'
     && page.consoleErrors.length === 0,
   JSON.stringify({ visualRows, sampleTrees: sample.trees, errors: page.consoleErrors }));
   await page.context().close();
 }
 
-async function testFormatter(browser) {
-  const page = await openStagePage(browser);
-  const dialogs = [];
-  page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
-  const expected = fs.readFileSync(path.join(FORMAT_FIXTURE, 'messy.expected.md'), 'utf8');
-  const raw = fs.readFileSync(path.join(FORMAT_FIXTURE, 'messy.md'), 'utf8');
 
-  // TC-FILE-040: 起動しただけでは、整形の部品（js/formatter.js）を読み込まない（NFR-006）
-  const atStartup = await page.evaluate(() => ({
-    script: Array.from(document.scripts).some(s => /formatter\.js/.test(s.src)),
-    global: typeof window.LucivoFormatter !== 'undefined'
-  }));
-
-  // TC-FILE-036: ファイルを開くと整えて表示し、整えた内容を読み込んだ状態（編集していない）として扱う
-  const open = async (file, title) => {
-    await page.click('#btn-file-menu');
-    await page.setInputFiles('#file-input', file);
-    await page.waitForFunction(t => document.title === `${t} - Lucivo`, title);
-    await waitRendered(page);
-    return page.evaluate(() => ({
-      value: document.getElementById('markdown-editor').value,
-      dirty: document.getElementById('markdown-editor').value !== lastLoadedMarkdown,
-      toast: document.getElementById('toast-message').textContent,
-      h1: (document.querySelector('#standard-doc-container h1') || {}).textContent,
-      h2: (document.querySelector('#standard-doc-container h2') || {}).textContent,
-      // 最初の表（引用の外の表）の本体の行の数
-      rows: (document.querySelector('#standard-doc-container > table, #standard-doc-container .table-wrap table, #standard-doc-container table') || { querySelectorAll: () => [] }).querySelectorAll('tbody tr').length,
-      br: document.querySelectorAll('#standard-doc-container p br').length
-    }));
-  };
-  const formatted = await open(path.join(FORMAT_FIXTURE, 'messy.md'), 'messy.md');
-  record('TC-FILE-036', formatted.value === expected && !formatted.dirty && /を読み込みました。.*を整えました$/.test(formatted.toast)
-    && formatted.h1 === '見出しの空白がない' && formatted.h2 === '空白が多い見出し' && formatted.rows === 2 && formatted.br === 2 && !atStartup.script,
-  JSON.stringify({ sameAsExpected: formatted.value === expected, dirty: formatted.dirty, toast: formatted.toast, h1: formatted.h1, h2: formatted.h2, rows: formatted.rows, br: formatted.br }));
-
-  // TC-FILE-037: 整えた文書をもう一度整えても変わらない（何度開いても同じ結果になる）
-  const again = await page.evaluate(text => window.LucivoFormatter.format(text), expected);
-  record('TC-FILE-037', !again.changed && again.text === expected, JSON.stringify({ changed: again.changed, fixes: again.fixes, tables: again.tables }));
-
-  // TC-FILE-038: 設定で読み込み時の整形を止めると、開いた文書をそのまま表示する。止めた設定はブラウザに残る
-  await page.click('#btn-open-settings');
-  const toggleBefore = await page.isChecked('#setting-format-on-load');
-  await page.uncheck('#setting-format-on-load');
-  await page.click('#btn-close-settings');
-  await page.reload();
-  await page.waitForFunction(() => typeof renderApp === 'function');
-  const toggleAfterReload = await page.evaluate(() => document.getElementById('setting-format-on-load').checked);
-  const plain = await open(path.join(FORMAT_FIXTURE, 'messy.md'), 'messy.md');
-  record('TC-FILE-038', toggleBefore && !toggleAfterReload && plain.value === raw && !plain.dirty && /を読み込みました$/.test(plain.toast),
-    JSON.stringify({ toggleBefore, toggleAfterReload, sameAsRaw: plain.value === raw, toast: plain.toast }));
-
-  // TC-FILE-039: 設定の「今の文書を整える」で、エディタの文書を整える。整えた内容は保存していない編集として扱う
-  await page.click('#btn-open-settings');
-  await page.click('#btn-format-now');
-  await page.waitForFunction(t => document.getElementById('markdown-editor').value === t, expected, { timeout: 10000 }).catch(() => {});
-  const manual = await page.evaluate(() => ({
-    value: document.getElementById('markdown-editor').value,
-    dirty: document.getElementById('markdown-editor').value !== lastLoadedMarkdown,
-    toast: document.getElementById('toast-message').textContent,
-    modalClosed: document.getElementById('settings-modal').classList.contains('hidden')
-  }));
-  record('TC-FILE-039', manual.value === expected && manual.dirty && /を整えました（保存すると反映されます）$/.test(manual.toast) && manual.modalClosed,
-    JSON.stringify({ sameAsExpected: manual.value === expected, dirty: manual.dirty, toast: manual.toast, modalClosed: manual.modalClosed }));
-
-  // TC-FILE-040: 同梱サンプルは、読み込み時の整形をオンにしていても整えない（DD-FILEIO-083）
-  await page.click('#btn-open-settings');
-  await page.check('#setting-format-on-load');
-  await page.click('#btn-close-settings');
-  const sampleFile = 'notation_sample_extra1.md';
-  await page.click('#btn-file-menu');
-  await page.click(`[data-sample-file="${sampleFile}"]`);
-  await page.waitForFunction(t => document.title === `${t} - Lucivo`, sampleFile);
-  await waitRendered(page);
-  const sampleValue = await page.evaluate(() => document.getElementById('markdown-editor').value);
-  const sampleRaw = fs.readFileSync(path.join(APP_DIR, 'samples', sampleFile), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  record('TC-FILE-040', sampleValue === sampleRaw && !atStartup.global && dialogs.length === 1,
-    JSON.stringify({ sameAsFile: sampleValue === sampleRaw, startupGlobal: atStartup.global, dialogs }));
-  await page.context().close();
-}
-
-// TC-MD-020 GFM の脚注（FR-MARKDOWN-008）。高速モードは文書の末尾に、Visualモードは参照した章の末尾に一覧を置く
 async function testFootnotes(browser) {
   const page = await openStagePage(browser);
   const md = [
@@ -602,11 +522,11 @@ async function testFootnotes(browser) {
     && JSON.stringify(fast.lists[0].nums) === '["1","2"]' && fast.lists[0].link && common(fast);
   const visualOk = JSON.stringify(visual.refs) === '["1","2","1","2"]' && visual.lists.length === 2 && visual.lists.every(l => l.inSlab)
     && JSON.stringify(visual.lists[0].nums) === '["1","2"]' && JSON.stringify(visual.lists[1].nums) === '["2"]' && common(visual);
-  record('TC-MD-020', fastOk && visualOk && page.consoleErrors.length === 0, JSON.stringify({ fast, visual, errors: page.consoleErrors }));
+  record('TC-MARKDOWN-027', fastOk && visualOk && page.consoleErrors.length === 0, JSON.stringify({ fast, visual, errors: page.consoleErrors }));
   await page.close();
 }
 
-// TC-MD-021 絵文字ショートコード（FR-MARKDOWN-009）。表は、ショートコードを含む文書を描くときだけ読み込む
+// TC-MARKDOWN-028 絵文字ショートコード（FR-MARKDOWN-009）。表は、ショートコードを含む文書を描くときだけ読み込む
 async function testEmojiShortcodes(browser) {
   const page = await openStagePage(browser);
   const emojiScriptLoaded = () => page.evaluate(() => Array.from(document.scripts).some(s => /js\/emoji\.js/.test(s.src)));
@@ -639,16 +559,78 @@ async function testEmojiShortcodes(browser) {
   await setMode(page, { style: 'shapes', appearance: 'light' });
   const visual = await inspect();
   const ok = r => JSON.stringify(r.emojis) === JSON.stringify(['✅', '🚀', '👍']) && r.pending === 0 && r.unknownLiteral && r.timeLiteral && r.inlineCode && r.codeBlock && r.urlLiteral;
-  record('TC-MD-021', !beforeLoaded && afterLoaded && ok(fast) && ok(visual) && page.consoleErrors.length === 0, JSON.stringify({ beforeLoaded, afterLoaded, fast, visual, errors: page.consoleErrors }));
+  record('TC-MARKDOWN-028', !beforeLoaded && afterLoaded && ok(fast) && ok(visual) && page.consoleErrors.length === 0, JSON.stringify({ beforeLoaded, afterLoaded, fast, visual, errors: page.consoleErrors }));
   await page.close();
 }
 
+
+// ローカルの画像（TC-MARKDOWN-030〜032）
+async function testLocalImages(browser) {
+  const page = await openStagePage(browser);
+  const logo = path.join(APP_DIR, 'assets', 'logos', 'light', 'favicon.svg').replace(/\\/g, '/');
+  const fileUrl = 'file://' + (logo.startsWith('/') ? '' : '/') + logo;
+  const md = [
+    '# 画像',
+    `![file-url](${fileUrl})`,
+    `<img alt="html-file-url" src="${fileUrl}" width="48">`,
+    `![abs](${logo})`,
+    '![win-slash](C:/work/a.png)',
+    '![win-backslash](C:\\work\\docs\\a.png)',
+    '<img alt="html-win" src="C:\\work\\a.png">',
+    '<img alt="unc" src="\\\\server\\share\\a.png">',
+    '![rel](images/missing.png)',
+    '<img alt="js" src="javascript:alert(1)">',
+    '[link](file:///etc/hosts) <a href="file:///etc/hosts">a</a>'
+  ].join('\n\n');
+  const rows = [];
+  for (const mode of ['fast', 'visual']) {
+    if (mode === 'visual') await page.click('#btn-visual-mode');
+    await setDocument(page, md);
+    await page.waitForFunction(() => {
+      const root = document.getElementById(state.isVisualMode ? 'visual-stage-container' : 'standard-doc-container');
+      const imgs = Array.from(root.querySelectorAll('img')).filter(i => i.getAttribute('alt') !== 'js');
+      return imgs.every(i => i.complete);
+    }, null, { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(300);
+    rows.push(await page.evaluate(() => {
+      const root = document.getElementById(state.isVisualMode ? 'visual-stage-container' : 'standard-doc-container');
+      const img = alt => root.querySelector(`img[alt="${alt}"]`);
+      const missing = Array.from(root.querySelectorAll('.img-missing')).map(m => ({
+        label: m.getAttribute('aria-label'), path: m.querySelector('.img-missing-path').textContent, hint: Boolean(m.querySelector('.img-missing-hint'))
+      }));
+      const loaded = alt => { const i = img(alt); return Boolean(i && i.complete && i.naturalWidth > 0); };
+      return {
+        visual: state.isVisualMode,
+        fileUrl: loaded('file-url'), htmlFileUrl: loaded('html-file-url'), // 指定した幅（width="48"）を、組んだときの幅で見る。版面の比率のページでは、詰める段階の zoom で画面上の幅が縮むため（DD-VISUAL-102）
+        htmlWidth: img('html-file-url') && img('html-file-url').offsetWidth, abs: loaded('abs'),
+        missing,
+        jsSrc: img('js') ? img('js').getAttribute('src') : 'removed',
+        fileLinks: Array.from(root.querySelectorAll('a')).filter(a => /^file:/i.test(a.getAttribute('href') || '')).length
+      };
+    }));
+  }
+  const byLabel = (r, alt) => r.missing.find(m => m.label === `画像を読み込めません: ${alt}`);
+  // TC-MARKDOWN-030: file:// の URL と絶対パスは表示され、Windows のパスは file:/// の URL に直る
+  record('TC-MARKDOWN-030', rows.every(r => r.fileUrl && r.htmlFileUrl && Math.round(r.htmlWidth) === 48 && r.abs
+    && (byLabel(r, 'win-slash') || {}).path === 'file:///C:/work/a.png'
+    && (byLabel(r, 'win-backslash') || {}).path === 'file:///C:/work/docs/a.png'
+    && (byLabel(r, 'html-win') || {}).path === 'file:///C:/work/a.png'
+    && (byLabel(r, 'unc') || {}).path === 'file://server/share/a.png'), JSON.stringify(rows));
+  // TC-MARKDOWN-031: 読み込めない画像は、読み込めないことと src を示す。相対パスには、相対パスを使えない理由を添える
+  record('TC-MARKDOWN-031', rows.every(r => (byLabel(r, 'rel') || {}).path === 'images/missing.png' && byLabel(r, 'rel').hint
+    && !byLabel(r, 'win-slash').hint), JSON.stringify(rows.map(r => r.missing)));
+  // TC-MARKDOWN-032: 画像の src の javascript: と、リンクの file: は、今までどおり消す
+  record('TC-MARKDOWN-032', rows.every(r => r.jsSrc === null && r.fileLinks === 0) && page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND|Failed to load resource/.test(e)).length === 0,
+    JSON.stringify({ rows: rows.map(r => ({ jsSrc: r.jsSrc, fileLinks: r.fileLinks })), errors: page.consoleErrors }));
+  await page.context().close();
+}
+
 module.exports = {
-  testFootnotes,
-  testEmojiShortcodes,
   testMarkdownTypography,
   testMathRendering,
   testFrontMatter,
   testTree,
-  testFormatter
+  testFootnotes,
+  testEmojiShortcodes,
+  testLocalImages
 };

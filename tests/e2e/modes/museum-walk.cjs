@@ -1,4 +1,4 @@
-// ミュージアム・ウォーク（TC-MWLK-001〜011、FR-PRESENTMODE-001）のテスト。tests/e2e.cjs が tests/e2e/modes/ のファイルを自動で集める（ARC-PRESENTMODE-008）。
+// ミュージアム・ウォーク（TC-PRESENTMODE-101〜117、FR-PRESENTMODE-001）のテスト。tests/e2e.cjs が tests/e2e/modes/ のファイルを自動で集める（ARC-PRESENTMODE-008）。
 // 共通の品質（始められる・エラーがない・スマホの幅ではみ出さない・Esc で戻る）は present-modes.cjs の関門で確かめる。ここでは体験の核心だけを確かめる。
 // 確かめた場面のスクリーンショット（ゲラ）を SHOT_DIR に mw-*.png で残す（dtp の校正で使う）。
 const path = require('path');
@@ -43,7 +43,7 @@ async function waitMuseumSettled(page, timeout = 15000) {
 }
 
 // 歩きは速度と摩擦で動き、1 コマの進みに上限（0.05 秒分）がある。毎秒のコマ数が少ない環境では、動きが実時間より遅れる。
-// そのため、実時間の待ち（waitForTimeout）で位置を読むと、滑りの途中の値になる。位置が止まるまで待ってから読む（TC-MWLK-002）
+// そのため、実時間の待ち（waitForTimeout）で位置を読むと、滑りの途中の値になる。位置が止まるまで待ってから読む（TC-PRESENTMODE-102）
 async function settle(page, maxMs = 15000) {
   let last = (await info(page)).z;
   let still = 0;
@@ -75,7 +75,7 @@ async function testMuseumWalk(browser) {
     const page = await openWebPageWithSample(browser, server);
     const scriptBefore = await page.evaluate(() => Array.from(document.scripts).some(s => /museum-walk\.js/.test(s.src)));
 
-    // TC-MWLK-001: Markdown の構成から、表紙の門・章の門・広間・小部屋・壁のパーツを作る。Visualモードの DOM は書き換えない
+    // TC-PRESENTMODE-101: Markdown の構成から、表紙の門・章の門・広間・小部屋・壁のパーツを作る。Visualモードの DOM は書き換えない
     await start(page);
     const built = await page.evaluate(id => {
       const i = window.LucivoModes.get(id).info();
@@ -109,12 +109,12 @@ async function testMuseumWalk(browser) {
     }, MODE);
     await walkTo(page, (await info(page)).start);
     await shot(page, 'cover');
-    record('TC-MWLK-001', !scriptBefore && built.cover === built.heroTitle && built.chapterGates === built.slabs && built.halls === built.figures
+    record('TC-PRESENTMODE-101', !scriptBefore && built.cover === built.heroTitle && built.chapterGates === built.slabs && built.halls === built.figures
       && built.stands === built.figures && built.alcoves === built.quotes && ['body', 'bullet', 'h3', 'number'].every(k => built.kinds.includes(k))
       && built.signs === built.slabs && built.imagesLoaded && built.idsInside.length === 0 && built.contiguous && built.lights && page.consoleErrors.length === 0,
     JSON.stringify({ scriptBefore, ...built, errors: page.consoleErrors }));
 
-    // TC-MWLK-008: 長い題名の表紙で、題名が語の途中で折り返さない（#156）
+    // TC-PRESENTMODE-108: 長い題名の表紙で、題名が語の途中で折り返さない（#156）
     const title = await page.evaluate(() => {
       const el = document.querySelector('#museum-walk .mw-gate.is-cover .mw-title');
       const cs = getComputedStyle(el);
@@ -146,9 +146,9 @@ async function testMuseumWalk(browser) {
       copy.remove();
       return { text, lines: new Set(tops.filter(t => t !== null)).size, wordBreak: cs.wordBreak, textWrap: cs.textWrap, broken };
     });
-    record('TC-MWLK-008', title.text.length > 20 && title.lines >= 2 && title.wordBreak === 'auto-phrase' && title.textWrap === 'balance' && title.broken.length === 0, JSON.stringify(title));
+    record('TC-PRESENTMODE-108', title.text.length > 20 && title.lines >= 2 && title.wordBreak === 'auto-phrase' && title.textWrap === 'balance' && title.broken.length === 0, JSON.stringify(title));
 
-    // TC-MWLK-002: 歩く（押し続ける・1 回押し・ホイール・後ろへ）。門を通り抜けると、今いる章の表示が変わる。止まると左の壁を向き、G で正面に戻る
+    // TC-PRESENTMODE-102: 歩く（押し続ける・1 回押し・ホイール・後ろへ）。門を通り抜けると、今いる章の表示が変わる。止まると左の壁を向き、G で正面に戻る
     const i0 = await info(page);
     const g1 = i0.gates[1];
     // 門のすぐ手前から、門を通り抜けるまで押し続け、滑りが止まってから位置を読む（待ちは実時間でなく、位置が止まるまで）
@@ -176,11 +176,11 @@ async function testMuseumWalk(browser) {
     await walkTo(page, readingZ(body, 512));
     const noGaze = await info(page);
     await page.keyboard.press('g');
-    record('TC-MWLK-002', afterHold.z < g1.z && zoneAfter !== zoneBefore && /01/.test(zoneAfter) && zTap1 < zTap0 - 200 && zWheel < zTap1 - 200 && zWheelBack > zWheel && zBack > zWheelBack
+    record('TC-PRESENTMODE-102', afterHold.z < g1.z && zoneAfter !== zoneBefore && /01/.test(zoneAfter) && zTap1 < zTap0 - 200 && zWheel < zTap1 - 200 && zWheelBack > zWheel && zBack > zWheelBack
       && stopped.yaw > 40 && !noGaze.gaze && Math.abs(noGaze.yaw) < 5,
     JSON.stringify({ g1: g1.z, afterHold: afterHold.z, zoneBefore, zoneAfter, zTap0, zTap1, zWheel, zWheelBack, zBack, stoppedYaw: stopped.yaw, noGazeYaw: noGaze.yaw }));
 
-    // TC-MWLK-003: 広間の立体図と小部屋の銘板（ゲラ）。T で外観を切り替え（図板と図の色も追従）、R で入口へ戻る（#129）
+    // TC-PRESENTMODE-103: 広間の立体図と小部屋の銘板（ゲラ）。T で外観を切り替え（図板と図の色も追従）、R で入口へ戻る（#129）
     const hall = i0.sections.find(s => s.name === 'hall');
     await walkTo(page, hall.from - 200);
     await shot(page, 'hall');
@@ -242,14 +242,14 @@ async function testMuseumWalk(browser) {
     await page.keyboard.press('r');
     await page.waitForTimeout(200);
     const atEntrance = await info(page);
-    record('TC-MWLK-003', first === 'dark' && toggled.appearance === 'light' && toggled.cls === true
+    record('TC-PRESENTMODE-103', first === 'dark' && toggled.appearance === 'light' && toggled.cls === true
       && hostAfterExit === 'light' && reopenedAppearance === 'light'
       && standBefore.frameLight === false && standAfter.frameLight === true
       && standAfter.imgSrc !== standBefore.imgSrc && allAsidesFit && zoneStyle.bg !== 'rgba(0, 0, 0, 0)' && zoneStyle.radius !== '0px'
       && atEntrance.z === atEntrance.start,
     JSON.stringify({ first, toggled, hostAfterExit, reopenedAppearance, standBefore, standAfter, asideChecks, allAsidesFit, zoneStyle, z: atEntrance.z, start: atEntrance.start }));
 
-    // TC-MWLK-004: Esc で終えると、重ねと付けたクラスが消える（元の表示に戻ることは TC-MODE-004 で確かめる）
+    // TC-PRESENTMODE-104: Esc で終えると、重ねと付けたクラスが消える（元の表示に戻ることは TC-PRESENTMODE-004 で確かめる）
     await page.keyboard.press('Escape');
     await page.waitForFunction(id => !window.LucivoModes.get(id).info().active, MODE, { timeout: 5000 }).catch(() => {});
     const ended = await page.evaluate(id => ({
@@ -268,11 +268,11 @@ async function testMuseumWalk(browser) {
       overlay: !!document.getElementById('museum-walk'),
       toast: document.getElementById('toast-message').textContent
     }), MODE);
-    record('TC-MWLK-004', !ended.active && !ended.overlay && !ended.cls && !empty.active && !empty.overlay && /見せる文書がありません/.test(empty.toast) && page.consoleErrors.length === 0,
+    record('TC-PRESENTMODE-104', !ended.active && !ended.overlay && !ended.cls && !empty.active && !empty.overlay && /見せる文書がありません/.test(empty.toast) && page.consoleErrors.length === 0,
       JSON.stringify({ ended, empty, errors: page.consoleErrors }));
     await page.context().close();
 
-    // TC-MWLK-005: スマホの縦長の画面では、止まったときの向きと立つ位置を壁寄りに補正する。右上の ✕ で終えられる
+    // TC-PRESENTMODE-105: スマホの縦長の画面では、止まったときの向きと立つ位置を壁寄りに補正する。右上の ✕ で終えられる
     const phone = await openWebPageWithSample(browser, server);
     await phone.setViewportSize({ width: 390, height: 844 });
     await phone.waitForTimeout(500);
@@ -289,11 +289,11 @@ async function testMuseumWalk(browser) {
     await phone.click('#museum-walk .mw-exit');
     await phone.waitForFunction(id => !window.LucivoModes.get(id).info().active, MODE, { timeout: 5000 }).catch(() => {});
     const phoneEnded = await phone.evaluate(id => !window.LucivoModes.get(id).info().active && !document.getElementById('museum-walk'), MODE);
-    record('TC-MWLK-005', portrait.yaw >= 48 && portrait.x >= 200 && !!exitBox && exitBox.width >= 40 && exitBox.x + exitBox.width <= 390 && phoneEnded && phone.consoleErrors.length === 0,
+    record('TC-PRESENTMODE-105', portrait.yaw >= 48 && portrait.x >= 200 && !!exitBox && exitBox.width >= 40 && exitBox.x + exitBox.width <= 390 && phoneEnded && phone.consoleErrors.length === 0,
       JSON.stringify({ yaw: portrait.yaw, x: portrait.x, exitBox, phoneEnded, errors: phone.consoleErrors }));
     await phone.context().close();
 
-    // TC-MWLK-006: 動きを減らす設定では、門を通り抜ける瞬間の光と、パーツが壁から滑り出す動きを出さない
+    // TC-PRESENTMODE-106: 動きを減らす設定では、門を通り抜ける瞬間の光と、パーツが壁から滑り出す動きを出さない
     const reduced = await openWebPageWithSample(browser, server, { reducedMotion: 'reduce' });
     await start(reduced);
     const ri = await info(reduced);
@@ -303,11 +303,11 @@ async function testMuseumWalk(browser) {
     const sliding = await reduced.evaluate(() => Array.from(document.querySelectorAll('#museum-walk .mw-body')).filter(n => n.style.display !== 'none').map(n => n.style.transform));
     await walkTo(reduced, ri.gates[1].z + 10);
     const flash = await reduced.evaluate(() => getComputedStyle(document.querySelector('#museum-walk .mw-flash')).opacity);
-    record('TC-MWLK-006', ri.reducedMotion && sliding.length > 0 && sliding.every(t => /translate3d\(0px, 0px, 0px\)/.test(t)) && Number(flash) === 0 && reduced.consoleErrors.length === 0,
+    record('TC-PRESENTMODE-106', ri.reducedMotion && sliding.length > 0 && sliding.every(t => /translate3d\(0px, 0px, 0px\)/.test(t)) && Number(flash) === 0 && reduced.consoleErrors.length === 0,
       JSON.stringify({ reducedMotion: ri.reducedMotion, sliding: sliding.slice(0, 2), flash, errors: reduced.consoleErrors }));
     await reduced.context().close();
 
-    // TC-MWLK-007: スマホ（pointer: coarse）の縦長・横長およびデスクトップでもメニュー項目が有効であること（#397）
+    // TC-PRESENTMODE-107: スマホ（pointer: coarse）の縦長・横長およびデスクトップでもメニュー項目が有効であること（#397）
     const checkRestricted = async viewport => {
       const ctx = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
       const p = await ctx.newPage();
@@ -341,9 +341,9 @@ async function testMuseumWalk(browser) {
     const mw7Ok = mobilePort.coarse && !mobilePort.disabled && mobilePort.ariaDisabled === null && !/スマホ非対応/.test(mobilePort.text)
       && mobileLand.coarse && !mobileLand.disabled && mobileLand.ariaDisabled === null && !/スマホ非対応/.test(mobileLand.text)
       && !desktopState.disabled && !/スマホ非対応/.test(desktopState.text);
-    record('TC-MWLK-007', mw7Ok, JSON.stringify({ mobilePort, mobileLand, desktopState }));
+    record('TC-PRESENTMODE-107', mw7Ok, JSON.stringify({ mobilePort, mobileLand, desktopState }));
 
-    // TC-MWLK-009: 展示への近寄り・離れる・戻り・歩き出し自動リセット・調整パネル・動きを減らす設定（#275）
+    // TC-PRESENTMODE-109: 展示への近寄り・離れる・戻り・歩き出し自動リセット・調整パネル・動きを減らす設定（#275）
     const zoomPage = await openWebPageWithSample(browser, server);
     await zoomPage.evaluate(() => window.history.replaceState(null, '', `${window.location.pathname}?museum-tune=1`));
     await start(zoomPage);
@@ -466,7 +466,7 @@ async function testMuseumWalk(browser) {
       && Math.abs(walkBobSample) > 0.2
       && zoomErrors.length === 0
       && rmAfter.zoom === rmAfter.zoomTarget && rmAfter.zoom > 0 && rmAfter.bob === 0 && rmWalkBob === 0;
-    record('TC-MWLK-009', mw9Ok, JSON.stringify({
+    record('TC-PRESENTMODE-109', mw9Ok, JSON.stringify({
       beforeZoom: { x: beforeZoom.x, fov: beforeZoom.fov },
       afterZoomIn: { x: afterZoomIn.x, fov: afterZoomIn.fov, zoom: afterZoomIn.zoom, zoomTarget: afterZoomIn.zoomTarget },
       afterWheelOut: afterWheelOut.zoomTarget,
@@ -481,7 +481,7 @@ async function testMuseumWalk(browser) {
       rmAfter: { zoom: rmAfter.zoom, zoomTarget: rmAfter.zoomTarget, bob: rmAfter.bob, rmWalkBob }
     }));
 
-    // TC-MWLK-010: 空間の起伏・段差スロープとカメラ高さ追従（#306）
+    // TC-PRESENTMODE-110: 空間の起伏・段差スロープとカメラ高さ追従（#306）
     const elevPage = await openWebPageWithSample(browser, server);
     await start(elevPage);
     const ei = await info(elevPage);
@@ -514,7 +514,7 @@ async function testMuseumWalk(browser) {
       && Math.abs(atDeepest.y - deepestSec.elev) < 1
       && backStart.y === 0
       && elevPage.consoleErrors.length === 0;
-    record('TC-MWLK-010', mw10Ok, JSON.stringify({
+    record('TC-PRESENTMODE-110', mw10Ok, JSON.stringify({
       elevsCount: elevs.length,
       startElev: elevs[0],
       maxElev,
@@ -530,7 +530,7 @@ async function testMuseumWalk(browser) {
     }));
     await elevPage.context().close();
 
-    // TC-MWLK-011: 長い概要文の表紙の門と、広間の額縁の札（#386, #388）
+    // TC-PRESENTMODE-111: 長い概要文の表紙の門と、広間の額縁の札（#386, #388）
     const longDeckDoc = [
       '---',
       'title: 長い概要文の確認',
@@ -581,10 +581,10 @@ async function testMuseumWalk(browser) {
     const mw11Ok = !!deck && deck.subW <= deck.innerW * 0.85 && !deck.overflowX && deck.lines <= 3 && String(deck.clamp) === '3'
       && !!stand && stand.imgTop - stand.labelBottom >= 40
       && deckPage.consoleErrors.length === 0;
-    record('TC-MWLK-011', mw11Ok, JSON.stringify({ deck, stand, errors: deckPage.consoleErrors }));
+    record('TC-PRESENTMODE-111', mw11Ok, JSON.stringify({ deck, stand, errors: deckPage.consoleErrors }));
     await deckPage.context().close();
 
-    // TC-MWLK-012: 図（画像だけの段落）は広く置き、続く短い文章は、図の隣の列に小さく添える（#423）
+    // TC-PRESENTMODE-112: 図（画像だけの段落）は広く置き、続く短い文章は、図の隣の列に小さく添える（#423）
     const longPara = '長い段落の文。'.repeat(30);
     const figureDoc = [
       '# 図と添える文章',
@@ -624,9 +624,9 @@ async function testMuseumWalk(browser) {
     await plainPage.context().close();
     const mw12Ok = figStandsAlone && notes.length === 2 && notes.every(n => n.w === 600 && n.z < fig.z)
       && notes[0].z === notes[1].z && !!longPart && longPart.y !== undefined && plainSmall === 0;
-    record('TC-MWLK-012', mw12Ok, JSON.stringify({ fig, notes, longPart, plainSmall }));
+    record('TC-PRESENTMODE-112', mw12Ok, JSON.stringify({ fig, notes, longPart, plainSmall }));
 
-    // TC-MWLK-013: 描画の軽さの段階が、URL → 保存 → 端末の既定の順に決まる（#426）
+    // TC-PRESENTMODE-113: 描画の軽さの段階が、URL → 保存 → 端末の既定の順に決まる（#426）
     const lightOf = async (ctxOptions, hash, saved) => {
       const ctx = await browser.newContext(ctxOptions);
       const p = await ctx.newPage();
@@ -661,9 +661,9 @@ async function testMuseumWalk(browser) {
       && lv.urlBad.lightness === 1 && lv.alias.lightness === 3
       && lv.saved2.lightness === 2 && lv.savedBad.lightness === 1
       && lv.urlBeatsSaved.lightness === 1 && lv.phoneUrl1.lightness === 1;
-    record('TC-MWLK-013', mw13Ok, JSON.stringify(lv));
+    record('TC-PRESENTMODE-113', mw13Ok, JSON.stringify(lv));
 
-    // TC-MWLK-014: 「その他（アプリ設定）」から、描画の軽さを選べる。選んだ段階は保存され、次の開始に効く（#426）
+    // TC-PRESENTMODE-114: 「その他（アプリ設定）」から、描画の軽さを選べる。選んだ段階は保存され、次の開始に効く（#426）
     const setCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'ja-JP' });
     const setPage = await setCtx.newPage();
     await setPage.goto(server.url, { waitUntil: 'load' });
@@ -707,7 +707,7 @@ async function testMuseumWalk(browser) {
       && afterReload.value === '2' && afterReload.saved === '2'
       && startedWith === 2
       && standaloneState.present && standaloneState.hidden === true;
-    record('TC-MWLK-014', mw14Ok, JSON.stringify({ initial, chose4, toast, choseAuto, afterReload, startedWith, standaloneState }));
+    record('TC-PRESENTMODE-114', mw14Ok, JSON.stringify({ initial, chose4, toast, choseAuto, afterReload, startedWith, standaloneState }));
   } finally {
     await server.close();
   }
@@ -738,7 +738,7 @@ async function waitInfoSettled(page, key, maxMs = 30000) {
 }
 const waitYawSettled = page => waitInfoSettled(page, 'yaw');
 
-// TC-MWLK-015: 見回しの量（マウスと指で別々）と、見回せる範囲（左右対称に約 100 度）（#434）
+// TC-PRESENTMODE-115: 見回しの量（マウスと指で別々）と、見回せる範囲（左右対称に約 100 度）（#434）
 async function testMuseumWalkLook(browser) {
   const server = await startWebServer();
   try {
@@ -771,7 +771,7 @@ async function testMuseumWalkLook(browser) {
     await page.context().close();
 
     // スマホ: 指のスワイプ（CDP で送る）
-    // 狭い画面ではファイルのメニューが隠れるため、広い画面で文書を開いてから縦長にする（TC-MWLK-005 と同じ）
+    // 狭い画面ではファイルのメニューが隠れるため、広い画面で文書を開いてから縦長にする（TC-PRESENTMODE-105 と同じ）
     const phone = await openWebPageWithSample(browser, server, { hasTouch: true });
     await phone.setViewportSize({ width: 390, height: 844 });
     await phone.waitForTimeout(500);
@@ -815,7 +815,7 @@ async function testMuseumWalkLook(browser) {
       mouseStep, touchStep, left: left.yaw, right: right.yaw, leftEdge, rightEdge,
       tRight: tRight.yaw, tLeft: tLeft.yaw, tZ: [t0.z, tLeft.z], besideYaw: beside.yaw, besideOpacity, pcErrors, phoneErrors
     };
-    record('TC-MWLK-015', near(mouseStep, 12, 0.5) && near(touchStep, 30, 1)
+    record('TC-PRESENTMODE-115', near(mouseStep, 12, 0.5) && near(touchStep, 30, 1)
       && near(left.yaw, 100, 1) && near(right.yaw, -100, 1)
       && /mw-wall/.test(leftEdge) && /mw-wall/.test(rightEdge)
       && near(tRight.yaw, -100, 1) && near(tLeft.yaw, 100, 1)
@@ -827,7 +827,7 @@ async function testMuseumWalkLook(browser) {
   }
 }
 
-// TC-MWLK-016: スマホのピンチで近寄る・離れる（#437）
+// TC-PRESENTMODE-116: スマホのピンチで近寄る・離れる（#437）
 async function testMuseumWalkPinch(browser) {
   const server = await startWebServer();
   try {
@@ -887,7 +887,7 @@ async function testMuseumWalkPinch(browser) {
       yaw: [p0.userYaw, out.userYaw, min.userYaw, leftover.userYaw, look.userYaw], z: [p0.z, out.z, min.z, leftover.z],
       walked: [walked.zoomTarget, walked.z], errors
     };
-    record('TC-MWLK-016', near(out.zoomTarget, 0.75, 0.02)
+    record('TC-PRESENTMODE-116', near(out.zoomTarget, 0.75, 0.02)
       && near(kept.zoomTarget, 0.75, 0.02) && near(kept.zoom, 0.75, 0.02)
       && near(max.zoomTarget, 1, 0.001) && near(min.zoomTarget, -0.5, 0.001)
       && near(out.userYaw, p0.userYaw, 0.01) && near(min.userYaw, p0.userYaw, 0.01) && near(leftover.userYaw, p0.userYaw, 0.01)
@@ -903,7 +903,7 @@ async function testMuseumWalkPinch(browser) {
 // 上下の向き（pitch）が止まるまで待つ
 const waitPitchSettled = page => waitInfoSettled(page, 'pitch');
 
-// TC-MWLK-017: スロープを通るとき、足元へ向けて戻す（前進と後退で別々の角度、#435）
+// TC-PRESENTMODE-117: スロープを通るとき、足元へ向けて戻す（前進と後退で別々の角度、#435）
 async function testMuseumWalkRamp(browser) {
   const server = await startWebServer();
   try {
@@ -968,7 +968,7 @@ async function testMuseumWalkRamp(browser) {
     await page.context().close();
 
     const result = { ramp: r, fwd, back, stop, rm, reducedOn, errors };
-    record('TC-MWLK-017', fwd.min < -35 && fwd.min >= -40.5
+    record('TC-PRESENTMODE-117', fwd.min < -35 && fwd.min >= -40.5
       && back.min < -26 && back.min >= -30.5 && back.min > fwd.min + 5
       && fwd.endPitch > -1 && back.endPitch > -1 && stop.endPitch > -1
       && reducedOn === true && rm.min > -0.5
@@ -981,9 +981,9 @@ async function testMuseumWalkRamp(browser) {
 module.exports = {
   suites: [
     // 歩いて向きが変わるのを、コマの進みで待つ。並列で他の重いスイートと重なるとコマが遅くなり、互いに時間切れになるため、直列で流す
-    { name: 'testMuseumWalkRamp', tcPrefix: ['TC-MWLK-017'], fn: testMuseumWalkRamp, timeoutMs: 300000, serial: true },
-    { name: 'testMuseumWalkPinch', tcPrefix: ['TC-MWLK-016'], fn: testMuseumWalkPinch, timeoutMs: 180000 },
-    { name: 'testMuseumWalk', tcPrefix: ['TC-MWLK-001', 'TC-MWLK-002', 'TC-MWLK-003', 'TC-MWLK-004', 'TC-MWLK-005', 'TC-MWLK-006', 'TC-MWLK-007', 'TC-MWLK-008', 'TC-MWLK-009', 'TC-MWLK-010', 'TC-MWLK-011', 'TC-MWLK-012', 'TC-MWLK-013', 'TC-MWLK-014'], fn: testMuseumWalk, timeoutMs: 420000 },
-    { name: 'testMuseumWalkLook', tcPrefix: ['TC-MWLK-015'], fn: testMuseumWalkLook, timeoutMs: 300000 }
+    { name: 'testMuseumWalkRamp', tcPrefix: ['TC-PRESENTMODE-117'], fn: testMuseumWalkRamp, timeoutMs: 300000, serial: true },
+    { name: 'testMuseumWalkPinch', tcPrefix: ['TC-PRESENTMODE-116'], fn: testMuseumWalkPinch, timeoutMs: 180000 },
+    { name: 'testMuseumWalk', tcPrefix: ['TC-PRESENTMODE-101', 'TC-PRESENTMODE-102', 'TC-PRESENTMODE-103', 'TC-PRESENTMODE-104', 'TC-PRESENTMODE-105', 'TC-PRESENTMODE-106', 'TC-PRESENTMODE-107', 'TC-PRESENTMODE-108', 'TC-PRESENTMODE-109', 'TC-PRESENTMODE-110', 'TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114'], fn: testMuseumWalk, timeoutMs: 420000 },
+    { name: 'testMuseumWalkLook', tcPrefix: ['TC-PRESENTMODE-115'], fn: testMuseumWalkLook, timeoutMs: 300000 }
   ]
 };

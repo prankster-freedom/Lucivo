@@ -42,10 +42,10 @@ async function runTests() {
   assert.strictEqual(isReleaseOnly, true, 'Release commit should be recognized as docs/version-only');
   console.log('  -> areAllFilesDocsOrVersion passed.');
 
-  console.log('Testing evaluateE2E on overall docs-only commit (PR #60 commit e0a099d)...');
+  console.log('Testing evaluateE2E on overall docs-only commit (commit fe44698)...');
   const resultDocs = await evaluateE2E({
-    base: 'e0a099d~1',
-    head: 'e0a099d'
+    base: 'fe44698~1',
+    head: 'fe44698'
   });
   assert.strictEqual(resultDocs.e2e, false);
   assert.strictEqual(resultDocs.reason, 'overall-docs-or-version-only');

@@ -2,7 +2,7 @@
  * tests/structurizr-core.test.cjs
  *
  * Structurizr（C4 モデル）コアモジュール（info-string / lexer / parser / view-resolver /
- * text-metrics / layout-engine / elk-layout / svg-renderer）の単体テスト（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-001〜005）。
+ * text-metrics / layout-engine / elk-layout / svg-renderer）の単体テスト（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-001〜005, TC-STRUCTURIZR-020〜023）。
  * 実行: node tests/structurizr-core.test.cjs
  */
 'use strict';

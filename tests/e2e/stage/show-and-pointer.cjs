@@ -29,264 +29,8 @@ const {
   startWebServer,
   openWebPageWithSample,
   waitForSettled
-} = require('./helpers.cjs');
+} = require('../helpers.cjs');
 
-function inspectLightHead({ flowIndex, edgeIndex, t }) {
-  const flow = LucivoStage.lightPlans()[flowIndex];
-  const edge = flow.plan.edges[edgeIndex];
-  const index = Math.round((t - edge.start) * edge.speed / (edge.length / edge.count));
-  const m = flow.svg.getScreenCTM();
-  const x = edge.points[index * 2];
-  const y = edge.points[index * 2 + 1];
-  const rect = flow.front.getBoundingClientRect();
-  const scale = flow.front.width / rect.width;
-  const px = Math.round((m.a * x + m.e - rect.left) * scale);
-  const py = Math.round((m.d * y + m.f - rect.top) * scale);
-  const pixels = flow.front.getContext('2d').getImageData(px - 2, py - 2, 5, 5).data;
-  let alpha = 0;
-  for (let i = 3; i < pixels.length; i += 4) alpha = Math.max(alpha, pixels[i]);
-  return alpha;
-}
-
-function inspectLightPaint(flowIndex) {
-  const flow = LucivoStage.lightPlans()[flowIndex];
-  const painted = canvas => {
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    let count = 0;
-    for (let i = 3; i < data.length; i += 4) if (data[i] > 8) count++;
-    return count;
-  };
-  return { back: painted(flow.back), front: painted(flow.front) };
-}
-
-async function testSignalLight(browser) {
-  const page = await openStagePage(browser);
-  const showcaseMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
-
-  // TC-LIGHT-007 高速モードでは舞台演出を読み込まない
-  await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await setDocument(page, showcaseMd);
-  const fast = await page.evaluate(() => ({
-    loaded: typeof LucivoStage !== 'undefined',
-    script: !!document.querySelector('script[src*="stage.js"]'),
-    canvases: document.querySelectorAll('.signal-light-canvas').length
-  }));
-  record('TC-LIGHT-007', !fast.loaded && !fast.script && fast.canvases === 0, JSON.stringify(fast));
-
-  await selectVisualStyle(page, 'shapes');
-  await waitRendered(page);
-  await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.lightPlans().length >= 5);
-
-  // TC-LIGHT-005 図が画面に入るまでは計算しない。入ると動き、外れると止まる
-  await scrollToSlab(page, 9);
-  await page.waitForFunction(() => LucivoStage.lightPlans()[0].plan);
-  const visible = await page.evaluate(() => LucivoStage.lightPlans().map(f => ({ type: f.type, active: f.active, planned: !!f.plan })));
-
-  // TC-LIGHT-001 光は根のノードから、結線をたどって下流へ伝わる
-  const cascade = await page.evaluate(() => {
-    const { plan } = LucivoStage.lightPlans()[0];
-    const hit = e => e.start + e.length / e.speed;
-    const wrong = plan.edges.filter(e => {
-      const incoming = plan.edges.filter(i => i.to === e.from);
-      if (e.from < 0) return true;
-      if (!incoming.length) return Math.abs(e.start - plan.edges[0].start) > 0.001;
-      return Math.abs(e.start - Math.min(...incoming.map(hit))) > 0.001;
-    }).length;
-    return { edges: plan.edges.length, wrong, unmatched: plan.edges.filter(e => e.to < 0).length, cycle: plan.cycle, pulses: plan.pulses.length };
-  });
-  record('TC-LIGHT-001', cascade.edges === 6 && cascade.wrong === 0 && cascade.unmatched === 0 && cascade.pulses >= 7, JSON.stringify(cascade));
-
-  // TC-LIGHT-003 走っている間は 2 層に描かれ、余韻の間は何も描かない
-  await seekLight(page, 1.0);
-  const lit = await page.evaluate(inspectLightPaint, 0);
-  const headAlpha = await page.evaluate(inspectLightHead, { flowIndex: 0, edgeIndex: 2, t: 1.0 });
-  await seekLight(page, cascade.cycle - 0.05);
-  const dark = await page.evaluate(inspectLightPaint, 0);
-  record('TC-LIGHT-003', lit.back > 200 && lit.front > 50 && headAlpha > 100 && dark.back === 0 && dark.front === 0, JSON.stringify({ lit, headAlpha, dark }));
-
-  // TC-LIGHT-004 表示の倍率を変えても、光は線の上から外れない
-  const aligned = {};
-  await seekLight(page, 1.0);
-  aligned.canvas = headAlpha;
-  await page.click('.view-mode-btn[data-view-mode="split"]');
-  await page.waitForTimeout(500);
-  aligned.split = await page.evaluate(inspectLightHead, { flowIndex: 0, edgeIndex: 2, t: 1.0 });
-  await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await page.waitForTimeout(400);
-  await selectScale(page, '#visual-stage-container [data-action="scale-actual"][data-index="0"]');
-  await page.waitForTimeout(400);
-  aligned.actual = await page.evaluate(inspectLightHead, { flowIndex: 0, edgeIndex: 2, t: 1.0 });
-  await page.click('#visual-stage-container [data-action="scale-fit"][data-index="0"]');
-  await page.waitForTimeout(300);
-  await page.click('#visual-stage-container [data-action="zoom"][data-index="0"]');
-  await page.waitForTimeout(400);
-  aligned.zoomCanvases = await page.evaluate(() => document.querySelectorAll('#zoom-canvas .signal-light-canvas').length);
-  await page.click('#zoom-close-btn');
-  await page.waitForTimeout(200);
-  await page.evaluate(() => LucivoStage.seekLights(null));
-  record('TC-LIGHT-004', aligned.canvas > 100 && aligned.split > 100 && aligned.actual > 100 && aligned.zoomCanvases === 2, JSON.stringify(aligned));
-
-  // TC-LIGHT-010 光が走っている間のフレーム間隔
-  const frames = await page.evaluate(() => new Promise(resolve => {
-    const gaps = [];
-    let last = performance.now();
-    const step = t => {
-      gaps.push(t - last);
-      last = t;
-      if (gaps.length < 150) requestAnimationFrame(step);
-      else {
-        gaps.sort((a, b) => a - b);
-        resolve({ median: gaps[75], p95: gaps[142] });
-      }
-    };
-    requestAnimationFrame(step);
-  }));
-  record('TC-LIGHT-010', frames.median <= 20, JSON.stringify(frames));
-
-  await page.evaluate(() => { document.getElementById('preview-scroll').scrollTop = 0; });
-  await page.waitForTimeout(350);
-  const away = await page.evaluate(() => LucivoStage.lightPlans()[0].active);
-  record('TC-LIGHT-005', visible[0].active && visible[0].planned && !visible[3].planned && !visible[4].planned && !away, JSON.stringify({ visible, away }));
-
-  // TC-LIGHT-002 シーケンス図は時系列の順に 1 本ずつ流れ、長い図でも一巡の時間に上限がある
-  await scrollToSlab(page, 11);
-  // 版面の比率で分けた章は、続きのページの図も含めて数える（DD-VISUAL-105）
-  await page.evaluate(() => {
-    const first = document.querySelectorAll('#visual-stage-container .exhibition-slab:not(.is-continuation)')[11];
-    const pages = [first];
-    for (let n = first.nextElementSibling; n && n.classList.contains('is-continuation'); n = n.nextElementSibling) pages.push(n);
-    pages.flatMap(p => Array.from(p.querySelectorAll('.exhibition-viewport')))[1].scrollIntoView({ block: 'center' });
-  });
-  await page.waitForFunction(() => LucivoStage.lightPlans()[3].plan);
-  const sequence = await page.evaluate(() => {
-    const { plan } = LucivoStage.lightPlans()[3];
-    const starts = plan.edges.map(e => e.start);
-    return {
-      edges: plan.edges.length,
-      ordered: starts.every((s, i) => i === 0 || s > starts[i - 1]),
-      noOverlap: plan.edges.every((e, i) => i === 0 || e.start >= plan.edges[i - 1].start + plan.edges[i - 1].length / plan.edges[i - 1].speed),
-      cycle: plan.cycle
-    };
-  });
-  record('TC-LIGHT-002', sequence.edges >= 10 && sequence.ordered && sequence.noOverlap && sequence.cycle <= 13 + 0.25 + 2.2 + 0.01, JSON.stringify(sequence));
-
-  // TC-LIGHT-006 書き出す SVG に光が混ざらない（以前は CSS のない線が黒い塗りで書き出された）
-  const exported = await page.evaluate(() => {
-    const svgs = Array.from(document.querySelectorAll('#visual-stage-container .exhibition-viewport > svg'));
-    return {
-      svgs: svgs.length,
-      beams: svgs.filter(s => /flow-beam/.test(s.outerHTML)).length,
-      canvases: svgs.filter(s => s.querySelector('canvas')).length,
-      cached: Array.from(svgCache.values()).filter(s => /flow-beam/.test(s)).length
-    };
-  });
-  record('TC-LIGHT-006', exported.svgs === 5 && exported.beams === 0 && exported.canvases === 0 && exported.cached === 0, JSON.stringify(exported));
-
-  // TC-LIGHT-009 手順の光は transform だけで動き、丸への到達と反応の時刻が合う
-  const steps = await page.evaluate(() => {
-    const slabs = document.querySelectorAll('#visual-stage-container .exhibition-slab');
-    const horizontal = slabs[6].querySelector('.vs-steps');
-    const vertical = slabs[7].querySelector('.vs-steps.is-vertical');
-    const items = Array.from(horizontal.children);
-    const seconds = v => parseFloat(v);
-    const animation = horizontal.getAnimations({ subtree: true }).find(a => a.animationName === 'vs-comet-run');
-    const properties = animation ? Array.from(new Set(animation.effect.getKeyframes().flatMap(k => Object.keys(k)))).filter(k => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)) : [];
-    return {
-      name: getComputedStyle(horizontal, '::after').animationName,
-      verticalName: getComputedStyle(vertical, '::after').animationName,
-      duration: seconds(getComputedStyle(horizontal, '::after').animationDuration),
-      receiveDelays: items.map(li => seconds(getComputedStyle(li, '::after').animationDelay)),
-      chevronDelays: items.slice(1).map(li => seconds(getComputedStyle(li.querySelector('.vs-step-chevron')).animationDelay)),
-      properties
-    };
-  });
-  const stepsOk = steps.name === 'vs-comet-run' && steps.verticalName === 'vs-comet-run-vertical'
-    && Math.abs(steps.duration - 3 / 0.7) < 0.01
-    && JSON.stringify(steps.receiveDelays) === '[0,1,2,3]'
-    && JSON.stringify(steps.chevronDelays) === '[0.5,1.5,2.5]'
-    && steps.properties.every(p => ['transform', 'opacity'].includes(p));
-  record('TC-LIGHT-009', stepsOk, JSON.stringify(steps));
-
-  // TC-LIGHT-011 見た目（4 スタイル × Light / Dark）
-  for (const appearance of ['light', 'dark']) {
-    for (const style of VISUAL_STYLES) {
-      await setMode(page, { style, appearance });
-      await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.lightPlans().length >= 5);
-      await scrollToSlab(page, 9);
-      await page.waitForFunction(() => LucivoStage.lightPlans()[0].plan);
-      await seekLight(page, 1.0);
-      await page.locator('#visual-stage-container .exhibition-viewport').first().screenshot({ path: path.join(SHOT_DIR, `light-${style}-${appearance}-flow.png`) });
-      await seekLight(page, 1.75);
-      await page.locator('#visual-stage-container .exhibition-viewport').first().screenshot({ path: path.join(SHOT_DIR, `light-${style}-${appearance}-arrival.png`) });
-      await page.evaluate(() => LucivoStage.seekLights(null));
-      await scrollToSlab(page, 6);
-      await page.waitForTimeout(1300);
-      await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(6).screenshot({ path: path.join(SHOT_DIR, `light-${style}-${appearance}-steps.png`) });
-    }
-  }
-  // TC-LIGHT-012 トグルボタンで全フローアニメーション（Canvas と手順リスト）を ON/OFF でき、モード切替でも保つ
-  await scrollToSlab(page, 1);
-  await page.waitForTimeout(300);
-  const toggleInspect = () => page.evaluate(() => {
-    const btn = document.getElementById('btn-toggle-animation');
-    const steps = document.querySelector('#visual-stage-container .vs-steps');
-    const stepLi = steps ? steps.querySelector('li') : null;
-    const chev = steps ? steps.querySelector('.vs-step-chevron') : null;
-    const canvases = Array.from(document.querySelectorAll('.signal-light-canvas'));
-    return {
-      pressed: btn ? btn.getAttribute('aria-pressed') : null,
-      offClass: document.documentElement.classList.contains('is-animation-off'),
-      enabled: LucivoStage.isLightsEnabled(),
-      canvases: canvases.length,
-      visibleCanvases: canvases.filter(c => getComputedStyle(c).display !== 'none').length,
-      cometDisplay: steps ? getComputedStyle(steps, '::after').display : null,
-      liDisplay: stepLi ? getComputedStyle(stepLi, '::after').display : null,
-      chevronAnim: chev ? getComputedStyle(chev).animationName : null
-    };
-  });
-  const animBefore = await toggleInspect();
-  await page.click('#btn-toggle-animation');
-  await page.waitForTimeout(250);
-  const animOff = await toggleInspect();
-  // Stage Show へ入っても OFF 状態を維持する
-  await page.click('#btn-stage-show');
-  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
-  await page.waitForTimeout(250);
-  const animOffShow = await toggleInspect();
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(250);
-  // 再びクリックで ON に復帰する
-  await page.click('#btn-toggle-animation');
-  await page.waitForTimeout(350);
-  const animRestored = await toggleInspect();
-  record('TC-LIGHT-012',
-    animBefore.pressed === 'true' && !animBefore.offClass && animBefore.enabled && animBefore.visibleCanvases > 0 && animBefore.chevronAnim !== 'none'
-    && animOff.pressed === 'false' && animOff.offClass && !animOff.enabled && animOff.visibleCanvases === 0
-    && animOff.cometDisplay === 'none' && animOff.liDisplay === 'none' && animOff.chevronAnim === 'none'
-    && animOffShow.pressed === 'false' && animOffShow.offClass && !animOffShow.enabled && animOffShow.visibleCanvases === 0
-    && animRestored.pressed === 'true' && !animRestored.offClass && animRestored.enabled && animRestored.visibleCanvases > 0 && animRestored.chevronAnim !== 'none',
-    JSON.stringify({ animBefore, animOff, animOffShow, animRestored }));
-
-  if (page.consoleErrors.length) record('TC-LIGHT-CONSOLE', false, JSON.stringify(page.consoleErrors));
-  await page.context().close();
-
-  // TC-LIGHT-008 動きを減らす設定では光を出さない
-  const calm = await openStagePage(browser, { reducedMotion: 'reduce' });
-  await calm.click('#btn-visual-mode');
-  await setDocument(calm, showcaseMd);
-  await calm.waitForFunction(() => typeof LucivoStage !== 'undefined');
-  await calm.waitForTimeout(400);
-  const reduced = await calm.evaluate(() => {
-    const steps = document.querySelector('#visual-stage-container .vs-steps');
-    return {
-      canvases: document.querySelectorAll('.signal-light-canvas').length,
-      comet: getComputedStyle(steps, '::after').display,
-      chevron: getComputedStyle(steps.querySelector('.vs-step-chevron')).animationName
-    };
-  });
-  record('TC-LIGHT-008', reduced.canvases === 0 && reduced.comet === 'none' && reduced.chevron === 'none', JSON.stringify(reduced));
-  await calm.context().close();
-}
 
 function inspectShow() {
   const root = document.getElementById('visual-stage-container');
@@ -327,7 +71,7 @@ async function testStageShow(browser) {
   const showcaseMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
   await setDocument(page, showcaseMd);
 
-  // TC-SHOW-001 高速モード・Light・Split から 1 回の操作で発表を始める
+  // TC-STAGE-030 高速モード・Light・Split から 1 回の操作で発表を始める
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.showState().active);
   await waitRendered(page);
@@ -337,11 +81,11 @@ async function testStageShow(browser) {
   // シーンの数は、ページ割り（版面の比率で分けた続きのページ）で決まるため、書体などの環境で変わりうる。発表の中の数を使う
   const SCENES = entered.scenes;
   const countText = n => `${String(n).padStart(2, '0')} / ${String(SCENES).padStart(2, '0')}`;
-  record('TC-SHOW-001', entered.htmlClass && entered.covers && Math.abs(entered.wrapRatio - 1.6) <= 0.02 && entered.topElement
+  record('TC-STAGE-030', entered.htmlClass && entered.covers && Math.abs(entered.wrapRatio - 1.6) <= 0.02 && entered.topElement
     && entered.scenes === entered.pages && entered.scenes >= SHOWCASE_SCENES && entered.shown === 1
     && /exhibition-hero/.test(entered.tpl) && entered.appearance === 'dark' && entered.viewMode === 'canvas' && entered.isVisual && entered.count === countText(1), JSON.stringify(entered));
 
-  // TC-SHOW-002 ページ送り（→ / Space / ← / End / Home）
+  // TC-STAGE-031 ページ送り（→ / Space / ← / End / Home）
   await page.keyboard.press('ArrowRight');
   const second = await page.evaluate(inspectShow);
   await page.keyboard.press(' ');
@@ -352,10 +96,10 @@ async function testStageShow(browser) {
   const last = await page.evaluate(inspectShow);
   await page.keyboard.press('Home');
   const first = await page.evaluate(inspectShow);
-  record('TC-SHOW-002', second.index === 1 && third.index === 2 && back.index === 1 && last.index === SCENES - 1 && first.index === 0 && first.shown === 1,
+  record('TC-STAGE-031', second.index === 1 && third.index === 2 && back.index === 1 && last.index === SCENES - 1 && first.index === 0 && first.shown === 1,
     JSON.stringify([second.index, third.index, back.index, last.index, first.index]));
 
-  // TC-SHOW-026 シーン（ページ）は舞台の左右の中央に置き、画面に収める。背の低い章は、題を上に置いたまま、
+  // TC-STAGE-044 シーン（ページ）は舞台の左右の中央に置き、画面に収める。背の低い章は、題を上に置いたまま、
   // 本文をページの残りの高さの上下中央に置く（ページの組みのまま。DTP-SHOW-020, DTP-VTPL-150）
   const centered = [];
   for (let i = 1; i <= 4; i++) {
@@ -377,11 +121,11 @@ async function testStageShow(browser) {
   await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-centered.png') });
   await page.keyboard.press('Home');
   await page.waitForTimeout(600);
-  record('TC-SHOW-026', centered.some(c => c.short)
+  record('TC-STAGE-044', centered.some(c => c.short)
     && centered.every(c => Math.abs(c.left - c.right) <= 2 && c.top >= 0 && c.bottom >= 0 && Math.abs(c.ratio - 1.6) <= 0.02),
     JSON.stringify(centered));
 
-  // TC-SHOW-003 要点カード・手順は 1 項目ずつ見せる
+  // TC-STAGE-032 要点カード・手順は 1 項目ずつ見せる
   await pressUntil(page, () => document.querySelector('.is-scene.vs-tpl-points'));
   await page.waitForTimeout(800);
   const builtCount = () => document.querySelectorAll('.is-scene .is-built').length;
@@ -405,10 +149,10 @@ async function testStageShow(browser) {
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-steps-2.png') });
-  record('TC-SHOW-003', JSON.stringify(pointBuilds) === '[0,1,2,1]' && hiddenCard < 0.2 && stepCircle.opacity === '1' && !/, 0\)$/.test(stepCircle.circle),
+  record('TC-STAGE-032', JSON.stringify(pointBuilds) === '[0,1,2,1]' && hiddenCard < 0.2 && stepCircle.opacity === '1' && !/, 0\)$/.test(stepCircle.circle),
     JSON.stringify({ pointBuilds, hiddenCard, stepCircle }));
 
-  // TC-SHOW-005 図は舞台の高さに収まり、操作部品は隠れ、光も図に重なる
+  // TC-STAGE-034 図は舞台の高さに収まり、操作部品は隠れ、光も図に重なる
   await pressUntil(page, () => document.querySelector('.is-scene.vs-tpl-split'));
   await waitForSettled(page, { selector: '#visual-stage-container', frames: 4 });
   await seekLight(page, 1.0);
@@ -494,10 +238,10 @@ async function testStageShow(browser) {
   await wqhdPage.context().close();
 
   // 2 段組みの図の拡大の上限（DD-MERMAID-063）は、ページ単位の表示と同じく発表でも使う（ページの組みのまま見せる。cappedInShow は記録のみ）
-  record('TC-SHOW-005', diagram.header !== 'none' && diagram.buttonsHidden && diagram.fitsHeight && diagram.fitsWidth && flowHead > 100 && wideOverflows.length === 0 && targetScenes.length >= 6 && wqhdOverflows.length === 0,
+  record('TC-STAGE-034', diagram.header !== 'none' && diagram.buttonsHidden && diagram.fitsHeight && diagram.fitsWidth && flowHead > 100 && wideOverflows.length === 0 && targetScenes.length >= 6 && wqhdOverflows.length === 0,
     JSON.stringify({ diagram, flowHead, wideOverflows, cappedInShow, wqhdOverflows }));
 
-  // TC-SHOW-004 1 ページに収まらない章は、続きのページ（1 シーンずつ）で見せ、シーンの中はスクロールしない（DTP-SHOW-020, DD-VISUAL-107）
+  // TC-STAGE-033 1 ページに収まらない章は、続きのページ（1 シーンずつ）で見せ、シーンの中はスクロールしない（DTP-SHOW-020, DD-VISUAL-107）
   await page.keyboard.press('Home');
   await pressUntil(page, () => {
     const s = document.querySelector('#visual-stage-container .exhibition-wrap > .is-scene');
@@ -518,11 +262,11 @@ async function testStageShow(browser) {
     return { index: LucivoStage.showState().index, no: s.dataset.pageNo, cont: s.classList.contains('is-continuation'), pill: s.querySelector('.page-no-pill')?.textContent, scrollTop: root.scrollTop, overflow: root.scrollHeight - root.clientHeight };
   });
   await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-continued.png') });
-  record('TC-SHOW-004', tall.no === '1' && Number(tall.count) >= 2 && tall.overflow === 0
+  record('TC-STAGE-033', tall.no === '1' && Number(tall.count) >= 2 && tall.overflow === 0
     && nextPage.index === tall.index + 1 && nextPage.no === '2' && nextPage.cont && nextPage.pill === `2 / ${tall.count}` && nextPage.scrollTop === 0 && nextPage.overflow === 0,
     JSON.stringify({ tall, nextPage }));
 
-  // TC-SHOW-007 発表中に明暗を切り替えても、シーンを保つ
+  // TC-STAGE-036 発表中に明暗を切り替えても、シーンを保つ
   await page.keyboard.press('Home');
   await pressUntil(page, () => document.querySelector('.is-scene.vs-tpl-split'));
   const beforeToggle = await page.evaluate(inspectShow);
@@ -534,9 +278,9 @@ async function testStageShow(browser) {
   await page.keyboard.press('t');
   await waitRendered(page);
   await page.waitForTimeout(500);
-  record('TC-SHOW-007', beforeToggle.index === afterToggle.index && afterToggle.appearance === 'light' && afterToggle.shown === 1 && afterToggle.scenes === SCENES, JSON.stringify({ before: beforeToggle.appearance, after: afterToggle.appearance, index: afterToggle.index }));
+  record('TC-STAGE-036', beforeToggle.index === afterToggle.index && afterToggle.appearance === 'light' && afterToggle.shown === 1 && afterToggle.scenes === SCENES, JSON.stringify({ before: beforeToggle.appearance, after: afterToggle.appearance, index: afterToggle.index }));
 
-  // TC-SHOW-006 自動進行（項目ごとの送りと、最後の章から先頭への巡回）
+  // TC-STAGE-035 自動進行（項目ごとの送りと、最後の章から先頭への巡回）
   await page.keyboard.press('Home');
   await pressUntil(page, () => document.querySelector('.is-scene.vs-tpl-points'));
   await page.keyboard.press('a');
@@ -545,7 +289,7 @@ async function testStageShow(browser) {
   await page.keyboard.press('a');
   const autoOff = await page.evaluate(() => LucivoStage.showState().auto);
 
-  // TC-SHOW-008 終了すると元の状態に戻り、発表した章を表示する
+  // TC-STAGE-037 終了すると元の状態に戻り、発表した章を表示する
   await pressUntil(page, () => document.querySelector('.is-scene.vs-tpl-quote'));
   const quoteIndex = await page.evaluate(() => LucivoStage.showState().index);
   await page.keyboard.press('Escape');
@@ -568,7 +312,7 @@ async function testStageShow(browser) {
       rootFont: getComputedStyle(document.documentElement).fontSize
     };
   }, quoteIndex);
-  record('TC-SHOW-008', !exited.active && !exited.htmlClass && exited.appearance === 'light' && exited.viewMode === 'split' && !exited.isVisual && exited.leftovers === 0 && exited.sceneInView && exited.rootFont === '16px', JSON.stringify(exited));
+  record('TC-STAGE-037', !exited.active && !exited.htmlClass && exited.appearance === 'light' && exited.viewMode === 'split' && !exited.isVisual && exited.leftovers === 0 && exited.sceneInView && exited.rootFont === '16px', JSON.stringify(exited));
 
   // 短い文書で、自動進行が最後の章から先頭へ戻ること
   await setDocument(page, '# 題名\n\n## 一\n\n短い章です。\n');
@@ -580,9 +324,9 @@ async function testStageShow(browser) {
   const looped = await page.evaluate(() => LucivoStage.showState());
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
-  record('TC-SHOW-006', autoBuild >= 1 && !autoOff && looped.index === 0 && looped.auto, JSON.stringify({ autoBuild, autoOff, looped }));
+  record('TC-STAGE-035', autoBuild >= 1 && !autoOff && looped.index === 0 && looped.auto, JSON.stringify({ autoBuild, autoOff, looped }));
 
-  // TC-SHOW-009 章のない文書では発表を始めず、元の表示を保つ
+  // TC-STAGE-038 章のない文書では発表を始めず、元の表示を保つ
   await setDocument(page, '');
   await page.click('#btn-stage-show');
   await page.waitForTimeout(400);
@@ -593,9 +337,9 @@ async function testStageShow(browser) {
     viewMode: state.viewMode,
     toast: document.getElementById('toast-message').textContent
   }));
-  record('TC-SHOW-009', !empty.active && !empty.htmlClass && empty.appearance === 'light' && empty.viewMode === 'split' && /発表する章がありません/.test(empty.toast), JSON.stringify(empty));
+  record('TC-STAGE-038', !empty.active && !empty.htmlClass && empty.appearance === 'light' && empty.viewMode === 'split' && /発表する章がありません/.test(empty.toast), JSON.stringify(empty));
 
-  // TC-SHOW-010 見た目（全シーン）
+  // TC-STAGE-039 見た目（全シーン）
   await setDocument(page, showcaseMd);
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
@@ -612,7 +356,7 @@ async function testStageShow(browser) {
   }
   await page.keyboard.press('Escape');
 
-  // TC-SHOW-027 ステージ発表のエンドカード（#212）
+  // TC-STAGE-045 ステージ発表のエンドカード（#212）
   await setMode(page, { style: 'shapes', appearance: 'light' });
   const endCardMd = [
     '---',
@@ -658,13 +402,13 @@ async function testStageShow(browser) {
     && endCardShow.meta === '夜を編む図書館 ／ ひかりのしおり'
     && endCardShow.href === 'https://example.com/'
     && unsafeLinkCount === 0;
-  record('TC-SHOW-027', endCardOk, JSON.stringify({ endCardNormal, endCardShow, unsafeLinkCount }));
+  record('TC-STAGE-045', endCardOk, JSON.stringify({ endCardNormal, endCardShow, unsafeLinkCount }));
 
-  if (page.consoleErrors.length) record('TC-SHOW-CONSOLE', false, JSON.stringify(page.consoleErrors));
+  if (page.consoleErrors.length) record('TC-STAGE-CONSOLE2', false, JSON.stringify(page.consoleErrors));
   await page.context().close();
 }
 
-// TC-SHOW-011, 012: 発表の俯瞰（ライトテーブル）と光のポインター（FR-STAGE-003, FR-STAGE-004）
+// TC-STAGE-040, 041: 発表の俯瞰（ライトテーブル）と光のポインター（FR-STAGE-003, FR-STAGE-004）
 async function testStageOverviewPointer(browser) {
   const page = await openStagePage(browser);
   const showcaseMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
@@ -677,7 +421,7 @@ async function testStageOverviewPointer(browser) {
   await page.waitForTimeout(2000);
   await page.evaluate(() => new Promise(resolve => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
 
-  // TC-SHOW-011 俯瞰: 開くまでの時間、並び、光の停止、選択の移動、拡大して入る、元のシーンへ戻る
+  // TC-STAGE-040 俯瞰: 開くまでの時間、並び、光の停止、選択の移動、拡大して入る、元のシーンへ戻る
   const openMs = await page.evaluate(() => new Promise(resolve => {
     const t0 = performance.now();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', bubbles: true }));
@@ -735,9 +479,9 @@ async function testStageOverviewPointer(browser) {
     && !entered.overview && entered.index === 1 && entered.shown === 1 && entered.active
     && !clicked.overview && clicked.index === 10 && clicked.lightsOn
     && !escaped.overview && escaped.active && escaped.index === 10 && escaped.shown === 1;
-  record('TC-SHOW-011', overviewOk, JSON.stringify({ openMs, grid, moves, entered: entered.index, clicked, escaped: escaped.index }));
+  record('TC-STAGE-040', overviewOk, JSON.stringify({ openMs, grid, moves, entered: entered.index, clicked, escaped: escaped.index }));
 
-  // TC-SHOW-012 光のポインター: マウスに追従し、レイアウトを読まない。俯瞰と終了で消える
+  // TC-STAGE-041 光のポインター: マウスに追従し、レイアウトを読まない。俯瞰と終了で消える
   await page.keyboard.press('l');
   await page.mouse.move(200, 200);
   await page.evaluate(() => {
@@ -809,9 +553,9 @@ async function testStageOverviewPointer(browser) {
     && showModalOpen && showModalClosedStillActive
     && !inOverview.pointer && inOverview.display === 'none'
     && !afterExit.active && !afterExit.pointer && !/is-stage-(pointer|overview|show)/.test(afterExit.htmlClass);
-  record('TC-SHOW-012', pointerOk, JSON.stringify({ follow, lightPointer, showModalOpen, showModalClosedStillActive, inOverview, afterExit }));
+  record('TC-STAGE-041', pointerOk, JSON.stringify({ follow, lightPointer, showModalOpen, showModalClosedStillActive, inOverview, afterExit }));
 
-  // TC-SHOW-013 キーボードナビゲーション（通常閲覧時の操作・ヘルプ開閉・エディタ優先）
+  // TC-WORKSPACE-035 キーボードナビゲーション（通常閲覧時の操作・ヘルプ開閉・エディタ優先）
   // 1. ? キーでショートカットヘルプモーダルを開閉
   await page.keyboard.press('?');
   await page.waitForTimeout(150);
@@ -910,9 +654,9 @@ async function testStageOverviewPointer(browser) {
     && scrollAfterBracketR > scrollAfterK && scrollAfterBracketL < scrollAfterBracketR && modalListsBrackets
     && guideHasQuestion && f5NotIntercepted
     && editorValAfter.includes('m1234') && editorStyle === 'shapes';
-  record('TC-SHOW-013', show13Ok, JSON.stringify({ modalOpen, modalClosed, toggledMode, style3, style1, scrollBefore, scrollAfterJ1, scrollAfterJ2, scrollAfterK, scrollAfterBracketR, scrollAfterBracketL, modalListsBrackets, guideHasQuestion, f5NotIntercepted, editorValAfter: editorValAfter.slice(-10), ...(show13Ok ? {} : { navTimeline }) }));
+  record('TC-WORKSPACE-035', show13Ok, JSON.stringify({ modalOpen, modalClosed, toggledMode, style3, style1, scrollBefore, scrollAfterJ1, scrollAfterJ2, scrollAfterK, scrollAfterBracketR, scrollAfterBracketL, modalListsBrackets, guideHasQuestion, f5NotIntercepted, editorValAfter: editorValAfter.slice(-10), ...(show13Ok ? {} : { navTimeline }) }));
 
-  // TC-SHOW-014 幕間・質疑（Q&A）スタンバイカーテン（FR-STAGE-005）と自動進行ループ待機パルス（FR-STAGE-006）
+  // TC-STAGE-042 幕間・質疑（Q&A）スタンバイカーテン（FR-STAGE-005）と自動進行ループ待機パルス（FR-STAGE-006）
   await setDocument(page, showcaseMd);
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
@@ -977,9 +721,9 @@ async function testStageOverviewPointer(browser) {
     && !afterPillJump.curtain && afterPillJump.index === 8 && afterPillJump.active
     && qOpened && !escClosedCurtainOnly.curtain && escClosedCurtainOnly.active && escClosedCurtainOnly.index === 8
     && ambientState.autoLooped && ambientState.ambientClass && ambientState.titleAnim === 'lucivo-ambient-breathe';
-  record('TC-SHOW-014', show14Ok, JSON.stringify({ curtainOpen, afterPillJump, qOpened, escClosedCurtainOnly, ambientState }));
+  record('TC-STAGE-042', show14Ok, JSON.stringify({ curtainOpen, afterPillJump, qOpened, escClosedCurtainOnly, ambientState }));
 
-  // TC-SHOW-029 円形拡大鏡（FR-STAGE-007, DTP-SHOW-085, NFR-007）
+  // TC-STAGE-047 円形拡大鏡（FR-STAGE-007, DTP-SHOW-085, NFR-007）
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.showState().active);
   await page.keyboard.press('o');
@@ -1055,12 +799,12 @@ async function testStageOverviewPointer(browser) {
     && afterClickIdx !== beforeClickIdx
     && magOffByPointer.pointer && !magOffByPointer.magnifier
     && magOffByOverview.overview && !magOffByOverview.magnifier;
-  record('TC-SHOW-029', mag29Ok, JSON.stringify({ magFollow, magPresets, beforeClickIdx, afterClickIdx, magOffByPointer, magOffByOverview }));
+  record('TC-STAGE-047', mag29Ok, JSON.stringify({ magFollow, magPresets, beforeClickIdx, afterClickIdx, magOffByPointer, magOffByOverview }));
 
-  if (page.consoleErrors.length) record('TC-SHOW-CONSOLE2', false, JSON.stringify(page.consoleErrors));
+  if (page.consoleErrors.length) record('TC-STAGE-CONSOLE3', false, JSON.stringify(page.consoleErrors));
   await page.context().close();
 
-  // TC-SHOW-025 HUD の操作説明とボタンの文字サイズ・重なり防止（#124）
+  // TC-STAGE-043 HUD の操作説明とボタンの文字サイズ・重なり防止（#124）
   const desktopPage = await openStagePage(browser, { width: 1440, height: 900 });
   const sampleMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
   await setDocument(desktopPage, sampleMd);
@@ -1141,9 +885,9 @@ async function testStageOverviewPointer(browser) {
     && mobileLandHud.btnHeight >= 36 && mobileLandHud.rightMargin >= 60 && mobileLandHud.bottomMargin >= 20 && mobileLandHud.noOverlap
     && mobilePortHud.hudFont >= 14 && mobilePortHud.hintFont >= 14 && mobilePortHud.btnFont >= 14
     && mobilePortHud.btnHeight >= 36 && mobilePortHud.bottomMargin >= 44 && mobilePortHud.noOverlap;
-  record('TC-SHOW-025', show25Ok, JSON.stringify({ desktopHud, mobileLandHud, mobilePortHud }));
+  record('TC-STAGE-043', show25Ok, JSON.stringify({ desktopHud, mobileLandHud, mobilePortHud }));
 
-  // TC-SHOW-028 スマホの左右スワイプで送り戻す（#436、FR-STAGE-002、DD-STAGE-046）
+  // TC-STAGE-046 スマホの左右スワイプで送り戻す（#436、FR-STAGE-002、DD-STAGE-046）
   const swipeCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const swipePage = await swipeCtx.newPage();
   const swipeErrors = [];
@@ -1180,14 +924,11 @@ async function testStageOverviewPointer(browser) {
   const touchAction = await swipePage.evaluate(() => getComputedStyle(document.getElementById('visual-stage-container')).touchAction);
   await swipeCtx.close();
   const swipeResult = { swipeStart, afterTap, afterLeft, afterLeft2, afterRight, afterShort, afterVertical, touchAction, swipeErrors };
-  record('TC-SHOW-028', swipeStart === 0 && afterTap === 1 && afterLeft === 2 && afterLeft2 === 3 && afterRight === 2
+  record('TC-STAGE-046', swipeStart === 0 && afterTap === 1 && afterLeft === 2 && afterLeft2 === 3 && afterRight === 2
     && afterShort === 2 && afterVertical === 2 && touchAction === 'pan-y' && swipeErrors.length === 0, JSON.stringify(swipeResult));
 }
 
-// TC-UI-001〜003: 狭い画面のヘッダー・Web 版の更新確認非表示・Split 境目ドラッグ（#88, #89, #82）
-
 module.exports = {
-  testSignalLight,
   testStageShow,
   testStageOverviewPointer
 };

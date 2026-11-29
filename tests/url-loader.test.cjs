@@ -1,7 +1,7 @@
 /**
  * tests/url-loader.test.cjs
  *
- * src/ts/ui/url-loader.ts の単体テスト（FR-FILEIO-013, DD-FILEIO-070, #370）。
+ * src/ts/ui/url-loader.ts の単体テスト（FR-FILEIO-013, DD-FILEIO-070, #370, TC-FILEIO-056）。
  * 実行: node tests/url-loader.test.cjs
  */
 'use strict';

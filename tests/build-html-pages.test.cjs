@@ -1,4 +1,4 @@
-// HTML のひな形から作る、言語別のページ・転送用のページ・スタンドアロン版の index.html を確かめる
+// HTML のひな形から作る、言語別のページ・転送用のページ・スタンドアロン版の index.html を確かめる（TC-I18N-010〜012）。
 // （tools/build-html-pages.cjs、doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-009、FR-I18N-001、#443）。
 // 転送の動き（ブラウザでの言語の判定、クエリと # の引き継ぎ）は、E2E（TC-I18N-005〜009）で確かめる。
 const assert = require('assert');

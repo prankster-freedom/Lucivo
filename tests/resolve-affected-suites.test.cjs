@@ -66,4 +66,13 @@ const graph = buildReverseDependencyGraph();
   assert.strictEqual(resolveAffectedSuites(['tools/some-unknown-script.cjs'], graph).mode, 'all');
 }
 
+// 7. サブフォルダ配下の E2E テスト変更でも対象スイートのみを解決できる
+{
+  const res = resolveAffectedSuites(['tests/e2e/mermaid/rendering.cjs'], graph);
+  assert.strictEqual(res.mode, 'partial');
+  assert.ok(res.suites.includes('testDiagramRendering'));
+  assert.ok(res.suites.includes('testSyntaxErrorCleanup'));
+  assert.ok(!res.suites.includes('testFileLoading'));
+}
+
 console.log('resolve-affected-suites.test.cjs: all assertions passed');

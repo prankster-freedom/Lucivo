@@ -1,0 +1,823 @@
+const path = require('path');
+const fs = require('fs');
+const {
+  ROOT_DIR,
+  APP_DIR,
+  APP_URL,
+  SAMPLE,
+  OUT_DIR,
+  SHOT_DIR,
+  VISUAL_STYLES,
+  MODES,
+  SHOWCASE_SCENES,
+  sceneCount,
+  record,
+  openApp,
+  waitRendered,
+  formattedForLoad,
+  loadSample,
+  selectVisualStyle,
+  setMode,
+  selectScale,
+  openStagePage,
+  setDocument,
+  scrollToSlab,
+  seekLight,
+  ENCODING_FIXTURE,
+  FORMAT_FIXTURE,
+  MD_MODES,
+  startWebServer,
+  openWebPageWithSample
+} = require('../helpers.cjs');
+
+
+function inspectEdgeStyle(isVisual) {
+  const root = document.querySelector(isVisual ? '#visual-stage-container' : '#standard-doc-container');
+  return Array.from(root.querySelectorAll('[id^="diagram-frame-"]')).map(card => {
+    const svg = card.querySelector('[data-stage-index] > svg');
+    const active = card.querySelector('.edge-curve-btn.is-active');
+    const paths = svg ? Array.from(svg.querySelectorAll('path.flowchart-link, path.transition, path.relation')).map(p => p.getAttribute('d') || '') : [];
+    return {
+      idx: card.id.replace('diagram-frame-', ''),
+      type: svg ? svg.getAttribute('aria-roledescription') : null,
+      picker: card.querySelectorAll('.edge-curve-btn').length,
+      active: active ? active.getAttribute('data-curve') : null,
+      pressed: active ? active.getAttribute('aria-pressed') : null,
+      curved: paths.some(d => /C/.test(d)),
+      sig: paths.join('|').slice(0, 200)
+    };
+  });
+}
+
+// クラス図の線の端の向き（DD-MERMAID-084）を調べる。ページ内で実行する。
+// 記号（継承の三角形など）が付く端ごとに、端の区間が縦（x の差が 0.5px 未満）かを返す
+function inspectClassEdgeEnds(isVisual) {
+  const root = document.querySelector(isVisual ? '#visual-stage-container' : '#standard-doc-container');
+  const svg = Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === 'classDiagram');
+  if (!svg) return null;
+  const ends = [];
+  for (const p of svg.querySelectorAll('path.relation')) {
+    const nums = (p.getAttribute('d') || '').match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g) || [];
+    const pts = [];
+    for (let i = 0; i + 1 < nums.length; i += 2) pts.push([+nums[i], +nums[i + 1]]);
+    if (pts.length < 2) continue;
+    const id = p.id.split('-').slice(-1)[0];
+    if (p.getAttribute('marker-start')) ends.push({ id, end: 'start', dx: +Math.abs(pts[1][0] - pts[0][0]).toFixed(2) });
+    if (p.getAttribute('marker-end')) {
+      const n = pts.length;
+      ends.push({ id, end: 'end', dx: +Math.abs(pts[n - 1][0] - pts[n - 2][0]).toFixed(2) });
+    }
+  }
+  return { ends, vertical: ends.length > 0 && ends.every(e => e.dx < 0.5) };
+}
+
+async function testEdgeStyle(browser) {
+  const page = await openApp(browser);
+  await waitRendered(page);
+  await loadSample(page);
+  const byIdx = (list, idx) => list.find(c => c.idx === String(idx));
+
+  // TC-MERMAID-060 既定: フローチャートとクラス図は直角、状態遷移図は曲線で選択があり、他の図種には選択がない
+  const initial = await page.evaluate(inspectEdgeStyle, false);
+  const flows = initial.filter(c => c.type === 'flowchart-v2');
+  const states = initial.filter(c => c.type === 'stateDiagram');
+  const classes = initial.filter(c => c.type === 'classDiagram');
+  const others = initial.filter(c => !['flowchart-v2', 'stateDiagram', 'classDiagram'].includes(c.type));
+  const isDefault = (c, curve, curved) => c.picker === 3 && c.active === curve && c.pressed === 'true' && c.curved === curved;
+  record('TC-MERMAID-060', flows.length >= 3 && flows.every(c => isDefault(c, 'step', false))
+    && states.length >= 1 && states.every(c => isDefault(c, 'smooth', true))
+    && classes.length >= 1 && classes.every(c => isDefault(c, 'step', false))
+    && others.every(c => c.picker === 0),
+    JSON.stringify({ flows: flows.map(c => ({ idx: c.idx, active: c.active, curved: c.curved })), states: states.map(c => ({ idx: c.idx, active: c.active, curved: c.curved })), classes: classes.map(c => ({ idx: c.idx, active: c.active, curved: c.curved })), otherPickers: others.filter(c => c.picker).map(c => c.idx) }));
+  // TC-MERMAID-066（高速モードの分）直角のクラス図で、記号が付く端の区間が縦になる。判定は Visual Stage の分と合わせて後で記録する
+  const classEndsFast = await page.evaluate(inspectClassEdgeEnds, false);
+
+  // TC-MERMAID-065 状態遷移図とクラス図も、図ごとに形状を変えられる
+  const st = states[0].idx, cl = classes[0].idx;
+  await page.click(`#standard-doc-container .edge-curve-btn[data-index="${st}"][data-curve="straight"]`);
+  await waitRendered(page);
+  await page.click(`#standard-doc-container .edge-curve-btn[data-index="${cl}"][data-curve="smooth"]`);
+  await waitRendered(page);
+  const changed = await page.evaluate(inspectEdgeStyle, false);
+  record('TC-MERMAID-065', byIdx(changed, st).active === 'straight' && !byIdx(changed, st).curved && byIdx(changed, st).sig !== byIdx(initial, st).sig
+    && byIdx(changed, cl).active === 'smooth' && byIdx(changed, cl).curved,
+    JSON.stringify({ state: { active: byIdx(changed, st).active, curved: byIdx(changed, st).curved }, class: { active: byIdx(changed, cl).active, curved: byIdx(changed, cl).curved } }));
+  await page.setInputFiles('#file-input', SAMPLE);
+  await waitRendered(page);
+
+  // TC-MERMAID-061 1 つの図だけ形状を変えられる
+  const otherFlow = flows[1].idx;
+  await page.click('#standard-doc-container .edge-curve-btn[data-index="0"][data-curve="smooth"]');
+  await waitRendered(page);
+  const smooth = await page.evaluate(inspectEdgeStyle, false);
+  await page.click('#standard-doc-container .edge-curve-btn[data-index="0"][data-curve="straight"]');
+  await waitRendered(page);
+  const straight = await page.evaluate(inspectEdgeStyle, false);
+  const s0 = byIdx(smooth, 0), t0 = byIdx(straight, 0), i0 = byIdx(initial, 0);
+  record('TC-MERMAID-061', s0.active === 'smooth' && s0.curved && t0.active === 'straight' && !t0.curved && t0.sig !== i0.sig
+    && byIdx(smooth, otherFlow).active === 'step' && byIdx(smooth, otherFlow).sig === byIdx(initial, otherFlow).sig,
+    JSON.stringify({ smooth: { active: s0.active, curved: s0.curved }, straight: { active: t0.active, curved: t0.curved, differsFromStep: t0.sig !== i0.sig }, other: byIdx(smooth, otherFlow).active }));
+
+  // TC-MERMAID-062 選択は Visual Stage でも保たれ、文書全体の矢印形状の切替はない
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  const visual = await page.evaluate(inspectEdgeStyle, true);
+  const globalSwitch = await page.evaluate(() => document.querySelectorAll('.curve-option-btn, [data-curve-set]').length);
+  record('TC-MERMAID-062', byIdx(visual, 0).active === 'straight' && !byIdx(visual, 0).curved && byIdx(visual, otherFlow).active === 'step' && globalSwitch === 0,
+    JSON.stringify({ visual0: byIdx(visual, 0).active, visualOther: byIdx(visual, otherFlow).active, globalSwitch }));
+  const card = await page.$('#visual-stage-container #diagram-frame-0');
+  if (card) await card.screenshot({ path: path.join(SHOT_DIR, 'edge-shapes-light-00-straight.png') });
+
+  // TC-MERMAID-066 直角のクラス図は、継承の三角形などの記号が付く端で、線が箱に垂直に出入りする（高速モード・Visual Stage）
+  const classEndsVisual = await page.evaluate(inspectClassEdgeEnds, true);
+  record('TC-MERMAID-066', !!classEndsFast && classEndsFast.vertical && classEndsFast.ends.some(e => e.end === 'start')
+    && !!classEndsVisual && classEndsVisual.vertical,
+    JSON.stringify({ fast: classEndsFast, visual: classEndsVisual }));
+  const classCard = await page.$(`#visual-stage-container #diagram-frame-${cl}`);
+  if (classCard) await classCard.screenshot({ path: path.join(SHOT_DIR, 'edge-shapes-light-class-step.png') });
+
+  // TC-MERMAID-063 ファイルを読み込み直すと既定に戻る
+  await setMode(page, { style: 'std', appearance: 'light' });
+  await page.setInputFiles('#file-input', SAMPLE);
+  await waitRendered(page);
+  const reloaded = await page.evaluate(inspectEdgeStyle, false);
+  record('TC-MERMAID-063', byIdx(reloaded, 0).active === 'step' && !byIdx(reloaded, 0).curved, JSON.stringify({ after: byIdx(reloaded, 0).active }));
+  if (page.consoleErrors.length) record('TC-MERMAID-CONSOLE', false, JSON.stringify(page.consoleErrors));
+  await page.close();
+}
+
+
+async function testDiagramPanZoom(browser) {
+  const page = await openStagePage(browser);
+  // 0: 横に長く、Fit でもスクロール表示になる図。1: 小さな図
+  const chain = Array.from({ length: 28 }, (_, i) => `  N${i}[工程 ${i}] --> N${i + 1}[工程 ${i + 1}]`).join('\n');
+  const md = `# 図\n\n\`\`\`mermaid\nflowchart LR\n${chain}\n\`\`\`\n\n## 小さな図\n\n\`\`\`mermaid\nflowchart TD\n  A --> B\n\`\`\`\n`;
+  await setDocument(page, md);
+  const vpSel = i => `#preview-scroll [data-stage-index="${i}"]`;
+  const vpState = i => page.evaluate(sel => {
+    const vp = document.querySelector(sel);
+    const svg = vp.querySelector(':scope > svg');
+    const frame = vp.closest('[id^="diagram-frame-"]');
+    return {
+      scrollLeft: Math.round(vp.scrollLeft),
+      scrollable: vp.scrollWidth > vp.clientWidth + 1,
+      pannable: vp.classList.contains('is-pannable'),
+      panning: vp.classList.contains('is-panning'),
+      cursor: getComputedStyle(vp).cursor,
+      zoomed: vp.classList.contains('is-zoomed'),
+      width: Math.round(svg.getBoundingClientRect().width),
+      vbWidth: Math.round(svg.viewBox.baseVal.width),
+      activeScale: Array.from(frame.querySelectorAll('.scale-btn.is-active')).map(b => b.dataset.action)
+    };
+  }, vpSel(i));
+  const center = async i => {
+    const box = await page.locator(vpSel(i)).boundingBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+
+  const rows = [];
+  for (const mode of ['fast', 'visual']) {
+    if (mode === 'visual') {
+      await page.click('#btn-visual-mode');
+      await waitRendered(page);
+      await page.locator(vpSel(0)).scrollIntoViewIfNeeded();
+    }
+    // TC-MERMAID-046: スクロール表示の図をつかんで左へ 300px 動かすと、図の右側が見える。
+    // Fit は図全体を枠に収める（NFR-005）ため、100% に切り替えてスクロール表示にする
+    await selectScale(page, `#preview-scroll [data-action="scale-actual"][data-index="0"]`);
+    await page.locator(vpSel(0)).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(100);
+    const c = await center(0);
+    await page.mouse.move(c.x, c.y);
+    const before = await vpState(0);
+    await page.mouse.down();
+    await page.mouse.move(c.x - 150, c.y, { steps: 5 });
+    await page.mouse.move(c.x - 300, c.y, { steps: 5 });
+    const during = await vpState(0);
+    await page.mouse.up();
+    const after = await vpState(0);
+    // スクロール表示にならない小さな図は、つかめない
+    const small = await center(1);
+    await page.mouse.move(small.x, small.y);
+    const smallState = await vpState(1);
+    // 後のテスト（TC-MERMAID-047 など）のため、Fit に戻す
+    await page.click(`#preview-scroll [data-action="scale-fit"][data-index="0"]`);
+    rows.push({ mode, before, during, after, smallState, pass: before.scrollable && before.pannable && before.cursor === 'grab'
+      && during.panning && during.cursor === 'grabbing' && Math.abs(after.scrollLeft - before.scrollLeft - 300) <= 3
+      && !after.panning && !smallState.scrollable && !smallState.pannable && smallState.cursor !== 'grab' });
+  }
+  record('TC-MERMAID-046', rows.every(r => r.pass), JSON.stringify(rows));
+
+  // 図の上にカーソルを置いてから Ctrl + ホイールを回す（拡大・縮小でスクロールすると、カーソルの下の要素が変わるため）
+  const ctrlWheelOn = async (i, deltaY, times = 1) => {
+    for (let k = 0; k < times; k++) {
+      await page.locator(vpSel(i)).scrollIntoViewIfNeeded();
+      const s = await page.locator(`${vpSel(i)} > svg`).boundingBox();
+      await page.mouse.move(s.x + Math.min(s.width / 2, 20), s.y + s.height / 2);
+      await page.keyboard.down('Control');
+      await page.mouse.wheel(0, deltaY);
+      await page.keyboard.up('Control');
+    }
+    await page.waitForTimeout(100);
+  };
+  // TC-MERMAID-047: Ctrl + ホイールで、その図だけが拡大・縮小し、上限と下限で止まる。スクロール表示の図では、カーソルの下の点が保たれる
+  const zoomRows = [];
+  for (const mode of ['visual', 'fast']) {
+    if (mode === 'fast') {
+      await page.click('#btn-mode-fast');
+      await waitRendered(page);
+    }
+    const start = await vpState(1);
+    const other = await vpState(0);
+    await ctrlWheelOn(1, -300);
+    const zoomedIn = await vpState(1);
+    await ctrlWheelOn(1, -500, 12);
+    const maxed = await vpState(1);
+    await ctrlWheelOn(1, 500, 20);
+    const minned = await vpState(1);
+    const otherAfter = await vpState(0);
+    // 0 の図（スクロール表示）の、表示枠の中央の点で拡大する
+    await page.locator(vpSel(0)).scrollIntoViewIfNeeded();
+    const vbox = await page.locator(vpSel(0)).boundingBox();
+    const box = await page.locator(`${vpSel(0)} > svg`).boundingBox();
+    const px = vbox.x + vbox.width / 2;
+    const py = box.y + box.height / 2;
+    const fx = (px - box.x) / box.width;
+    await page.mouse.move(px, py);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -300);
+    await page.keyboard.up('Control');
+    await page.waitForTimeout(100);
+    const box2 = await page.locator(`${vpSel(0)} > svg`).boundingBox();
+    const anchorDx = Math.round(Math.abs(box2.x + box2.width * fx - px));
+    const anchorDy = Math.round(Math.abs(box2.y + box2.height / 2 - py));
+    const anchorGrew = box2.width > box.width * 1.3;
+    // プレビューのスクロールが端に達したときは、縦方向の点を保てない（スクロールできる範囲までしか動かせない）
+    const atScrollEdge = await page.evaluate(sel => {
+      const sc = findScrollParent(document.querySelector(sel));
+      return sc.scrollTop <= 0 || sc.scrollTop >= sc.scrollHeight - sc.clientHeight - 1;
+    }, vpSel(0));
+    const pageZoom = await page.evaluate(() => window.visualViewport.scale);
+    zoomRows.push({ mode, start, zoomedIn, maxed, minned, anchorDx, anchorDy, anchorGrew, atScrollEdge, pageZoom,
+      pass: zoomedIn.zoomed && zoomedIn.width > start.width * 1.4 && zoomedIn.activeScale.length === 0
+        && Math.abs(maxed.width - maxed.vbWidth * 4) <= 3 && Math.abs(minned.width - minned.vbWidth * 0.25) <= 2
+        && otherAfter.width === other.width && !otherAfter.zoomed
+        && anchorGrew && anchorDx <= 3 && (anchorDy <= 3 || atScrollEdge) && pageZoom === 1 });
+    // 次のモードの確認のため、倍率を戻す
+    await page.click(`#preview-scroll [data-action="scale-fit"][data-index="0"]`);
+    await page.click(`#preview-scroll [data-action="scale-fit"][data-index="1"]`);
+  }
+  record('TC-MERMAID-047', zoomRows.every(r => r.pass), JSON.stringify(zoomRows));
+
+  // TC-MERMAID-048: Fit / 1:1 を選ぶと Ctrl + ホイールの倍率を解除する。ホイールだけ（Ctrl なし）では倍率を変えない。発表中は受け付けない
+  const fitState = await vpState(1);
+  await ctrlWheelOn(1, -300);
+  const zoomedForFit = await vpState(1);
+  await page.click(`#preview-scroll [data-action="scale-fit"][data-index="1"]`);
+  const backToFit = await vpState(1);
+  await ctrlWheelOn(1, -300);
+  await selectScale(page, `#preview-scroll [data-action="scale-actual"][data-index="1"]`);
+  const backToActual = await vpState(1);
+  await page.click(`#preview-scroll [data-action="scale-fit"][data-index="1"]`);
+  const plainBefore = await vpState(1);
+  const b = await center(1);
+  await page.mouse.move(b.x, b.y);
+  await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(100);
+  const plainAfter = await vpState(1);
+  await page.evaluate(() => document.documentElement.classList.add('is-stage-show'));
+  const showBefore = await vpState(1);
+  await page.locator(vpSel(1)).scrollIntoViewIfNeeded();
+  const b2 = await center(1);
+  await page.mouse.move(b2.x, b2.y);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.up('Control');
+  const showAfter = await vpState(1);
+  await page.evaluate(() => document.documentElement.classList.remove('is-stage-show'));
+  record('TC-MERMAID-048', zoomedForFit.zoomed && !backToFit.zoomed && backToFit.width === fitState.width && backToFit.activeScale.join() === 'scale-fit'
+    && !backToActual.zoomed && Math.abs(backToActual.width - backToActual.vbWidth) <= 2 && backToActual.activeScale.join() === 'scale-actual'
+    && !plainAfter.zoomed && plainAfter.width === plainBefore.width && !showAfter.zoomed && showAfter.width === showBefore.width
+    && page.consoleErrors.length === 0,
+  JSON.stringify({ fitState, zoomedForFit, backToFit, backToActual, plainBefore, plainAfter, showBefore, showAfter, errors: page.consoleErrors }));
+  await page.context().close();
+}
+
+function luminance(c) {
+  const m = (c || '').match(/[\d.]+/g);
+  if (!m) return null;
+  const [r, g, b] = m.map(Number);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+// TC-MERMAID-016, 017, 023, 024: 安全性、Visual Stage の細部と Dark
+async function testVisualStageQuality(browser) {
+  const page = await openApp(browser);
+  await waitRendered(page);
+
+  // TC-MERMAID-016 Mermaid の図の中の HTML とクリック時のスクリプト呼び出しが無効
+  const mermaidXss = await page.evaluate(async () => {
+    const ed = document.getElementById('markdown-editor');
+    ed.value = '# 図の安全性\n\n```mermaid\nflowchart TD\n  A["<img src=x onerror=window.__mxss=1>"] --> B\n  click A call alert(1)\n  click B "javascript:window.__mxss=2"\n```\n';
+    renderApp();
+    return true;
+  });
+  await waitRendered(page);
+  await page.waitForTimeout(300);
+  const mx = await page.evaluate(() => {
+    const svg = document.querySelector('#standard-doc-container [data-stage-index="0"] svg');
+    const handlers = svg ? Array.from(svg.querySelectorAll('*')).filter(el => Array.from(el.attributes).some(a => /^on/i.test(a.name))).length : -1;
+    return { svg: !!svg, imgs: svg ? svg.querySelectorAll('img').length : -1, eventHandlers: handlers, jsLinks: svg ? svg.querySelectorAll('a[href^="javascript"], a[*|href^="javascript"]').length : -1, xss: !!window.__mxss };
+  });
+  // Mermaid の strict は、HTML タグを文字にせず、DOMPurify で危険な属性を取り除く。img 要素は残るが、イベント属性は残らない。
+  // テストで書いた img（src=x）の読み込みエラーはコンソールに出るため、ここまでのエラーは集計から外す
+  page.consoleErrors = page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND/.test(e));
+  record('TC-MERMAID-016', mermaidXss && mx.svg && mx.eventHandlers === 0 && mx.jsLinks === 0 && !mx.xss, JSON.stringify(mx));
+
+  // TC-MERMAID-017 Visual Stage の見出しの文字は HTML として解釈されない
+  await page.evaluate(() => {
+    const ed = document.getElementById('markdown-editor');
+    ed.value = '# &lt;img src=x onerror="window.__hxss=1"&gt;\n\n## &lt;img src=x onerror="window.__hxss=2"&gt;\n\n本文\n';
+  });
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  await page.waitForTimeout(300);
+  const hx = await page.evaluate(() => {
+    const root = document.getElementById('visual-stage-container');
+    return { imgs: root.querySelectorAll('img').length, heroText: (root.querySelector('.exhibition-hero h1') || {}).textContent, xss: !!window.__hxss };
+  });
+  record('TC-MERMAID-017', hx.imgs === 0 && !hx.xss && /<img src=x/.test(hx.heroText || ''), JSON.stringify(hx));
+
+  // 以降は samples/notation_sample.md で確かめる
+  await setMode(page, { style: 'std', appearance: 'light' });
+  await loadSample(page);
+
+  // TC-MERMAID-043 小さな図は 1.5 倍までしか拡大しない。1:1 は元の大きさ
+  const scale = await page.evaluate(() => {
+    const svg = document.querySelector('#standard-doc-container [data-stage-index="0"] > svg');
+    return +(svg.getBoundingClientRect().width / svg.viewBox.baseVal.width).toFixed(2);
+  });
+  await selectScale(page, '#standard-doc-container [data-action="scale-actual"][data-index="0"]');
+  const actual = await page.evaluate(() => {
+    const svg = document.querySelector('#standard-doc-container [data-stage-index="0"] > svg');
+    return { width: svg.getBoundingClientRect().width, vb: svg.viewBox.baseVal.width };
+  });
+  record('TC-MERMAID-043', scale <= 1.51 && scale >= 1.2 && Math.abs(actual.width - actual.vb) <= 2, JSON.stringify({ fitScale: scale, actual }));
+
+  // TC-MERMAID-023 Visual Stage の細部: Cards の帯と文字、Circles のキャメル色の文字、ヒーローの固定文言、Dark の表の区切り線
+  await setMode(page, { style: 'cards', appearance: 'light' });
+  const cards = await page.evaluate(() => {
+    const svg = document.querySelector('#visual-stage-container [data-stage-index="0"] svg');
+    return Array.from(svg.querySelectorAll('g.node')).map(g => {
+      const cap = Array.from(g.querySelectorAll('rect')).find(r => /vis-cap/.test(r.style.fill || ''));
+      const label = g.querySelector(':scope > .label');
+      if (!cap || !label) return null;
+      // ラベルの枠（行の高さを含む箱）の中心が帯より下にあり、枠と帯の重なりが 2px 以内であること
+      const box = (label.querySelector('foreignObject div, text') || label).getBoundingClientRect();
+      const capBottom = cap.getBoundingClientRect().bottom;
+      return { overlap: +(capBottom - box.top).toFixed(1), centerBelow: (box.top + box.bottom) / 2 > capBottom };
+    }).filter(v => v !== null);
+  });
+  await setMode(page, { style: 'circles', appearance: 'light' });
+  const camel = await page.evaluate(() => {
+    const svg = document.querySelector('#visual-stage-container [data-stage-index="0"] svg');
+    const node = Array.from(svg.querySelectorAll('g.node')).find(g => {
+      const shape = g.querySelector('rect, polygon');
+      return shape && getComputedStyle(shape).fill === 'rgb(236, 182, 116)';
+    });
+    const text = node && node.querySelector('.nodeLabel, foreignObject span, text');
+    return { found: !!node, color: text ? getComputedStyle(text).color : null, hero: document.querySelector('#visual-stage-container').textContent.includes('EDITORIAL INFOGRAPHIC STUDIO') };
+  });
+  await setMode(page, { style: 'shapes', appearance: 'dark' });
+  const table = await page.evaluate(() => {
+    const td = document.querySelector('#visual-stage-container .exhibition-slab td');
+    const slab = td.closest('.exhibition-slab');
+    // Visualモードの表は横の罫線で組む（DTP-VTPL-110）。区切り線は行の下端の線で調べる
+    return { border: getComputedStyle(td).borderBottomColor, style: getComputedStyle(td).borderBottomStyle, slab: getComputedStyle(slab).backgroundColor };
+  });
+  const detail = {
+    cardsMaxOverlap: Math.max(...cards.map(c => c.overlap)), cardsCenterBelow: cards.every(c => c.centerBelow), cardsCount: cards.length,
+    camelText: camel.color, camelLum: camel.color && +luminance(camel.color).toFixed(2), fixedHero: camel.hero, table
+  };
+  record('TC-MERMAID-023', cards.length >= 3 && detail.cardsCenterBelow && detail.cardsMaxOverlap <= 2 && camel.found && detail.camelLum < 0.4 && !camel.hero && table.style !== 'none' && table.border !== table.slab, JSON.stringify(detail));
+
+  // TC-MERMAID-024 Dark の Visual Stage: カード背景が暗く、背景の上の線・文字が明るい（4 スタイル）
+  const rows = [];
+  for (const style of VISUAL_STYLES) {
+    await setMode(page, { style, appearance: 'dark' });
+    const colors = await page.evaluate(() => {
+      const root = document.getElementById('visual-stage-container');
+      const card = root.querySelector('.exhibition-diagram-card');
+      const cs = getComputedStyle(card);
+      const bg = (cs.backgroundImage + ' ' + cs.backgroundColor).match(/rgba?\([^)]+\)/g) || [];
+      const opaque = bg.filter(c => { const a = c.match(/[\d.]+/g); return a.length < 4 || +a[3] > 0.5; });
+      const svgOf = type => Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === type);
+      const flow = svgOf('flowchart-v2'), cls = svgOf('classDiagram'), seq = svgOf('sequence');
+      const edge = flow.querySelector('path.flowchart-link');
+      const clsText = cls.querySelector('.nodeLabel, text');
+      const lifeline = seq.querySelector('line[class~="200"], line[id^="actor"]');
+      const msg = seq.querySelector('text.messageText');
+      return {
+        bg: opaque,
+        edge: getComputedStyle(edge).stroke,
+        classText: getComputedStyle(clsText).color === 'rgb(0, 0, 0)' ? getComputedStyle(clsText).fill : getComputedStyle(clsText).color,
+        lifeline: getComputedStyle(lifeline).stroke,
+        message: getComputedStyle(msg).fill
+      };
+    });
+    const round2 = v => +v.toFixed(2);
+    const r = {
+      bgLum: round2(colors.bg.reduce((sum, c) => sum + luminance(c), 0) / colors.bg.length),
+      edgeLum: round2(luminance(colors.edge)),
+      classTextLum: round2(luminance(colors.classText)),
+      lifelineLum: round2(luminance(colors.lifeline)),
+      messageLum: round2(luminance(colors.message))
+    };
+    // Circles の結線はパレットの色（暗めの色を含む）のため、明るさは判定しない
+    const edgeOk = style === 'circles' || r.edgeLum > 0.5;
+    rows.push({ style, ok: r.bgLum < 0.3 && edgeOk && r.classTextLum > 0.6 && r.lifelineLum > 0.4 && r.messageLum > 0.6, ...r });
+  }
+  record('TC-MERMAID-024', rows.every(r => r.ok), JSON.stringify(rows));
+
+  // TC-MERMAID-049 Visual Stage の自動 2 段組みレイアウトと 1 段組みへの自動フォールバック（FR-MERMAID-006, DD-MERMAID-060〜062）
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  const splitCheck = await page.evaluate(() => {
+    const root = document.getElementById('visual-stage-container');
+    const slabs = Array.from(root.querySelectorAll('.exhibition-slab'));
+    const findSlab = titleRe => slabs.find(s => { const h2 = s.querySelector('h2'); return h2 && titleRe.test(h2.textContent); });
+    const inspectSlab = s => {
+      const isSplit = s.classList.contains('exhibition-slab-split');
+      const isStacked = s.classList.contains('is-stacked');
+      const prose = s.querySelector('.exhibition-slab-prose');
+      const fig = s.querySelector('.exhibition-slab-figure');
+      const vp = s.querySelector('.exhibition-viewport');
+      const pr = prose ? prose.getBoundingClientRect() : null;
+      const fr = fig ? fig.getBoundingClientRect() : null;
+      return {
+        isSplit,
+        isStacked,
+        sideBySide: !!(pr && fr && fr.left >= pr.right - 2 && Math.abs(fr.top - pr.top) < 40),
+        stackedPos: !!(pr && fr && fr.top >= pr.bottom - 2),
+        overflow: vp ? vp.scrollWidth > vp.clientWidth + 1 : false
+      };
+    };
+    return {
+      flow9: inspectSlab(findSlab(/フローチャート$/)),
+      state12: inspectSlab(findSlab(/^STAGE \d+状態遷移図$/)),
+      bigFlow23: inspectSlab(findSlab(/大きなフローチャート/)),
+      bigState24: inspectSlab(findSlab(/大きな状態遷移図/)),
+      textOnly1: inspectSlab(findSlab(/見出しと段落/)),
+      diagOnly10: inspectSlab(findSlab(/シーケンス図/)),
+      twoDiags25: inspectSlab(findSlab(/図の中の数式/))
+    };
+  });
+  const firstSplitSlab = await page.$('#visual-stage-container .exhibition-slab-split:not(.is-stacked)');
+  if (firstSplitSlab) await firstSplitSlab.screenshot({ path: path.join(SHOT_DIR, 'slab-split-shapes-light.png') });
+
+  // TC-MERMAID-050 2 段組みの右カラムの図のカードで、札（INFOGRAPHIC // 01）が 1 行に収まる（#153）
+  await page.waitForFunction(() => document.querySelector('#visual-stage-container .exhibition-slab-split:not(.is-stacked) .exhibition-diagram-header'), null, { timeout: 5000 });
+  const tag = await page.evaluate(() => {
+    const slab = document.querySelector('#visual-stage-container .exhibition-slab-split:not(.is-stacked)');
+    const header = slab.querySelector('.exhibition-diagram-header');
+    const label = header.querySelector(':scope > div:first-child > span:last-child');
+    const cs = getComputedStyle(label);
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return { text: label.textContent.trim(), lines: range.getClientRects().length, whiteSpace: cs.whiteSpace, height: +label.getBoundingClientRect().height.toFixed(1), fontSize: parseFloat(cs.fontSize) };
+  });
+  record('TC-MERMAID-050', tag.lines === 1 && tag.whiteSpace === 'nowrap' && tag.height <= tag.fontSize * 2, JSON.stringify(tag));
+
+  // TC-MERMAID-051 2 段組みの解説の置き方と、図の拡大の上限（DTP-VTPL-060, DD-MERMAID-063, #146）
+  // 章の高さが中身で決まる表示（シングルページ表示）で確かめる。ページ単位では、章が版面の比率の箱になり、
+  // 図の高さは版面の残りで決まるため（DD-VISUAL-103）、画面より長い図の上限は働かない
+  const setLayout038 = async id => {
+    await page.evaluate(layoutId => document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`).click(), id);
+    await page.waitForTimeout(400);
+    await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
+  };
+  await setLayout038('single');
+  const proseFit = await page.evaluate(() => {
+    const root = document.getElementById('visual-stage-container');
+    const slabs = Array.from(root.querySelectorAll('.exhibition-slab'));
+    const findSlab = titleRe => slabs.find(s => { const h2 = s.querySelector('h2'); return h2 && titleRe.test(h2.textContent); });
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const measure = s => {
+      const body = s.querySelector('.exhibition-slab-body').getBoundingClientRect();
+      const prose = s.querySelector('.exhibition-slab-prose');
+      const svg = s.querySelector('.exhibition-viewport > svg');
+      const boxes = Array.from(prose.children).map(el => el.getBoundingClientRect());
+      const round = v => +v.toFixed(1);
+      return {
+        stacked: s.classList.contains('is-stacked'),
+        lead: !!prose.querySelector(':scope > .vs-lead'),
+        above: round(Math.min(...boxes.map(b => b.top)) - body.top),
+        below: round(body.bottom - Math.max(...boxes.map(b => b.bottom))),
+        svgH: round(svg.getBoundingClientRect().height),
+        naturalH: round(svg.viewBox.baseVal.height)
+      };
+    };
+    window.__measureSplitProse = title => measure(findSlab(new RegExp(title)));
+    return { rem, state12: measure(findSlab(/^STAGE \d+状態遷移図$/)), flow9: measure(findSlab(/フローチャート$/)), bigFlow23: measure(findSlab(/大きなフローチャート/)) };
+  });
+  // 画面より長い図（24 章）は、Canvas 表示の幅で 2 段組みになる。上の空きが上限で止まることを確かめる
+  await page.click('[data-view-mode="canvas"]');
+  await waitRendered(page);
+  await page.waitForFunction(() => { const m = window.__measureSplitProse('大きな状態遷移図'); return !m.stacked && m.svgH > 0; }, null, { timeout: 10000 }).catch(() => {});
+  proseFit.bigState24 = await page.evaluate(() => window.__measureSplitProse('大きな状態遷移図'));
+  await page.click('[data-view-mode="split"]');
+  await waitRendered(page);
+  await setLayout038('page');
+  const offsetCap = 18 * proseFit.rem;
+  const heightCap = 30 * proseFit.rem;
+  // 上の空きは下の空きと同じ（中央）か、上限（--split-prose-offset）で止まる
+  const centered = m => !m.stacked && (m.above <= offsetCap + 1) && (Math.abs(m.above - m.below) <= 2 || (Math.abs(m.above - offsetCap) <= 1 && m.below > m.above));
+  // 等倍の幅は 1px 単位に切り上げるため、高さは 1% まで大きくなる
+  const fitCapped = m => m.svgH <= Math.max(m.naturalH, heightCap) * 1.01 + 1;
+  record('TC-MERMAID-051',
+    proseFit.state12.lead && !proseFit.flow9.lead
+      && centered(proseFit.state12) && centered(proseFit.flow9) && centered(proseFit.bigState24)
+      && proseFit.state12.above > 20 && Math.abs(proseFit.bigState24.above - offsetCap) <= 1
+      && fitCapped(proseFit.state12) && fitCapped(proseFit.flow9)
+      && proseFit.bigFlow23.stacked && proseFit.bigFlow23.above <= 1,
+    JSON.stringify(proseFit));
+
+  // 9 章の図を 1:1 に切り替えると 1 段組み（is-stacked）になり、Fit に戻すと 2 段組みに戻る
+  await selectScale(page, '#visual-stage-container [data-action="scale-actual"][data-index="0"]');
+  const actualStacked = await page.evaluate(() => {
+    const s = document.querySelector('#visual-stage-container #diagram-frame-0').closest('.exhibition-slab');
+    const pr = s.querySelector('.exhibition-slab-prose').getBoundingClientRect();
+    const fr = s.querySelector('.exhibition-slab-figure').getBoundingClientRect();
+    return s.classList.contains('is-stacked') && fr.top >= pr.bottom - 2;
+  });
+  await page.click('#visual-stage-container [data-action="scale-fit"][data-index="0"]');
+
+  // 画面幅 767px 以下では 1 段組み（上下配置）になる
+  await page.setViewportSize({ width: 640, height: 16000 });
+  const narrowStacked = await page.evaluate(() => {
+    const s = document.querySelector('#visual-stage-container #diagram-frame-0').closest('.exhibition-slab');
+    const pr = s.querySelector('.exhibition-slab-prose').getBoundingClientRect();
+    const fr = s.querySelector('.exhibition-slab-figure').getBoundingClientRect();
+    return fr.top >= pr.bottom - 2;
+  });
+  await page.setViewportSize({ width: 1300, height: 16000 });
+
+  const splitOk = splitCheck.flow9.isSplit && !splitCheck.flow9.isStacked && splitCheck.flow9.sideBySide && !splitCheck.flow9.overflow
+    && splitCheck.state12.isSplit && !splitCheck.state12.isStacked && splitCheck.state12.sideBySide && !splitCheck.state12.overflow
+    && splitCheck.bigFlow23.isSplit && splitCheck.bigFlow23.isStacked && splitCheck.bigFlow23.stackedPos
+    && splitCheck.bigState24.isSplit && splitCheck.bigState24.isStacked && splitCheck.bigState24.stackedPos
+    && !splitCheck.textOnly1.isSplit && !splitCheck.diagOnly10.isSplit && !splitCheck.twoDiags25.isSplit
+    && actualStacked && narrowStacked;
+  record('TC-MERMAID-049', splitOk, JSON.stringify({ ...splitCheck, actualStacked, narrowStacked }));
+
+  // TC-MERMAID-027 Light の Visualモードのマインドマップ・タイムラインの枝の色が、誌面の淡い調子にそろう（4 スタイル。#148）
+  const PALETTE_FIRST = { shapes: 'rgb(226, 149, 120)', cards: 'rgb(226, 149, 120)', circles: 'rgb(212, 93, 83)', editorial: 'rgb(214, 140, 140)' };
+  const branchRows = [];
+  for (const style of VISUAL_STYLES) {
+    await setMode(page, { style, appearance: 'light' });
+    const r = await page.evaluate(() => {
+      const root = document.getElementById('visual-stage-container');
+      const svgOf = type => Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === type);
+      // 彩度の目安: RGB の最大と最小の差（0〜1）。蛍光の黄緑（rgb(212, 247, 48) など）は 0.8 前後になる
+      const chroma = color => { const v = color.match(/[\d.]+/g).slice(0, 3).map(Number); return (Math.max(...v) - Math.min(...v)) / 255; };
+      const fills = (svg, selector) => Array.from(svg.querySelectorAll(selector)).map(el => getComputedStyle(el).fill).filter(f => /^rgb/.test(f));
+      const mind = svgOf('mindmap');
+      const time = svgOf('timeline');
+      const mindFills = fills(mind, '.mindmap-node:not(.section-root) :is(rect, path, circle, polygon)');
+      const timeFills = fills(time, '.timeline-node :is(rect, path, circle, polygon)');
+      const rootShape = mind.querySelector('.section-root :is(rect, path, circle, polygon)');
+      return {
+        mindCount: mindFills.length, timeCount: timeFills.length,
+        maxChroma: +Math.max(...mindFills.map(chroma), ...timeFills.map(chroma)).toFixed(2),
+        distinct: new Set(mindFills).size,
+        rootFill: getComputedStyle(rootShape).fill
+      };
+    });
+    branchRows.push({ style, ok: r.mindCount >= 6 && r.timeCount >= 4 && r.maxChroma <= 0.5 && r.distinct >= 2 && r.rootFill === PALETTE_FIRST[style], ...r });
+  }
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  record('TC-MERMAID-027', branchRows.every(r => r.ok), JSON.stringify(branchRows));
+
+  // TC-MERMAID-028 円グラフの扇同士・凡例の色見本・扇の上の文字が見分けられる（4 スタイル × Light / Dark。#150）
+  const pieRows = [];
+  for (const appearance of ['light', 'dark']) {
+    for (const style of VISUAL_STYLES) {
+      await setMode(page, { style, appearance });
+      const r = await page.evaluate(() => {
+        const root = document.getElementById('visual-stage-container');
+        const svg = Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === 'pie');
+        const rgb = color => color.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const lum = color => { const [r, g, b] = rgb(color).map(c => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+        const dist = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+        const slices = Array.from(svg.querySelectorAll('path.pieCircle'));
+        const fills = slices.map(p => getComputedStyle(p).fill);
+        const texts = Array.from(svg.querySelectorAll('text.slice')).map(t => getComputedStyle(t).fill);
+        const pairs = [];
+        fills.forEach((a, i) => fills.slice(i + 1).forEach(b => pairs.push(dist(a, b))));
+        const swatches = Array.from(svg.querySelectorAll('g.legend rect')).map(rect => { const cs = getComputedStyle(rect); return { width: parseFloat(cs.strokeWidth), differs: cs.stroke !== cs.fill && cs.stroke !== 'none' }; });
+        return {
+          slices: fills.length,
+          minDistance: Math.round(Math.min(...pairs)),
+          opacity: Math.min(...slices.map(p => parseFloat(getComputedStyle(p).opacity))),
+          minTextContrast: +Math.min(...fills.map((f, i) => contrast(f, texts[i]))).toFixed(2),
+          swatchOutlined: swatches.length === fills.length && swatches.every(s => s.width >= 1 && s.differs)
+        };
+      });
+      pieRows.push({ style, appearance, ok: r.slices === 4 && r.minDistance >= 40 && r.minTextContrast >= 3 && r.swatchOutlined && (appearance === 'dark' || r.opacity === 1), ...r });
+    }
+  }
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  record('TC-MERMAID-028', pieRows.every(r => r.ok), JSON.stringify(pieRows));
+
+  // TC-MERMAID-029 ガント・タイムライン・ジャーニーの文字が読める大きさで、日付や登場人物の色が崩れない（#149）
+  const readable = await page.evaluate(() => {
+    const root = document.getElementById('visual-stage-container');
+    const svgOf = type => Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === type);
+    // 文字の大きさは、図そのものの大きさ（表示の倍率を掛ける前）で調べる。表示の倍率は画面の幅で変わるため
+    const shown = (svg, selector) => Array.from(svg.querySelectorAll(selector)).filter(el => el.textContent.trim() && getComputedStyle(el).display !== 'none')
+      .map(el => parseFloat(getComputedStyle(el).fontSize));
+    const min = list => +Math.min(...list).toFixed(1);
+    const gantt = svgOf('gantt');
+    const timeline = svgOf('timeline');
+    const journey = svgOf('journey');
+    // 見えている日付同士が重ならない
+    const ticks = Array.from(gantt.querySelectorAll('g.grid .tick text')).filter(t => getComputedStyle(t).display !== 'none').map(t => t.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+    const tickOverlap = ticks.some((r, i) => i > 0 && r.left < ticks[i - 1].right - 0.5);
+    // バーの中の作業名は、バーの幅に収まる
+    const taskOverflow = Array.from(gantt.querySelectorAll('text.taskText')).some(t => {
+      const tr = t.getBoundingClientRect();
+      return !Array.from(gantt.querySelectorAll('rect.task')).some(rect => { const r = rect.getBoundingClientRect(); return tr.left >= r.left - 1 && tr.right <= r.right + 1 && tr.top >= r.top - 1 && tr.bottom <= r.bottom + 1; });
+    });
+    const chroma = color => { const v = color.match(/[\d.]+/g).slice(0, 3).map(Number); return (Math.max(...v) - Math.min(...v)) / 255; };
+    const box = svg => { const b = svg.getBBox(); const v = svg.viewBox.baseVal; return +((b.width * b.height) / (v.width * v.height)).toFixed(2); };
+    return {
+      ganttTask: min(shown(gantt, 'text.taskText, text.taskTextOutsideRight, text.taskTextOutsideLeft, text.sectionTitle')),
+      ganttTick: min(shown(gantt, 'g.grid .tick text')),
+      tickCount: ticks.length, tickOverlap, taskOverflow,
+      timelineText: min(shown(timeline, 'text, tspan')),
+      timelineFill: box(timeline),
+      journeyText: min(shown(journey, 'foreignObject div.label')),
+      journeyFill: box(journey),
+      actorChroma: +Math.max(...Array.from(journey.querySelectorAll('circle[class^="actor-"]')).map(c => chroma(getComputedStyle(c).fill))).toFixed(2)
+    };
+  });
+  record('TC-MERMAID-029', readable.ganttTask >= 15 && readable.ganttTick >= 12 && readable.tickCount >= 8 && !readable.tickOverlap && !readable.taskOverflow
+    && readable.timelineText >= 17 && readable.journeyText >= 17 && readable.timelineFill >= 0.8 && readable.journeyFill >= 0.8 && readable.actorChroma <= 0.5, JSON.stringify(readable));
+
+  // TC-MERMAID-030 4 象限チャートの点の名前が点と重ならず、4 つの象限の塗りが見分けられる（#151）
+  const quadrant = await page.evaluate(() => {
+    const root = document.getElementById('visual-stage-container');
+    const svg = Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === 'quadrantChart');
+    const points = Array.from(svg.querySelectorAll('g.data-point')).map(g => {
+      const c = g.querySelector('circle').getBoundingClientRect();
+      const t = g.querySelector('text').getBoundingClientRect();
+      return { overlap: !(t.left >= c.right - 0.5 || t.right <= c.left + 0.5 || t.top >= c.bottom - 0.5 || t.bottom <= c.top + 0.5), near: Math.hypot((t.left + t.right) / 2 - (c.left + c.right) / 2, (t.top + t.bottom) / 2 - (c.top + c.bottom) / 2) < 80 };
+    });
+    const frame = svg.getBoundingClientRect();
+    const fills = Array.from(svg.querySelectorAll('g.quadrant rect')).map(r => getComputedStyle(r).fill);
+    const rgb = color => color.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const pairs = [];
+    fills.forEach((a, i) => fills.slice(i + 1).forEach(b => pairs.push(Math.hypot(...rgb(a).map((v, k) => v - rgb(b)[k])))));
+    return {
+      points: points.length, overlap: points.some(p => p.overlap), near: points.every(p => p.near),
+      inside: Array.from(svg.querySelectorAll('g.data-point text')).every(t => { const r = t.getBoundingClientRect(); return r.left >= frame.left - 1 && r.right <= frame.right + 1; }),
+      quadrants: fills.length, minDistance: Math.round(Math.min(...pairs))
+    };
+  });
+  record('TC-MERMAID-030', quadrant.points === 3 && !quadrant.overlap && quadrant.near && quadrant.inside && quadrant.quadrants === 4 && quadrant.minDistance >= 20, JSON.stringify(quadrant));
+
+  if (page.consoleErrors.length) record('TC-MERMAID-CONSOLE', false, JSON.stringify(page.consoleErrors));
+  await page.close();
+}
+
+
+const SCALE_MD = [
+  '# 倍率', '',
+  '## 縦長の図', '',
+  '```mermaid', 'flowchart TD',
+  '  A[開始] --> B[手順 1] --> C[手順 2] --> D[手順 3] --> E[手順 4] --> F[手順 5] --> G[手順 6] --> H[手順 7] --> I[手順 8] --> J[終了]',
+  '```', '',
+  '## 横長の図', '',
+  '```mermaid', 'flowchart LR',
+  '  A[開始] --> B[手順 1] --> C[手順 2] --> D[手順 3] --> E[手順 4] --> F[手順 5] --> G[終了]',
+  '```', ''
+].join('\n');
+
+// TC-MERMAID-044・045 図の倍率（Fit / 1:n / n:1 / 100%）と、Expand の画面の倍率（FR-MERMAID-004, DD-MERMAID-064）
+async function testDiagramScaleModes(browser) {
+  const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 } });
+  await setDocument(page, SCALE_MD);
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  await page.click('[data-view-mode="canvas"]');
+  for (const i of [0, 1]) await scrollToSlab(page, i);
+  await page.waitForFunction(() => document.querySelectorAll('#visual-stage-container .exhibition-viewport > svg').length >= 2, null, { timeout: 30000 });
+  await waitRendered(page);
+
+  const measure = idx => page.evaluate(i => {
+    const vp = document.querySelector(`#visual-stage-container [data-stage-index="${i}"]`);
+    const svg = vp.querySelector(':scope > svg');
+    const cs = getComputedStyle(vp);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const r = svg.getBoundingClientRect();
+    const picker = vp.parentElement.querySelector('.scale-picker');
+    const toggle = picker.querySelector('.scale-more-toggle');
+    const round = v => +v.toFixed(1);
+    // 版面の比率のページでは、描画領域の高さを page-fit.ts がページの残りの高さで上書きし（DD-VISUAL-103）、
+    // 詰める段階の zoom で画面上の大きさが縮む。画面上の大きさにそろえて比べる
+    const k = vp.offsetWidth ? vp.getBoundingClientRect().width / vp.offsetWidth : 1;
+    const pageArea = parseFloat(vp.style.getPropertyValue('--fit-area-height'));
+    return {
+      w: round(r.width), h: round(r.height), vbW: round(svg.viewBox.baseVal.width),
+      cw: round((vp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * k),
+      areaH: round(pageArea ? pageArea * k : Math.max(16 * rem, window.innerHeight - 12 * rem)),
+      fitMax: parseFloat(svg.style.getPropertyValue('--fit-max-width')) || 1e9,
+      scrolls: vp.scrollWidth > vp.clientWidth + 1,
+      fit: vp.classList.contains('is-scale-fit'),
+      active: Array.from(picker.querySelectorAll('.scale-btn.is-active')).map(b => b.dataset.action),
+      toggle: toggle.textContent.trim(), toggleActive: toggle.classList.contains('is-active'),
+      menuOpen: !picker.querySelector('.scale-menu').hidden, expanded: toggle.getAttribute('aria-expanded')
+    };
+  }, idx);
+  const sel = (idx, action) => `#visual-stage-container [data-action="${action}"][data-index="${idx}"]`;
+
+  const tallFit = await measure(0);
+  await page.click(sel(0, 'scale-width'));
+  const tallWidth = await measure(0);
+  // プルダウンの開閉: 開くボタンで開き、Esc で閉じる
+  await page.evaluate(() => document.querySelectorAll('#visual-stage-container .scale-more-toggle')[1].click());
+  const menuOpened = await measure(1);
+  await page.keyboard.press('Escape');
+  const menuClosed = await measure(1);
+  await selectScale(page, sel(1, 'scale-height'));
+  const wideHeight = await measure(1);
+  await selectScale(page, sel(1, 'scale-actual'));
+  const wideActual = await measure(1);
+  await page.click(sel(1, 'scale-fit'));
+  // 図の光の Canvas は、図の大きさが変わった次のコマで配置し直されるため、待ってから測る
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const wideFit = await measure(1);
+  const near = (a, b, tol = 2) => Math.abs(a - b) <= tol;
+  const inline = {
+    tallFit: tallFit.fit && tallFit.active.join() === 'scale-fit' && tallFit.w <= tallFit.cw + 1 && tallFit.h <= tallFit.areaH + 2 && !tallFit.scrolls,
+    tallWidth: tallWidth.active.join() === 'scale-width' && near(tallWidth.w, Math.min(tallWidth.cw, tallWidth.fitMax)) && tallWidth.h > tallFit.h,
+    menu: menuOpened.menuOpen && menuOpened.expanded === 'true' && !menuClosed.menuOpen && menuClosed.expanded === 'false',
+    wideHeight: near(wideHeight.h, wideHeight.areaH) && wideHeight.scrolls && wideHeight.toggle === 'n:1 ▾' && wideHeight.toggleActive && !wideHeight.menuOpen,
+    wideActual: near(wideActual.w, wideActual.vbW) && wideActual.toggle === '100% ▾' && wideActual.active.join() === 'scale-actual',
+    wideFit: wideFit.w <= wideFit.cw + 1 && wideFit.h <= wideFit.areaH + 2 && !wideFit.scrolls && wideFit.toggle === '▾' && !wideFit.toggleActive
+  };
+  record('TC-MERMAID-044', Object.values(inline).every(Boolean) && page.consoleErrors.length === 0,
+    JSON.stringify({ inline, tallFit, tallWidth, wideHeight, wideActual, wideFit, errors: page.consoleErrors }));
+
+  // Expand の画面: 同じ部品があり、描画領域（#zoom-viewport の内側）に対して倍率を合わせる
+  const zoomMeasure = () => page.evaluate(() => {
+    const vp = document.getElementById('zoom-viewport');
+    const svg = document.querySelector('#zoom-canvas svg');
+    const cs = getComputedStyle(vp);
+    const r = svg.getBoundingClientRect();
+    const round = v => +v.toFixed(1);
+    return {
+      open: !document.getElementById('zoom-modal').classList.contains('hidden'),
+      w: round(r.width), h: round(r.height), vbW: round(svg.viewBox.baseVal.width),
+      cw: round(vp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)),
+      ch: round(vp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)),
+      active: Array.from(document.querySelectorAll('#zoom-scale-picker .scale-btn.is-active')).map(b => b.dataset.action),
+      menuOpen: !document.querySelector('#zoom-scale-picker .scale-menu').hidden
+    };
+  });
+  await page.click('#visual-stage-container [data-action="zoom"][data-index="0"]');
+  await page.waitForTimeout(300);
+  const zTallFit = await zoomMeasure();
+  await page.click('#zoom-close-btn');
+  await page.click('#visual-stage-container [data-action="zoom"][data-index="1"]');
+  await page.waitForTimeout(300);
+  const zFit = await zoomMeasure();
+  await page.click('#zoom-scale-picker [data-action="scale-width"]');
+  const zWidth = await zoomMeasure();
+  await selectScale(page, '#zoom-scale-picker [data-action="scale-height"]');
+  const zHeight = await zoomMeasure();
+  await selectScale(page, '#zoom-scale-picker [data-action="scale-actual"]');
+  const zActual = await zoomMeasure();
+  // プルダウンを開いて Esc を押すと、プルダウンだけが閉じ、Expand の画面は開いたまま
+  await page.click('#zoom-scale-picker .scale-more-toggle');
+  await page.keyboard.press('Escape');
+  const zEsc = await zoomMeasure();
+  await page.click('#zoom-close-btn');
+  const zoom = {
+    tallFit: zTallFit.open && zTallFit.active.join() === 'scale-fit' && near(zTallFit.h, zTallFit.ch, 3) && zTallFit.w <= zTallFit.cw + 2,
+    fit: zFit.active.join() === 'scale-fit' && near(zFit.w, zFit.cw, 3) && zFit.h <= zFit.ch + 2,
+    width: zWidth.active.join() === 'scale-width' && near(zWidth.w, zWidth.cw, 3),
+    height: zHeight.active.join() === 'scale-height' && near(zHeight.h, zHeight.ch, 3) && zHeight.w > zHeight.cw,
+    actual: zActual.active.join() === 'scale-actual' && near(zActual.w, zActual.vbW, 2),
+    esc: zEsc.open && !zEsc.menuOpen
+  };
+  record('TC-MERMAID-045', Object.values(zoom).every(Boolean) && page.consoleErrors.length === 0,
+    JSON.stringify({ zoom, zTallFit, zFit, zWidth, zHeight, zActual, errors: page.consoleErrors }));
+  await page.context().close();
+}
+
+// TC-VISUAL-026: 量子化レイアウト＆計算済みスタイル指紋（#337）
+
+module.exports = {
+  testEdgeStyle,
+  testDiagramPanZoom,
+  testVisualStageQuality,
+  testDiagramScaleModes
+};
