@@ -367,7 +367,7 @@ function decorateSymbolBadges(table: HTMLTableElement) {
 }
 
 // Visualモードのコードブロックに言語ラベル・丸端キャレット（AST-109）・ワンクリック Copy ボタンを付与する（FR-VISUAL-010, DD-VISUAL-023）
-// ラベルはすべて属性＋CSS 擬似要素で描画し、テキストノードを増やさない（TC-VTPL-003）
+// ラベルはすべて属性＋CSS 擬似要素で描画し、テキストノードを増やさない（TC-VISUAL-012）
 export const CODE_LANG_ALIASES = {
   javascript: 'JS', js: 'JS', typescript: 'TS', ts: 'TS', python: 'PY', py: 'PY',
   bash: 'SH', sh: 'SH', shell: 'SH', zsh: 'SH', markdown: 'MD', md: 'MD', yml: 'YAML'
