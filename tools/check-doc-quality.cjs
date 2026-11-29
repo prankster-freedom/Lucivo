@@ -17,36 +17,17 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 
-// ---- 除外（方式 (i): ファイル一覧をツールに持たせる） ----
-
-// 検査の対象に含めないファイルと、その理由は DD-DELIVERY-021（doc/3.sw_design_notes/features/delivery.md）に書く。
-// 履歴・素材・テスト用の入力で、意図して不整合や旧い記述を含む。
-// tests/check-doc-quality.test.cjs は、検出させる不備の例を意図して含む
-const SKIP_ALL = /^(tests\/check-doc-quality\.test\.cjs$|doc\/6\.change_request\/|doc\/0\.DTP\/assets\/|public\/samples\/|public\/vendor\/|tests\/fixtures\/|node_modules\/)/;
-
-// 旧 ID と新 ID の対応表。旧 ID を書くのが意図どおりなので、旧い略号の検査から外す
-// （doc/2.ARCHITECTURE.md と doc/1.SRS.md は付録 A、dd-id-migration.md と詳細設計の目次は移行表）
-const OLD_ID_TABLE_FILES = new Set([
-  'doc/1.SRS.md',
-  'doc/2.ARCHITECTURE.md',
-  'doc/3.sw_design_notes/README.md',
-  'doc/3.sw_design_notes/dd-id-migration.md'
-]);
-// SRS の feature の「旧 ID」の列を持つ表
-const OLD_ID_FILE_PATTERNS = [/^doc\/1\.SRS\/features\//];
+const { DOMAIN_RE, SKIP_ALL, OLD_ID_TABLE_FILES, isOldIdAllowed, parseRefs, isReversed, endpoints } = require('./doc-id-refs.cjs');
 
 // ---- 共通の部品 ----
 
-const DOMAINS = 'WORKSPACE|FILEIO|MARKDOWN|MERMAID|STRUCTURIZR|VISUAL|STAGE|PRESENTMODE|I18N|DELIVERY';
+// 検査の対象に含めないファイル・対応表の一覧と、その理由は tools/doc-id-refs.cjs と DD-DELIVERY-021 にある
 const OLD_DD = /DD-(DIAG|FILE|VTPL|MD|FM|MATH|EDGE|SHOW|LIGHT|KEY|MWLK|OFF)-\d{3}/;
-const DD_FULL = new RegExp(`DD-(${DOMAINS})-(\\d{3})`, 'g');
-const DD_RANGE = new RegExp(`DD-(${DOMAINS})-(\\d{3})\`?(〜|・|、|, ?)\`?(?:DD-(?:${DOMAINS})-)?(\\d{3})\\b`, 'g');
 const DD_DEFINITIONS = [
-  new RegExp(`^\\| (DD-(?:${DOMAINS})-\\d{3}) \\|`),
-  new RegExp(`^#{3,4} (DD-(?:${DOMAINS})-\\d{3})\\b`),
-  new RegExp(`^- \\*\\*(DD-(?:${DOMAINS})-\\d{3})（`)
+  new RegExp(`^\\| (DD-(?:${DOMAIN_RE})-\\d{3}) \\|`),
+  new RegExp(`^#{3,4} (DD-(?:${DOMAIN_RE})-\\d{3})\\b`),
+  new RegExp(`^- \\*\\*(DD-(?:${DOMAIN_RE})-\\d{3})（`)
 ];
-
 // コードフェンスの内側の行を true にした配列。閉じるフェンスは、開いたフェンスと同じ種類で同じ長さ以上
 function fenceStates(lines) {
   const states = [];
@@ -196,15 +177,15 @@ function checkDdIds(file, lines, defined, allowOld) {
   lines.forEach((line, i) => {
     const add = message => out.push({ line: i + 1, kind: 'dd-id', message });
     if (!allowOld && OLD_DD.test(line)) add(`旧い略号の DD: ${line.match(OLD_DD)[0]}`);
-    for (const m of line.matchAll(DD_FULL)) {
-      if (!defined.has(m[0])) add(`定義のない ID: ${m[0]}`);
-    }
-    for (const m of line.matchAll(DD_RANGE)) {
-      const a = +m[2];
-      const b = +m[4];
-      if (m[3] === '〜' && b < a) add(`逆転した範囲: ${m[0]}`);
-      else if (!defined.has(`DD-${m[1]}-${m[4]}`) && !/DD-/.test(m[0].slice(m[0].indexOf(m[3]) + m[3].length))) {
-        add(`省略した番号の先が未定義: ${m[0]}`);
+    // 参照は tools/doc-id-refs.cjs の部品で集める（「DD-X-001・002・003」の 3 つめ以降の番号も含む）
+    for (const ref of parseRefs(line).filter(r => r.type === 'DD')) {
+      if (isReversed(ref)) {
+        add(`逆転した範囲: ${ref.raw}`);
+        continue;
+      }
+      for (const id of endpoints(ref)) {
+        if (defined.has(id)) continue;
+        add(ref.first && id === endpoints(ref)[0] ? `定義のない ID: ${id}` : `省略した番号の先が未定義: ${id}`);
       }
     }
   });
@@ -244,7 +225,7 @@ function run(files) {
         ...checkAnchorLinks(file, lines, fence, readText)
       );
     }
-    const allowOld = OLD_ID_TABLE_FILES.has(file) || OLD_ID_FILE_PATTERNS.some(re => re.test(file));
+    const allowOld = isOldIdAllowed(file);
     found.push(...checkDdIds(file, lines, defined, allowOld));
     found.forEach(p => problems.push({ file, ...p }));
   }

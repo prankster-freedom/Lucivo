@@ -1,7 +1,7 @@
 /**
  * tests/check-doc-quality.test.cjs
  *
- * tools/check-doc-quality.cjs の単体テスト。検査の関数に文字列を渡して、検出する不備と、検出しない書き方を確かめる。
+ * tools/check-doc-quality.cjs の単体テスト（TC-DELIVERY-022）。検査の関数に文字列を渡して、検出する不備と、検出しない書き方を確かめる。
  */
 
 'use strict';
@@ -98,7 +98,11 @@ assert.deepStrictEqual([...anchorsOf('# A\n## A\n```\n# no\n```')], ['a', 'a-1']
   assert.deepStrictEqual(messages('DD-VISUAL-010〜012 と DD-VISUAL-011・012'), []);
   assert.deepStrictEqual(messages('DD-VISUAL-099'), ['定義のない ID: DD-VISUAL-099']);
   assert.deepStrictEqual(messages('DD-VISUAL-012〜010'), ['逆転した範囲: DD-VISUAL-012〜010']);
-  assert.deepStrictEqual(messages('DD-VISUAL-010・099'), ['省略した番号の先が未定義: DD-VISUAL-010・099']);
+  assert.deepStrictEqual(messages('DD-VISUAL-010・099'), ['省略した番号の先が未定義: DD-VISUAL-099']);
+  // 3 つめ以降の番号も参照として集める
+  assert.deepStrictEqual(messages('DD-VISUAL-010・011・012'), []);
+  assert.deepStrictEqual(messages('`DD-VISUAL-010`、`011`、`099`'), ['省略した番号の先が未定義: DD-VISUAL-099']);
+  assert.deepStrictEqual(messages('DD-VISUAL-010・011・012・098'), ['省略した番号の先が未定義: DD-VISUAL-098']);
   assert.deepStrictEqual(messages('DD-DIAG-001'), ['旧い略号の DD: DD-DIAG-001']);
   assert.deepStrictEqual(checkDdIds('doc/2.ARCHITECTURE.md', split('DD-DIAG-001'), defined, true), []);
 }
