@@ -6,7 +6,7 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 
 # DELIVERY（配布とオフライン動作）の詳細設計
 
-要求: `NFR-008`（[1.SRS.md](../../1.SRS.md) 5 章）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-001`〜`010`）／主なソース: `tools/build-vendor.cjs`, `public/vendor/`, `tools/build-app.cjs`
+要求: `NFR-008`（[1.SRS.md](../../1.SRS.md) 5 章）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-001`〜`011`）／主なソース: `tools/build-vendor.cjs`, `public/vendor/`, `tools/build-app.cjs`, `tools/check-doc-quality.cjs`
 
 `DELIVERY` は 9 ドメインに属さない横断領域で、アーキテクチャ設計書の識別子と同じにしている。テストは [offline.md](../../4.test_spec/delivery.md) を参照する。
 
@@ -52,6 +52,22 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 
 - **背景（DD-DELIVERY-014）**: `DD-DELIVERY-012` の書き出しはアプリの画面（`document.documentElement.outerHTML`）をそのまま保存するため、アプリ自身の CSS・JS・ロゴの相対パスが残り、持ち出した先でスタイルが外れる。CSS と JS が読める場所に置いても `app.js` が起動し直して書き出した誌面を消す。`file://` で開いたアプリは自分の CSS の中身を読み出せない（`cssRules` は SecurityError、`fetch` は失敗）ため、すぐには直せない。動かない機能を出さないよう、ボタンだけを外した。
   - 採らなかった案: アプリの CSS・JS も CDN の URL に置き換える案。`app.js` が書き出した誌面を消す問題が残る。
+
+## 文書の静的検査（`tools/check-doc-quality.cjs`）
+
+要求の元は、[doc/README.md](../../README.md) の基本思想（全文検索ゼロでたどれるトレーサビリティ）である。製品の要求（`FR-*`）は持たない開発支援の検査で、アーキテクチャは `ARC-DELIVERY-011`、テストは `TC-DELIVERY-022` による。
+
+| ID              | 項目                     | 設計 |
+| :-------------- | :----------------------- | :--- |
+| DD-DELIVERY-020 | 検査の種類と動き         | `npm run lint` から実行し、不備が 1 件でもあれば終了コード 1 で止める。検査は 5 種類で、表の列数（見出しの 1 列め以外の空の列を含む）、表のコードスパンの崩れ（空白 2 個以上の直後の `\|`、バックスラッシュ + 空白 + `\|`、二重のバックスラッシュの直後の空白か `\|`）、相対リンクの先のファイル、`#` 付きリンクの見出し（GitHub の見出しの ID の規則）、詳細設計の ID（定義のない参照・逆転した範囲・省略した番号の先の未定義・旧い略号）である。コードフェンスの中は見ない。コードスパンは、バッククォートの連なりの長さが同じもので閉じる。ファイルは書き換えず、検出だけにする |
+| DD-DELIVERY-021 | 検査しないものと許すもの | 次の一覧をツールが持つ。誤検出を許す規則と、検査から外すファイルを、理由とともに残す（下の背景） |
+
+- **背景（DD-DELIVERY-020）**: 整形ツール（`agents-support-tools/md-table-align`）は、未エスケープの `|` を含む表を整形すると列を増やし、コードスパンの中に空白・二重のバックスラッシュ・切り落とされた文を残す。後から `|` をエスケープしても戻らないため、整形の前に検出できるようにした（Issue `#486` の Phase 3 のレビューで、5 ファイル 9 行と `TC-MD-018` が見つかった）。列数の検査だけでは、切り落とされたセルを補った行を見逃すので、コードスパンの崩れを別に検査する。
+  - 採らなかった案: 検出と同時の自動修正。4 つのバッククォートで囲んだコードスパンを数え間違え、本物の列の区切りを壊した（`doc/4.test_spec/` で起きた）。
+- **検査の外に置くもの（DD-DELIVERY-021）**:
+  - 全検査から外すファイル: `doc/6.change_request/`（履歴として残す変更要求票）、`doc/0.DTP/assets/`（素材）、`public/samples/`（サンプルの文書。意図して不備のある書き方を含む）、`public/vendor/`（同梱ライブラリ）、`tests/fixtures/`（テスト用の入力）、`node_modules/`、`tests/check-doc-quality.test.cjs`（検出させる不備の例を意図して含む）。
+  - 旧い略号の検査だけを外すファイル: `doc/1.SRS.md` と `doc/2.ARCHITECTURE.md`（付録 A の対応表）、`doc/3.sw_design_notes/README.md` と `dd-id-migration.md`（移行表）、`doc/1.SRS/features/`（「旧 ID」の列）。旧 ID を書くのが、対応表の目的だからである。
+  - 誤検出として許す書き方: 表の見出しの 1 列め（左上）が空のもの（行見出しの表で、意図して空にする）、リンク先を `<…>` で囲んだもの（ひな形のプレースホルダ。例: `<相対パス>`）。`.claude/` のスキルのひな形や行見出しの表が該当し、`.claude/` は検査の対象に含めたまま、この規則で通す。
 
 ## 背景（同梱の理由と更新時の注意）
 
