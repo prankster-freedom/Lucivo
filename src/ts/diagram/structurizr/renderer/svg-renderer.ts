@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Lucivo C4 SVG 純粋レンダラー（ARC-STR-001, ARC-STR-005）
+   Lucivo C4 SVG 純粋レンダラー（ARC-STRUCTURIZR-001, ARC-STRUCTURIZR-005）
    入力は ResolvedView + ViewLayout + StructurizrStyles のみ。
    描画順（奥→手前）: <defs> -> g.layer-boundaries -> g.layer-edges -> g.layer-nodes
    ========================================================================== */

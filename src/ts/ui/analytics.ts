@@ -1,4 +1,4 @@
-// Web 版の利用状況計測（FR-063, ARC-ANA-001〜004）
+// Web 版の利用状況計測（FR-WORKSPACE-010, ARC-WORKSPACE-007〜010）
 // 正式版・プレビュー版でのデザインスタイル・トーン・発表モードの選択回数のみを dataLayer へ送信する。
 // ローカル開発ビルド、スタンドアロン版（file://）、E2E 自動テスト（webdriver）では送信しない。
 import { APP_VERSION } from './update-check';

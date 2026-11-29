@@ -1,5 +1,5 @@
 /* ==========================================================================
-   コールアウト（GitHub アラート記法, FR-034）: サニタイズ後の DOM で、最初の行がマーカーだけの引用を注意書きのパネルにする
+   コールアウト（GitHub アラート記法, FR-MARKDOWN-005）: サニタイズ後の DOM で、最初の行がマーカーだけの引用を注意書きのパネルにする
    ========================================================================== */
 import { runtime } from '../ui/state';
 
@@ -14,7 +14,7 @@ export const ALERT_LABELS: Record<string, string> = {
 // マーカーの後ろに同じ行で文字が続くもの（[!NOTE] 本文）は、GitHub と同じく通常の引用のままにする
 export const ALERT_MARKER_RE = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\n|$)/i;
 
-// 引用の最初の段落の先頭の文字だけを調べ、要素の大きさは計測しない（NFR-006, DD-MD-021）
+// 引用の最初の段落の先頭の文字だけを調べ、要素の大きさは計測しない（NFR-006, DD-MARKDOWN-031）
 // Markdown が作る引用は、Marked のレンダラーが最初から出力する（block-renderers.ts, #287）。
 // この関数は、Markdown に直接書かれた HTML の <blockquote> がある文書のためだけに残す
 export function decorateAlerts(container: HTMLElement): void {

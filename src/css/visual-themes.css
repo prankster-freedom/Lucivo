@@ -38,7 +38,7 @@
   background-repeat: repeat;
 }
 
-/* Dark の Visual Stage（DD-DIAG-024）: 各スタイルの調子を保った暗いカード背景。
+/* Dark の Visual Stage（DD-MERMAID-044）: 各スタイルの調子を保った暗いカード背景。
    ノードの塗り（色付きの図形・白いカード）はそのまま、線と文字の配色は app.js の VISUAL_THEMES_DARK で明るくする */
 body[data-appearance="dark"] .infographic-bg-shapes {
   background-color: #10262A;

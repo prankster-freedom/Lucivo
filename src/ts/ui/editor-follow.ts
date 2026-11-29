@@ -1,5 +1,5 @@
 // @ts-nocheck
-// エディタ・プレビュー間の双方向スクロール追従（FR-037, DD-DIAG-060〜062, 065）と章ナビゲーション（FR-025）
+// エディタ・プレビュー間の双方向スクロール追従（FR-WORKSPACE-003, DD-WORKSPACE-060〜063）と章ナビゲーション（FR-STAGE-008）
 import { isModalOpen, setModalOpen, state, runtime } from './state';
 
 export function closeShortcutModal() {
@@ -11,7 +11,7 @@ export function toggleShortcutModal() {
 }
 
 /* ==========================================================================
-   プレビューのスクロール（J/K の章移動 FR-025、編集位置への追従 FR-037 で共通）
+   プレビューのスクロール（J/K の章移動 FR-STAGE-008、編集位置への追従 FR-WORKSPACE-003 で共通）
    ========================================================================== */
 export const PREVIEW_SCROLL_MARGIN = 16;
 
@@ -25,7 +25,7 @@ export function previewScrollTopOf(el, scroller, scrollerRect = scroller.getBoun
 }
 
 /* ==========================================================================
-   Split 表示の編集位置への追従（FR-037, DD-DIAG-060〜062）
+   Split 表示の編集位置への追従（FR-WORKSPACE-003, DD-WORKSPACE-060〜062）
    ========================================================================== */
 // text の先頭から end までにある改行の数（= end の位置の 0 始まりの行番号）
 export function countLinesBefore(text: string, end: number) {
@@ -188,7 +188,7 @@ export function measureEditorLineTop(editor: HTMLTextAreaElement, prefix: string
   return top;
 }
 
-// プレビューのクリック位置に対応する見出しへエディタを合わせる（FR-037 逆向き追従、DD-DIAG-065）
+// プレビューのクリック位置に対応する見出しへエディタを合わせる（FR-WORKSPACE-003 逆向き追従、DD-WORKSPACE-063）
 export function followPreviewClick(e: MouseEvent) {
   if (state.viewMode !== 'split' || document.documentElement.classList.contains('is-stage-show')) return;
   const sel = window.getSelection();

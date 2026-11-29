@@ -1,4 +1,4 @@
-/* シグナル・ライト（DTP-LIGHT-010〜060, FR-018）: 図の光は js/stage.js が Canvas に描く。
+/* シグナル・ライト（DTP-LIGHT-010〜060, FR-STAGE-001）: 図の光は js/stage.js が Canvas に描く。
    SVG の中に足さないため、PNG / SVG の書き出しには光が入らない */
 .has-signal-light {
   position: relative;
@@ -17,7 +17,7 @@
   z-index: 2;
 }
 /* 2 段組みの判定で図の表示枠のはみ出しを測る間は、光を外す。光は図の大きさに 1 コマ遅れて追うため、
-   古い大きさのまま測りに入ると、収まる図を 1 段組みにしてしまう（DD-DIAG-042） */
+   古い大きさのまま測りに入ると、収まる図を 1 段組みにしてしまう（DD-MERMAID-062） */
 .is-measuring > .signal-light-canvas {
   display: none;
 }
@@ -62,9 +62,9 @@ html.is-animation-off .exhibition-slab .vs-steps > li::after {
   display: none !important;
 }
 
-/* ステージ発表（DTP-SHOW-010〜060, FR-019）: 1 章を 1 シーンとして全画面に出す。
+/* ステージ発表（DTP-SHOW-010〜060, FR-STAGE-002）: 1 章を 1 シーンとして全画面に出す。
    rem の基準を画面の幅と高さ（16:9 相当）の小さい方に合わせ、横長画面・ウィンドウ表示でも版面全体が収まるようにする。
-   版面の比率のページ（html[data-page-ratio]）では、ページの組みをそのまま一様に拡大するため（DD-VTPL-157、visual-page.css）、
+   版面の比率のページ（html[data-page-ratio]）では、ページの組みをそのまま一様に拡大するため（DD-VISUAL-107、visual-page.css）、
    この節の大きさの上書きは使わない */
 html.is-stage-show:not([data-page-ratio]) {
   font-size: clamp(10px, min(1.22vw, 2.12dvh), 34px);
@@ -82,7 +82,7 @@ html.is-stage-show #visual-stage-container {
   z-index: 70;
   display: flex;
   overflow-y: auto;
-  /* 横の指の動きは、ブラウザのスクロールにせず、左右スワイプの送り戻しに使う（DD-SHOW-012）。
+  /* 横の指の動きは、ブラウザのスクロールにせず、左右スワイプの送り戻しに使う（DD-STAGE-046）。
      横にスクロールする内側の要素（コード・表など）は、それ自身がスクロールの入れ物のため、この指定の影響を受けない */
   touch-action: pan-y;
   padding: 6vh 6vw 9vh;
@@ -377,7 +377,7 @@ body:not([data-appearance="dark"]) .stage-hud-actions button {
 .stage-hud.is-sweeping .stage-sweep {
   animation: stage-sweep 1s cubic-bezier(0.45, 0, 0.2, 1);
 }
-/* 俯瞰（ライトテーブル。DTP-SHOW-070, DD-SHOW-070〜）: シーンの要素そのものを scale で縮小し、格子に並べる。
+/* 俯瞰（ライトテーブル。DTP-SHOW-070, DD-STAGE-050〜055）: シーンの要素そのものを scale で縮小し、格子に並べる。
    負のマージンで、縮小後の大きさだけを格子の升目に取らせる */
 html.is-stage-show.is-stage-overview #visual-stage-container {
   padding: 7vh 6vw 11vh;
@@ -507,7 +507,7 @@ body:not([data-appearance="dark"]) .stage-pointer-dot {
     0 0 48px 18px rgba(244, 63, 94, 0.22);
 }
 
-/* 円形拡大鏡（DTP-SHOW-085, FR-072） */
+/* 円形拡大鏡（DTP-SHOW-085, FR-STAGE-007） */
 .stage-magnifier {
   display: none;
   position: fixed;

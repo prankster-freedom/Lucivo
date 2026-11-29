@@ -1,4 +1,4 @@
-// 発表モード共通の品質の関門（TC-MODE-001〜006。doc/2.ARCHITECTURE.md 4.16 ARC-MODE-007）。
+// 発表モード共通の品質の関門（TC-PRESENTMODE-001〜006。doc/2.ARCHITECTURE.md 5.8 ARC-PRESENTMODE-007）。
 // 登録表（src/ts/modes/modes.json）のすべてのモードを、Web 版（public/ を手元のサーバーで配る）で検査する。stage: "all" のモードは、同じ検査を file://（dist/）でも行う。
 // 検査の項目: 始められる / コンソールにエラーが出ない / スマホの幅（390px）で横にはみ出さない / Esc で元の表示に戻る。
 // 関門を通らないと分かっていて直さないモードは、登録表の gateSkip に項目（start・errors・narrow・esc）と理由を書く。
@@ -91,7 +91,7 @@ function summarize(results, key) {
 
 async function testPresentModeGateWeb(browser) {
   if (!MODES.length) {
-    ['TC-MODE-001', 'TC-MODE-002', 'TC-MODE-003', 'TC-MODE-004'].forEach(id => record(id, true, '登録されたモードがない'));
+    ['TC-PRESENTMODE-001', 'TC-PRESENTMODE-002', 'TC-PRESENTMODE-003', 'TC-PRESENTMODE-004'].forEach(id => record(id, true, '登録されたモードがない'));
     return;
   }
   const server = await startWebServer();
@@ -110,26 +110,26 @@ async function testPresentModeGateWeb(browser) {
     const errors = summarize(results, 'errors');
     const narrow = summarize(results, 'narrow');
     const esc = summarize(results, 'esc');
-    record('TC-MODE-001', start.ok, start.detail);
-    record('TC-MODE-002', errors.ok, errors.detail);
-    record('TC-MODE-003', narrow.ok, narrow.detail);
-    record('TC-MODE-004', esc.ok, esc.detail);
+    record('TC-PRESENTMODE-001', start.ok, start.detail);
+    record('TC-PRESENTMODE-002', errors.ok, errors.detail);
+    record('TC-PRESENTMODE-003', narrow.ok, narrow.detail);
+    record('TC-PRESENTMODE-004', esc.ok, esc.detail);
   } finally {
     await server.close();
   }
 }
 
 async function testPresentModeGateStandalone(browser) {
-  // TC-MODE-005: stage: "web" のモードは、スタンドアロン版（dist/）のメニューに項目がなく、ファイルも入っていない
+  // TC-PRESENTMODE-005: stage: "web" のモードは、スタンドアロン版（dist/）のメニューに項目がなく、ファイルも入っていない
   const page = await openStagePage(browser);
   await page.click('#btn-present-menu');
   const webModes = MODES.filter(m => m.stage === 'web');
   const present = await page.evaluate(ids => ids.filter(id => document.getElementById(`menu-present-${id}`)), webModes.map(m => m.id));
   const files = webModes.flatMap(m => [`js/modes/${m.id}.js`, `css/modes/${m.id}.css`]).filter(f => fs.existsSync(path.join(DIST_DIR, f)));
-  record('TC-MODE-005', present.length === 0 && files.length === 0, JSON.stringify({ webModes: webModes.map(m => m.id), menuItems: present, files }));
+  record('TC-PRESENTMODE-005', present.length === 0 && files.length === 0, JSON.stringify({ webModes: webModes.map(m => m.id), menuItems: present, files }));
   await page.context().close();
 
-  // TC-MODE-006: stage: "all" のモードは、同じ検査を file://（dist/）でも通る（該当するモードがなければ対象なし）
+  // TC-PRESENTMODE-006: stage: "all" のモードは、同じ検査を file://（dist/）でも通る（該当するモードがなければ対象なし）
   const allModes = MODES.filter(m => m.stage === 'all');
   const results = [];
   for (const mode of allModes) {
@@ -144,12 +144,12 @@ async function testPresentModeGateStandalone(browser) {
     results.push({ mode: mode.id, checks });
   }
   const failed = results.flatMap(r => Object.entries(r.checks).filter(([, c]) => !c.ok).map(([k]) => `${r.mode}:${k}`));
-  record('TC-MODE-006', failed.length === 0, JSON.stringify({ modes: allModes.map(m => m.id), failed }));
+  record('TC-PRESENTMODE-006', failed.length === 0, JSON.stringify({ modes: allModes.map(m => m.id), failed }));
 }
 
 module.exports = {
   suites: [
-    { name: 'testPresentModeGateWeb', tcPrefix: ['TC-MODE-001', 'TC-MODE-002', 'TC-MODE-003', 'TC-MODE-004'], fn: testPresentModeGateWeb, timeoutMs: 120000 },
-    { name: 'testPresentModeGateStandalone', tcPrefix: ['TC-MODE-005', 'TC-MODE-006'], fn: testPresentModeGateStandalone }
+    { name: 'testPresentModeGateWeb', tcPrefix: ['TC-PRESENTMODE-001', 'TC-PRESENTMODE-002', 'TC-PRESENTMODE-003', 'TC-PRESENTMODE-004'], fn: testPresentModeGateWeb, timeoutMs: 120000 },
+    { name: 'testPresentModeGateStandalone', tcPrefix: ['TC-PRESENTMODE-005', 'TC-PRESENTMODE-006'], fn: testPresentModeGateStandalone }
   ]
 };

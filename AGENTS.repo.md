@@ -18,7 +18,7 @@
 | 要求仕様書       | `doc/SRS.md`, `doc/SRS/features/<feature名>.md` | `doc/1.SRS.md`, `doc/1.SRS/features/<feature名>.md` |
 | アーキテクチャ設計書 | `doc/ADS.md`                                | `doc/2.ARCHITECTURE.md`                     |
 | 詳細設計書       | `doc/DesignNotes/<対象>.md`（必要な場合のみ）   | `doc/3.sw_design_notes/features/`（目次は `README.md`） |
-| 実装ドキュメント | ソースコード（および Design Notes）             | `doc/3.implementation/`                     |
+| 実装ドキュメント | ソースコード（および Design Notes）             | 詳細設計ノートの「実装上の注意」（`doc/3.sw_design_notes/features/`）および [doc/4.test_spec/README.md](doc/4.test_spec/README.md)（テスト実装上の注意） |
 | テスト仕様書     | `doc/5.test_spec/`                              | `doc/4.test_spec/`                          |
 | 変更要求         | `doc/6.change_request/<サービス>/`              | GitHub Issue で管理する（cr スキルの「管理先」）。既存の CR 票（`doc/6.change_request/CR-*.md`）は履歴として残す |
 | README の画像    | （定めなし）                                    | `doc/images/readme/`（配布物の `public/` に入れない） |
@@ -40,7 +40,7 @@ dtp スキルの本番素材の置き場所 `<プロジェクト>/assets/` は�
   - この規則に反した場合は、いつ気付いたか（書いた直後か、後か）と、内容が壊れていないかをユーザーに報告する。書いた直後に気付いて内容を確かめられた場合は、それで足りる。直後に気付けなかった失敗（コミット後やレビューで見つかったもの、内容が壊れていたもの）は、報告だけで済ませず、再発を防ぐワークフローの改善（検査の追加など）を提案する
   - `npm run lint` で、制御文字と見えない文字（BOM、置き換え文字、幅のない空白など。全角の空白は除く）を、すべてのテキストファイル（`src/ts/` を含み、まだコミットしていない新しいファイルも）について検出し、eslint で正規表現の中の制御文字を検出する（CI の `lint` ジョブ）。見えない文字が必要なときは `\uFEFF` のようにエスケープで書く
 - ブラウザでの動作確認は `npm test`（`node tests/e2e.cjs`）で行う。`dist/index.html` を `file://` で開き、Playwright（Chromium）で確認する（`npm test` の前に `pretest` が `public/` と `dist/` をビルドする。Web 版のテストは手元のサーバーで `public/` を配る）。`node tests/e2e.cjs` を直接実行するときは、先に `npm run build:standalone`（Web 版も確認する場合は `npm run build:prod`）でビルドする。なお、`npm run build` や `npm run build:prod` で生成された `public/js/` 等が存在すると `npm run lint` の `eslint` が失敗することがあるため、`npm run lint` はビルド生成物を除いたクリーンな状態で実行する
-  - 特定の機能やテストケースだけを確認・再テストするときは、`node tests/e2e.cjs <関数名またはTC ID>`（例: `node tests/e2e.cjs TC-SHOW-011`、`node tests/e2e.cjs testCoverAndTables`）で対象スイートだけを部分実行する（`work/test/results.json` は該当 TC の結果だけが差分更新される）。`node -e` のワンライナーでテストコードを実行しない
+  - 特定の機能やテストケースだけを確認・再テストするときは、`node tests/e2e.cjs <関数名またはTC ID>`（例: `node tests/e2e.cjs TC-STAGE-040`、`node tests/e2e.cjs testCoverAndTables`）で対象スイートだけを部分実行する（`work/test/results.json` は該当 TC の結果だけが差分更新される）。`node -e` のワンライナーでテストコードを実行しない
 - Markdown ファイル内の表整形には `node agents-support-tools/md-table-align/align-tables.cjs <Markdown ファイル>` を使用する
 
 ## 4. 版番号（`AGENTS.md` 1.9・release スキルの例外）
@@ -65,7 +65,7 @@ dtp スキルの本番素材の置き場所 `<プロジェクト>/assets/` は�
 本定型依頼では、ユーザーから特別な停止指示がない限り、途中工程の【承認】を省略して次の工程を最後まで一気通貫で実行し、Pull Request の発行まで完了させてから結果をまとめて報告する（マージはユーザーの指示があるときに行う）。
 
 1. **`dtp`（Phase 1: デザイン設計）**: 定型依頼事項および今回の特記事項を踏まえ、ラフ案（`doc/0.DTP/roughs/`）や素材（本番 `public/assets/` および `doc/0.DTP/assets/`）を検討・整理し、デザイン仕様書（`doc/0.DTP/`）を更新する。
-2. **`swe1` → `swe2` → `swe3`**: 要求仕様書（`doc/1.SRS.md`, `doc/1.SRS/features/`）、アーキテクチャ設計書（`doc/2.ARCHITECTURE.md`）、詳細設計ノート（`doc/3.sw_design_notes/`）、実装ドキュメント（`doc/3.implementation/`）、ソースコード（`src/index.html`, `src/css/`, `src/ts/`, `src/js/` 等）および同梱サンプル（`public/samples/`）を更新する。
+2. **`swe1` → `swe2` → `swe3`**: 要求仕様書（`doc/1.SRS.md`, `doc/1.SRS/features/`）、アーキテクチャ設計書（`doc/2.ARCHITECTURE.md`）、詳細設計ノート（`doc/3.sw_design_notes/`）（実装上の注意を含む）、ソースコード（`src/index.html`, `src/css/`, `src/ts/`, `src/js/` 等）および同梱サンプル（`public/samples/`）を更新する。
 3. **`test`（E2E 自動検証）**: テスト仕様書（`doc/4.test_spec/`）と Playwright テスト（`tests/e2e.cjs`）を更新・実行し、全テストケースの合格とスクリーンショット（ゲラ）出力を確認する。特にビューモード切替（Split / Canvas）、図表倍率切替（Fit / 1:1）、多列テーブルの枠内収容など、表示崩れや動作逆転が起きやすい境界値の検証を含める。
 4. **`dtp`（Phase 2: 校正・デザインチェック）**: 出力されたゲラを用いてデザイン仕様および校正チェックリストに照らして検査し、枠はみ出しや文字潰れ、倍率異常がないか目視確認したうえで校正結果（`work/dtp_review/`）を記録して校了とする。
 5. **`commit` → PR 発行**: feature ブランチを作成し、Conventional Commits に従ってコミットを分割・push し、`gh pr create` で Pull Request を発行する。

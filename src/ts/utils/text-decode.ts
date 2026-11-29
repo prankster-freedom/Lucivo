@@ -1,4 +1,4 @@
-// Markdown ファイルのバイト列を、文字コードを判定して文字列にし、改行コードを LF にそろえる（FR-048, DD-FILE-082, 083）
+// Markdown ファイルのバイト列を、文字コードを判定して文字列にし、改行コードを LF にそろえる（FR-FILEIO-005, DD-FILEIO-060、DD-FILEIO-061）
 
 export type NewlineKind = 'LF' | 'CRLF' | 'CR' | 'mixed' | 'none';
 

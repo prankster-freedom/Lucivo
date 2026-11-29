@@ -340,7 +340,7 @@ export function enhancePieChart(svg, isVisualMode, spec) {
   }
 }
 
-// ガントチャートの読みやすさ（Visualモード。DD-DIAG-028, #149）。
+// ガントチャートの読みやすさ（Visualモード。DD-MERMAID-048, #149）。
 // 要素の大きさは計測できない（DOM に入れる前の処理のため）ので、属性の座標と文字数から判断する
 export function enhanceGantt(svg) {
   const title = svg.querySelector('text.titleText');
@@ -380,7 +380,7 @@ export function enhanceGantt(svg) {
   });
 }
 
-// ユーザージャーニーの読みやすさ（Visualモード。DD-DIAG-028, #149）。区分と作業の名前は foreignObject の中の div で、
+// ユーザージャーニーの読みやすさ（Visualモード。DD-MERMAID-048, #149）。区分と作業の名前は foreignObject の中の div で、
 // テーマの文字の大きさ（13px）のまま。箱を大きくした設定（mermaid-config）に合わせて、文字も大きくする
 export function enhanceJourney(svg) {
   svg.querySelectorAll('foreignObject div').forEach(div => {
@@ -393,7 +393,7 @@ export function enhanceJourney(svg) {
   });
 }
 
-// 4 象限チャートの点の名前を、点の右上に寄せる（DD-DIAG-029, #151）。Mermaid の既定は点の真下・中央で、文字が点に重なって欠ける。
+// 4 象限チャートの点の名前を、点の右上に寄せる（DD-MERMAID-049, #151）。Mermaid の既定は点の真下・中央で、文字が点に重なって欠ける。
 // 右端の近くの点は、図の外にはみ出さないよう左上に置く。位置は属性の座標と、文字数から見積もった幅で決める
 export function enhanceQuadrantChart(svg) {
   const vb = svg.viewBox && svg.viewBox.baseVal;

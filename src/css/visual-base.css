@@ -15,7 +15,7 @@ body[data-appearance="dark"] #visual-stage-container {
 
 /* --vs-c1〜4: 雛形・バッジ・4 色バーのアクセント色。スタイルごとに図の配色と同じ調子にする（DTP-003, DTP-VTPL-070）
    --vs-tone: アクセント色を文字に使うときに混ぜる色（Light は濃紺、Dark は白）。--vs-slab-bg: スラブの背景（手順の丸の輪）
-   --motif-*: assets/motifs/*.svg（AST-005〜009）と同一のベクター定義。Chromium の file://（origin null）では mask-image の外部 SVG 読み込みが CORS で拒否されるため、data URI として保持する（NFR-001, FR-007, DD-VTPL-024） */
+   --motif-*: assets/motifs/*.svg（AST-005〜009）と同一のベクター定義。Chromium の file://（origin null）では mask-image の外部 SVG 読み込みが CORS で拒否されるため、data URI として保持する（NFR-001, DD-VISUAL-034） */
 .exhibition-wrap {
   max-width: var(--visual-page-width, 62rem);
   margin: 0 auto;
@@ -33,7 +33,7 @@ body[data-appearance="dark"] #visual-stage-container {
   --vs-card-bg: #F8FAFC;
   --vs-card-border: #E2E8F0;
   --vs-glow: #EA6A47;
-  /* スタイル別見出し書体（声色。DTP-004, DD-VTPL-035, #218）。本文・図は共通のまま変えない */
+  /* スタイル別見出し書体（声色。DTP-004, DD-VISUAL-042, #218）。本文・図は共通のまま変えない */
   --vs-heading-font: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
   --vs-heading-weight: 800;
   --vs-heading-tracking: 0.015em;
@@ -209,7 +209,7 @@ body[data-appearance="dark"] .exhibition-hero {
 .four-color-bar span:nth-child(3) { background: var(--vs-c3); }
 .four-color-bar span:nth-child(4) { background: var(--vs-c4); }
 
-/* 表紙（DTP-VTPL-100, DD-VTPL-043）: 展示パネルの扉。上端の 2 色の淡い光だまりは静止（RGH-903） */
+/* 表紙（DTP-VTPL-100, DD-VISUAL-053）: 展示パネルの扉。上端の 2 色の淡い光だまりは静止（RGH-903） */
 .exhibition-hero.vs-cover,
 body[data-appearance="dark"] .exhibition-hero.vs-cover {
   position: relative;
@@ -330,8 +330,8 @@ body[data-appearance="dark"] .vs-cover-deck { color: #CBD5E1; }
   }
 }
 
-/* 誌面の表（DTP-VTPL-110, DD-VTPL-044）: 縦の罫線をなくし、横の罫線と見出しの下のアクセントの線で組む。
-   高速モードの表（DD-MD-020）の !important の指定を、詳細度の高いセレクタの !important で上書きする */
+/* 誌面の表（DTP-VTPL-110, DD-VISUAL-054）: 縦の罫線をなくし、横の罫線と見出しの下のアクセントの線で組む。
+   高速モードの表（DD-MARKDOWN-028）の !important の指定を、詳細度の高いセレクタの !important で上書きする */
 .exhibition-wrap .table-container {
   margin: 1.5rem 0;
 }
@@ -357,7 +357,7 @@ body[data-appearance="dark"] .vs-cover-deck { color: #CBD5E1; }
 .exhibition-wrap :is(th, td):not(.vs-num):not(.vs-label) {
   min-width: 6em;
 }
-/* 短いラベルだけの列は 1 行に保つ（「リー／ド型」のような語の途中の改行を避ける。DD-VTPL-041） */
+/* 短いラベルだけの列は 1 行に保つ（「リー／ド型」のような語の途中の改行を避ける。DD-VISUAL-051） */
 .exhibition-wrap :is(th, td).vs-label {
   white-space: nowrap;
 }
@@ -565,7 +565,7 @@ body[data-appearance="dark"] .exhibition-slab {
   box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.22);
 }
 
-/* スラブ内の「解説＋図版」自動 2 段組みレイアウト（FR-015, DD-DIAG-040〜042） */
+/* スラブ内の「解説＋図版」自動 2 段組みレイアウト（FR-MERMAID-006, DD-MERMAID-060〜062） */
 .exhibition-slab-split > .exhibition-slab-body {
   display: grid;
   grid-template-columns: minmax(15rem, 5fr) minmax(0, 7fr);
@@ -585,7 +585,7 @@ body[data-appearance="dark"] .exhibition-slab {
 .exhibition-slab-split:not(.is-stacked) > .exhibition-slab-body > .exhibition-slab-figure > .exhibition-diagram-card {
   margin: 0;
 }
-/* 解説を図の上下中央に置く（DTP-VTPL-060, DD-DIAG-044, #146）。上下に伸びる空きを入れて中央にそろえ、
+/* 解説を図の上下中央に置く（DTP-VTPL-060, DD-MERMAID-063, #146）。上下に伸びる空きを入れて中央にそろえ、
    上の空きは --split-prose-offset までにする。図が画面より長くても、解説は最初の画面に見える。
    解説が図より長いときは空きが 0 になり、上端から始まる */
 .exhibition-slab-split {
@@ -611,7 +611,7 @@ body[data-appearance="dark"] .exhibition-slab {
 }
 /* 2 段組みでは、小さな図の拡大を、図の高さが --split-fit-height を超えない範囲に抑える（等倍は下回らない）。
    --fit-aspect（幅 ÷ 高さ）と --natural-width は applyReadableFit が図に渡す。
-   ステージ発表では、図の大きさを fitSceneDiagrams が画面に合わせて決めるため、この上限を使わない（DD-SHOW-004） */
+   ステージ発表では、図の大きさを fitSceneDiagrams が画面に合わせて決めるため、この上限を使わない（DD-STAGE-043） */
 html:is(:not(.is-stage-show), [data-page-ratio]) .exhibition-slab-split:not(.is-stacked) .exhibition-viewport:not(.is-actual-size) svg {
   max-width: min(100%, var(--fit-max-width, 100%), max(var(--natural-width, 100%), calc(var(--fit-aspect, 100) * var(--split-fit-height)))) !important;
 }
@@ -726,7 +726,7 @@ html:is(:not(.is-stage-show), [data-page-ratio]) .exhibition-slab-split:not(.is-
 .exhibition-slab li:has(> input[type="checkbox"])::before {
   content: none;
 }
-/* チェックボックスの形とチェックマークは typography.css の共通定義（DD-MD-012）。ここでは色と位置だけをスタイルに合わせる */
+/* チェックボックスの形とチェックマークは typography.css の共通定義（DD-MARKDOWN-022）。ここでは色と位置だけをスタイルに合わせる */
 .exhibition-slab li > input[type="checkbox"] {
   --check-c: var(--vs-c1);
   margin: 0.3em 0 0;
@@ -741,7 +741,7 @@ html:is(:not(.is-stage-show), [data-page-ratio]) .exhibition-slab-split:not(.is-
   background: color-mix(in oklab, var(--vs-c1) 4%, transparent);
 }
 
-/* ==================== アンビエント・グラデーション＆有機的揺らぎ演出（FR-060, DTP-VTPL-096, #202） ==================== */
+/* ==================== アンビエント・グラデーション＆有機的揺らぎ演出（FR-VISUAL-013, DTP-VTPL-096, #202） ==================== */
 /* オプション ON 時（html.has-ambient-effects または .exhibition-wrap.has-ambient-effects）のみ適用（既定 OFF） */
 
 /* 1. 表紙（.exhibition-hero.vs-cover）: 4 色オーロラ光幕 ＋ 前景斜光シアー（AST-137, AST-139） */
@@ -912,7 +912,7 @@ body[data-appearance="dark"] :is(html.has-ambient-effects, .exhibition-wrap.has-
   .exhibition-slab pre.vs-code-block {
     outline: 1px solid CanvasText !important;
   }
-  /* タスクのチェックボックス・水平線・折りたたみ（DD-MD-012, 018, 019）。mask の図形をシステムカラーで塗る */
+  /* タスクのチェックボックス・水平線・折りたたみ（DD-MARKDOWN-022、DD-MARKDOWN-029、DD-MARKDOWN-030）。mask の図形をシステムカラーで塗る */
   :is(.prose-doc, .exhibition-slab) li > input[type="checkbox"] {
     forced-color-adjust: none;
     border: 2px solid CanvasText !important;
@@ -954,7 +954,7 @@ body[data-appearance="dark"] :is(html.has-ambient-effects, .exhibition-wrap.has-
 }
 
 /* ==========================================================================
-   Visualモード: シングルページ表示（連続誌面レイアウト。FR-064, #308）
+   Visualモード: シングルページ表示（連続誌面レイアウト。FR-WORKSPACE-007, FR-VISUAL-015, #308）
    ステージ発表（html.is-stage-show）と印刷（@media print）は従来どおりページ単位を保つ。
    ========================================================================== */
 @media screen {

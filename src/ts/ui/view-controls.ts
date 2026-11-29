@@ -1,5 +1,5 @@
 // @ts-nocheck
-// ビュー制御・モード／スタイル／トーン／レイアウト切替・Split リサイザー・URL 状態同期（FR-001〜004, FR-052, FR-061）
+// ビュー制御・モード／スタイル／トーン／レイアウト切替・Split リサイザー・URL 状態同期（FR-WORKSPACE-001, FR-MERMAID-002, FR-WORKSPACE-004, FR-WORKSPACE-002, FR-WORKSPACE-007）
 import { hexToRgba, mixHex, pickContrastInk } from '../utils/color';
 import { showToast } from './toast';
 import { trackWebEvent } from './analytics';
@@ -23,7 +23,7 @@ import {
 import { getLang, getPageLang, setLang, t } from '../i18n';
 
 // モードの切替ボタンの選択状態と、スタイルバーの表示を揃える。
-// スタイルバーは Visualモードの配色・装飾にしか効かないため、Visualモードのときだけ表示する（DD-DIAG-063）
+// スタイルバーは Visualモードの配色・装飾にしか効かないため、Visualモードのときだけ表示する（DD-WORKSPACE-070）
 export function syncStageModeUi(isVisual: boolean) {
   document.getElementById('btn-mode-fast')?.classList.toggle('is-active', !isVisual);
   document.getElementById('btn-visual-mode')?.classList.toggle('is-active', isVisual);
@@ -154,7 +154,7 @@ export function syncLayoutUi() {
   syncRatioUi();
 }
 
-// ページの比率（FR-070, DTP-VTPL-150, DD-VTPL-161）: 小さな横長・縦長の版面のアイコン。自動は 2 つを重ねる
+// ページの比率（FR-VISUAL-015, DTP-VTPL-150, DD-VISUAL-111）: 小さな横長・縦長の版面のアイコン。自動は 2 つを重ねる
 export const PAGE_RATIO_IDS = ['auto', '16:10', '10:16'] as const;
 type PageRatioId = typeof PAGE_RATIO_IDS[number];
 const RATIO_ICONS: Record<PageRatioId, string> = {
@@ -314,7 +314,7 @@ export function selectInfographicStyle(style: string) {
   state.infographicStyle = style;
   syncStyleUi();
   // スタイルバーは Visualモードのときだけ表示する。高速モードから選べるのはキーボードの 1〜4 だけで、
-  // その場合は Visualモードに切り替えて適用する（FR-025）
+  // その場合は Visualモードに切り替えて適用する（FR-STAGE-008）
   if (!state.isVisualMode) {
     state.isVisualMode = true;
     syncStageModeUi(true);

@@ -13,7 +13,7 @@ execSync('node tools/build-app.cjs --prod && node tools/build-app.cjs --prod --c
   cwd: ROOT_DIR,
   stdio: 'inherit'
 });
-execSync('node tests/e2e.cjs TC-VTPL-041', {
+execSync('node tests/e2e.cjs TC-VISUAL-026', {
   cwd: ROOT_DIR,
   stdio: 'inherit',
   env: { ...process.env, UPDATE_VISUAL_BASELINE: '1' }

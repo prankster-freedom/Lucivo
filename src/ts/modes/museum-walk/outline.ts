@@ -1,4 +1,4 @@
-// Visualモードの DOM から、ミュージアム・ウォークで使う文書の構造を読み取る（DD-MWLK-003）。
+// Visualモードの DOM から、ミュージアム・ウォークで使う文書の構造を読み取る（DD-PRESENTMODE-012）。
 // 読むだけで、元の DOM は書き換えない。中身は複製し、id・ボタン・飾りを消してから使う。
 
 export type BlockKind = 'heading' | 'body' | 'bullet' | 'plate' | 'quote' | 'figure';
@@ -102,7 +102,7 @@ export function readOutline(root: HTMLElement): Outline {
   wrap.querySelectorAll(':scope > .exhibition-slab').forEach(slab => {
     const h2 = slab.querySelector('h2');
     const blocks = readBlocks(slab, outline.figures);
-    // 続きのページ（版面の比率で分けた章。ARC-PAGE-008）は、直前の章の展示に足す
+    // 続きのページ（版面の比率で分けた章。ARC-VISUAL-012）は、直前の章の展示に足す
     if (slab.classList.contains('is-continuation')) {
       const prev = outline.chapters[outline.chapters.length - 1];
       if (prev) prev.blocks.push(...blocks);

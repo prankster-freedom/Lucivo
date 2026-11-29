@@ -1,4 +1,4 @@
-// 多言語管理モジュール（FR-065〜067, ARC-I18N-001〜004）
+// 多言語管理モジュール（FR-I18N-001〜003, ARC-I18N-001〜004）
 // file:// 環境でも通信なしで動くよう、辞書をバンドルに同梱する。
 import { ja, type I18nDict, type I18nKey } from './ja';
 import { en } from './en';
@@ -44,7 +44,7 @@ export function detectBrowserLang(): Lang {
 }
 
 /**
- * ページの言語のディレクトリ（Web 版の言語別のページ /ja/・/en/ の <html data-page-lang>。ARC-PUB-009）。
+ * ページの言語のディレクトリ（Web 版の言語別のページ /ja/・/en/ の <html data-page-lang>。ARC-DELIVERY-009）。
  * スタンドアロン版（1 つの index.html）は null
  */
 export function getPageLang(): Lang | null {
@@ -53,7 +53,7 @@ export function getPageLang(): Lang | null {
   return lang === 'ja' || lang === 'en' ? lang : null;
 }
 
-// 言語別のページでは、?lang= は読み込む前に <head> の転送で消えるため、ページの言語が最優先になる（FR-065）
+// 言語別のページでは、?lang= は読み込む前に <head> の転送で消えるため、ページの言語が最優先になる（FR-I18N-001）
 export function detectInitialLang(): Lang {
   return getPageLang() || readLangFromUrl() || readLangFromStorage() || detectBrowserLang();
 }
@@ -75,7 +75,7 @@ export function getLang(): Lang {
 function syncHtmlLang(): void {
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.lang = currentLang;
-    // 言語別のページでは、切り替えでアドレスバーがもう一方の言語のディレクトリに変わるため、ページの言語と canonical も合わせる（FR-065）
+    // 言語別のページでは、切り替えでアドレスバーがもう一方の言語のディレクトリに変わるため、ページの言語と canonical も合わせる（FR-I18N-001）
     if (getPageLang() && getPageLang() !== currentLang) {
       document.documentElement.setAttribute('data-page-lang', currentLang);
       const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -118,7 +118,7 @@ export function t(key: I18nKey, vars?: Record<string, string | number>): string 
   return text;
 }
 
-// README を Lucivo で開く公開 URL（FR-024, FR-049）。言語は ?lang= ではなく、言語のディレクトリで表す（FR-065）
+// README を Lucivo で開く公開 URL（FR-WORKSPACE-008, FR-WORKSPACE-009）。言語は ?lang= ではなく、言語のディレクトリで表す（FR-I18N-001）
 export function getReadmeViewerUrl(lang: Lang = getLang()): string {
   const file = lang === 'en' ? 'README.en.md' : 'README.md';
   const rawBlob = `https://github.com/prankster-freedom/Lucivo/blob/main/${file}`;

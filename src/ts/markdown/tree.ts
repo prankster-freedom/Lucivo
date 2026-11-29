@@ -2,7 +2,7 @@ import { escapeHtml } from '../utils/escape';
 import { t } from '../i18n';
 
 /* ==========================================================================
-   フォルダ構成のツリー（FR-047, DD-MD-050〜054）: 罫線で書いた構成を、線を引き直したツリーにする
+   フォルダ構成のツリー（FR-MARKDOWN-007, DD-MARKDOWN-060〜064）: 罫線で書いた構成を、線を引き直したツリーにする
    ========================================================================== */
 export const TREE_LANGS = ['tree', 'filetree', 'dirtree'];
 export const TREE_BRANCH_CHARS = '├┣└┗+`\\';
@@ -32,7 +32,7 @@ export interface TreeNode {
   kind: string;
 }
 
-// 1 行を、枝の列（枝のない行は -1）・字下げ・名前に分ける。罫線だけの行（│ だけ）は null（DD-MD-051）
+// 1 行を、枝の列（枝のない行は -1）・字下げ・名前に分ける。罫線だけの行（│ だけ）は null（DD-MARKDOWN-061）
 export function splitTreeLine(line: string): TreeLineEntry | null {
   let col = 0;
   let branchCol = -1;
@@ -72,7 +72,7 @@ export function splitTreeLine(line: string): TreeLineEntry | null {
 // 拡張子のないファイルとしてよく使う名前
 export const TREE_PLAIN_FILES = /^(?:readme|license|licence|changelog|makefile|dockerfile|gemfile|procfile|jenkinsfile|vagrantfile|notice|authors|copying)$/i;
 
-// 名前からアイコンの種類を決める（DD-MD-052）。末尾の / と子を持つことが最も確か。
+// 名前からアイコンの種類を決める（DD-MARKDOWN-062）。末尾の / と子を持つことが最も確か。
 // 子のない名前は、拡張子、よく使う拡張子のないファイル名、「ファイル」「フォルダ」などの言葉の順に見て、
 // どれにも当たらない拡張子のない名前はフォルダとみなす
 export function treeNodeKind(name: string, isFolder: boolean): string {
@@ -84,7 +84,7 @@ export function treeNodeKind(name: string, isFolder: boolean): string {
   return 'folder';
 }
 
-// 罫線で書いた構成を、{ depth, name, note, kind } の並びにする。ツリーと読めなければ null（DD-MD-051, 052）。
+// 罫線で書いた構成を、{ depth, name, note, kind } の並びにする。ツリーと読めなければ null（DD-MARKDOWN-061、DD-MARKDOWN-062）。
 // mode: 'tree'（言語名で指定された。字下げだけの書き方も読む）、'code'（言語名のないコードブロック）、'paragraph'（段落）
 export function parseTreeText(text: string, mode: 'tree' | 'code' | 'paragraph'): TreeNode[] | null {
   const lines = String(text).replace(/\t/g, '    ').split('\n').map(l => l.replace(/\s+$/, ''));
@@ -136,7 +136,7 @@ export function parseTreeText(text: string, mode: 'tree' | 'code' | 'paragraph')
   });
 }
 
-// 各行の左の罫線（祖先ごとに縦線を続けるか、自分の枝が ├ か └ か）を決めて、HTML にする（DD-MD-053）
+// 各行の左の罫線（祖先ごとに縦線を続けるか、自分の枝が ├ か └ か）を決めて、HTML にする（DD-MARKDOWN-063）
 export function buildTreeHtml(nodes: TreeNode[]): string {
   const hasNextSibling = nodes.map((n, i) => {
     for (let j = i + 1; j < nodes.length; j++) {
@@ -162,7 +162,7 @@ export function buildTreeHtml(nodes: TreeNode[]): string {
   return `<div class="md-tree${hasNotes ? ' has-notes' : ''}" role="group" aria-label="${escapeHtml(t('render.folderTreeAria'))}">${rows.join('')}</div>\n`;
 }
 
-// Marked のトークンがツリーなら、差し替える HTML のトークンを返す。ツリーでなければ null（DD-MD-050）
+// Marked のトークンがツリーなら、差し替える HTML のトークンを返す。ツリーでなければ null（DD-MARKDOWN-060）
 export function treeTokenFor(token: any): any | null {
   let nodes: TreeNode[] | null = null;
   if (token.type === 'code') {

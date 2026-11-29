@@ -1,4 +1,4 @@
-// ローカルファイルの外部更新検知と自動反映（FR-062, DD-FILE-094, #282）
+// ローカルファイルの外部更新検知と自動反映（FR-FILEIO-014, DD-FILEIO-090, #282）
 // File System Access API のハンドル（単一ファイル / フォルダ内ファイル）から lastModified・size を監視し、
 // 未編集ならスクロール位置を保って自動反映、編集中なら上書きせず通知バーで「読み込み直す」を案内する。
 import { isModalOpen, runtime, setModalOpen } from './state';

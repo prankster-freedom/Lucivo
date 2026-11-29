@@ -1,4 +1,4 @@
-// ミュージアム・ウォークの入力（DD-MWLK-008）。ホイール・キー・ポインターを受け、カメラの位置と速さを動かす。
+// ミュージアム・ウォークの入力（DD-PRESENTMODE-017）。ホイール・キー・ポインターを受け、カメラの位置と速さを動かす。
 // キーは document の捕捉の段階で受け、扱ったキーは本体のショートカットに渡さない。
 import { clamp, lerp, type Cam, type CameraValues } from './camera';
 

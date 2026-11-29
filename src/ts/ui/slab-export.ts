@@ -15,12 +15,12 @@ export function clearVisualStageSpotlight(container) {
   });
 }
 
-// 章の画像化（FR-026）は、出力が誌面にならないため 0.2.0 では操作部を出さない（DD-VTPL-124、CR-001）。
+// 章の画像化（FR-VISUAL-017）は、出力が誌面にならないため 0.2.0 では操作部を出さない（DD-VISUAL-074、CR-001）。
 // 画像化の処理（renderSlabToBlob など）は、CR-001 で作り直すまで残す
 export const SLAB_IMAGE_EXPORT_ENABLED = false;
 
-// スラブの操作バー（画像コピー・PNG保存、FR-026, DD-VTPL-120）
-// ボタンの文字ラベルは CSS ::after で表示し、テキストノードを持たせないことでスラブ本文の内容一致（TC-VTPL-003）を保つ
+// スラブの操作バー（画像コピー・PNG保存、FR-VISUAL-017, DD-VISUAL-070）
+// ボタンの文字ラベルは CSS ::after で表示し、テキストノードを持たせないことでスラブ本文の内容一致（TC-VISUAL-012）を保つ
 export function buildSlabActionsHtml() {
   if (!SLAB_IMAGE_EXPORT_ENABLED) return '';
   return `
@@ -234,16 +234,16 @@ export async function exportSlabImage(slabEl) {
   }
 }
 
-// Visual Stage の動的ステージ演出（要点カード・手順ステップ・STAGE バッジのクリック操作）を結線する（FR-017, DD-VTPL-015）
+// Visual Stage の動的ステージ演出（要点カード・手順ステップ・STAGE バッジのクリック操作）を結線する（FR-VISUAL-002, DD-VISUAL-018）
 export function setupVisualStageInteractions() {
   const visContainer = document.getElementById('visual-stage-container');
   if (!visContainer) return;
 
-  // 紙は操作できないため、スポットライト・章の注目による減光を外した誌面を刷る（FR-036, DD-VTPL-131）
+  // 紙は操作できないため、スポットライト・章の注目による減光を外した誌面を刷る（FR-VISUAL-016, DD-VISUAL-081）
   window.addEventListener('beforeprint', () => clearVisualStageSpotlight(visContainer));
 
   visContainer.addEventListener('click', event => {
-    // 表紙の目次: 選んだ章の先頭までスクロールする（FR-020, DD-VTPL-042）
+    // 表紙の目次: 選んだ章の先頭までスクロールする（FR-VISUAL-003, DD-VISUAL-052）
     const agendaItem = event.target.closest('.vs-cover-agenda-item');
     if (agendaItem) {
       const slab = visContainer.querySelector(`.exhibition-slab[data-stage-no="${agendaItem.dataset.stageTarget}"]`);
@@ -259,7 +259,7 @@ export function setupVisualStageInteractions() {
       return;
     }
 
-    // スラブ画像エクスポート・クリップボードコピー（FR-026, DD-VTPL-120）
+    // スラブ画像エクスポート・クリップボードコピー（FR-VISUAL-017, DD-VISUAL-070）
     const copyBtn = event.target.closest('.btn-copy-slab');
     if (copyBtn) {
       const slab = copyBtn.closest('.exhibition-slab');
@@ -273,11 +273,11 @@ export function setupVisualStageInteractions() {
       return;
     }
 
-    // コード・ショーケースのワンクリックコピー（FR-031, DD-VTPL-038）
+    // コード・ショーケースのワンクリックコピー（FR-VISUAL-010, DD-VISUAL-023）
     const codeCopyBtn = event.target.closest('.vs-code-copy-btn');
     if (codeCopyBtn) {
       const pre = codeCopyBtn.closest('pre');
-      // 版面で分けたコードは、分ける前の全体を写す（DD-VTPL-155）
+      // 版面で分けたコードは、分ける前の全体を写す（DD-VISUAL-105）
       const codeText = pre ? fullCodeText(pre) : '';
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(codeText).catch(() => {});
@@ -335,5 +335,5 @@ export function setupVisualStageInteractions() {
 }
 
 /* ==========================================================================
-   Visualモードの表紙（FR-020）と誌面の表（FR-021）
+   Visualモードの表紙（FR-VISUAL-003）と誌面の表（FR-VISUAL-005）
    ========================================================================== */

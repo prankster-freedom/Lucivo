@@ -222,8 +222,7 @@ Visualモードでは、上部のスタイルバーから 4 種類のデザイ�
 | :----------------------------------------- | :-------------------------------------------------------- |
 | プロダクトコンセプト・要求仕様（FR / NFR） | [doc/1.SRS.md](doc/1.SRS.md)                              |
 | 全体アーキテクチャ・主要な設計判断         | [doc/2.ARCHITECTURE.md](doc/2.ARCHITECTURE.md)            |
-| 機能詳細設計ノート（Design Notes）         | [doc/3.sw_design_notes/](doc/3.sw_design_notes/README.md) |
-| 実装依存関係と改修時の注意事項             | [doc/3.implementation/](doc/3.implementation/README.md)   |
+| 機能詳細設計ノート（Design Notes・改修時の注意を含む） | [doc/3.sw_design_notes/](doc/3.sw_design_notes/README.md) |
 | テスト仕様・検証手順（TC）                 | [doc/4.test_spec/](doc/4.test_spec/README.md)             |
 | 変更要求の管理（CR）                       | [doc/6.change_request/](doc/6.change_request/README.md)   |
 | Visualモードのデザイン仕様・素材ストック   | [doc/0.DTP/](doc/0.DTP/README.md)                         |

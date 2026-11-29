@@ -1,9 +1,9 @@
 // @ts-nocheck
-// 版面の比率とページ割り（FR-070, ARC-PAGE-001〜005, DD-VTPL-150〜156）
+// 版面の比率とページ割り（FR-VISUAL-015, ARC-VISUAL-005〜009, DD-VISUAL-100〜106）
 // Visualモードのページ単位で、表紙と各章を比率の箱（ページ）にし、収まらない章は段階的に詰め、
 // 最後の段階でも収まらなければ、本文の切れ目で続きのページに分ける。
 // ページの形はここで 1 回だけ決め、ステージ発表（一様な拡大）と印刷（1 対 1）は、その結果をそのまま使う。
-// 計算後のスタイル（getComputedStyle）は読まない（TC-VTPL-010）。余白は CSS（visual-page.css）と同じ定数で持つ。
+// 計算後のスタイル（getComputedStyle）は読まない（TC-VISUAL-019）。余白は CSS（visual-page.css）と同じ定数で持つ。
 import { state } from './state';
 import { t } from '../i18n';
 import { updateAllSlabSplits } from '../diagram/svg-postprocess';
@@ -22,9 +22,9 @@ const STEP_MAX = STEP_ZOOM.length - 1;
 const STEP_ESTIMATE = [1, 0.94, 0.87, 0.79, 0.71];
 // 図の表示枠の上下の余白（px。visual-page.css）
 const VIEWPORT_PAD = 24;
-// 図に残す高さの下限（本文の高さに対する比。DD-VTPL-154）
+// 図に残す高さの下限（本文の高さに対する比。DD-VISUAL-104）
 const FIGURE_MIN_RATIO = 0.4;
-// 1 コマで使う時間（ms。DD-VTPL-156）
+// 1 コマで使う時間（ms。DD-VISUAL-106）
 const FRAME_BUDGET = 12;
 const TOLERANCE = 0.5;
 
@@ -46,9 +46,9 @@ let resizeObserver: ResizeObserver | null = null;
 let portraitQuery: MediaQueryList | null = null;
 
 /* ==========================================================================
-   比率（DD-VTPL-150）
+   比率（DD-VISUAL-100）
    ========================================================================== */
-// 選んだ比率から決まる比率。自動（auto）なら画面の向き（縦長は 10:16、横長は 16:10）で決める（DD-VTPL-150）
+// 選んだ比率から決まる比率。自動（auto）なら画面の向き（縦長は 10:16、横長は 16:10）で決める（DD-VISUAL-100）
 export function resolvedPageRatio(): '16:10' | '10:16' {
   const choice = state.pageRatio || 'auto';
   if (choice === '16:10' || choice === '10:16') return choice;
@@ -68,7 +68,7 @@ export function isPageBoxActive(): boolean {
 
 // <html data-page-ratio> を、今の状態に合わせる。変わったら true
 export function syncPageRatio(): boolean {
-  // 印刷の間は、用紙の向き（A4 縦）で画面の向きの問い合わせが変わっても、画面で決めた比率を保つ（DD-VTPL-158）
+  // 印刷の間は、用紙の向き（A4 縦）で画面の向きの問い合わせが変わっても、画面で決めた比率を保つ（DD-VISUAL-108）
   if (isPrinting()) return false;
   const root = document.documentElement;
   const next = effectiveRatio();
@@ -154,7 +154,7 @@ function overflowOf(page: HTMLElement): number {
 }
 
 /* ==========================================================================
-   図の高さ（DD-VTPL-153）
+   図の高さ（DD-VISUAL-103）
    ========================================================================== */
 function topLevelChild(page: HTMLElement, el: Element): HTMLElement | null {
   let cur = el;
@@ -198,7 +198,7 @@ function fits(page: HTMLElement): boolean {
 }
 
 /* ==========================================================================
-   分ける（DD-VTPL-154）
+   分ける（DD-VISUAL-104）
    ========================================================================== */
 function ensureId(el: HTMLElement): string {
   if (!el.dataset.pfId) el.dataset.pfId = String(++pfSeq);
@@ -430,7 +430,7 @@ function shrinkToFit(page: HTMLElement) {
 }
 
 /* ==========================================================================
-   戻す（DD-VTPL-155）
+   戻す（DD-VISUAL-105）
    ========================================================================== */
 // 戻した複製の ID から、中身を戻した先の元の要素を引く（複製が、さらに次のページへ複製されているときに、その先の複製が元をたどれるように）
 type Aliases = Map<string, HTMLElement>;
@@ -506,7 +506,7 @@ function clearPageMarks(page: HTMLElement) {
   page.querySelectorAll(':scope > .page-continued').forEach(n => n.remove());
   ['fitStep', 'pageGroup', 'pageNo', 'pageCount'].forEach(k => delete page.dataset[k]);
   ['--page-zoom', '--page-zoom-extra', '--page-body-height', '--page-center-pad'].forEach(p => page.style.removeProperty(p));
-  // 空になった style 属性は消し、決め直した後の DOM を、描き直した DOM と同じにする（TC-PERF-013）
+  // 空になった style 属性は消し、決め直した後の DOM を、描き直した DOM と同じにする（TC-PERFORMANCE-013）
   if (!page.getAttribute('style')) page.removeAttribute('style');
   page.querySelectorAll('.exhibition-viewport, .diagram-viewport').forEach(vp => (vp as HTMLElement).style.removeProperty('--fit-area-height'));
 }
@@ -655,7 +655,7 @@ function fitGroup(first: HTMLElement) {
 }
 
 /* ==========================================================================
-   待ち行列（DD-VTPL-156）
+   待ち行列（DD-VISUAL-106）
    ========================================================================== */
 function setPendingFlag(on: boolean) {
   const root = document.documentElement;
@@ -671,7 +671,7 @@ function updatePageSize(wrap: HTMLElement) {
   const host = (wrap.parentElement || wrap) as HTMLElement;
   host.style.setProperty('--page-width', `${sample.offsetWidth}px`);
   host.style.setProperty('--page-height', `${sample.offsetHeight}px`);
-  // 印刷: 版面（16:10 は A4 横の 277 × 172mm、10:16 は A4 縦の 173 × 276mm）に収める倍率（DD-VTPL-158）。
+  // 印刷: 版面（16:10 は A4 横の 277 × 172mm、10:16 は A4 縦の 173 × 276mm）に収める倍率（DD-VISUAL-108）。
   // 高さは、端数で次の用紙にあふれないよう 1mm 引く
   const mm = 96 / 25.4;
   const [areaW, areaH] = document.documentElement.dataset.pageRatio === '10:16' ? [173, 276] : [277, 172];
@@ -680,7 +680,7 @@ function updatePageSize(wrap: HTMLElement) {
 }
 
 /* ==========================================================================
-   ページの大きさの上限（#455, DD-VTPL-151）
+   ページの大きさの上限（#455, DD-VISUAL-101）
    ========================================================================== */
 // 表示枠の上下に残す余白（px）と、ページの幅の下限（px）
 const PAGE_VIEW_MARGIN = 16;
@@ -730,7 +730,7 @@ function observeWrap(wrap: HTMLElement | null) {
   if (!resizeObserver) {
     resizeObserver = new ResizeObserver(() => {
       // ステージ発表の間は、ページの幅を --page-width で保つ。俯瞰の格子で .exhibition-wrap の幅が変わっても、決め直さない。
-      // 印刷の間も、印刷の版面で組んだ幅で決め直さない（画面で決めたページを 1 対 1 で刷る。DD-VTPL-158）
+      // 印刷の間も、印刷の版面で組んだ幅で決め直さない（画面で決めたページを 1 対 1 で刷る。DD-VISUAL-108）
       if (document.documentElement.classList.contains('is-stage-show') || isPrinting()) return;
       const w = observedWrap ? observedWrap.clientWidth : 0;
       if (!w || Math.abs(w - lastWrapWidth) < 1) return;
@@ -754,7 +754,7 @@ function distanceToViewport(el: HTMLElement): number {
 }
 
 // 比率が変わった後の最初の決め直し: 分けたページを元に戻し、詰める前の組み（初めて描いたときと同じ）で、
-// 2 段組み・ワイドテーブル・数式の判定を決め直す（DD-VTPL-156）。分けたままや詰めたままで測ると、初めて開いたときと判定が食い違う
+// 2 段組み・ワイドテーブル・数式の判定を決め直す（DD-VISUAL-106）。分けたままや詰めたままで測ると、初めて開いたときと判定が食い違う
 function refreshSplitsIfNeeded(wrap: HTMLElement | null) {
   if (!splitsDirty || !wrap) return;
   splitsDirty = false;
@@ -865,7 +865,7 @@ export function removePageWithContinuations(el: HTMLElement) {
   el.remove();
 }
 
-// コードのコピー: 分けたコードは、同じ元の要素の部分をつなげて写す（DD-VTPL-155）
+// コードのコピー: 分けたコードは、同じ元の要素の部分をつなげて写す（DD-VISUAL-105）
 export function fullCodeText(pre: HTMLElement): string {
   const wrap = pre.closest('.exhibition-wrap');
   const own = pre.querySelector('code')?.textContent || '';

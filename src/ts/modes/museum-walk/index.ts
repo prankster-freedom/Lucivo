@@ -1,7 +1,7 @@
-// ミュージアム・ウォーク（#63、FR-056, DD-MWLK-001〜011）。
+// ミュージアム・ウォーク（#63、FR-PRESENTMODE-001, DD-PRESENTMODE-010〜020）。
 // 文書を 1 本の連続した建築空間（回廊・広間・小部屋）に置き直し、歩いて読み進む。
 // js/modes/museum-walk.js として別にビルドし、ヘッダーの「発表」のドロップダウンで選んだときだけ読み込む（NFR-006）。
-// 本体のモジュールは import せず、enter(host) で受け取る host だけを使う（ARC-MODE-006）。
+// 本体のモジュールは import せず、enter(host) で受け取る host だけを使う（ARC-PRESENTMODE-006）。
 // Visualモードの DOM は読むだけで書き換えない。空間は <body> の直下の重ね（#museum-walk）に作る。
 import { readOutline, isOutlineEmpty } from './outline';
 import { layout, elevationAt, rampSpans, type Plan } from './layout';
@@ -10,7 +10,7 @@ import { buildWorld, createMeasurer, updateWorld, updateStandAppearance, perspec
 import { attachInput, stepWalk, type Input } from './input';
 import { figureImages, revokeFigures, type FigureImages } from './figure';
 
-// enter(host) で受け取る、本体の機能（doc/2.ARCHITECTURE.md 4.16 の host の表）。このモードが使う分だけを書く
+// enter(host) で受け取る、本体の機能（doc/2.ARCHITECTURE.md 5.8 の host の表）。このモードが使う分だけを書く
 interface ModeHost {
   showVisualCanvas(): Promise<HTMLElement | null>;
   restoreView(): void;
@@ -40,7 +40,7 @@ function saveAppearance(appearance: 'dark' | 'light'): void {
   }
 }
 
-// 描画の軽さ（#426、DD-MWLK-012）。決める順は、URL の指定 → 保存した段階 → 端末の既定
+// 描画の軽さ（#426、DD-PRESENTMODE-021）。決める順は、URL の指定 → 保存した段階 → 端末の既定
 const LIGHT_KEY = 'lucivo-museum-walk-light';
 
 function parseLight(value: string | null): LightLevel | null {
@@ -208,7 +208,7 @@ function buildChrome(root: HTMLElement, en: boolean): void {
   root.appendChild(close);
 }
 
-// カメラワークの調整のパネル（DD-MWLK-010）。URL に museum-tune を含めて開いたときだけ作る。CAMERA_SPEC から作る
+// カメラワークの調整のパネル（DD-PRESENTMODE-019）。URL に museum-tune を含めて開いたときだけ作る。CAMERA_SPEC から作る
 function buildPanel(root: HTMLElement): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'mw-panel';
@@ -294,7 +294,7 @@ function buildPanel(root: HTMLElement): HTMLElement {
 }
 
 /* ------------------------------------------------------------------------
-   始める・終える（DD-MWLK-002）
+   始める・終える（DD-PRESENTMODE-011）
    ------------------------------------------------------------------------ */
 async function enter(host: ModeHost, opts: { appearance?: 'dark' | 'light' } = {}): Promise<boolean> {
   if (S.active || S.starting) return true;
@@ -313,7 +313,7 @@ async function enter(host: ModeHost, opts: { appearance?: 'dark' | 'light' } = {
     host.toast(emptyMessage(host));
     return false;
   }
-  // URL で外観を指定されたとき（?theme=…&present=…）は、覚えている外観より優先する。覚えている値は上書きしない（FR-069）
+  // URL で外観を指定されたとき（?theme=…&present=…）は、覚えている外観より優先する。覚えている値は上書きしない（FR-STAGE-009）
   const appearance = opts.appearance ?? loadAppearance();
   if (host.appearance() !== appearance) {
     const themed = await host.setAppearance(appearance);
@@ -388,7 +388,7 @@ function exit(): void {
 }
 
 /* ------------------------------------------------------------------------
-   テストの入口（DD-MWLK-011）
+   テストの入口（DD-PRESENTMODE-020）
    ------------------------------------------------------------------------ */
 function info() {
   const plan = S.plan;

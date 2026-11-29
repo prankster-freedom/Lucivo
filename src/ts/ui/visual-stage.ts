@@ -12,7 +12,7 @@ export const TEMPLATE_LIMITS = {
 // 雛形の項目に入れると組めない要素（入れ子のリスト・コード・表・引用・チェックボックス）
 export const TEMPLATE_ITEM_BLOCKERS = 'ul, ol, pre, table, blockquote, input';
 
-// 定義リスト型（FR-035, DTP-VTPL-045）: 「**用語** — 説明」の太字とダッシュ。コロン区切りは要点カード型の書き方のため含めない（RGH-909）
+// 定義リスト型（FR-VISUAL-011, DTP-VTPL-045）: 「**用語** — 説明」の太字とダッシュ。コロン区切りは要点カード型の書き方のため含めない（RGH-909）
 export const GLOSSARY_SEPARATOR_RE = /^\s*[—–―]\s*/;
 
 export function glossaryParts(li) {
@@ -33,7 +33,7 @@ export function isGlossaryList(items) {
 }
 
 // 本文が短い文章だけ（段落 2 つ以下、合計 leadChars 字以内）かどうか。リード型（DTP-VTPL-020）と、
-// 解説＋図版型の解説をリードで組むかどうか（DTP-VTPL-060, DD-DIAG-044）の判定に使う
+// 解説＋図版型の解説をリードで組むかどうか（DTP-VTPL-060, DD-MERMAID-063）の判定に使う
 export function isLeadProse(els) {
   const leadLen = els.reduce((sum, el) => sum + el.textContent.trim().length, 0);
   return els.length >= 1 && els.length <= 2 && els.every(el => el.tagName === 'P') && leadLen > 0 && leadLen <= TEMPLATE_LIMITS.leadChars;
@@ -63,17 +63,17 @@ export function detectSlabTemplate(els, slotCount) {
   return 'standard';
 }
 
-// 要点カードの先頭太字が KPI 数値（例: "120 ms", "99.9%", "+38%", "4.2倍", "0件", "$1.2M"）である場合の判定（FR-027, DTP-VTPL-035）
+// 要点カードの先頭太字が KPI 数値（例: "120 ms", "99.9%", "+38%", "4.2倍", "0件", "$1.2M"）である場合の判定（FR-VISUAL-006, DTP-VTPL-035）
 export const METRIC_TITLE_RE = /^[+\-−±≈~]?[¥$€£]?\d[\d,]*(?:\.\d+)?[ \t]*(?:%|％|ms|s|sec|min|h|fps|Hz|kHz|MHz|GHz|KB|MB|GB|TB|px|rem|em|vw|vh|x|×|倍|件|個|円|万|億|回|人|台|年|月|日|時間|分|秒|字|項目|行|列|枚|種|点|章|節|段|[a-zA-Z]{1,4})?(?:\s*[/／]\s*[a-zA-Z0-9一-龠ぁ-んァ-ヶ]+)?$/;
 
-// 要点カードの全項目の太字タイトルが年・四半期・年月・Phase・Step・vX.Y 等の時系列ラベルである場合の判定（FR-029, DTP-VTPL-036）
+// 要点カードの全項目の太字タイトルが年・四半期・年月・Phase・Step・vX.Y 等の時系列ラベルである場合の判定（FR-VISUAL-007, DTP-VTPL-036）
 export const TIMELINE_TITLE_RE = /^(?:(?:19|20)\d{2}(?:[年/\-.\s]*(?:Q[1-4]|H[12]|[01]?\d(?:月)?))?|Q[1-4]\s*(?:19|20)?\d{2}|(?:Phase|Step|Stage|Wave|Sprint|Day|Week|Month|Year)\s*\d+|第\s*\d+\s*(?:期|世代|段階|フェーズ)|v\d+\.\d+(?:\.\d+)?)$/i;
 
-// 2 項目の要点カードが Before / After（従来 / 新方式、課題 / 解決 等）の対である場合の判定（FR-030, DTP-VTPL-037）
+// 2 項目の要点カードが Before / After（従来 / 新方式、課題 / 解決 等）の対である場合の判定（FR-VISUAL-008, DTP-VTPL-037）
 export const COMPARE_BEFORE_RE = /^(?:Before|As[\s-]?Is|Legacy|Old|従来(?:方式|手法)?|旧(?:方式|世代|システム)?|変更前|導入前|課題|問題点)(?:\s*[:：\-—/／(（].*)?$/i;
 export const COMPARE_AFTER_RE = /^(?:After|To[\s-]?Be|New|Modern|Lucivo|新(?:方式|手法|世代|システム)?|変更後|導入後|解決(?:策)?|改善後)(?:\s*[:：\-—/／(（].*)?$/i;
 
-// 雛形に合わせて本文要素を組み替える（DD-VTPL-010〜014, 035〜037）。els はスラブの DOM の中の要素で、直接書き換える
+// 雛形に合わせて本文要素を組み替える（DD-VISUAL-013〜017, DD-VISUAL-020, DD-VISUAL-022, DD-VISUAL-023）。els はスラブの DOM の中の要素で、直接書き換える
 export function applySlabTemplate(template, els) {
   const last = els[els.length - 1];
   if (template === 'lead') {
@@ -91,7 +91,7 @@ export function applySlabTemplate(template, els) {
     // 「**題**: 説明」の項目は、太字を題として切り出し、区切りの : を消す（DTP-VTPL-030）
     const titles = [];
     items.forEach(li => {
-      // 主役カード（★/☆ で始まる項目）の判定と記号除去（FR-059, DD-VTPL-038, DTP-VTPL-031）
+      // 主役カード（★/☆ で始まる項目）の判定と記号除去（FR-VISUAL-009, DD-VISUAL-023, DTP-VTPL-031）
       let isFeatured = false;
       const initialHead = li.firstChild;
       if (initialHead && initialHead.nodeType === Node.TEXT_NODE && /^\s*[★☆]\s*/.test(initialHead.textContent || '')) {
@@ -143,7 +143,7 @@ export function applySlabTemplate(template, els) {
       ornament.setAttribute('aria-hidden', 'true');
       li.appendChild(ornament);
     });
-    // 全項目が時系列・マイルストーン（2026 Q1, Phase 1, v1.0 等）の場合はタイムライン修飾を付与（FR-029）
+    // 全項目が時系列・マイルストーン（2026 Q1, Phase 1, v1.0 等）の場合はタイムライン修飾を付与（FR-VISUAL-007）
     if (titles.length === count && titles.every(t => TIMELINE_TITLE_RE.test(t.titleText))) {
       last.classList.add('vs-points-timeline');
       titles.forEach(({ li, head }) => {
@@ -154,13 +154,13 @@ export function applySlabTemplate(template, els) {
       });
     } else if (count === 2 && titles.length === 2
       && COMPARE_BEFORE_RE.test(titles[0].titleText) && COMPARE_AFTER_RE.test(titles[1].titleText)) {
-      // 2 項目が Before / After の対である場合は比較ペア修飾を付与（FR-030）
+      // 2 項目が Before / After の対である場合は比較ペア修飾を付与（FR-VISUAL-008）
       last.classList.add('vs-points-compare');
       titles[0].li.classList.add('vs-compare-before');
       titles[1].li.classList.add('vs-compare-after');
     }
   } else if (template === 'glossary') {
-    // 箇条書きを定義リストに組み替える。行ごとの div は、2 段組みで用語と説明の対を崩さないため（DD-VTPL-019）
+    // 箇条書きを定義リストに組み替える。行ごとの div は、2 段組みで用語と説明の対を崩さないため（DD-VISUAL-022）
     const items = Array.from(last.children);
     const dl = document.createElement('dl');
     dl.className = 'vs-glossary';
@@ -213,7 +213,7 @@ export function applySlabTemplate(template, els) {
   }
 }
 
-// 本文が長い標準章を広い画面で 2 段組みにする判定とラッパー生成（FR-061, DD-VTPL-048, #233）
+// 本文が長い標準章を広い画面で 2 段組みにする判定とラッパー生成（FR-VISUAL-014, DD-VISUAL-058, #233）
 export function shouldUseTwoColumnProse(els) {
   if (els.length >= 2 && els.every(el => el.tagName === 'UL' || el.tagName === 'OL')) return false;
   const paragraphs = els.filter(el => el.tagName === 'P');
@@ -236,7 +236,7 @@ function wrapTwoColumnProse(wrapper, h2) {
 export const COVER_LIMITS = { agenda: [3, 15], tags: 4 };
 
 // 表紙とエンドカードに使うフロントマターの値（title / description / tags / author / date / closing / url）を取り出す。
-// YAML の完全な解析はしない。先頭の列から始まるキーだけを見て、入れ子のキーは読まない（DD-VTPL-040）
+// YAML の完全な解析はしない。先頭の列から始まるキーだけを見て、入れ子のキーは読まない（DD-VISUAL-050）
 export function readCoverMeta(yaml) {
   const meta = { title: '', description: '', tags: [], author: '', date: '', closing: '', url: '' };
   if (!yaml) return meta;
@@ -265,7 +265,7 @@ export function readCoverMeta(yaml) {
       }
       meta.tags = meta.tags.filter(Boolean).slice(0, COVER_LIMITS.tags);
     } else if (key === 'author' || key === 'date' || key === 'closing' || key === 'url') {
-      // 入れ子のマップ（author:\n  title: ...）は読まず、単一スカラー値のみ採用する（FR-032）
+      // 入れ子のマップ（author:\n  title: ...）は読まず、単一スカラー値のみ採用する（FR-VISUAL-004）
       if (value && !/^[>|][+-]?$/.test(value)) meta[key] = scalar(value);
     } else {
       meta[key] = (!value || /^[>|][+-]?$/.test(value)) ? block.join(' ') : scalar(value);
@@ -315,11 +315,11 @@ export function buildCoverHtml(title, meta, agenda, figureCount = 0) {
       </div>`;
 }
 
-// 数値の列の判定に使うセルの形（数字に単位・記号が付いたもの）。「—」「-」などの欠損の印は空のセルとみなす（DD-VTPL-041）
+// 数値の列の判定に使うセルの形（数字に単位・記号が付いたもの）。「—」「-」などの欠損の印は空のセルとみなす（DD-VISUAL-051）
 export const NUMERIC_CELL = /^[+\-−±]?[¥$€£]?\d[\d,]*(?:\.\d+)?[ \t]*(?:%|％|[a-zA-Z]{1,3}|件|個|円|倍|回|人|台|年|日|時間|分|秒|字|項目|行|列|枚|×)?$/;
 export const EMPTY_CELL = /^(?:[-–—―]|N\/A)?$/i;
 
-// 本文のセルがすべてこの文字数以内で空白を含まない列は、短いラベルの列として折り返さない（DD-VTPL-041）
+// 本文のセルがすべてこの文字数以内で空白を含まない列は、短いラベルの列として折り返さない（DD-VISUAL-051）
 export const TABLE_LABEL_CHARS = 10;
 
 // 表の列を調べ、本文のセルがすべて数値の列に .vs-num、短いラベルの列に .vs-label を付ける。
@@ -366,8 +366,8 @@ function decorateSymbolBadges(table: HTMLTableElement) {
   });
 }
 
-// Visualモードのコードブロックに言語ラベル・丸端キャレット（AST-109）・ワンクリック Copy ボタンを付与する（FR-031, DD-VTPL-038）
-// ラベルはすべて属性＋CSS 擬似要素で描画し、テキストノードを増やさない（TC-VTPL-003）
+// Visualモードのコードブロックに言語ラベル・丸端キャレット（AST-109）・ワンクリック Copy ボタンを付与する（FR-VISUAL-010, DD-VISUAL-023）
+// ラベルはすべて属性＋CSS 擬似要素で描画し、テキストノードを増やさない（TC-VISUAL-012）
 export const CODE_LANG_ALIASES = {
   javascript: 'JS', js: 'JS', typescript: 'TS', ts: 'TS', python: 'PY', py: 'PY',
   bash: 'SH', sh: 'SH', shell: 'SH', zsh: 'SH', markdown: 'MD', md: 'MD', yml: 'YAML'
@@ -401,7 +401,7 @@ export function decorateCodeBlocks(container) {
 function buildVisualSlabSection(nodes, stageNo) {
   const wrapper = document.createElement('div');
   nodes.forEach(n => wrapper.appendChild(n.cloneNode(true)));
-  // 脚注の一覧は章の末尾に小さく置く。雛形の判定には入れない（FR-057）
+  // 脚注の一覧は章の末尾に小さく置く。雛形の判定には入れない（FR-MARKDOWN-008）
   const footnotesEl = wrapper.querySelector(':scope > .lucivo-footnotes');
   const footnotesHtml = footnotesEl ? footnotesEl.outerHTML : '';
   if (footnotesEl) footnotesEl.remove();
@@ -424,7 +424,7 @@ function buildVisualSlabSection(nodes, stageNo) {
   if (slots.length === 1 && proseEls.length >= 1 && !hasComplexBlock) {
     const fm = wrapper.querySelector(':scope > .front-matter');
     const slotEl = children.find(el => el.classList.contains('lucivo-slot') || el.querySelector('.lucivo-slot'));
-    // 解説が短い文章だけのときは、リード型と同じ組み方にして、図と釣り合わせる（DTP-VTPL-060, DD-DIAG-044, #146）
+    // 解説が短い文章だけのときは、リード型と同じ組み方にして、図と釣り合わせる（DTP-VTPL-060, DD-MERMAID-063, #146）
     const proseInner = proseEls.map(el => el.outerHTML).join('');
     const proseHtml = isLeadProse(proseEls) ? `<div class="vs-lead">${proseInner}</div>` : proseInner;
     const headHtml = `${fm ? fm.outerHTML : ''}${h2 ? h2.outerHTML : ''}`;
@@ -530,11 +530,11 @@ export function buildVisualStageHtml(cleanHtml, yaml) {
   temp.innerHTML = cleanHtml;
   temp.querySelectorAll('table').forEach(markTableColumns);
   decorateCodeBlocks(temp);
-  // 雛形の判定より前に置き換え、コールアウトだけの章をステートメント型にしない（FR-034）
+  // 雛形の判定より前に置き換え、コールアウトだけの章をステートメント型にしない（FR-MARKDOWN-005）
   decorateAlerts(temp);
   const totalFigures = temp.querySelectorAll('.lucivo-slot').length;
 
-  // 題名は h1、フロントマターの title、読み込んだファイル名の順に探す。どれもなければヒーローを出さない（DD-VTPL-040）
+  // 題名は h1、フロントマターの title、読み込んだファイル名の順に探す。どれもなければヒーローを出さない（DD-VISUAL-050）
   const h1 = temp.querySelector('h1');
   let h1Title = '';
   if (h1) {
@@ -542,7 +542,7 @@ export function buildVisualStageHtml(cleanHtml, yaml) {
     h1.remove();
   }
 
-  // 要素も文字もないスラブ（h1 の直後に h2 が続く文書で、h1 を除いた後に残る改行だけの部分）は出さない（DD-VTPL-002）
+  // 要素も文字もないスラブ（h1 の直後に h2 が続く文書で、h1 を除いた後に残る改行だけの部分）は出さない（DD-VISUAL-011）
   const slabs = [];
   let currentNodes = [];
   const pushSlab = nodes => {
@@ -612,6 +612,6 @@ function buildEndCardHtml(heroTitle: string, meta: { author: string; closing: st
 }
 
 /* ==========================================================================
-   ローカルの画像（FR-042, DD-MD-040〜042）
+   ローカルの画像（FR-MARKDOWN-006, DD-MARKDOWN-050〜052）
    ========================================================================== */
 // 画像の src に書いたローカルのパスを file:// の URL に直す。直せないもの（相対パス、http など）は null を返す。

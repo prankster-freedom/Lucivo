@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* ==========================================================================
-   シグナル・ライト（DTP-LIGHT-010〜060, FR-018）
+   シグナル・ライト（DTP-LIGHT-010〜060, FR-STAGE-001）
    図の結線に重ねた Canvas に、上流から下流へ伝わる光を描く
    ========================================================================== */
 const LIGHT_DIAGRAM_TYPES = ['flowchart-v2', 'flowchart', 'stateDiagram', 'sequence'];
@@ -168,7 +168,7 @@ function scheduleSequence(edges) {
   });
 }
 
-// 図の結線の順序と時刻を 1 回だけ求める。図が初めて画面に入ったときに呼ぶ（TC-PERF-002 の再描画の軽さを保つ）
+// 図の結線の順序と時刻を 1 回だけ求める。図が初めて画面に入ったときに呼ぶ（TC-PERFORMANCE-002 の再描画の軽さを保つ）
 export function buildPlan(flow) {
   const { svg } = flow;
   const rootInverse = svg.getScreenCTM().inverse();
@@ -220,8 +220,8 @@ function layoutFlow(flow) {
   const hostRect = host.getBoundingClientRect();
   const width = Math.ceil(svgRect.width);
   const height = Math.ceil(svgRect.height);
-  // 画面の座標から、表示枠の中の座標への倍率。版面の比率のページでは、詰める段階の zoom（DD-VTPL-152）と、
-  // ステージ発表の一様な拡大（DD-VTPL-157）で、画面の大きさと組んだ大きさが違う。Canvas の位置と大きさは表示枠の中の座標で書き、
+  // 画面の座標から、表示枠の中の座標への倍率。版面の比率のページでは、詰める段階の zoom（DD-VISUAL-102）と、
+  // ステージ発表の一様な拡大（DD-VISUAL-107）で、画面の大きさと組んだ大きさが違う。Canvas の位置と大きさは表示枠の中の座標で書き、
   // 画素の数は画面の大きさに合わせる（拡大しても光がぼけないように）
   const k = host.offsetWidth ? hostRect.width / host.offsetWidth : 1;
   // 1:1 の大きな図で Canvas のメモリーが増えすぎないよう、解像度の倍率に上限を設ける

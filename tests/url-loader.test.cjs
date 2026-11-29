@@ -1,7 +1,7 @@
 /**
  * tests/url-loader.test.cjs
  *
- * src/ts/ui/url-loader.ts の単体テスト（FR-050, DD-FILE-087, #370）。
+ * src/ts/ui/url-loader.ts の単体テスト（FR-FILEIO-013, DD-FILEIO-070, #370, TC-FILEIO-056）。
  * 実行: node tests/url-loader.test.cjs
  */
 'use strict';
@@ -149,7 +149,7 @@ async function run() {
     'HTTP 403 時は GITHUB_RATE_LIMIT エラーを送出すること'
   );
 
-  // 8. present パラメータの解析と URL 同期での削除（FR-069）
+  // 8. present パラメータの解析と URL 同期での削除（FR-STAGE-009）
   const { parseDisplayStateParams, buildAppUrlWithState } = loadUrlLoader();
   const presentParsed = parseDisplayStateParams(
     '?mode=visual&theme=dark&present=MUSEUM-WALK',
@@ -179,7 +179,7 @@ async function run() {
   );
   assert.ok(!syncedUrl.includes('present='), 'buildAppUrlWithState がクエリおよびハッシュから present を取り除くこと');
 
-  // 言語別のページ（FR-065, ARC-PUB-009）: 言語をパスの言語のディレクトリで表し、lang を付けない。クエリと # は保つ
+  // 言語別のページ（FR-I18N-001, ARC-DELIVERY-009）: 言語をパスの言語のディレクトリで表し、lang を付けない。クエリと # は保つ
   const baseState = { isVisualMode: true, appearance: 'light', infographicStyle: 'shapes', tone: 'default', viewMode: 'split' };
   assert.strictEqual(
     buildAppUrlWithState('https://example.com/Lucivo/preview/ja/?mode=visual#memo', { ...baseState, lang: 'en', pageLang: 'ja' }, null, 'split'),
@@ -202,7 +202,7 @@ async function run() {
     'スタンドアロン版は従来どおり lang=en を書くこと'
   );
 
-  // 版面の比率（FR-070）: ratio=16:10 / 10:16 / auto を受け付け、それ以外は無視する。自動は URL に書かず、コロンはエスケープしない
+  // 版面の比率（FR-VISUAL-015）: ratio=16:10 / 10:16 / auto を受け付け、それ以外は無視する。自動は URL に書かず、コロンはエスケープしない
   assert.strictEqual(parseDisplayStateParams('?ratio=10:16', '', ['shapes'], ['default']).pageRatio, '10:16', 'ratio=10:16 を読むこと');
   assert.strictEqual(parseDisplayStateParams('?ratio=10%3A16', '', ['shapes'], ['default']).pageRatio, '10:16', 'エスケープした ratio も読むこと');
   assert.strictEqual(parseDisplayStateParams('', '#ratio=16:10', ['shapes'], ['default']).pageRatio, '16:10', 'ハッシュの ratio も読むこと');

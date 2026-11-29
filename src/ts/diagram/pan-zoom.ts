@@ -1,15 +1,15 @@
 /* ==========================================================================
-   図のドラッグ移動と Ctrl + ホイールの拡大・縮小（FR-038, FR-039）
+   図のドラッグ移動と Ctrl + ホイールの拡大・縮小（FR-MERMAID-007, FR-MERMAID-008）
    ========================================================================== */
 import { clearScaleMode } from './scale-mode';
 
 export const DIAGRAM_VIEWPORT_SELECTOR = '.diagram-viewport, .exhibition-viewport';
-// 倍率は原寸（viewBox の幅）に対する比。下限は全体を見渡せる大きさ、上限は細部の確認に足りる大きさ（DD-DIAG-071）
+// 倍率は原寸（viewBox の幅）に対する比。下限は全体を見渡せる大きさ、上限は細部の確認に足りる大きさ（DD-MERMAID-071）
 export const DIAGRAM_ZOOM_MIN = 0.25;
 export const DIAGRAM_ZOOM_MAX = 4;
 // ホイールの 1 ノッチ（deltaY = 100 px）で約 16% 拡大・縮小する
 export const DIAGRAM_ZOOM_SENSITIVITY = 0.0015;
-// これ以上動いたらドラッグとみなし、離したときのクリックを図に渡さない（DD-DIAG-070）
+// これ以上動いたらドラッグとみなし、離したときのクリックを図に渡さない（DD-MERMAID-070）
 export const PAN_CLICK_TOLERANCE_PX = 4;
 
 // ステージ発表中は、図の大きさと位置を発表の処理が決めるため、ドラッグと拡大・縮小を受け付けない
@@ -23,7 +23,7 @@ export function isScrollable(vp: HTMLElement): boolean {
   return vp.scrollWidth > vp.clientWidth + 1 || vp.scrollHeight > vp.clientHeight + 1;
 }
 
-// スクロール表示の図だけ、つかめることをカーソル（grab）で示す（DD-DIAG-070）
+// スクロール表示の図だけ、つかめることをカーソル（grab）で示す（DD-MERMAID-070）
 export function updatePannable(vp: HTMLElement | null): void {
   if (vp) vp.classList.toggle('is-pannable', isScrollable(vp));
 }
@@ -49,7 +49,7 @@ export function findScrollParent(el: Element): Element | null {
   return document.scrollingElement;
 }
 
-// Ctrl + ホイールで、その図だけを、カーソルの位置を中心に拡大・縮小する（FR-039, DD-DIAG-071）
+// Ctrl + ホイールで、その図だけを、カーソルの位置を中心に拡大・縮小する（FR-MERMAID-008, DD-MERMAID-071）
 export function zoomDiagram(vp: HTMLElement, event: WheelEvent, onUpdateSplit?: (split: Element | null) => void): void {
   const svg = vp.querySelector(':scope > svg') as SVGSVGElement | null;
   const viewBox = svg?.viewBox?.baseVal;
@@ -148,7 +148,7 @@ export function setupDiagramPanZoom(_onUpdateSplit?: (split: Element | null) => 
     pan.pointerId = null;
   };
 
-  // スクロール表示の図をマウスでつかんで動かす（FR-038, DD-DIAG-070）
+  // スクロール表示の図をマウスでつかんで動かす（FR-MERMAID-007, DD-MERMAID-070）
   document.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     const vp = findDiagramViewport(event.target);

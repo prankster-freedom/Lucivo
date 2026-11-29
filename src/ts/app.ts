@@ -126,7 +126,7 @@ function setupKeyboardShortcuts() {
     return false;
   });
 
-  // ] / [ はキーボードの左右の並び（右が次、左が前）で章を移る（FR-025, DD-KEY-002）
+  // ] / [ はキーボードの左右の並び（右が次、左が前）で章を移る（FR-STAGE-008, DD-WORKSPACE-091）
   ['j', 'J', ']'].forEach(k => registerShortcutAction(k, () => scrollSection(1)));
   ['k', 'K', '['].forEach(k => registerShortcutAction(k, () => scrollSection(-1)));
   ['m', 'M'].forEach(k => registerShortcutAction(k, () => setStageMode(!state.isVisualMode)));
@@ -288,7 +288,7 @@ function setupEventListeners() {
   }
   syncLayoutUi();
 
-  // ページの比率（FR-070, DD-VTPL-161）
+  // ページの比率（FR-VISUAL-015, DD-VISUAL-111）
   const ratioBtn = document.getElementById('btn-ratio-menu');
   const ratioMenu = document.getElementById('ratio-menu');
   if (ratioBtn && ratioMenu) {
@@ -337,7 +337,7 @@ function setupEventListeners() {
 
   document.getElementById('btn-open-settings').onclick = () => setModalOpen('settings-modal', true);
   document.getElementById('btn-close-settings').onclick = () => setModalOpen('settings-modal', false);
-  // Expand の画面の倍率の部品（DD-DIAG-045）。部品は図のカードと同じ HTML を入れる
+  // Expand の画面の倍率の部品（DD-MERMAID-064）。部品は図のカードと同じ HTML を入れる
   bindScaleMenus();
   const zoomPicker = document.getElementById('zoom-scale-picker');
   if (zoomPicker) {
@@ -355,7 +355,7 @@ function setupEventListeners() {
 
   const exportHtmlBtn = document.getElementById('btn-export-html');
   if (exportHtmlBtn) exportHtmlBtn.onclick = () => {
-    // 言語別のページ（/ja/・/en/）では参照が ../ から始まるため、このページから見たパスで引く（ARC-PUB-009）
+    // 言語別のページ（/ja/・/en/）では参照が ../ から始まるため、このページから見たパスで引く（ARC-DELIVERY-009）
     const fullHtml = Object.entries(EXPORT_URLS).reduce(
       (html, [local, url]) => html.split(assetUrl(local)).join(url),
       document.documentElement.outerHTML
@@ -436,7 +436,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   });
   renderApp();
-  // present は最初の文書の読み込みで URL から取り除かれるため、先に読み取っておく（FR-069）
+  // present は最初の文書の読み込みで URL から取り除かれるため、先に読み取っておく（FR-STAGE-009）
   void loadMarkdownFromUrlParam().then(() => startPendingPresent(pendingPresent));
 
   // サンプルカード等から pushState で開いたあと、ブラウザの「戻る」ボタンで起動画面・前文書へ戻れるようにする

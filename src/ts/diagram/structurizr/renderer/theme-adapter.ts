@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Structurizr 配色アダプタ（ARC-STR-005）
+   Structurizr 配色アダプタ（ARC-STRUCTURIZR-005）
    DSL styles の明示指定を最優先し、未指定箇所は Lucivo の CSS 変数トークン
    （Fast / Visual・Light / Dark・パレット・カスタムトーン連動）を参照する。
    SVG / PNG 書き出し時は getComputedStyle() で実色へインライン展開する。
@@ -137,7 +137,7 @@ const INLINE_STYLE_PROPS = [
 
 /**
  * DOM 上にマウントされた Structurizr SVG をクローンし、CSS 変数を実色へインライン展開する。
- * 単体 SVG / PNG ダウンロード時の色崩れを防ぐ（FR-005, ARC-STR-005）。
+ * 単体 SVG / PNG ダウンロード時の色崩れを防ぐ（FR-MERMAID-004, ARC-STRUCTURIZR-005）。
  */
 export function cloneSvgWithInlineStyles(liveSvg: SVGSVGElement): SVGSVGElement {
   const clone = liveSvg.cloneNode(true) as SVGSVGElement;

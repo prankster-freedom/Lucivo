@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * カラートーンの ID・通し番号・集計用 ID（analyticsId）の一意性と
- * 廃止済み台帳（retired.json）の非再利用を検査する（FR-063, DD-FILE-095）。
+ * 廃止済み台帳（retired.json）の非再利用を検査する（FR-WORKSPACE-010, DD-WORKSPACE-050）。
  */
 'use strict';
 

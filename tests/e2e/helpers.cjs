@@ -6,7 +6,7 @@ const fs = require('fs');
 const { chromium } = require('playwright');
 
 const ROOT_DIR = path.resolve(__dirname, '../..');
-// file:// で開く E2E はスタンドアロン版（dist/）を検査し、Web 版のテストは public/ をサーバーで配る（doc/2.ARCHITECTURE.md 4.15）
+// file:// で開く E2E はスタンドアロン版（dist/）を検査し、Web 版のテストは public/ をサーバーで配る（doc/2.ARCHITECTURE.md 6.1）
 const APP_DIR = path.join(ROOT_DIR, 'dist');
 const WEB_DIR = path.join(ROOT_DIR, 'public');
 if (!fs.existsSync(path.join(APP_DIR, 'index.html'))) {
@@ -64,7 +64,7 @@ async function waitRendered(page) {
   await page.waitForTimeout(300);
 }
 
-// 「ファイルを開く…」で開いた文書は、読み込み時に整える（FR-053）。開いた後の内容と比べるときは、
+// 「ファイルを開く…」で開いた文書は、読み込み時に整える（FR-FILEIO-006）。開いた後の内容と比べるときは、
 // 同じ整形の部品で整えた文書と比べる（整形の部品を読み込んでいないときは、そのままの文書と比べる）
 async function formattedForLoad(page, text) {
   return page.evaluate(t => (window.LucivoFormatter ? window.LucivoFormatter.format(t).text : t), text);
@@ -82,7 +82,7 @@ async function loadSample(page) {
   return dialog;
 }
 
-// Visualモードのスタイルを選ぶ。スタイルバーは Visualモードのときだけ表示されるため、先に Visualモードにする（DD-DIAG-063）
+// Visualモードのスタイルを選ぶ。スタイルバーは Visualモードのときだけ表示されるため、先に Visualモードにする（DD-WORKSPACE-070）
 async function selectVisualStyle(page, style) {
   if (!(await page.evaluate(() => state.isVisualMode))) await page.click('#btn-visual-mode');
   await page.click(`.info-style-btn[data-info-style="${style}"]`);
@@ -144,7 +144,7 @@ const MD_MODES = [
 ];
 
 // Web 版（public/）を GitHub Pages と同じように配る。フォルダへのリクエストには、その index.html を返す。
-// url は日本語版のページ（/ja/）、rootUrl はルートの転送用のページ（/）を指す（doc/2.ARCHITECTURE.md 4.14 ARC-PUB-009）。
+// url は日本語版のページ（/ja/）、rootUrl はルートの転送用のページ（/）を指す（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-009）。
 // notFound には、見つからなかったリクエストのパスを貯める（言語別のページの相対パスの確認に使う）
 async function startWebServer() {
   const http = require('http');
@@ -167,7 +167,7 @@ async function startWebServer() {
 }
 
 // Web 版で GitHub 上のサンプル（raw.githubusercontent.com/.../public/samples/...）を読むリクエストを、
-// 実通信せずに手元の public/samples/ で応答する（FR-068, ARC-PUB-007）
+// 実通信せずに手元の public/samples/ で応答する（FR-FILEIO-015, ARC-DELIVERY-007）
 async function mockWebSamples(page) {
   await page.route('https://raw.githubusercontent.com/prankster-freedom/Lucivo/*/public/samples/**', route => {
     const reqUrl = route.request().url();
@@ -206,7 +206,7 @@ async function openWebPageWithSample(browser, server, contextOptions = {}, sampl
   return page;
 }
 
-// 図の倍率を選ぶ。n:1・100% はプルダウンの中にあるため、先に開く（DD-DIAG-045）
+// 図の倍率を選ぶ。n:1・100% はプルダウンの中にあるため、先に開く（DD-MERMAID-064）
 async function selectScale(page, selector) {
   // 利用者と同じく、部品が見えている状態で開く（開いた後のスクロールで、プルダウンが閉じないように）
   await page.$eval(selector, el => el.closest('.scale-picker').scrollIntoView({ block: 'center' }));

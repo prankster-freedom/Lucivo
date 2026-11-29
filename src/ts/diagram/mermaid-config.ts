@@ -55,7 +55,7 @@ export function getMermaidCurve(curve) {
   return 'basis';
 }
 
-// 矢印の形状を選べる図種か。Mermaid 12 で curve の設定が効くのはフローチャート・状態遷移図・クラス図（DD-EDGE-001）
+// 矢印の形状を選べる図種か。Mermaid 12 で curve の設定が効くのはフローチャート・状態遷移図・クラス図（DD-MERMAID-080）
 export function getCurveTarget(code) {
   const first = code.split(/\r?\n/).map(line => line.trim()).find(line => line && !line.startsWith('%%')) || '';
   if (/^(flowchart|graph)\b/.test(first)) return 'flowchart';
@@ -64,7 +64,7 @@ export function getCurveTarget(code) {
   return null;
 }
 
-// 図の矢印の形状。利用者が選んでいなければ、図種の既定の形状（DD-EDGE-002, 003）
+// 図の矢印の形状。利用者が選んでいなければ、図種の既定の形状（DD-MERMAID-081、DD-MERMAID-082）
 export function getBlockCurve(index, code) {
   const target = getCurveTarget(code);
   if (!target) return null;
@@ -103,14 +103,14 @@ export function getDiagramSpec(isVisual) {
 
 // Mermaid 12 の layout は図全体に効く。マインドマップは dagre だと放射状でなくなるので、既定のレイアウトにする。
 // 直角のクラス図も既定のレイアウトにする。dagre の stepAfter は線の出発点で横に進むため、
-// 出発点に付く継承などの記号が横を向く。既定のレイアウトは縦 → 横 → 縦の直角で結ぶ（DD-EDGE-005）
+// 出発点に付く継承などの記号が横を向く。既定のレイアウトは縦 → 横 → 縦の直角で結ぶ（DD-MERMAID-084）
 export function getMermaidLayout(code, curve = null) {
   if (/^\s*mindmap\b/m.test(code)) return null;
   if (curve === 'step' && getCurveTarget(code) === 'class') return null;
   return 'dagre';
 }
 
-// フローチャートのノードの文字の先頭の番号（「1.」「4A.」）と本文を、同じ行に置く（DD-DIAG-035, #145）。
+// フローチャートのノードの文字の先頭の番号（「1.」「4A.」）と本文を、同じ行に置く（DD-MERMAID-025, #145）。
 // 番号の後の空白を改行しない空白（U+00A0）にして Mermaid に渡す。文節の折り返し（diagrams.css）だけでは、
 // 「1. / ユーザー入力…」のように番号だけの行ができるため。番号は、形の開き記号（[ ( { > や引用符 "）の直後の
 // 「数字 + 任意の英字 1 字 + ピリオド」に限る。著者の Markdown は書き換えず、描画に渡す文字だけを変える。
@@ -164,7 +164,7 @@ export function buildMermaidThemeVariables(spec, isVisual: boolean, isDark: bool
     noteBorderColor: spec.nodeStroke,
     noteBkgColor: spec.clusterBg,
     noteTextColor: spec.nodeText,
-    // ER 図の属性行とガントチャートは、派生色のままだと Dark で白地に白文字などになるため明示する（FR-008）
+    // ER 図の属性行とガントチャートは、派生色のままだと Dark で白地に白文字などになるため明示する（FR-MERMAID-003）
     attributeBackgroundColorOdd: spec.nodeBg,
     attributeBackgroundColorEven: spec.clusterBg,
     sectionBkgColor: spec.clusterBg,
@@ -206,10 +206,10 @@ export function buildMermaidThemeVariables(spec, isVisual: boolean, isDark: bool
   };
 }
 
-// Visualモードのノードの文字の太さ（スタイルごと）。後処理（svg-visual-styles.ts）がこの太さにする（DD-DIAG-035）
+// Visualモードのノードの文字の太さ（スタイルごと）。後処理（svg-visual-styles.ts）がこの太さにする（DD-MERMAID-025）
 export const VISUAL_NODE_LABEL_WEIGHT: Record<string, number> = { shapes: 700, cards: 700, circles: 700, editorial: 600 };
 
-// Mermaid がノードの大きさを測るときの文字の太さを、後処理で付ける太さにそろえる（DD-DIAG-035, #145）。
+// Mermaid がノードの大きさを測るときの文字の太さを、後処理で付ける太さにそろえる（DD-MERMAID-025, #145）。
 // themeCSS は図の SVG の <style> に入り、Mermaid は描く前にこれを入れるため、測るときにも効く。
 // そろえないと、太くした文字が測った幅に収まらずに折り返し、形の高さ（1 行分）からはみ出す
 function nodeLabelThemeCss(isVisual: boolean): string {
@@ -234,7 +234,7 @@ export function setupMermaid(isVisual = state.isVisualMode, curve = 'smooth', la
     // 開いた Markdown の図の中の HTML タグとクリック時のスクリプト呼び出しを無効にする（NFR-003）
     securityLevel: 'strict',
     // 構文エラーの図を Mermaid に描かせない。描かせると body に要素が残り、編集のたびに積み上がる。
-    // エラーはアプリが図のカードの中に表示する（DD-DIAG-064）
+    // エラーはアプリが図のカードの中に表示する（DD-MERMAID-030）
     suppressErrorRendering: true,
     fontFamily: '"Inter", "Noto Sans JP", -apple-system, sans-serif',
     fontSize: 13,
@@ -258,7 +258,7 @@ export function setupMermaid(isVisual = state.isVisualMode, curve = 'smooth', la
       boxMargin: 12,
       useMaxWidth: true
     },
-    // Visualモードでは、作業名・区分・日付を本文に近い大きさで読めるよう、文字とバーを大きくする（DD-DIAG-028, #149）
+    // Visualモードでは、作業名・区分・日付を本文に近い大きさで読めるよう、文字とバーを大きくする（DD-MERMAID-048, #149）
     gantt: isVisual ? {
       useWidth: 820,
       barHeight: 32,
@@ -296,7 +296,7 @@ export function setupMermaid(isVisual = state.isVisualMode, curve = 'smooth', la
     },
     themeVariables: {
       ...buildMermaidThemeVariables(spec, isVisual, isDark),
-      // タイムラインの文字は、テーマの文字の大きさで決まる。Visualモードでは年とイベント名を読める大きさにする（DD-DIAG-028）
+      // タイムラインの文字は、テーマの文字の大きさで決まる。Visualモードでは年とイベント名を読める大きさにする（DD-MERMAID-048）
       ...(isVisual && /^\s*timeline\b/m.test(code) ? { fontSize: '17px' } : {}),
       // ジャーニーの登場人物の丸（actor0〜5）は、既定では蛍光の黄緑などになる。スタイルの 4 色（Light では少し沈めた色）にする
       ...(isVisual ? Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => {
@@ -308,5 +308,5 @@ export function setupMermaid(isVisual = state.isVisualMode, curve = 'smooth', la
 }
 
 /* ==========================================================================
-   数式（FR-010）: Marked の拡張で数式の置き場所を作り、サニタイズ後に KaTeX で描画する
+   数式（FR-MARKDOWN-004）: Marked の拡張で数式の置き場所を作り、サニタイズ後に KaTeX で描画する
    ========================================================================== */

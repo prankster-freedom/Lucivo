@@ -1,5 +1,5 @@
 // Structurizr（C4 モデル）描画・ビュー切替・ドリルダウン・ステージ発表・全ビュー印刷・
-// スタンドアロン版フォールバックの E2E テスト（FR-071, ARC-STR-001〜007）
+// スタンドアロン版フォールバックの E2E テスト（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-001〜007）
 const fs = require('fs');
 const path = require('path');
 const {
@@ -104,10 +104,10 @@ async function waitStructurizrReady(page) {
 async function testStructurizr(browser) {
   const srv = await startWebServer();
   try {
-    // Web 版（/ja/）: TC-DIAG-043〜047
+    // Web 版（/ja/）: TC-STRUCTURIZR-010〜014
     const page = await openApp(browser, { url: srv.url, viewport: { width: 1440, height: 960 } });
     try {
-      // TC-DIAG-043: 初期ビュー指定（view=Containers）、タブ切替、ドリルダウン＆パンくず、暗黙的関係、警告バッジ
+      // TC-STRUCTURIZR-010: 初期ビュー指定（view=Containers）、タブ切替、ドリルダウン＆パンくず、暗黙的関係、警告バッジ
       await setDocument(page, MULTI_VIEW_MD);
       await waitStructurizrReady(page);
 
@@ -165,9 +165,9 @@ async function testStructurizr(browser) {
         && hasBreadcrumb
         && impliedCount >= 1
         && page.consoleErrors.length === 0;
-      record('TC-DIAG-043', ok43, JSON.stringify({ initialState, warnItems, hasBreadcrumb, impliedCount, errors: page.consoleErrors }));
+      record('TC-STRUCTURIZR-010', ok43, JSON.stringify({ initialState, warnItems, hasBreadcrumb, impliedCount, errors: page.consoleErrors }));
 
-      // TC-DIAG-044: Expand モーダル内ビュー切替・SVG インライン実色エクスポート・単一ビュー時タブ非表示・致命的構文エラー
+      // TC-STRUCTURIZR-011: Expand モーダル内ビュー切替・SVG インライン実色エクスポート・単一ビュー時タブ非表示・致命的構文エラー
       const exportSvgStr = await page.evaluate(() => {
         const svg = document.querySelector('#standard-doc-container svg.lucivo-c4-svg');
         return window.LucivoStructurizr.serializeExportSvg(svg);
@@ -204,9 +204,9 @@ async function testStructurizr(browser) {
       const hasErrorPanel = Boolean(errorText && /行目|line/i.test(errorText));
 
       const ok44 = exportResolved && modalSwitched && singleViewState.hasSvg && singleViewState.barHidden && singleViewState.tabCount === 0 && hasErrorPanel;
-      record('TC-DIAG-044', ok44, JSON.stringify({ exportResolved, modalSwitched, singleViewState, hasErrorPanel }));
+      record('TC-STRUCTURIZR-011', ok44, JSON.stringify({ exportResolved, modalSwitched, singleViewState, hasErrorPanel }));
 
-      // TC-DIAG-045: 全ビュー印刷コンテナ（ensureAllViewsRendered）と @media print 切替
+      // TC-STRUCTURIZR-012: 全ビュー印刷コンテナ（ensureAllViewsRendered）と @media print 切替
       await setDocument(page, MULTI_VIEW_MD);
       await waitStructurizrReady(page);
       await page.evaluate(() => window.LucivoStructurizr.ensureAllViewsRendered());
@@ -233,9 +233,9 @@ async function testStructurizr(browser) {
         && printVisibility.vpHidden
         && printVisibility.barHidden
         && printVisibility.printAllShown;
-      record('TC-DIAG-045', ok45, JSON.stringify({ printItems, printVisibility }));
+      record('TC-STRUCTURIZR-012', ok45, JSON.stringify({ printItems, printVisibility }));
 
-      // TC-DIAG-046: Visual モード + ステージ発表でのビュー切替（ボタン & [ / ] & Shift+ArrowRight）
+      // TC-STRUCTURIZR-013: Visual モード + ステージ発表でのビュー切替（ボタン & [ / ] & Shift+ArrowRight）
       await setMode(page, { style: 'shapes', appearance: 'dark' });
       await waitStructurizrReady(page);
       await page.click('#btn-stage-show');
@@ -278,9 +278,9 @@ async function testStructurizr(browser) {
         && stageAfterShiftLeft.viewKey === 'Containers'
         && srv.notFound.length === 0
         && page.consoleErrors.length === 0;
-      record('TC-DIAG-046', ok46, JSON.stringify({ stageBefore, stageAfterBracket, stageAfterShiftLeft, notFound: srv.notFound, errors: page.consoleErrors }));
+      record('TC-STRUCTURIZR-013', ok46, JSON.stringify({ stageBefore, stageAfterBracket, stageAfterShiftLeft, notFound: srv.notFound, errors: page.consoleErrors }));
 
-      // TC-DIAG-048: Phase 2a（!identifiers hierarchical・!const/!constant/!var・theme default＋styles 上書き）
+      // TC-STRUCTURIZR-015: Phase 2a（!identifiers hierarchical・!const/!constant/!var・theme default＋styles 上書き）
       const PHASE2A_MD = `# Phase 2a Structurizr
 
 \`\`\`structurizr view=Containers
@@ -365,9 +365,9 @@ workspace "\${APP_NAME}" {
         && p2aState.hasDrillBadge
         && drilledOk
         && page.consoleErrors.length === 0;
-      record('TC-DIAG-048', ok48, JSON.stringify({ p2aState, drilledOk, errors: page.consoleErrors }));
+      record('TC-STRUCTURIZR-015', ok48, JSON.stringify({ p2aState, drilledOk, errors: page.consoleErrors }));
 
-      // TC-DIAG-049: Phase 2b（filtered ビュー・ベースビュー非表示・式フィルタ）
+      // TC-STRUCTURIZR-016: Phase 2b（filtered ビュー・ベースビュー非表示・式フィルタ）
       const PHASE2B_MD = `# Phase 2b Structurizr
 
 \`\`\`structurizr
@@ -479,12 +479,12 @@ workspace "Phase 2b Filter Demo" {
         && p2bSync.hasWorker && !p2bSync.hasNotifyEdge && p2bSync.hasOrderEdge
         && p2bCoupling.hasWeb && p2bCoupling.hasApi && p2bCoupling.hasWorker && !p2bCoupling.hasCustomer
         && page.consoleErrors.length === 0;
-      record('TC-DIAG-049', ok49, JSON.stringify({ p2bInitial, p2bSync, p2bCoupling, errors: page.consoleErrors }));
+      record('TC-STRUCTURIZR-016', ok49, JSON.stringify({ p2bInitial, p2bSync, p2bCoupling, errors: page.consoleErrors }));
     } finally {
       await page.close();
     }
 
-    // TC-DIAG-047: スタンドアロン版（dist/index.html, file://）フォールバック表示 & elkjs 非同梱確認
+    // TC-STRUCTURIZR-014: スタンドアロン版（dist/index.html, file://）フォールバック表示 & elkjs 非同梱確認
     const standalonePage = await openApp(browser, { viewport: { width: 1280, height: 900 } });
     try {
       await setDocument(standalonePage, MULTI_VIEW_MD);
@@ -508,7 +508,7 @@ workspace "Phase 2b Filter Demo" {
         && !standaloneState.hasGlobal
         && bundleAbsentInDist
         && standalonePage.consoleErrors.length === 0;
-      record('TC-DIAG-047', ok47, JSON.stringify({ standaloneState, bundleAbsentInDist, errors: standalonePage.consoleErrors }));
+      record('TC-STRUCTURIZR-014', ok47, JSON.stringify({ standaloneState, bundleAbsentInDist, errors: standalonePage.consoleErrors }));
     } finally {
       await standalonePage.close();
     }

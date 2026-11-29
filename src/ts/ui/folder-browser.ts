@@ -34,16 +34,16 @@ import {
 
 export const FOLDER_FILE_LIMIT = 2000;
 export const FOLDER_DEPTH_LIMIT = 12;
-// 一覧を隠したかどうか（利用者ごとの見た目の好み）を覚えておくキー（DD-FILE-074）
+// 一覧を隠したかどうか（利用者ごとの見た目の好み）を覚えておくキー（DD-FILEIO-044）
 export const FOLDER_COLLAPSED_KEY = 'lucivo.folderPaneCollapsed';
-// 前回のフォルダのハンドルを保存する IndexedDB（DD-FILE-073）
+// 前回のフォルダのハンドルを保存する IndexedDB（DD-FILEIO-043）
 export const RECENT_FOLDER_DB = 'lucivo';
 export const RECENT_FOLDER_STORE = 'handles';
 export const RECENT_FOLDER_KEY = 'recentFolder';
 
 // 開いているフォルダ: { name, files: [{ path, name, dir }], getFile(path) → Promise<File|null> }
 // フォルダから開いた文書の、フォルダの中のパス（フォルダから開いていなければ null）
-// 同梱サンプルとして開いた文書のファイル名（同梱サンプルでなければ null）（DD-FILE-081）
+// 同梱サンプルとして開いた文書のファイル名（同梱サンプルでなければ null）（DD-FILEIO-053）
 // 同梱サンプルのフォルダ（index.html からの相対パス）と、サンプルのファイル名
 export const SAMPLES_DIR = 'samples';
 export const BUNDLED_SAMPLES = [
@@ -62,9 +62,9 @@ export const BUNDLED_SAMPLES = [
   'print-sample.en.md',
   'sample-Structurizr.en.md'
 ];
-// フォルダの画像のパス → blob URL（読み込み中は Promise）（DD-FILE-076）
+// フォルダの画像のパス → blob URL（読み込み中は Promise）（DD-FILEIO-050）
 export const folderImageUrls = new Map();
-// File System Access API が使えなかったとき、次からはフォルダの選択の入力欄を使う（DD-FILE-071）
+// File System Access API が使えなかったとき、次からはフォルダの選択の入力欄を使う（DD-FILEIO-041）
 
 // 隠しフォルダ（. で始まる）と、依存パッケージの置き場は、たどらない
 export function isSkippedFolderName(name) {
@@ -76,7 +76,7 @@ export function folderDirOf(path) {
   return i < 0 ? '' : path.slice(0, i);
 }
 
-// base（フォルダの中のフォルダのパス）から見た相対パスを、フォルダの中のパスにする。フォルダの外へ出るときは null（DD-FILE-076）
+// base（フォルダの中のフォルダのパス）から見た相対パスを、フォルダの中のパスにする。フォルダの外へ出るときは null（DD-FILEIO-050）
 export function resolveFolderPath(base, src) {
   let rel = String(src).split(/[?#]/)[0].replace(/\\/g, '/');
   try {
@@ -104,7 +104,7 @@ export function sortFolderFiles(files) {
     || collator.compare(a.dir, b.dir) || collator.compare(a.name, b.name));
 }
 
-// File System Access API のハンドルから、Markdown ファイルを集める（DD-FILE-072）
+// File System Access API のハンドルから、Markdown ファイルを集める（DD-FILEIO-042）
 export async function scanDirectoryHandle(root) {
   const files = [];
   let truncated = false;
@@ -145,7 +145,7 @@ export function makeHandleFolder(root, scan) {
   };
 }
 
-// <input webkitdirectory> で選んだファイルの一覧から作る。webkitRelativePath の先頭はフォルダの名前（DD-FILE-071）
+// <input webkitdirectory> で選んだファイルの一覧から作る。webkitRelativePath の先頭はフォルダの名前（DD-FILEIO-041）
 export function makeInputFolder(fileList) {
   const all = new Map();
   let name = '';
@@ -171,7 +171,7 @@ export function makeInputFolder(fileList) {
   };
 }
 
-// webkitGetAsEntry() のエントリ（フォルダ）からファイルを再帰的に集める（DD-FILE-060）
+// webkitGetAsEntry() のエントリ（フォルダ）からファイルを再帰的に集める（DD-FILEIO-030）
 export async function scanEntryDirectory(rootEntry) {
   const files = [];
   const walk = async (dirEntry, prefix, depth) => {
@@ -266,7 +266,7 @@ export function closeFolder() {
   runtime.renderApp();
 }
 
-// 「フォルダを開く…」。Chrome / Edge は File System Access API、それ以外はフォルダの選択の入力欄（DD-FILE-070, 071）
+// 「フォルダを開く…」。Chrome / Edge は File System Access API、それ以外はフォルダの選択の入力欄（DD-FILEIO-040、DD-FILEIO-041）
 export async function openFolder() {
   if (!window.showDirectoryPicker || runtime.preferFolderInput) {
     document.getElementById('folder-input').click();
@@ -296,7 +296,7 @@ export async function openFolderFromHandle(handle) {
   }
 }
 
-// フォルダの中のファイルを開く（一覧と、文書の中のリンクから。DD-FILE-075, DD-FILE-079）。
+// フォルダの中のファイルを開く（一覧と、文書の中のリンクから。DD-FILEIO-045, DD-FILEIO-051）。
 // 一覧に載らないファイル（件数の上限を超えたものなど）も、フォルダの中にあれば開く。開けたら true
 export async function openFolderFile(path) {
   const folder = runtime.openedFolder;
@@ -345,7 +345,7 @@ export async function openFolderFile(path) {
   return true;
 }
 
-// 見出しの文字から、GitHub と同じ形のアンカー（小文字、記号を除く、空白は -）を作る（DD-FILE-080）
+// 見出しの文字から、GitHub と同じ形のアンカー（小文字、記号を除く、空白は -）を作る（DD-FILEIO-052）
 export function headingSlug(text) {
   return String(text).trim().toLowerCase()
     .replace(/[^\p{L}\p{N}\s_-]/gu, '')
@@ -371,7 +371,7 @@ export function scrollToHeadingAnchor(anchor) {
   return true;
 }
 
-// 文書の中のリンク（DD-FILE-079, 080）。相対パスの Markdown へのリンクと、見出しへのリンク（#…）は、
+// 文書の中のリンク（DD-FILEIO-051、DD-FILEIO-052）。相対パスの Markdown へのリンクと、見出しへのリンク（#…）は、
 // ブラウザの既定の動作（Lucivo の画面から、Markdown のファイルそのものへ移ってしまう）を止めて、Lucivo の中で開く
 export function setupDocumentLinks() {
   document.getElementById('preview-scroll').addEventListener('click', event => {
@@ -380,7 +380,7 @@ export function setupDocumentLinks() {
     const href = link.getAttribute('href');
     if (href.startsWith('#')) {
       event.preventDefault();
-      // 脚注の参照と戻りリンク（fn-…・fnref-…）は、その要素へ送る（FR-057）
+      // 脚注の参照と戻りリンク（fn-…・fnref-…）は、その要素へ送る（FR-MARKDOWN-008）
       const footnoteTarget = /^#fn(?:ref)?-\d/.test(href) ? document.getElementById(href.slice(1)) : null;
       if (footnoteTarget) {
         const scroller = document.getElementById('preview-scroll');
@@ -395,7 +395,7 @@ export function setupDocumentLinks() {
     const anchor = rest.join('#');
     if (!DROPPABLE_FILE_PATTERN.test(pathPart.split('?')[0])) return;
     event.preventDefault();
-    // 同梱サンプルの間のリンクは、同梱サンプルとして開く（DD-FILE-081）
+    // 同梱サンプルの間のリンクは、同梱サンプルとして開く（DD-FILEIO-053）
     if (runtime.currentSampleFile && !(runtime.openedFolder && runtime.currentFolderPath !== null)) {
       const samplePath = resolveFolderPath('', pathPart);
       if (!BUNDLED_SAMPLES.includes(samplePath)) {
@@ -436,7 +436,7 @@ export function setupDocumentLinks() {
   });
 }
 
-// 一覧を描き直す。フォルダを開いていなければ、一覧も帯も出さない（DD-FILE-074）
+// 一覧を描き直す。フォルダを開いていなければ、一覧も帯も出さない（DD-FILEIO-044）
 export function renderFolderList() {
   const pane = document.getElementById('folder-pane');
   const rail = document.getElementById('btn-folder-show');
@@ -505,7 +505,7 @@ export function setFolderPaneCollapsed(collapsed) {
   renderFolderList();
 }
 
-// 前回のフォルダのハンドル（DD-FILE-073）。IndexedDB を使えない環境では、何もしない
+// 前回のフォルダのハンドル（DD-FILEIO-043）。IndexedDB を使えない環境では、何もしない
 export function openRecentFolderDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(RECENT_FOLDER_DB, 1);
@@ -624,7 +624,7 @@ export function setupFolder() {
   loadRecentFolderHandle();
 }
 
-// フロントマターの表示 ON / OFF。モードにかかわらず効き、モードを切り替えても状態を保つ（DD-FM-011）
+// フロントマターの表示 ON / OFF。モードにかかわらず効き、モードを切り替えても状態を保つ（DD-MARKDOWN-083）
 export function setupFrontMatterToggle() {
   const btn = document.getElementById('btn-front-matter');
   if (!btn) return;
@@ -636,7 +636,7 @@ export function setupFrontMatterToggle() {
   });
 }
 
-// フローのアニメーション（シグナル・ライト）の表示 ON / OFF（FR-018, DD-STAGE-010〜060, #79）
+// フローのアニメーション（シグナル・ライト）の表示 ON / OFF（FR-STAGE-001, DD-STAGE-014, #79）
 export function setupAnimationToggle() {
   const btn = document.getElementById('btn-toggle-animation');
   if (!btn) return;
@@ -689,7 +689,7 @@ export function setAmbientEffectsEnabled(enabled: boolean) {
   });
 }
 
-// Visualモードの背景・前景演出（半透明・すりガラス・水・光・炎・日光のグラデーション＆有機的揺らぎ）ON / OFF（FR-060, DTP-VTPL-096, #202）
+// Visualモードの背景・前景演出（半透明・すりガラス・水・光・炎・日光のグラデーション＆有機的揺らぎ）ON / OFF（FR-VISUAL-013, DTP-VTPL-096, #202）
 export function setupAmbientEffectsToggle() {
   const initial = isAmbientEffectsEnabled();
   state.ambientEffectsEnabled = initial;
@@ -759,7 +759,7 @@ async function loadGitHubTreeFolder(validUrl, initialSpec) {
   }
 }
 
-// 公開 URL（起動時パラメータまたはドラッグ&ドロップ）から Markdown を読み込む（FR-050, #78, #267, #268, #269, #280, #281）
+// 公開 URL（起動時パラメータまたはドラッグ&ドロップ）から Markdown を読み込む（FR-FILEIO-013, #78, #267, #268, #269, #280, #281）
 export async function loadMarkdownFromPublicUrl(rawUrl): Promise<boolean> {
   const validUrl = validatePublicMarkdownUrl(rawUrl);
   if (!validUrl) {

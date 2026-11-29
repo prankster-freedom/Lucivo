@@ -1,0 +1,697 @@
+const path = require('path');
+const fs = require('fs');
+const {
+  ROOT_DIR,
+  APP_DIR,
+  APP_URL,
+  SAMPLE,
+  OUT_DIR,
+  SHOT_DIR,
+  VISUAL_STYLES,
+  MODES,
+  SHOWCASE_SCENES,
+  sceneCount,
+  record,
+  openApp,
+  waitRendered,
+  formattedForLoad,
+  loadSample,
+  selectVisualStyle,
+  setMode,
+  selectScale,
+  openStagePage,
+  setDocument,
+  scrollToSlab,
+  seekLight,
+  ENCODING_FIXTURE,
+  FORMAT_FIXTURE,
+  MD_MODES,
+  startWebServer,
+  openWebPageWithSample
+} = require('./helpers.cjs');
+
+
+// TC-WORKSPACE-013, 014 Split 表示の編集位置への追従（FR-WORKSPACE-003）。スクロールを即座に終えるため、動きを減らす設定で開く
+async function testEditFollow(browser) {
+  const page = await openStagePage(browser, { reducedMotion: 'reduce' });
+  const md = fs.readFileSync(SAMPLE, 'utf8');
+  await setDocument(page, md);
+  // カーソルを置いてキー操作のイベントを送り、追従の後のプレビューの状態を返す
+  const caretAt = async (needle, offset = 0, scrollFirst = null) => {
+    return page.evaluate(async ({ needle, offset, scrollFirst }) => {
+      const editor = document.getElementById('markdown-editor');
+      const scroller = document.getElementById('preview-scroll');
+      if (scrollFirst !== null) scroller.scrollTop = scrollFirst;
+      const pos = needle === null ? 0 : editor.value.indexOf(needle) + offset;
+      editor.focus();
+      editor.setSelectionRange(pos, pos);
+      editor.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
+      await new Promise(r => { setTimeout(r, 250); });
+      const top = el => Math.round(el.getBoundingClientRect().top - scroller.getBoundingClientRect().top);
+      const heads = Array.from(document.querySelectorAll('#standard-doc-container h2, #visual-stage-container .exhibition-slab[data-stage-no]'));
+      const visible = heads.find(h => Math.abs(top(h) - 16) <= 2);
+      return { scrollTop: Math.round(scroller.scrollTop), at: visible ? visible.textContent.trim().slice(0, 24) : null };
+    }, { needle, offset, scrollFirst });
+  };
+  // 見出しの data-src-line が元の行と一致する（コードブロックの中の # は数えない）
+  const lines = await page.evaluate(() => {
+    const src = document.getElementById('markdown-editor').value.split('\n');
+    return Array.from(document.querySelectorAll('#standard-doc-container [data-src-line]')).map(h => ({ line: Number(h.dataset.srcLine), src: src[Number(h.dataset.srcLine)] || '', text: h.textContent.trim() }));
+  });
+  const linesOk = lines.length > 20 && lines.every(l => /^#{1,6}\s/.test(l.src) && l.src.replace(/^#+\s*/, '').trim() === l.text);
+  const toSection12 = await caretAt('## 12.', 8);
+  const sameSection = await caretAt('## 12.', 40, 0);
+  const toSection3 = await caretAt('## 3.', 3);
+  const toFrontMatter = await caretAt(null);
+  await page.click('.view-mode-btn[data-view-mode="canvas"]');
+  const inCanvas = await caretAt('## 20.', 3, 0);
+  await page.click('.view-mode-btn[data-view-mode="split"]');
+  record('TC-WORKSPACE-013', linesOk && /^12\./.test(toSection12.at || '') && sameSection.scrollTop === 0 && /^3\./.test(toSection3.at || '')
+    && toFrontMatter.scrollTop === 0 && inCanvas.scrollTop === 0 && page.consoleErrors.length === 0,
+  JSON.stringify({ linesOk, sample: lines.slice(0, 3), toSection12, sameSection, toSection3, toFrontMatter, inCanvas }));
+
+  // TC-WORKSPACE-014 Visualモードは章の上端へ送り、同じ章の小見出しの間では送り直さない。コードブロックの中の # は見出しにしない
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  const showcaseMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
+  await setDocument(page, showcaseMd);
+  const toSlab13 = await caretAt('### 13.2', 5);
+  const withinSlab = await caretAt('### 13.3', 5, 0);
+  const toSlab14 = await caretAt('## 14.', 5);
+  const extraMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample_extra1.md'), 'utf8');
+  await setMode(page, { style: 'std', appearance: 'light' });
+  // 同梱サンプルとして開いた扱いにする（11 章の画像を samples フォルダから読む。DD-FILEIO-053）
+  await page.evaluate(() => { currentSampleFile = 'notation_sample_extra1.md'; });
+  await setDocument(page, extraMd);
+  const inCodeBlock = await caretAt('# チルダによるコードブロック', 3);
+  record('TC-WORKSPACE-014', /STAGE 13/.test(toSlab13.at || '') && withinSlab.scrollTop === 0 && /STAGE 14/.test(toSlab14.at || '')
+    && /^6\./.test(inCodeBlock.at || '') && page.consoleErrors.length === 0,
+  JSON.stringify({ toSlab13, withinSlab, toSlab14, inCodeBlock }));
+
+  // TC-WORKSPACE-015 Split 表示の逆向き追従（プレビュー → エディタ）
+  await setDocument(page, md);
+  const reverseFast = await page.evaluate(async () => {
+    const editor = document.getElementById('markdown-editor');
+    const scroller = document.getElementById('preview-scroll');
+    editor.setSelectionRange(0, 0);
+    editor.scrollTop = 0;
+    const h12 = Array.from(document.querySelectorAll('#standard-doc-container h2')).find(h => h.textContent.includes('12.'));
+    const p12 = h12 ? h12.nextElementSibling : null;
+    if (!h12 || !p12) return { ok: false };
+    h12.scrollIntoView();
+    const previewTopBefore = Math.round(scroller.scrollTop);
+    p12.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise(r => { setTimeout(r, 100); });
+    const caretPos = editor.selectionStart;
+    const expectedPos = editor.value.indexOf('## 12.');
+    const previewTopAfter = Math.round(scroller.scrollTop);
+    // ボタン操作では動かない
+    editor.setSelectionRange(0, 0);
+    const btn = document.querySelector('#standard-doc-container .diagram-controls button');
+    if (btn) btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise(r => { setTimeout(r, 50); });
+    const afterBtnPos = editor.selectionStart;
+    return { ok: caretPos === expectedPos && editor.scrollTop > 0 && previewTopAfter === previewTopBefore && afterBtnPos === 0, caretPos, expectedPos, editorScrollTop: Math.round(editor.scrollTop), previewTopBefore, previewTopAfter, afterBtnPos };
+  });
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  await setDocument(page, showcaseMd);
+  const reverseVisual = await page.evaluate(async () => {
+    const editor = document.getElementById('markdown-editor');
+    editor.setSelectionRange(0, 0);
+    const slab14 = document.querySelector('#visual-stage-container .exhibition-slab[data-stage-no="14"]');
+    const bodyEl = slab14 ? (slab14.querySelector('p') || slab14) : null;
+    if (!bodyEl) return { ok: false };
+    bodyEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise(r => { setTimeout(r, 100); });
+    const caretPos = editor.selectionStart;
+    const expectedPos = editor.value.indexOf('## 14.');
+    return { ok: caretPos === expectedPos && editor.scrollTop > 0, caretPos, expectedPos, editorScrollTop: Math.round(editor.scrollTop) };
+  });
+  await page.click('.view-mode-btn[data-view-mode="canvas"]');
+  const reverseCanvas = await page.evaluate(() => {
+    const editor = document.getElementById('markdown-editor');
+    editor.setSelectionRange(0, 0);
+    const slab13 = document.querySelector('#visual-stage-container .exhibition-slab[data-stage-no="13"]');
+    if (slab13) slab13.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return editor.selectionStart === 0;
+  });
+  record('TC-WORKSPACE-015', reverseFast.ok && reverseVisual.ok && reverseCanvas && page.consoleErrors.length === 0,
+    JSON.stringify({ reverseFast, reverseVisual, reverseCanvas }));
+  await page.context().close();
+}
+
+// TC-WORKSPACE-020 スタイルバーは Visualモードのときだけ表示する（FR-MERMAID-002, DD-WORKSPACE-070）
+// TC-MERMAID-015: 構文エラーの図を描いても、Mermaid のエラーの図が body に残らない（DD-MERMAID-030）
+
+async function testStyleBar(browser) {
+  const page = await openStagePage(browser);
+  await setDocument(page, fs.readFileSync(SAMPLE, 'utf8'));
+  const barState = () => page.evaluate(() => {
+    const bar = document.getElementById('style-bar');
+    const workspace = document.getElementById('workspace-main');
+    return {
+      visual: state.isVisualMode,
+      style: state.infographicStyle,
+      barShown: getComputedStyle(bar).display !== 'none',
+      workspaceTop: Math.round(workspace.getBoundingClientRect().top)
+    };
+  });
+  const fastStart = await barState();
+  await page.click('#btn-visual-mode');
+  await waitRendered(page);
+  const visual = await barState();
+  // Visualモードでスタイルを押しても、モードは Visualモードのまま
+  await page.click('.info-style-btn[data-info-style="cards"]');
+  await waitRendered(page);
+  const styled = await barState();
+  await page.click('#btn-mode-fast');
+  await waitRendered(page);
+  const backToFast = await barState();
+  // 高速モードからキーボードの 3 でスタイルを選ぶと、Visualモードに切り替わり、スタイルバーが現れる
+  await page.locator('#btn-mode-fast').focus();
+  await page.keyboard.press('3');
+  await waitRendered(page);
+  const byKey = await barState();
+  // 狭い幅（360px・412px・768px）でスタイルバーに横スクロールが出ず、プルダウン・色見本・アイコンになること（#406）
+  const inspectMobileBar = () => page.evaluate(() => {
+    const bar = document.getElementById('style-bar');
+    const vis = el => !!el && getComputedStyle(el).display !== 'none';
+    return {
+      barScroll: bar ? bar.scrollWidth : 9999,
+      barClient: bar ? bar.clientWidth : 0,
+      pillsHidden: !vis(document.querySelector('#style-bar .pill-container')),
+      mobileStyleShown: vis(document.getElementById('btn-mobile-style')),
+      toneNameHidden: !vis(document.getElementById('active-tone-name')),
+      layoutNameHidden: !vis(document.getElementById('active-layout-name')),
+      layoutIconShown: vis(document.getElementById('active-layout-icon'))
+    };
+  });
+  await page.setViewportSize({ width: 360, height: 844 });
+  const mob360 = await inspectMobileBar();
+  await page.screenshot({ path: path.join(SHOT_DIR, 'mobile-stylebar-360.png') });
+  await page.click('#btn-mobile-style');
+  const styleMenuOpened = await page.evaluate(() => !document.getElementById('mobile-style-menu').classList.contains('hidden'));
+  await page.keyboard.press('Escape');
+  const styleMenuEscaped = await page.evaluate(() => document.getElementById('mobile-style-menu').classList.contains('hidden') && document.activeElement?.id === 'btn-mobile-style');
+  await page.click('#btn-mobile-style');
+  await page.click('#mobile-style-menu [data-mobile-style="editorial"]');
+  await waitRendered(page);
+  const mobStyled = await page.evaluate(() => ({
+    style: state.infographicStyle,
+    label: document.getElementById('mobile-style-name')?.textContent?.trim()
+  }));
+  await page.setViewportSize({ width: 412, height: 915 });
+  const mob412 = await inspectMobileBar();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const mob768 = await inspectMobileBar();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  record('TC-WORKSPACE-020', !fastStart.visual && !fastStart.barShown
+    && visual.visual && visual.barShown && visual.workspaceTop > fastStart.workspaceTop
+    && styled.visual && styled.style === 'cards' && styled.barShown
+    && !backToFast.visual && !backToFast.barShown && backToFast.workspaceTop === fastStart.workspaceTop
+    && byKey.visual && byKey.style === 'circles' && byKey.barShown
+    && mob360.barScroll <= mob360.barClient && mob360.pillsHidden && mob360.mobileStyleShown
+    && mob360.toneNameHidden && mob360.layoutNameHidden && mob360.layoutIconShown
+    && styleMenuOpened && styleMenuEscaped
+    && mobStyled.style === 'editorial' && Boolean(mobStyled.label)
+    && mob412.barScroll <= mob412.barClient
+    && mob768.barScroll <= mob768.barClient
+    && page.consoleErrors.length === 0,
+  JSON.stringify({ fastStart, visual, styled, backToFast, byKey, mob360, styleMenuOpened, styleMenuEscaped, mobStyled, mob412, mob768, errors: page.consoleErrors }));
+
+  // TC-WORKSPACE-021 トーン刷新とその他メニュー化（#221）
+  await page.click('#btn-tone-menu');
+  const toneMenuInfo = await page.evaluate(() => {
+    const menu = document.getElementById('tone-menu');
+    const items = menu ? Array.from(menu.querySelectorAll('.tone-menu-item')) : [];
+    return {
+      opened: !!menu && !menu.classList.contains('hidden'),
+      itemCount: items.length,
+      swatchCount: document.querySelectorAll('#active-tone-swatches .tone-swatch-dot').length
+    };
+  });
+  await page.click('.tone-menu-item[data-tone-id="matcha-wagashi"]');
+  await waitRendered(page);
+  const afterTone = await page.evaluate(() => {
+    const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
+    const c1 = wrap ? getComputedStyle(wrap).getPropertyValue('--vs-c1').trim().toLowerCase() : '';
+    const toneName = document.getElementById('active-tone-name')?.textContent?.trim() || '';
+    const settingsBtnText = document.getElementById('btn-open-settings')?.textContent?.trim() || '';
+    const oldPaletteCount = document.querySelectorAll('.palette-option-btn, #active-palette-name').length;
+    const hasFormatToggle = !!document.getElementById('setting-format-on-load');
+    return { c1, toneName, settingsBtnText, oldPaletteCount, hasFormatToggle };
+  });
+  // 既定のスタイル準拠に戻す
+  await page.click('#btn-tone-menu');
+  await page.click('.tone-menu-item[data-tone-id="default"]');
+  await waitRendered(page);
+  const diag41Ok = toneMenuInfo.opened && toneMenuInfo.itemCount === 21 && toneMenuInfo.swatchCount === 4
+    && afterTone.c1 === '#7d9763' && afterTone.toneName === '抹茶と和三盆'
+    && afterTone.settingsBtnText === 'その他' && afterTone.oldPaletteCount === 0 && afterTone.hasFormatToggle;
+  record('TC-WORKSPACE-021', diag41Ok, JSON.stringify({ toneMenuInfo, afterTone }));
+  await page.context().close();
+}
+
+// ウィンドウのタイトル（TC-WORKSPACE-025）とファイルのドロップ（TC-FILEIO-025、TC-FILEIO-026）
+
+async function testWebAnalytics(browser) {
+  // 計測は言語別のページ（/ja/・/en/）で行い、ルートの転送用のページには含めない（FR-WORKSPACE-010, FR-I18N-001）
+  const webHtmls = ['ja', 'en'].map(lang => fs.readFileSync(path.join(ROOT_DIR, 'public', lang, 'index.html'), 'utf8'));
+  const rootHtml = fs.readFileSync(path.join(ROOT_DIR, 'public', 'index.html'), 'utf8');
+  const distHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
+  const hasGtmInWeb = webHtmls.every(html => html.includes('GTM-KMQ3KLNT') && html.includes("'gtm.start'"))
+    && !rootHtml.includes('GTM-KMQ3KLNT') && !rootHtml.includes('googletagmanager.com');
+  const noGtmInDist = !distHtml.includes('GTM-KMQ3KLNT')
+    && !distHtml.includes('LUCIVO_WEB_ANALYTICS_START')
+    && !distHtml.includes('googletagmanager.com');
+
+  const srv = await startWebServer();
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+
+  // GTM 外部通信はオフライン環境でも失敗しないよう空応答でモック
+  await page.route('https://www.googletagmanager.com/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await page.goto(`${srv.url}?mode=visual&style=cards&tone=warm`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof renderApp === 'function');
+  // スタイルとトーンを切り替えても、E2E (navigator.webdriver=true) およびローカルビルドではカスタムイベントを送らない
+  await page.click('.info-style-btn[data-info-style="editorial"]');
+  await page.click('#btn-tone-menu');
+  await page.click('.tone-menu-item[data-tone-id="matcha-wagashi"]');
+  const events = await page.evaluate(() => (window.dataLayer || []).filter(item =>
+    item && ['design_style_select', 'tone_select', 'present_mode_select'].includes(item.event)
+  ));
+  await ctx.close();
+  if (typeof srv.close === 'function') await srv.close();
+  else if (srv.server) await new Promise(r => srv.server.close(r));
+
+  record('TC-WORKSPACE-040',
+    hasGtmInWeb && noGtmInDist && events.length === 0 && errors.length === 0,
+    JSON.stringify({ hasGtmInWeb, noGtmInDist, eventsCount: events.length, errors }));
+}
+
+
+// TC-WORKSPACE-022, 034, 016: 狭い画面のヘッダー・Web 版の更新確認非表示・Split 境目ドラッグ（#88, #89, #82）
+async function testResponsiveAndWebUi(browser) {
+  // TC-WORKSPACE-022: 狭い画面（390px / 768px）ではみ出しなし・初期表示 Canvas・メニュー統合
+  const narrowCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const narrowPage = await narrowCtx.newPage();
+  await narrowPage.goto(APP_URL);
+  await narrowPage.waitForFunction(() => typeof renderApp === 'function');
+  const mobileInit = await narrowPage.evaluate(() => {
+    const vis = id => {
+      const el = document.getElementById(id);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none';
+    };
+    const mark = document.querySelector('.brand-mark-light');
+    const full = document.querySelector('.brand-logo-light');
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      viewMode: state.viewMode,
+      editorHidden: document.getElementById('pane-editor').classList.contains('hidden'),
+      markVisible: !!(mark && getComputedStyle(mark).display !== 'none'),
+      fullHidden: !!(full && getComputedStyle(full).display === 'none'),
+      mobileFile: vis('btn-mobile-file'),
+      mobileView: vis('btn-mobile-view'),
+      stageShow: vis('btn-stage-show'),
+      presentMenu: vis('btn-present-menu'),
+      moreMenu: vis('btn-more-menu'),
+      help: vis('btn-header-help'),
+      desktopFileHidden: !vis('btn-file-menu'),
+      desktopSaveHidden: !vis('btn-save-menu'),
+      desktopSettingsHidden: !vis('btn-open-settings')
+    };
+  });
+  await narrowPage.click('#btn-present-menu');
+  const presentOpened = await narrowPage.evaluate(() => ({
+    menuOpen: !document.getElementById('present-menu').classList.contains('hidden'),
+    hasStage: !!document.getElementById('menu-present-stage')
+  }));
+  await narrowPage.click('#btn-more-menu');
+  const moreHasUpdateOnFile = await narrowPage.evaluate(() => {
+    const item = document.getElementById('menu-more-update');
+    return !document.getElementById('more-menu').classList.contains('hidden') && !item.classList.contains('hidden');
+  });
+  await narrowPage.screenshot({ path: path.join(SHOT_DIR, 'mobile-header-390.png') });
+  await narrowPage.setViewportSize({ width: 375, height: 844 });
+  const narrow375Ok = await narrowPage.evaluate(() => {
+    const help = document.getElementById('btn-header-help');
+    return document.documentElement.scrollWidth <= window.innerWidth
+      && !!help && help.getBoundingClientRect().right <= window.innerWidth;
+  });
+  await narrowPage.setViewportSize({ width: 360, height: 844 });
+  const narrow360JaOk = await narrowPage.evaluate(() => {
+    const help = document.getElementById('btn-header-help');
+    return document.documentElement.scrollWidth <= window.innerWidth
+      && !!help && help.getBoundingClientRect().right <= window.innerWidth;
+  });
+  await narrowPage.screenshot({ path: path.join(SHOT_DIR, 'mobile-header-360.png') });
+  await narrowPage.setViewportSize({ width: 390, height: 844 });
+  await narrowPage.click('#btn-mobile-file');
+  const mobileMenuSamples = await narrowPage.evaluate(() =>
+    Array.from(document.querySelectorAll('#mobile-file-menu [data-mobile-sample]')).map(el => el.getAttribute('data-mobile-sample'))
+  );
+  const mobileSampleOrderOk = JSON.stringify(mobileMenuSamples) === JSON.stringify([
+    'menu-sample-visual',
+    'menu-sample-notation',
+    'menu-sample-notation-extra',
+    'menu-sample-museum-walk',
+    'menu-sample-color-museum',
+    'menu-sample-print',
+    'menu-sample-structurizr'
+  ]);
+  const mobileColorMuseumTargetOk = await narrowPage.evaluate(() => {
+    const btn = document.querySelector('#mobile-file-menu [data-mobile-sample="menu-sample-color-museum"]');
+    const target = document.getElementById('menu-sample-color-museum');
+    return !!btn && !!target && target.getAttribute('data-sample-file') === 'color-museum-sample.md';
+  });
+  await narrowPage.click('[data-mobile-sample="menu-sample-print"]');
+  await narrowPage.waitForFunction(() => document.title === 'print-sample.md - Lucivo', null, { timeout: 10000 });
+  await narrowPage.setViewportSize({ width: 390, height: 320 });
+  await narrowPage.click('#btn-mobile-file');
+  const mobileMenuScrollable = await narrowPage.evaluate(() => {
+    const m = document.getElementById('mobile-file-menu');
+    return !!m && getComputedStyle(m).overflowY === 'auto' && m.scrollHeight > m.clientHeight;
+  });
+  await narrowPage.setViewportSize({ width: 390, height: 844 });
+  await narrowPage.click('[data-mobile-sample="menu-sample-notation"]');
+  await narrowPage.waitForSelector('#standard-doc-container h1', { timeout: 10000 });
+  await narrowPage.click('#btn-mobile-view');
+  await narrowPage.click('[data-mobile-view-mode="editor"]');
+  const mobileEditorBtns = await narrowPage.evaluate(() => ({
+    viewMode: state.viewMode,
+    lockVisible: !document.getElementById('editor-lock').classList.contains('hidden'),
+    testCacheHidden: getComputedStyle(document.getElementById('btn-test-cache')).display === 'none',
+    testErrHidden: getComputedStyle(document.getElementById('btn-test-err')).display === 'none'
+  }));
+  await narrowPage.setViewportSize({ width: 768, height: 1024 });
+  const tabletOverflow = await narrowPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  await narrowCtx.close();
+
+  // 中間幅（1024px〜1279px）と広い画面（1280px）の検証（#408）
+  const midCtx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
+  const midPage = await midCtx.newPage();
+  await midPage.goto(APP_URL);
+  await midPage.waitForFunction(() => typeof renderApp === 'function');
+  const checkHeaderLayout = () => midPage.evaluate(() => {
+    const vis = id => {
+      const el = document.getElementById(id);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none';
+    };
+    const help = document.getElementById('btn-header-help');
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      helpRight: help ? help.getBoundingClientRect().right : 99999,
+      fileBtn: vis('btn-file-menu'),
+      saveBtn: vis('btn-save-menu'),
+      desktopView: vis('desktop-view-pills'),
+      stageShow: vis('btn-stage-show'),
+      moreBtn: vis('btn-more-menu'),
+      helpBtn: vis('btn-header-help'),
+      settingsBtn: vis('btn-open-settings'),
+      animBtn: vis('btn-toggle-animation'),
+      yamlBtn: vis('btn-front-matter'),
+      themeBtn: vis('btn-theme-toggle'),
+      langWrap: vis('header-lang-wrap'),
+      updateWrap: vis('header-update-wrap')
+    };
+  });
+  const mid1024Ja = await checkHeaderLayout();
+  await midPage.screenshot({ path: path.join(SHOT_DIR, 'tablet-header-1024.png') });
+  await midPage.setViewportSize({ width: 1100, height: 768 });
+  const mid1100Ja = await checkHeaderLayout();
+  await midPage.setViewportSize({ width: 1280, height: 800 });
+  const wide1280Ja = await checkHeaderLayout();
+  await midPage.screenshot({ path: path.join(SHOT_DIR, 'desktop-header-1280.png') });
+  // 英語表示でも 360px / 1024px / 1280px で収まることを確かめる
+  await midPage.click('#btn-lang-menu');
+  await midPage.click('#menu-lang-en');
+  const wide1280En = await checkHeaderLayout();
+  await midPage.setViewportSize({ width: 1024, height: 768 });
+  const mid1024En = await checkHeaderLayout();
+  await midPage.setViewportSize({ width: 360, height: 844 });
+  const narrow360En = await midPage.evaluate(() => {
+    const help = document.getElementById('btn-header-help');
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      helpRight: help ? help.getBoundingClientRect().right : 99999
+    };
+  });
+  const narrow360EnOk = narrow360En.scrollWidth <= narrow360En.innerWidth && narrow360En.helpRight <= narrow360En.innerWidth;
+  await midCtx.close();
+
+  const isMidOk = s => s.scrollWidth <= s.innerWidth && s.helpRight <= s.innerWidth
+    && s.fileBtn && s.saveBtn && s.desktopView && s.stageShow && s.moreBtn && s.helpBtn
+    && !s.settingsBtn && !s.animBtn && !s.yamlBtn && !s.themeBtn && !s.langWrap && !s.updateWrap;
+  const isWideOk = s => s.scrollWidth <= s.innerWidth && s.helpRight <= s.innerWidth
+    && s.fileBtn && s.saveBtn && s.desktopView && s.stageShow && !s.moreBtn && s.helpBtn
+    && s.settingsBtn && s.animBtn && s.yamlBtn && s.themeBtn && s.langWrap && s.updateWrap;
+
+  record('TC-WORKSPACE-022',
+    mobileInit.scrollWidth <= mobileInit.innerWidth
+    && mobileInit.viewMode === 'canvas' && mobileInit.editorHidden
+    && mobileInit.markVisible && mobileInit.fullHidden
+    && mobileInit.mobileFile && mobileInit.mobileView && mobileInit.stageShow
+    && mobileInit.presentMenu && mobileInit.moreMenu && mobileInit.help
+    && mobileInit.desktopFileHidden && mobileInit.desktopSaveHidden && mobileInit.desktopSettingsHidden
+    && presentOpened.menuOpen && presentOpened.hasStage
+    && moreHasUpdateOnFile
+    && mobileEditorBtns.viewMode === 'editor' && mobileEditorBtns.lockVisible
+    && mobileEditorBtns.testCacheHidden && mobileEditorBtns.testErrHidden
+    && mobileSampleOrderOk && mobileColorMuseumTargetOk && mobileMenuScrollable
+    && narrow375Ok && narrow360JaOk && narrow360EnOk && tabletOverflow
+    && isMidOk(mid1024Ja) && isMidOk(mid1100Ja) && isMidOk(mid1024En)
+    && isWideOk(wide1280Ja) && isWideOk(wide1280En),
+    JSON.stringify({
+      mobileInit, presentOpened, moreHasUpdateOnFile, mobileEditorBtns,
+      mobileSampleOrderOk, mobileColorMuseumTargetOk, mobileMenuScrollable,
+      narrow375Ok, narrow360JaOk, narrow360En, tabletOverflow,
+      mid1024Ja, mid1100Ja, mid1024En, wide1280Ja, wide1280En
+    })
+  );
+
+  // TC-WORKSPACE-034: Web 版（http://）では「最新版確認」ボタン・起動時案内の「更新を確認」を出さない
+  const http = require('http');
+  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+  const server = http.createServer((req, res) => {
+    const rel = ((req.url || '/').split('?')[0].replace(/^\/+/, '')) || 'index.html';
+    const fp = path.join(APP_DIR, decodeURIComponent(rel));
+    if (!fp.startsWith(APP_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
+      res.writeHead(404); res.end('Not found'); return;
+    }
+    res.writeHead(200, { 'Content-Type': mime[path.extname(fp)] || 'application/octet-stream' });
+    fs.createReadStream(fp).pipe(res);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  const webCtx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  const webPage = await webCtx.newPage();
+  await webPage.goto(`http://127.0.0.1:${port}/`);
+  await webPage.waitForFunction(() => typeof renderApp === 'function');
+  const webWide = await webPage.evaluate(() => {
+    const headerWrap = document.getElementById('header-update-wrap');
+    const guideBtn = document.querySelector('.btn-check-update');
+    const guideResult = document.querySelector('.update-check-result');
+    const latestP = document.querySelector('.empty-guide-latest');
+    const latestLink = latestP ? latestP.querySelector('a') : null;
+    return {
+      headerUpdateHidden: !!headerWrap && getComputedStyle(headerWrap).display === 'none',
+      guideUpdateBtnHidden: !!guideBtn && getComputedStyle(guideBtn).display === 'none',
+      guideResultHidden: !!guideResult && getComputedStyle(guideResult).display === 'none',
+      versionShown: (document.querySelector('.update-check-version')?.textContent || '').trim(),
+      latestText: (latestP?.textContent || '').trim(),
+      latestHref: latestLink ? latestLink.getAttribute('href') : ''
+    };
+  });
+  await webPage.setViewportSize({ width: 390, height: 844 });
+  const webNarrow = await webPage.evaluate(() => {
+    const moreUpdate = document.getElementById('menu-more-update');
+    return {
+      moreUpdateHidden: !!moreUpdate && getComputedStyle(moreUpdate).display === 'none'
+    };
+  });
+  await webCtx.close();
+  server.close();
+  record('TC-WORKSPACE-034',
+    webWide.headerUpdateHidden && webWide.guideUpdateBtnHidden && webWide.guideResultHidden
+    && webWide.versionShown.length > 0 && /^スタンドアロン版はこちら/.test(webWide.latestText)
+    && webWide.latestHref === 'https://github.com/prankster-freedom/Lucivo/releases'
+    && webNarrow.moreUpdateHidden,
+    JSON.stringify({ webWide, webNarrow })
+  );
+
+  // TC-WORKSPACE-023: スマホ幅（390px）の Visualモードで、見出し・図の操作バー・右下の表示が崩れない（#152）
+  const phoneServer = await startWebServer();
+  try {
+    const phonePage = await openWebPageWithSample(browser, phoneServer);
+    await phonePage.setViewportSize({ width: 390, height: 844 });
+    await phonePage.evaluate(() => {
+      if (!state.isVisualMode) document.getElementById('btn-visual-mode').click();
+      document.querySelector('[data-view-mode="canvas"]').click();
+    });
+    await phonePage.waitForFunction(() => document.querySelector('#visual-stage-container .exhibition-diagram-header'), null, { timeout: 15000 });
+    await phonePage.waitForTimeout(800);
+    const phone = await phonePage.evaluate(() => {
+      const slabs = Array.from(document.querySelectorAll('#visual-stage-container .exhibition-slab'));
+      // 見出し: STAGE バッジが見出しの文字より上の行にあり、文字がスラブの幅いっぱいに組まれる
+      const headings = slabs.map(s => s.querySelector('h2')).filter(h => h && h.querySelector('.exhibition-num-badge')).map(h => {
+        const badge = h.querySelector('.exhibition-num-badge').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(h);
+        const textRects = Array.from(range.getClientRects()).filter(r => r.width > 0 && r.top >= badge.bottom - 1);
+        const slabRect = h.closest('.exhibition-slab').getBoundingClientRect();
+        return { badgeAbove: textRects.length > 0, textLeft: textRects.length ? Math.min(...textRects.map(r => r.left)) - slabRect.left : -1 };
+      });
+      // 操作バー: ボタンがカードの右端を超えない
+      const bars = slabs.map(s => ({ s, header: s.querySelector('.exhibition-diagram-header') })).filter(x => x.header).map(({ s, header }) => {
+        const card = header.closest('.exhibition-diagram-card').getBoundingClientRect();
+        const rights = Array.from(header.querySelectorAll('button')).map(b => b.getBoundingClientRect().right);
+        return Math.round(Math.max(...rights) - card.right);
+      });
+      const tele = document.getElementById('telemetry-pill').getBoundingClientRect();
+      return { headingCount: headings.length, headingsOk: headings.every(h => h.badgeAbove && h.textLeft < 40), bars, teleWidth: Math.round(tele.width), docOverflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    await phonePage.screenshot({ path: path.join(SHOT_DIR, 'mobile-visual-390.png') });
+    record('TC-WORKSPACE-023', phone.headingCount >= 10 && phone.headingsOk && phone.bars.length >= 3 && phone.bars.every(o => o <= 0) && phone.teleWidth <= 40 && phone.docOverflow <= 0, JSON.stringify(phone));
+    await phonePage.context().close();
+  } finally {
+    phoneServer.close();
+  }
+
+  // TC-WORKSPACE-016: Split 表示で境目をドラッグして幅比率を変更・20〜80% クランプ・リロード復元（#82）
+  const splitCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const splitPage = await splitCtx.newPage();
+  await splitPage.goto(APP_URL);
+  await splitPage.waitForFunction(() => typeof renderApp === 'function');
+  const beforeSplit = await splitPage.evaluate(() => ({
+    resizerVisible: !document.getElementById('split-resizer').classList.contains('hidden'),
+    editorWidth: document.getElementById('pane-editor').getBoundingClientRect().width
+  }));
+  const box = await splitPage.locator('#split-resizer').boundingBox();
+  await splitPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await splitPage.mouse.down();
+  await splitPage.mouse.move(box.x + 250, box.y + box.height / 2, { steps: 5 });
+  await splitPage.mouse.up();
+  const afterDrag = await splitPage.evaluate(() => ({
+    editorWidth: document.getElementById('pane-editor').getBoundingClientRect().width,
+    pct: localStorage.getItem('lucivo:splitRatio')
+  }));
+  // 20〜80% クランプ確認（右端近くへドラッグしても 80% を超えない）
+  const box2 = await splitPage.locator('#split-resizer').boundingBox();
+  await splitPage.mouse.move(box2.x + box2.width / 2, box2.y + box2.height / 2);
+  await splitPage.mouse.down();
+  await splitPage.mouse.move(1400, box2.y + box2.height / 2, { steps: 4 });
+  await splitPage.mouse.up();
+  const clamped = await splitPage.evaluate(() => localStorage.getItem('lucivo:splitRatio'));
+  // 適度な比率へ戻してからリロードで復元確認
+  await splitPage.evaluate(() => localStorage.setItem('lucivo:splitRatio', '55'));
+  await splitPage.reload();
+  await splitPage.waitForFunction(() => typeof renderApp === 'function');
+  const afterReload = await splitPage.evaluate(() => ({
+    pctVar: document.getElementById('pane-editor').style.getPropertyValue('--split-editor-pct'),
+    editorWidth: document.getElementById('pane-editor').getBoundingClientRect().width
+  }));
+  await splitPage.click('[data-view-mode="canvas"]');
+  const resizerHiddenInCanvas = await splitPage.evaluate(() => document.getElementById('split-resizer').classList.contains('hidden'));
+  await splitCtx.close();
+  record('TC-WORKSPACE-016',
+    beforeSplit.resizerVisible
+    && afterDrag.editorWidth > beforeSplit.editorWidth + 150
+    && parseFloat(clamped) === 80
+    && afterReload.pctVar === '55%'
+    && afterReload.editorWidth > 700
+    && resizerHiddenInCanvas,
+    JSON.stringify({ beforeSplit, afterDrag, clamped, afterReload, resizerHiddenInCanvas })
+  );
+}
+
+// TC-WORKSPACE-024 操作系のディテール（#200, DTP-006）。キーボードの輪郭・メニューの開き方・押下・選択色・スクロールバー
+
+async function testInteractionDetails(browser) {
+  const page = await openApp(browser);
+  await waitRendered(page);
+  await loadSample(page);
+  // 1. outline を消したまま代わりの輪郭を持たない :focus-visible の定義がない（境目のつまみは ::after のアクセントの線で示すため除く）
+  const bareFocus = await page.evaluate(() => {
+    const out = [];
+    const walk = rules => Array.from(rules).forEach(r => {
+      if (r.cssRules && !r.selectorText) walk(r.cssRules);
+      else if (r.selectorText && r.selectorText.includes(':focus-visible') && r.style.outlineStyle === 'none'
+        && !/split-resizer/.test(r.selectorText)) out.push(r.selectorText);
+    });
+    Array.from(document.styleSheets).forEach(s => { try { walk(s.cssRules); } catch (e) { /* 別オリジン */ } });
+    return out;
+  });
+  // 2. メニューを開くと、押したボタンの側から開く（不透明度と拡大の遷移）。キーボードで移った項目に内側の輪郭が出る
+  // 開いた直後の遷移を取りこぼさないよう、ボタンの処理と同じく hidden を外した同じタスクの中で調べる
+  const openMenu = () => page.evaluate(() => {
+    const m = document.getElementById('file-menu');
+    // 閉じた状態（display: none）のスタイルを確定させてから開く
+    m.classList.add('hidden');
+    void getComputedStyle(m).display;
+    m.classList.remove('hidden');
+    const props = m.getAnimations().map(a => a.transitionProperty);
+    return { props, origin: getComputedStyle(m).transformOrigin, right: getComputedStyle(document.getElementById('more-menu')).transformOrigin };
+  });
+  const menu = await openMenu();
+  // キーボードの操作の後に項目へ移ると :focus-visible になる
+  await page.keyboard.press('Shift');
+  await page.evaluate(() => document.getElementById('menu-open-markdown').focus());
+  const ring = await page.evaluate(() => {
+    const el = document.activeElement;
+    const s = getComputedStyle(el);
+    return { cls: el.className, visible: el.matches(':focus-visible'), style: s.outlineStyle, width: s.outlineWidth, offset: s.outlineOffset, color: s.outlineColor, accent: getComputedStyle(document.body).getPropertyValue('--accent').trim() };
+  });
+  const closeMenus = () => page.evaluate(() => document.querySelectorAll('.file-menu').forEach(m => m.classList.add('hidden')));
+  await closeMenus();
+  // 動きを減らす設定では、メニューは遷移なしで開く
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const stillProps = (await openMenu()).props.length;
+  await closeMenus();
+  await page.emulateMedia({ reducedMotion: null });
+  // 3. 押した瞬間にわずかに沈む
+  const pill = page.locator('.pill-btn').first();
+  const box = await pill.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  // 押した直後は遷移（0.15s）の途中のため、沈み切るのを待つ
+  await page.waitForTimeout(300);
+  const pressed = await pill.evaluate(el => getComputedStyle(el).scale);
+  await page.mouse.up();
+  // 4. 選択色とスクロールバー（高速モードと Visualモード）
+  const paint = mode => page.evaluate(m => {
+    const p = document.querySelector(m === 'visual' ? '#visual-stage-container .exhibition-slab p' : '#standard-doc-container p');
+    const sel = getComputedStyle(p, '::selection').backgroundColor;
+    return { sel, scrollbar: getComputedStyle(document.body).scrollbarColor, width: getComputedStyle(document.getElementById('preview-scroll')).scrollbarWidth };
+  }, mode);
+  await setMode(page, { style: 'std', appearance: 'light' });
+  const fast = await paint('std');
+  await setMode(page, { style: 'shapes', appearance: 'dark' });
+  const visual = await paint('visual');
+  const defaultBlue = /rgba?\(0, 120, 215|rgb\(51, 144, 255|rgb\(173, 214, 255/;
+  const ok = bareFocus.length === 0
+    && menu.props.includes('opacity') && menu.props.includes('scale') && /^0(%|px) 0(%|px)/.test(menu.origin) && /^100% 0(%|px)/.test(menu.right)
+    && /file-menu-item/.test(ring.cls) && ring.visible && ring.style === 'solid' && ring.width === '2px' && ring.offset === '-2px'
+    && stillProps === 0 && pressed === '0.97'
+    && !defaultBlue.test(fast.sel) && fast.sel !== visual.sel && /rgb\(131, 145, 166\)/.test(fast.scrollbar) && /rgb\(100, 116, 139\)/.test(visual.scrollbar)
+    && fast.width === 'thin' && page.consoleErrors.length === 0;
+  record('TC-WORKSPACE-024', ok, JSON.stringify({ bareFocus, menu, ring, stillProps, pressed, fast, visual, errors: page.consoleErrors }));
+  await page.close();
+}
+
+
+module.exports = {
+  testEditFollow,
+  testStyleBar,
+  testWebAnalytics,
+  testResponsiveAndWebUi,
+  testInteractionDetails
+};

@@ -1,4 +1,4 @@
-// 多言語対応（日本語・英語）E2E テスト（FR-065〜067, FR-007, DTP-004, TC-I18N-001〜009）
+// 多言語対応（日本語・英語）E2E テスト（FR-I18N-001〜003, FR-FILEIO-001, DTP-004, TC-I18N-001〜009）
 const path = require('path');
 const fs = require('fs');
 const { ROOT_DIR, record, openApp, waitRendered, startWebServer, mockWebSamples } = require('./helpers.cjs');
@@ -13,7 +13,7 @@ async function collectUiJapaneseLeaks(page, excludeSelectors = []) {
     const leaks = [];
     const isExcluded = el => {
       if (!el) return false;
-      // 言語切替の、切り替え先の言語で書く文言（「日本語」「日本語に切り替え」）は仕様上の例外（FR-066 の例外 1）
+      // 言語切替の、切り替え先の言語で書く文言（「日本語」「日本語に切り替え」）は仕様上の例外（FR-I18N-002 の例外 1）
       if (el.id === 'menu-lang-ja') return true;
       if (el.id === 'menu-more-language') return true;
       for (const sel of excludes) {
@@ -41,7 +41,7 @@ async function collectUiJapaneseLeaks(page, excludeSelectors = []) {
       for (const attr of attrs) {
         const val = el.getAttribute(attr);
         if (!val) continue;
-        // 言語切替ボタンのツールチップ・読み上げは、切り替え先の言語を添えるため例外（FR-066 の例外 1）
+        // 言語切替ボタンのツールチップ・読み上げは、切り替え先の言語を添えるため例外（FR-I18N-002 の例外 1）
         if (el.id === 'btn-lang-menu' && (attr === 'title' || attr === 'aria-label')) continue;
         if (re.test(val)) {
           leaks.push(`attr[${attr}](${el.id || el.className || el.tagName}): ${val.slice(0, 80)}`);
@@ -199,7 +199,7 @@ async function testI18n(browser) {
   }
 }
 
-// ===== Web 版の言語別のページ（FR-065、doc/2.ARCHITECTURE.md 4.14 ARC-PUB-009、#443。TC-I18N-005〜009） =====
+// ===== Web 版の言語別のページ（FR-I18N-001、doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-009、#443。TC-I18N-005〜009） =====
 
 const SITE = 'https://prankster-freedom.github.io/Lucivo/';
 const RAW_SAMPLES = 'https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/public/samples/';
@@ -343,7 +343,7 @@ async function testLangPages(browser) {
       await page.goto(`${root}ja/?view=split#memo`);
       await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
       const cardHrefs = await page.evaluate(() => Array.from(document.querySelectorAll('.empty-guide-sample-link')).map(a => a.getAttribute('href')));
-      // 「その他」の切り替えの項目は、切り替え先の言語で書く（FR-065。切り替えたい人は今の言語を読めない）
+      // 「その他」の切り替えの項目は、切り替え先の言語で書く（FR-I18N-001。切り替えたい人は今の言語を読めない）
       const moreJa = await page.evaluate(() => document.getElementById('menu-more-language')?.textContent?.trim());
       await page.fill('#markdown-editor', '# 編集中の文書\n\n本文\n');
       await page.evaluate(() => { window.__e2eNoReload = true; });

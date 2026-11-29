@@ -2,7 +2,7 @@
    3. 通常モード（Split / Canvas / Code）組版
    ========================================================================== */
 /* Markdown 標準要素の素材（AST-115〜117）。assets/motifs/hr-prism-divider.svg・assets/icons/disclosure-chevron.svg・assets/icons/task-check.svg と同一のベクター定義。
-   file:// の CORS を避けるため data URI で持つ（DD-VTPL-024 と同じ理由）。mask で使い、色は background で塗る */
+   file:// の CORS を避けるため data URI で持つ（DD-VISUAL-034 と同じ理由）。mask で使い、色は background で塗る */
 :root {
   --motif-hr-prism: url("data:image/svg+xml,%3Csvg id='hr-prism-divider.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 16' fill='none'%3E%3Cline x1='2' y1='8' x2='15' y2='8' stroke='black' stroke-width='1.25' stroke-opacity='0.4' stroke-linecap='round'/%3E%3Ccircle cx='18.5' cy='8' r='1.1' fill='black' fill-opacity='0.65'/%3E%3Cpolygon points='24,2.5 29.5,8 24,13.5 18.5,8' stroke='black' stroke-width='1.4' stroke-linejoin='round' fill='black' fill-opacity='0.16'/%3E%3Ccircle cx='24' cy='8' r='1.5' fill='black'/%3E%3Ccircle cx='29.5' cy='8' r='1.1' fill='black' fill-opacity='0.65'/%3E%3Cline x1='33' y1='8' x2='46' y2='8' stroke='black' stroke-width='1.25' stroke-opacity='0.4' stroke-linecap='round'/%3E%3C/svg%3E");
   --icon-disclosure: url("data:image/svg+xml,%3Csvg id='disclosure-chevron.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M6 3.5L10.5 8L6 12.5' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -66,7 +66,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Markdown 要素（FR-009）: 通常モードと Visual Stage の本文で共有する。
+   Markdown 要素（FR-MARKDOWN-002）: 通常モードと Visual Stage の本文で共有する。
    Tailwind の Preflight と全要素リセットで標準のスタイルが消えるため、ここで定義する。
    線は --border-strong を使う（Dark の Visual Stage では --border-subtle がスラブの背景と同色）
    -------------------------------------------------------------------------- */
@@ -127,7 +127,7 @@
   margin-left: -1.25rem;
 }
 /* タスクリストのチェックボックス。ブラウザ既定の見た目を消し、角丸の枠と AST-117 のチェックマーク（mask）で描く。
-   色は --check-c（高速モードは --accent、Visualモードは --vs-c1）。高速モードと Visualモードで同じ形にする（DD-MD-012） */
+   色は --check-c（高速モードは --accent、Visualモードは --vs-c1）。高速モードと Visualモードで同じ形にする（DD-MARKDOWN-022） */
 :is(.prose-doc, .exhibition-slab) li > input[type="checkbox"] {
   --check-c: var(--accent);
   appearance: none;
@@ -190,7 +190,7 @@
   background: transparent;
 }
 
-/* コードブロックのシンタックスハイライト（FR-065, DTP-VTPL-038, #330）
+/* コードブロックのシンタックスハイライト（FR-I18N-001, DTP-VTPL-038, #330）
    高速モード（Light / Dark）の基準配色。Visualモードでは --vs-c1〜--vs-c4 とトーンに連動して上書きする */
 :root,
 body[data-appearance="light"] {
@@ -240,7 +240,7 @@ body[data-appearance="dark"] {
   color: var(--hl-op);
 }
 
-/* 引用は背景を付けず灰色の左線にして、意味の色の左線と背景を持つコールアウト（.md-alert, DD-MD-022）と見分ける */
+/* 引用は背景を付けず灰色の左線にして、意味の色の左線と背景を持つコールアウト（.md-alert, DD-MARKDOWN-032）と見分ける */
 :is(.prose-doc, .exhibition-slab) blockquote {
   margin: 0.875rem 0;
   padding: 0.25rem 0 0.25rem 1rem;
@@ -265,7 +265,7 @@ body[data-appearance="dark"] {
   text-align: right;
 }
 
-/* 水平線（DD-MD-018）。1px の直線をやめ、中央を空けて両端へ消えていく罫（--border-strong）と、中央のプリズムの飾り（AST-115）で区切る。
+/* 水平線（DD-MARKDOWN-029）。1px の直線をやめ、中央を空けて両端へ消えていく罫（--border-strong）と、中央のプリズムの飾り（AST-115）で区切る。
    飾りの色は --hr-c（高速モードは --accent、Visualモードは --vs-c1） */
 :is(.prose-doc, .exhibition-slab) hr {
   --hr-c: var(--accent);
@@ -299,7 +299,7 @@ body[data-appearance="dark"] {
   mask: var(--motif-hr-prism) center / contain no-repeat;
 }
 
-/* 折りたたみ（DD-MD-019）。ブラウザ既定の三角を消し、AST-116 のシェブロンを回して開閉を示す。
+/* 折りたたみ（DD-MARKDOWN-030）。ブラウザ既定の三角を消し、AST-116 のシェブロンを回して開閉を示す。
    開閉は ::details-content の高さを auto まで動かす（interpolate-size）。非対応のブラウザと動きを減らす設定では即時に開閉する */
 :is(.prose-doc, .exhibition-slab) details {
   --details-c: var(--accent);
@@ -377,7 +377,7 @@ body[data-appearance="dark"] :is(.prose-doc, .exhibition-slab) mark {
   background: rgba(250, 204, 21, 0.35);
 }
 
-/* 数式（FR-010, DD-MATH-023）: 文字色は本文を継承し、横に長いブロック数式は横スクロールする */
+/* 数式（FR-MARKDOWN-004, DD-MARKDOWN-104）: 文字色は本文を継承し、横に長いブロック数式は横スクロールする */
 .lucivo-math[data-display="true"] {
   display: block;
   margin: 1rem 0;
@@ -390,7 +390,7 @@ body[data-appearance="dark"] :is(.prose-doc, .exhibition-slab) mark {
   margin: 0;
 }
 
-/* YAML フロントマター（FR-011, DD-FM-030）: 本文の前の枠。YAML は書いたとおりに等幅で表示し、キー・値・コメントを色分けする */
+/* YAML フロントマター（FR-MARKDOWN-003, DD-MARKDOWN-087）: 本文の前の枠。YAML は書いたとおりに等幅で表示し、キー・値・コメントを色分けする */
 .front-matter {
   margin: 0 0 1.5rem;
   border: 1px solid var(--border-strong);
@@ -430,7 +430,7 @@ body[data-appearance="dark"] :is(.prose-doc, .exhibition-slab) mark {
   color: var(--text-muted);
 }
 
-/* エディタの「閲覧 | 編集」の切り替え（FR-014, DD-FILE-006）。
+/* エディタの「閲覧 | 編集」の切り替え（FR-FILEIO-007, DD-FILEIO-015）。
    今の状態のほうを選択中の形で示す。高速モード / Visualモードの切り替えと同じ形にする（DTP-006） */
 .editor-lock.hidden {
   display: none;
@@ -440,7 +440,7 @@ body[data-appearance="dark"] :is(.prose-doc, .exhibition-slab) mark {
   padding: 1px 9px;
 }
 
-/* スタイルバーは Visualモードのときだけ表示する（FR-003, DD-DIAG-063） */
+/* スタイルバーは Visualモードのときだけ表示する（FR-MERMAID-002, DD-WORKSPACE-070） */
 .style-bar.is-hidden {
   display: none;
 }
@@ -452,7 +452,7 @@ body[data-appearance="dark"] :is(.prose-doc, .exhibition-slab) mark {
   cursor: not-allowed;
 }
 
-/* ヘッダーの YAML フロントマター表示の切替ボタン（DD-FM-011） */
+/* ヘッダーの YAML フロントマター表示の切替ボタン（DD-MARKDOWN-083） */
 .front-matter-toggle {
   height: 2rem;
   padding: 0 0.6rem;
@@ -539,7 +539,7 @@ th {
   background: var(--diag-canvas);
 }
 /* 表示枠の中身は左右の auto margin で中央に置き、表示枠より広い図（Fit の縮小の下限、1:1）は左端から表示する。
-   justify-content: center は、はみ出すときに左右へ均等にはみ出させ、左側がスクロールでも見えなくなる（DD-DIAG-032） */
+   justify-content: center は、はみ出すときに左右へ均等にはみ出させ、左側がスクロールでも見えなくなる（DD-MERMAID-054） */
 :is(.diagram-viewport, .exhibition-viewport) > * {
   margin-left: auto;
   margin-right: auto;
@@ -559,7 +559,7 @@ th {
 
 
 /* ==========================================================================
-   フォルダ構成のツリー（FR-047, DTP-009, DD-MD-053）
+   フォルダ構成のツリー（FR-MARKDOWN-007, DTP-009, DD-MARKDOWN-063）
    ========================================================================== */
 /* 罫線の文字は使わず、行ごとの小さな枠（.md-tree-g）に CSS で線を引き直す。
    名前の列と注釈の列を grid でそろえる。行の間は詰め、縦線を途切れさせない */
@@ -680,7 +680,7 @@ th {
   }
 }
 
-/* HTML で直に書いた画像（段落に入らない <img>）は、段落と同じく上下に余白を取る（DD-MD-043） */
+/* HTML で直に書いた画像（段落に入らない <img>）は、段落と同じく上下に余白を取る（DD-MARKDOWN-053） */
 :is(.prose-doc, .exhibition-slab) > img {
   display: block;
   max-width: 100%;
@@ -689,7 +689,7 @@ th {
 }
 
 /* ==========================================================================
-   読み込めない画像（FR-042, DD-MD-041）
+   読み込めない画像（FR-MARKDOWN-006, DD-MARKDOWN-051）
    ========================================================================== */
 /* 画像の代わりに置く枠。破線の枠で「ここに画像があるはず」と示し、src を等幅で添える */
 .img-missing {
@@ -721,7 +721,7 @@ th {
 }
 
 /* --------------------------------------------------------------------------
-   脚注（FR-057、DTP-VTPL-140）。参照は上付きの番号、一覧は小さな字のキャプション。
+   脚注（FR-MARKDOWN-008、DTP-VTPL-140）。参照は上付きの番号、一覧は小さな字のキャプション。
    高速モードは文書の末尾、Visualモードは参照した章の末尾に置く
    -------------------------------------------------------------------------- */
 sup.fn-ref {

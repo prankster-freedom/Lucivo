@@ -54,7 +54,7 @@ export function styleSequenceDiagram(svg, colors) {
     t.style.setProperty('fill', colors.numberText, 'important');
   });
   // Mermaid はメッセージの数式（SVG 直下の foreignObject）の下端をメッセージ線にそろえるため、
-  // 添字や分母が線に重なる。線から離れるよう上へずらす（DD-DIAG-031）
+  // 添字や分母が線に重なる。線から離れるよう上へずらす（DD-MERMAID-051）
   // 数式（MathML）はページの文字色を継承し、Visual Stage の Dark では明るいカードの上で白文字になるため、色も指定する
   svg.querySelectorAll(':scope > foreignObject').forEach(fo => {
     fo.setAttribute('y', String(parseFloat(fo.getAttribute('y') || '0') - SEQUENCE_MATH_LIFT));
@@ -63,7 +63,7 @@ export function styleSequenceDiagram(svg, colors) {
 }
 
 // Fit は下限なしで図全体を表示枠に収める（NFR-005）。ここでは、図の中の最も小さい文字が MIN_FIT_FONT_PX になる幅
-// （判読できる幅）を求め、2 段組みと印刷の段組みの判定だけに使う（DD-DIAG-030, DD-DIAG-042）。
+// （判読できる幅）を求め、2 段組みと印刷の段組みの判定だけに使う（DD-MERMAID-050, DD-MERMAID-062）。
 // 文字の大きさは計算後のスタイルで調べるため、図を DOM に入れた後に呼ぶ
 // あわせて、小さな図を枠の幅まで拡大しすぎないよう、拡大の上限（MAX_FIT_SCALE）を CSS 変数で渡す。
 // 計算結果は描画結果のキャッシュのキーごとに保存し、キャッシュから表示するときは計算し直さない
@@ -72,7 +72,7 @@ export function applyReadableFit(svg, cacheKey) {
   if (!viewBox || !viewBox.width) return;
   let fit = cacheKey && fitCache.get(cacheKey);
   // タイムラインとジャーニーは、Mermaid が図の周りに広い余白を取る。余白のぶん図が縮んで文字が小さくなるため、
-  // viewBox を中身の大きさ（と少しの余白）に詰める（DD-DIAG-028, #149）。計測は初回だけで、結果はキャッシュする
+  // viewBox を中身の大きさ（と少しの余白）に詰める（DD-MERMAID-048, #149）。計測は初回だけで、結果はキャッシュする
   let tightViewBox = fit ? fit.viewBox : null;
   if (!fit && TIGHT_VIEWBOX_TYPES.includes(svg.getAttribute('aria-roledescription'))) {
     const box = svg.getBBox();
@@ -101,10 +101,10 @@ export function applyReadableFit(svg, cacheKey) {
   if (fit.readableWidth) svg.dataset.readableWidth = String(fit.readableWidth);
   svg.style.setProperty('--fit-max-width', `${fit.maxWidth}px`);
   svg.style.setProperty('--natural-width', `${fit.naturalWidth}px`);
-  // 2 段組みで、拡大を図の高さで抑えるための縦横比（幅 ÷ 高さ。DD-DIAG-044）
+  // 2 段組みで、拡大を図の高さで抑えるための縦横比（幅 ÷ 高さ。DD-MERMAID-063）
   if (viewBox.height) svg.style.setProperty('--fit-aspect', (viewBox.width / viewBox.height).toFixed(4));
   const splitSlab = svg.closest('.exhibition-slab-split');
-  // 印刷（A4 横 16:10 版面）の右 7 カラム幅（約 440px）に収まらない横長の図だけ 1 段組みにする（#261, DD-VTPL-139）
+  // 印刷（A4 横 16:10 版面）の右 7 カラム幅（約 440px）に収まらない横長の図だけ 1 段組みにする（#261, DD-VISUAL-089）
   if (splitSlab) {
     splitSlab.toggleAttribute('data-print-stacked', fit.readableWidth > 440);
   }
@@ -112,9 +112,9 @@ export function applyReadableFit(svg, cacheKey) {
 }
 
 // 2 段組みスラブで、右カラムの表示枠に図の判読できる幅（data-readable-width）が収まらない場合、
-// または 1:1（実寸）表示に切り替えた場合は 1 段組み（is-stacked）に切り替える（FR-015, DD-DIAG-042）。
+// または 1:1（実寸）表示に切り替えた場合は 1 段組み（is-stacked）に切り替える（FR-MERMAID-006, DD-MERMAID-062）。
 // Fit には下限がないため、判読できる幅を測るときだけ min-width を付けて、はみ出しを調べる。
-// 図の光の Canvas は図の大きさの変化に 1 コマ遅れて追うため、測る間は隠す（is-measuring。DD-DIAG-042）
+// 図の光の Canvas は図の大きさの変化に 1 コマ遅れて追うため、測る間は隠す（is-measuring。DD-MERMAID-062）
 export function updateSlabSplit(slab) {
   if (!slab || !slab.classList.contains('exhibition-slab-split')) return;
   const vp = slab.querySelector('.exhibition-viewport');
@@ -139,7 +139,7 @@ const dirtySplitSlabs = new WeakSet<Element>();
 const dirtyMathSlabs = new WeakSet<Element>();
 const dirtyTableSlabs = new WeakSet<Element>();
 
-// 2 段組み対象の標準章のうち、段幅を超える自然な幅の表を含むスラブは 1 段組みへ戻す（FR-061, DD-VTPL-049, #352）
+// 2 段組み対象の標準章のうち、段幅を超える自然な幅の表を含むスラブは 1 段組みへ戻す（FR-VISUAL-014, DD-VISUAL-059, #352）
 export function updateTwoColWideTables(root: Element | null, shouldSkipSlab?: (slab: Element) => boolean): void {
   if (!root) return;
   const slabs = root.classList.contains('vs-long-prose')
@@ -221,7 +221,7 @@ export function ensureSlabVisibilityTracking(root: Element | null): void {
 
 // includeSkipped: 画面外に省略中の章も、後回しにせずその場で決める。版面の比率のページ（html[data-page-ratio]）では、いつもそうする。
 // page-fit.ts が画面外の章も測ってページを割るため、後回しにしても軽くならず、画面に入ったときに判定が変わると、
-// スクロールの途中でページ割りが変わって章の位置が動く（DD-VTPL-156）
+// スクロールの途中でページ割りが変わって章の位置が動く（DD-VISUAL-106）
 export function updateAllSlabSplits(container, includeSkipped = false) {
   if (!container) return;
   if (document.documentElement.dataset.pageRatio) includeSkipped = true;
@@ -443,7 +443,7 @@ export function createDiagramFrameHtml(
   return `<div id="diagram-frame-${index}" class="${cardClass} lucivo-slot" data-slot="${index}" data-diagram-kind="${kind}"><div class="${headerClass}"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${isVisual ? 'bg-amber-500 shadow-sm' : 'bg-blue-500'}"></span><span class="font-mono text-[11px] font-bold tracking-wider" style="color: var(--text-primary);">${badgeLabel}</span></div><div class="flex items-center gap-1">${curvePicker}${scalePickerHtml(index)}<button type="button" data-action="png" data-index="${index}" class="text-[11px] font-semibold px-2 py-1 rounded hover:bg-blue-500/10 transition-colors cursor-pointer" style="color: var(--text-primary);">PNG</button><button type="button" data-action="svg" data-index="${index}" class="text-[11px] font-semibold px-2 py-1 rounded hover:bg-blue-500/10 transition-colors cursor-pointer" style="color: var(--text-primary);">SVG</button><button type="button" data-action="zoom" data-index="${index}" class="text-[11px] font-bold px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-500 transition-colors cursor-pointer">Expand</button></div></div><div class="${viewportClass} is-scale-fit" data-stage-index="${index}"></div></div>`;
 }
 
-// curve: 矢印の形状を選べる図ではその形状、選べない図では null（DD-EDGE-010）
+// curve: 矢印の形状を選べる図ではその形状、選べない図では null（DD-MERMAID-085）
 export function createDiagramCard(index, svgHtml, isRendering, isVisual, curve = null) {
   const content = isRendering ? diagramPlaceholderHtml(index) : svgHtml;
   const frame = createDiagramFrameHtml(index, isVisual, curve);
@@ -457,4 +457,4 @@ export function createDiagramCard(index, svgHtml, isRendering, isVisual, curve =
 /* ==========================================================================
    Visual Stage 展示レイアウト構築
    ========================================================================== */
-// 記述パターン別の雛形の判定（FR-016, DD-VTPL-001）。els: スラブの本文要素（h2・フロントマター・図を除く）。
+// 記述パターン別の雛形の判定（FR-VISUAL-001, DD-VISUAL-010）。els: スラブの本文要素（h2・フロントマター・図を除く）。

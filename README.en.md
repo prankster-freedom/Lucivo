@@ -222,8 +222,7 @@ New features and specification updates follow the [Product Concept](doc/1.SRS.md
 | :----------------------------------------- | :-------------------------------------------------------- |
 | Product Concept & Requirements (FR / NFR)  | [doc/1.SRS.md](doc/1.SRS.md)                              |
 | System Architecture & Key Design Decisions | [doc/2.ARCHITECTURE.md](doc/2.ARCHITECTURE.md)            |
-| Detailed Feature Design Notes              | [doc/3.sw_design_notes/](doc/3.sw_design_notes/README.md) |
-| Implementation Dependencies & Notes        | [doc/3.implementation/](doc/3.implementation/README.md)   |
+| Detailed Feature Design Notes (with implementation notes) | [doc/3.sw_design_notes/](doc/3.sw_design_notes/README.md) |
 | Test Specifications & Verification (TC)    | [doc/4.test_spec/](doc/4.test_spec/README.md)             |
 | Change Request Management (CR)             | [doc/6.change_request/](doc/6.change_request/README.md)   |
 | Visual Mode Design Specs & Vector Assets   | [doc/0.DTP/](doc/0.DTP/README.md)                         |
