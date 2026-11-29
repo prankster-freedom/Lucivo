@@ -196,3 +196,18 @@ flowchart TD
 
 - `trust: false` により、`\href` や `\htmlClass` などの、リンクや任意の属性を生成するコマンドは描画されない（KaTeX の既定）。
 - KaTeX の CSS（`katex.min.css`）は `index.html` の `<head>` で読み込む。CSS はフォントを CSS からの相対パスで読み込むため、`public/vendor/katex/` に CSS とフォントを一緒に置く。
+
+## 実装上の注意
+
+コードからは読み取りにくい点と、過去にはまった点。変えるときに確かめる。
+
+- **表の包みとコールアウトの出力**: Markdown の表とコールアウトは、Marked のレンダラー（`setupMarkedBlocks()`、`markdown/block-renderers.ts`）が最初から出力する。DOM を書き換える `wrapTables()`・`decorateAlerts()` は、Markdown に直接書かれた HTML の `<table>`・`<blockquote>` がある文書のためだけに残してあり、`renderApp()` が本文を調べて立てる `runtime.rawHtmlBlocks`（`noteRawHtmlBlocks()`）が偽のときは何もしない。レンダラーを足す・上書きするときは、`renderer.table` と `renderer.blockquote` を上書きしないこと。上書きすると、表の枠とコールアウトが出力されない（`DD-MARKDOWN-028`・`DD-MARKDOWN-031`）。コールアウトは HTML をつくる時点で `div.md-alert` になるため、Visualモードの雛形の判定（`buildVisualStageHtml()`）より前に置き換わっている。判定の後に動かすと、コールアウトだけの章がステートメント型になる。
+- **サニタイズの順序**: 本文とフロントマターの HTML は DOMPurify を通してから DOM に入れる。KaTeX の数式だけは、サニタイズ後に置き場所へ描画する（KaTeX の出力はサニタイズで崩れるため、`DD-MARKDOWN-100`）。
+- **サンプルとテスト**: `samples/notation_sample.md` の図の並び（1 つ目がフローチャート、など）と、章の雛形（冒頭はリード、2 章・26 章は要点カード、など）を前提にしたテストがあります。図や章を追加・削除したら、`tests/e2e.cjs` とテスト仕様の対応する TC も見直してください。
+- **初期化されたスタイル**: Tailwind の Preflight と、本ファイルの `* { margin: 0; padding: 0; }` で、ブラウザ標準のスタイルは消えている。新しく表示する要素には、余白や見た目を明示する（`DD-MARKDOWN-010`）。
+- **本文の要素**: 高速モードと Visualモードの両方に効くよう `:is(.prose-doc, .exhibition-slab)` で書く。
+- **線の色**: 背景と見分ける線には `--border-strong` を使う。Dark の Visualモードでは `--border-subtle` がスラブの背景と同じ色になる（`DD-MARKDOWN-012`）。
+- **コールアウトのアイコン**: `assets/icons/alert-*.svg`（`AST-113`）と同一の定義を、`:root` の `--icon-alert-*` に data URI で持つ（`file://` の CORS のため。モチーフと同じ理由）。アイコンを直すときは、素材のファイルと data URI の両方を直す（`DD-MARKDOWN-032`）。
+- 表は起動時に読み込まない（`NFR-006`）。`src/ts/markdown/emoji.ts` が、`:名前:` の形が文書に現れたときだけ `loadLibrary('emoji')` で読み込む。
+- 生成物は `public/js/` の中のため、コミットしない。`gemoji` のライセンス（MIT）は `node_modules` に残る。ライブラリの更新は、`package.json` の版を上げて `npm run build` し、`TC-MD-021` を通す。
+- HTML の書き出しは、置き換えた後の絵文字をそのまま含むため、配布先に表は要らない（`EXPORT_URLS` に足さない）。

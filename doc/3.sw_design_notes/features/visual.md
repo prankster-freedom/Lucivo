@@ -131,3 +131,19 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 | `DD-VISUAL-110` | 縦 10:16 の組み                    | [版面の比率とページ割り](visual/page-fit.md)            |
 | `DD-VISUAL-111` | 比率を選ぶ UI                      | [版面の比率とページ割り](visual/page-fit.md)            |
 | `DD-VISUAL-112` | URL の `ratio`                     | [版面の比率とページ割り](visual/page-fit.md)            |
+
+## 実装上の注意
+
+コードからは読み取りにくい点と、過去にはまった点。変えるときに確かめる。
+
+- **雛形の判定の閾値**: 雛形を選ぶ条件の数値（`TEMPLATE_LIMITS`）は、デザイン仕様 `DTP-VTPL-001` と同じ値にする。変えるときは、デザイン仕様とテスト仕様（`TC-VTPL-*`）も直す（`DD-VISUAL-010`）。定義リスト型（`isGlossaryList()`）は要点カード型より先に調べる。順を入れ替えると、2〜6 個のダッシュ区切りの箇条書きが要点カード型になる（`DD-VISUAL-022`）。
+- **雛形の装飾要素とスポットライト**: `applySlabTemplate()` で追加する `.vs-card-ornament`・`.vs-step-chevron`、および `decorateCodeBlocks()` で追加する `.vs-code-caret`・`.vs-code-copy-btn`、表紙の `.vs-cover-spec-pill` はテキストノードを持たない空要素とし、ラベルは `data-*` 属性＋CSS 擬似要素で描画する（`TC-VTPL-003` が高速モードと Visualモードの `textContent` およびインライン要素数の完全一致を検査するため）。また、スポットライト操作（`setupVisualStageInteractions()`）は `#visual-stage-container` へのイベントデリゲーションとクラス付け替えだけで行い、`getComputedStyle` や再描画を呼ばない（`DD-VISUAL-018`, `TC-PERF-002`）。
+- **表紙の値と表の列の判定**: 表紙は `readCoverMeta()` がフロントマターの原文から読んだ値で組むため、`renderApp()` は `buildVisualStageHtml()` に YAML の原文を渡す。`author` / `date` は単一行スカラー値のみを読み取り、入れ子ブロックは無視する（`TC-VTPL-015` の入れ子 `author.title` を除外するため）。表紙の上限（`COVER_LIMITS`）と表の列の判定（`NUMERIC_CELL`・`EMPTY_CELL`・`TABLE_LABEL_CHARS`）の値は、デザイン仕様 `DTP-VTPL-100`・`110` と同じにする。目次の項目は `button` のため、クリックの委譲で `a, button` を除外する前に処理する（`DD-VISUAL-050`〜`045`）。
+- **スラブ画像エクスポート**: `renderSlabToBlob()` は SVG `foreignObject` と Canvas を使ってスラブを高解像度 PNG 化する。外部ライブラリを増やさず、オフラインで完結する（`NFR-008`）。スラブのクローンから `.slab-actions` と `canvas.signal-light-canvas` を除外して描画する。ただし、スタイルシートを埋め込んでおらず、失敗や 250ms の超過で題名とリードだけの簡易な絵に切り替わるため、出力は誌面にならない。0.2.0 では `SLAB_IMAGE_EXPORT_ENABLED = false` で操作部を出していない（`DD-VISUAL-074`、`CR-001`）。
+- **印刷で隠れる場所**: `body` の直下（`main` 以外）と、`#pane-preview` の中の `#preview-scroll` 以外は、印刷で刷らない（`DD-VISUAL-081`）。文書の一部として刷る要素は `#preview-scroll` の中に置く。
+- **ベクター装飾素材の着色と `file://` 対応**: `assets/motifs/*.svg`（`AST-005`〜`009`, `AST-108`〜`110`）は CSS の `mask` / `-webkit-mask` で読み込み、`background`（`--vs-c` や `--vs-c1〜4`、`#7DE3FF`）で着色する（`DD-VISUAL-034`, `DD-STAGE-057`）。Chromium で `file://` から開くと `mask-image: url('../assets/...')` が CORS エラーになるため、`.exhibition-wrap` の `--motif-*`（および `.stage-curtain-orbit`）に同一の SVG を `id='<ファイル名>.svg'` 付きの `data:image/svg+xml` で定義して参照する。`blockquote.vs-quote::before` は `content: "\201C"` を保ったまま `color: transparent` にして `quote-watermark.svg` をマスク表示する（`TC-VTPL-006` が `::before` の `content` を検査するため）。
+- **手順の接続線と光**: `.vs-steps::before` はベースの線だけとし（`TC-VTPL-008` の接続線のコントラストの検査が `backgroundColor` を見る）、光は `.vs-steps::after` に描く。`li` に `z-index: 1` を付けて丸を光の前に出す。`--vs-cycle` と光の走る割合 70% は、`vs-comet-run` のキーフレームの `70%` と `--vs-i` の遅延に関係するため、まとめて変える（`DD-STAGE-034`〜`031`）。
+- **雛形の値の正**: 雛形（`.vs-*`）の寸法・色は、デザイン仕様（[0.DTP/features/visual.md](../../0.DTP/features/visual.md)）を正とする。値を変えるときは、先にデザイン仕様を直す。
+- **コンテナクエリの基準**: `.exhibition-wrap` は `container-type: inline-size` のコンテナで、雛形の `@container` はその幅（版面の幅）で判定する。`.exhibition-wrap` の幅を中身に合わせる指定（`width: max-content` など）にすると、コンテナの大きさが決まらなくなる（`DD-VISUAL-032`）。
+- **印刷の指定**: `@media print` と `@page` は本ファイルの末尾にまとめている。刷らないものは `body > :not(main)` などの構造で隠すため、`body` の直下や `#pane-preview` の中に要素を足すと、印刷でも隠れる。刷りたい要素は `#preview-scroll` の中に置く（`DD-VISUAL-080`〜`132`）。印刷の中で `zoom` を使うと、Chromium がページに分割しなくなる。
+- **Visualモードの表**: 高速モードの表（`th, td`）は `!important` で枠線・余白を指定しているため、Visualモードの表（`.exhibition-wrap :is(th, td)`）も `!important` で上書きする。`!important` を外すと、高速モードの格子の枠線が残る（`DD-VISUAL-054`）。

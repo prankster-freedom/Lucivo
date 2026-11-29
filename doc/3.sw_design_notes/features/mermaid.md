@@ -102,3 +102,22 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 | `DD-MERMAID-085` | 選択の UI                              | [設計](mermaid/edge-style.md)                                                  |
 | `DD-MERMAID-086` | 選択の操作                             | [設計](mermaid/edge-style.md)                                                  |
 | `DD-MERMAID-087` | 廃止する UI                            | [設計](mermaid/edge-style.md)                                                  |
+
+## 実装上の注意
+
+コードからは読み取りにくい点と、過去にはまった点。変えるときに確かめる。
+
+- **同じ id の重複**: 高速モードと Visualモードの両方に図を残すと、描画先と SVG 内の参照（矢じり・グラデーション）が非表示側に向きます。表示しない側は空にし、SVG 内の id は図ごとに一意にしています（`DD-WORKSPACE-010`〜`003`, `DD-MERMAID-020`）。
+- **Visualモードの装飾の範囲**: 図形の装飾は、フローチャート・状態遷移図・シーケンス図だけに適用します。他の図種に適用すると崩れます（`DD-MERMAID-021`）。
+- **Dark の Visualモード**: カード背景は外観に合わせて暗くなりますが、装飾したノードの塗り（色付きの図形・白いカード）は明るいままです。背景の上に直接描く線・文字は明るく、ノードの上の文字は暗く、それぞれ色を明示します（ページの文字色を継承させない。`DD-MERMAID-044`, `DD-MERMAID-051`）。
+- **Mermaid の癖**（`12.3.0` で確認）:
+  - シーケンス図のライフラインの class は `"actor-line 200"` になります（`10.9` 系は `"200"`。`DD-MERMAID-040`）。
+  - タイムラインは、`10.9` 系では 1 つの図の中で同じ id を出力しました。`12.3.0` では確認した例で重複しませんが、id を一意にする処理は残しています（`DD-MERMAID-020`）。
+  - 状態遷移図の `<<choice>>` などは、遷移で使う前に宣言する必要があります。
+- **描画結果のキャッシュのキー**: 図の SVG は、Mermaid のコードと見た目に関わる設定（外観、パレット、矢印の形状、スタイル、モード）のハッシュをキーにキャッシュする。図の見た目に影響する設定を追加したら、キーにも含める。含めないと、設定を変えても古い図が表示される。
+- **DOM に入れる前と後**: `postProcessSvg()` は文書に入れていない要素を処理するため、計算後のスタイルや大きさは取れない。それらが必要な処理は `applyReadableFit()`（およびその中の `updateSlabSplit()`）のように DOM に入れた後に行う。キャッシュから表示するたびにも呼ぶ。
+- **構文エラーの図**: Mermaid には `suppressErrorRendering: true` を渡し、`processDirtyBlocks()` の `catch` で `#d<描画 ID>` が残っていれば消す。Mermaid は構文エラーのときに `body` へエラーの図を描いたまま例外を投げるため（`DD-MERMAID-030`）。
+- **Mermaid の `securityLevel`**: `strict` にしている。`loose` に戻すと、開いた Markdown の図の中の HTML とクリック時のスクリプト呼び出しが有効になる。
+- **Mermaid の設定は描画ごと**: `mermaid.initialize()` はグローバルな設定のため、図ごとに異なる設定（モード、矢印の形状）は、各図の `mermaid.render()` の直前に `setupMermaid()` で設定し直している。レイアウトも図ごとで、`getMermaidLayout(code, curve)` が決める（直角のクラス図とマインドマップは Mermaid の既定のレイアウト、他は `dagre`。`DD-MERMAID-084`）。既定のレイアウトでは `curve` の設定が効かないため、直角以外の形状やフローチャートをこの分岐に入れない。
+- **図のドラッグと Ctrl + ホイール**: `setupDiagramPanZoom()` は、図のカードではなく `document` にイベントを 1 回だけ付ける（`DD-MERMAID-070`）。カードは描画のたびに作り直されるため。`wheel` は `passive: false` で付けないと `preventDefault()` が効かず、ブラウザのページ全体のズームが起きる。拡大の幅は CSS 変数 `--zoom-width` で渡す（`DD-MERMAID-071`）。SVG の `style` の幅は、`Fit` / `1:1` の CSS の `!important` に負ける。
+- **図の表示枠**: `justify-content` は `flex-start` のままにし、中身は左右の `margin: auto` で中央に置く。`center` に戻すと、表示枠より広い図の左側がスクロールで見えなくなる（`DD-MERMAID-054`）。
