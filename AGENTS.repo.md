@@ -5,7 +5,7 @@
 ## 1. リポジトリの概要
 
 - Lucivo は、ブラウザ単体で動く Markdown と Mermaid のビューアー（HTML / CSS と、`src/` の TypeScript・JavaScript を esbuild で束ねたスクリプト。サーバーの処理なしで動く）
-- 配布物は 2 種類ある。Web 版は `public/`、スタンドアロン版（ZIP を展開して `index.html` を開く使い方）は `dist/`（git 管理外）に置く。`public/` のビルドの出力（`js/` の全部、`css/style.css`、`css/modes/`、`samples/samples-data.js`）はコミットしない。クローンした後は `npm ci` と `npm run build` を実行してから `public/index.html` を開く。`dist/` は `node tools/build-app.cjs --channel standalone`（`npm run build:standalone`）で作る。`doc/`・`tests/`・`tools/`・`work/` は配布物に含めない（`doc/2.ARCHITECTURE.md` 4.14・4.15）
+- 配布物は 2 種類ある。Web 版は `public/`、スタンドアロン版（ZIP を展開して `index.html` を開く使い方）は `dist/`（git 管理外）に置く。`public/` のビルドの出力（`js/` の全部、`css/style.css`、`css/modes/`、`samples/samples-data.js`）はコミットしない。クローンした後は `npm ci` と `npm run build` を実行してから `public/index.html` を開く。`dist/` は `node tools/build-app.cjs --channel standalone`（`npm run build:standalone`）で作る。`doc/`・`tests/`・`tools/`・`work/` は配布物に含めない（`doc/2.ARCHITECTURE.md` 6.1）
 - `tests/`・`tools/` のスクリプトは CommonJS で、拡張子を `.cjs` にする
 
 ## 2. ドキュメントの格納先（doc スキルの例外）
@@ -47,7 +47,7 @@ dtp スキルの本番素材の置き場所 `<プロジェクト>/assets/` は�
 
 - 版番号は、README（`README.md` と `README.en.md`）の本文の「**Version**」と `package.json` の `version` に書き、`package.json` と揃える（release スキルの「README の Front Matter の `version`」の例外）。リリースではこれらを同じ版にそろえる
 - 画面に表示するバージョン表記は、本番・スタンドアロン配布版が `X.Y.Z (build id: <run_id>)`、Canary 版（`/preview/`）が `X.Y.Z-canary (build id: <run_id>)`、ローカル開発ビルドが `X.Y.Z` とする（`tools/build-app.cjs` が `LUCIVO_VERSION_OVERRIDE` または `package.json` の `version` を埋め込む）
-- `release/*` ブランチでは `package.json` の `"version"`、`README.md`、`README.en.md`、`release-notes.md`、`release-notes.en.md` のみを更新する。版の表記はファイルに書いてコミットせず、CI（`release.yml` / `deploy.yml`）がビルドのときに注入する（`doc/2.ARCHITECTURE.md` 4.14 `ARC-PUB-003`）。リリース PR は版番号と文書しか変えないため、`tools/check-ci-changes.cjs` により E2E テストは再実行されない
+- `release/*` ブランチでは `package.json` の `"version"`、`README.md`、`README.en.md`、`release-notes.md`、`release-notes.en.md` のみを更新する。版の表記はファイルに書いてコミットせず、CI（`release.yml` / `deploy.yml`）がビルドのときに注入する（`doc/2.ARCHITECTURE.md` 6.1 `ARC-DELIVERY-003`）。リリース PR は版番号と文書しか変えないため、`tools/check-ci-changes.cjs` により E2E テストは再実行されない
 
 ## 5. 「Visualモードの追加訴求ポイントの提案依頼」の定型ワークフロー
 
@@ -101,7 +101,7 @@ Dependabot security updates はオフにする。自動の PR は `package.json`
 
 ## 8. GitHub Release（release スキルの追加手順）
 
-利用者には GitHub Release（スタンドアロン版の ZIP `Lucivo-v<版>.zip` の 1 つだけを付ける）および GitHub Pages（公開用 URL `/`）で配布する。流れの設計は `doc/2.ARCHITECTURE.md` 4.14（`ARC-PUB-004`・`005`）による。モバイル版 Claude 等、`gh release create` 権限のない環境からでもリリースを完結できるよう、Release 作成と Pages 公開は GitHub Actions（`.github/workflows/release.yml`・`deploy.yml`）で自動化する。
+利用者には GitHub Release（スタンドアロン版の ZIP `Lucivo-v<版>.zip` の 1 つだけを付ける）および GitHub Pages（公開用 URL `/`）で配布する。流れの設計は `doc/2.ARCHITECTURE.md` 6.1（`ARC-DELIVERY-004`・`005`）による。モバイル版 Claude 等、`gh release create` 権限のない環境からでもリリースを完結できるよう、Release 作成と Pages 公開は GitHub Actions（`.github/workflows/release.yml`・`deploy.yml`）で自動化する。
 
 1. **リリース PR の作成（`release/v<版>` ブランチ）**: `package.json` の `"version"`、`README.md`・`README.en.md`（**Version** と、直近 2 版のリリースノート）、`release-notes.md`・`release-notes.en.md`（全版のリリースノート）のみを更新して `main` 向け PR を発行する（版番号と文書しか変えないため E2E はスキップされる）。`release-notes.md` / `release-notes.en.md` の先頭に新しい版の節（`## <版>（yyyy-mm-dd）` / `## <版> (yyyy-mm-dd)`）を追加し、`README.md` / `README.en.md` には同じ節（`### <版>（yyyy-mm-dd）` / `### <版> (yyyy-mm-dd)`）を先頭に追加して、3 つ前になった版の節を消す。
 2. **【承認】`/self-approve` によるマージ**: ユーザーが PR に `/self-approve` コメントをすると、`main` へマージされる。
@@ -131,16 +131,16 @@ Dependabot security updates はオフにする。自動の PR は `package.json`
 
 ## 10. 発表モードの段階ごとに求める文書とテスト
 
-発表モード（`doc/2.ARCHITECTURE.md` 4.16）は、Web 版で先に提供し、利用者の反応を見て、廃止するか、スタンドアロン版にも展開するかを決める。段階は登録表（`src/ts/modes/modes.json`）の `stage` で表す。利用者には段階を見せず、どの段階のモードも正式な機能として扱う。
+発表モード（`doc/2.ARCHITECTURE.md` 5.8）は、Web 版で先に提供し、利用者の反応を見て、廃止するか、スタンドアロン版にも展開するかを決める。段階は登録表（`src/ts/modes/modes.json`）の `stage` で表す。利用者には段階を見せず、どの段階のモードも正式な機能として扱う。
 
 | 段階                         | 文書                                                         | テスト               |
 | :--------------------------- | :----------------------------------------------------------- | :------------------- |
-| Web 版だけ（`stage: "web"`） | モードごとの文書（4.16 の置き場所）を、体験の狙い・操作・判断の根拠に絞って書く | 共通の品質の関門（`ARC-MODE-007`）と、体験の核心を確かめる少数のテスト |
+| Web 版だけ（`stage: "web"`） | モードごとの文書（5.8 の置き場所）を、体験の狙い・操作・判断の根拠に絞って書く | 共通の品質の関門（`ARC-PRESENTMODE-007`）と、体験の核心を確かめる少数のテスト |
 | スタンドアロン版にも展開（`stage: "all"`） | 展開するときに、要求・設計を正式な機能と同じ粒度まで書き足す | 展開するときに、操作を網羅するテストを足す |
 | 廃止                         | モードの文書と、各 `modes/README.md` の 1 行を消す           | モードのテストを消す |
 
 - 背景: 発表モードは追加と廃止が定期的に起きる。廃止するかもしれない段階で、正式な機能と同じ量の文書とテストを書くと、廃止のたびに費用が無駄になる。一方で、共通の品質（スマホの幅ではみ出さない、`Esc` で元に戻るなど）が欠けると、試してもらう前に評価が下がる。そのため、関門だけはどの段階でも外さない
-- 廃止は、登録表の 1 行と、モードのファイルを消すだけで済ませる。消し忘れは `npm run lint`（`ARC-MODE-009`）で止める
+- 廃止は、登録表の 1 行と、モードのファイルを消すだけで済ませる。消し忘れは `npm run lint`（`ARC-PRESENTMODE-009`）で止める
 
 ## 11. PR 作成後の CI・Canary 自動マージ監視
 

@@ -112,7 +112,7 @@ git sparse-checkout disable
 | ラフ案・素材 | `RGH-<nnn>` / `AST-<nnn>` | `RGH-006`, `AST-010`        | `doc/0.DTP/roughs/`, `assets/`             |
 | 機能要求     | `FR-<DOMAIN>-<nnn>`       | `FR-STRUCTURIZR-001`        | [doc/1.SRS.md](1.SRS.md), `doc/1.SRS/features/` |
 | 非機能要求   | `NFR-<nnn>`               | `NFR-006`                   | [doc/1.SRS.md](1.SRS.md)                   |
-| アーキテクチャ設計 | `ARC-<DOMAIN>-<nnn>` | `ARC-STR-001`（Phase 2 で統一） | [doc/2.ARCHITECTURE.md](2.ARCHITECTURE.md) |
+| アーキテクチャ設計 | `ARC-<DOMAIN>-<nnn>`（横断: `DELIVERY` / `PERFORMANCE`） | `ARC-STRUCTURIZR-001`, `ARC-DELIVERY-001` | [doc/2.ARCHITECTURE.md](2.ARCHITECTURE.md) |
 | 詳細設計     | `DD-<DOMAIN>-<nnn>`       | Phase 3 で 9 ドメインへ統一 | `doc/3.sw_design_notes/features/`          |
 | テストケース | `TC-<DOMAIN>-<nnn>`       | Phase 4 で 9 ドメインへ統一 | `doc/4.test_spec/`・`tests/`               |
 | 変更要求     | GitHub Issue `#<番号>`    | `#486`                      | GitHub Issues（過去分は `doc/6.change_request/`） |
