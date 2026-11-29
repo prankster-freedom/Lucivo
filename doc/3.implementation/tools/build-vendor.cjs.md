@@ -6,7 +6,7 @@ tags: ["Lucivo", "実装ドキュメント"]
 
 # tools/build-vendor.cjs
 
-ソース: [tools/build-vendor.cjs](../../../tools/build-vendor.cjs)／設計: [offline.md](../../3.sw_design_notes/features/offline.md)
+ソース: [tools/build-vendor.cjs](../../../tools/build-vendor.cjs)／設計: [delivery.md](../../3.sw_design_notes/features/delivery.md)
 
 - 実行すると `public/vendor/` を消して作り直す。`public/vendor/` に手で置いたファイルは残らない。
 - ライブラリやフォントの版を変えたら、`npm install` のあとに実行し、`src/ts/` の `EXPORT_URLS`（`app.ts`・`ui/slab-export.ts`・`ui/state.ts`）の版も合わせる。
