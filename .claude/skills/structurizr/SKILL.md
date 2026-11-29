@@ -36,7 +36,7 @@ Structurizr DSL の構文・意味論・エッジケース（識別子スコー�
 ### 参照時の原則（`AGENTS.md` 1.1 準拠）
 
 1. **未検証の構文を推測で実装しない**: 引数順・大文字小文字の扱い・デフォルト値・スコープ規則に少しでも迷いがある場合は、必ず上記 URL（特に Language reference・Basics・GitHub リポジトリ）を検索・閲覧して裏付けを取る。
-2. **公式仕様と Lucivo の差分を明記する**: オフライン制約や段階的対応（Phase 2a〜2e）により公式仕様と異なる挙動をとる箇所は、要求仕様書（`doc/1.SRS/features/diagram-rendering.md`）および詳細設計ノート（`doc/3.sw_design_notes/features/diagram-rendering.md`）に背景・根拠とともに明記する。
+2. **公式仕様と Lucivo の差分を明記する**: オフライン制約や段階的対応（Phase 2a〜2e）により公式仕様と異なる挙動をとる箇所は、要求仕様書（`doc/1.SRS/features/structurizr.md`）および詳細設計ノート（`doc/3.sw_design_notes/features/diagram-rendering.md`）に背景・根拠とともに明記する。
 3. **サンプル DSL は公式構文に準拠させる**: `public/samples/sample-Structurizr*.md` に書く DSL は、Lucivo 独自方言を入れず、公式 Structurizr（local / playground / CLI）でもそのまま通る標準構文とする。
 
 ---
@@ -67,13 +67,13 @@ Structurizr DSL の構文・意味論・エッジケース（識別子スコー�
 
 ---
 
-## 3. Lucivo 固有の制約と設計方針（`FR-071`, `ARC-STR-001`〜`007`）
+## 3. Lucivo 固有の制約と設計方針（`FR-STRUCTURIZR-001`〜`004`, `ARC-STRUCTURIZR-001`〜`007`）
 
-| 項目                                             | Lucivo の方針                                                           | 根拠          |
-| :----------------------------------------------- | :---------------------------------------------------------------------- | :------------ |
+| 項目                                             | Lucivo の方針                                                           | 根拠                  |
+| :----------------------------------------------- | :---------------------------------------------------------------------- | :-------------------- |
 | 外部 URL からのテーマ取得（`theme https://...`） | **非対応を維持**（`THEME_IGNORED` 警告で安全スキップ）                  | オフライン完結・無断通信禁止（`NFR-001`） |
 | 内蔵テーマ（`theme default` / `themes default`） | ネットワーク通信なしで内蔵プリセットを適用                              | 公式サンプルとの互換性向上（#483 Phase 2a） |
 | `!script`（任意スクリプト実行）                  | **非対応を維持**（`UNSUPPORTED_DIRECTIVE` 警告で安全スキップ）          | XSS・セキュリティ原則 |
-| 未対応構文全般                                   | 描画全体を止めず安全にスキップし、`ParseWarning` として警告バッジへ収集 | `ARC-STR-003` |
-| 論理と座標の分離                                 | IR（`StructurizrWorkspace`）と座標（`ViewLayout`）を完全分離            | `ARC-STR-001`（`workspace.json` 手動座標再現との両立） |
-| 配色トークンとの両立                             | `theme` / `styles` 未指定箇所は `--c4-*` CSS 変数（Fast/Visual・Light/Dark・トーン連動）を参照 | `ARC-STR-005` |
+| 未対応構文全般                                   | 描画全体を止めず安全にスキップし、`ParseWarning` として警告バッジへ収集 | `ARC-STRUCTURIZR-003` |
+| 論理と座標の分離                                 | IR（`StructurizrWorkspace`）と座標（`ViewLayout`）を完全分離            | `ARC-STRUCTURIZR-001`（`workspace.json` 手動座標再現との両立） |
+| 配色トークンとの両立                             | `theme` / `styles` 未指定箇所は `--c4-*` CSS 変数（Fast/Visual・Light/Dark・トーン連動）を参照 | `ARC-STRUCTURIZR-005` |
