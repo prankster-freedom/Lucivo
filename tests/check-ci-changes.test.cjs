@@ -7,12 +7,21 @@
 'use strict';
 
 const assert = require('assert');
+const { execFileSync } = require('child_process');
 const {
   isDocPath,
   isPackageVersionOnlyDiff,
   areAllFilesDocsOrVersion,
   evaluateE2E
 } = require('../tools/check-ci-changes.cjs');
+
+function isShallowRepository() {
+  try {
+    return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true';
+  } catch {
+    return false;
+  }
+}
 
 async function runTests() {
   console.log('Testing isDocPath...');
@@ -29,6 +38,14 @@ async function runTests() {
   assert.strictEqual(isDocPath('tools/build-app.cjs'), false);
   assert.strictEqual(isDocPath('.github/workflows/e2e.yml'), false);
   console.log('  -> isDocPath passed.');
+
+  // 以降は過去のコミット（f56470a・e0a099d など）を参照する。浅いクローン（shallow clone）では
+  // それらが存在せず失敗するため、CI（fetch-depth: 0）以外では履歴に依存するテストを省略する。
+  if (isShallowRepository()) {
+    console.log('Skipping history-dependent tests: shallow clone detected (use fetch-depth: 0 or git fetch --unshallow).');
+    console.log('All tests passed successfully!');
+    return;
+  }
 
   console.log('Testing isPackageVersionOnlyDiff with past release commit f56470a...');
   const isPkgVer = isPackageVersionOnlyDiff('f56470a~1', 'f56470a', 'package.json');
