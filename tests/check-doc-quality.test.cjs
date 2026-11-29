@@ -47,6 +47,9 @@ assert.deepStrictEqual([...anchorsOf('# A\n## A\n```\n# no\n```')], ['a', 'a-1']
   assert.deepStrictEqual(kinds(checkTableColumns(bad, fenceOf(bad))), ['3:table-columns']);
   const emptyHead = split('| a |  |\n| :-- | :-- |\n| 1 | 2 |');
   assert.deepStrictEqual(kinds(checkTableColumns(emptyHead, fenceOf(emptyHead))), ['1:table-columns']);
+  // 1 列め（左上）が空の行見出しの表は許す
+  const cornerEmpty = split('|   | 列 A | 列 B |\n| :-- | :-- | :-- |\n| 行 | 1 | 2 |');
+  assert.deepStrictEqual(checkTableColumns(cornerEmpty, fenceOf(cornerEmpty)), []);
   const inFence = split('```\n| a | b |\n| 1 |\n```');
   assert.deepStrictEqual(checkTableColumns(inFence, fenceOf(inFence)), []);
 }
@@ -72,6 +75,9 @@ assert.deepStrictEqual([...anchorsOf('# A\n## A\n```\n# no\n```')], ['a', 'a-1']
   const exists = f => f === 'doc/a.md' || f === 'doc/b/c.md';
   const lines = split('[ok](a.md) [ok2](b/c.md#x) [ng](zz.md) [web](https://example.com/q) `[code](nope.md)`');
   assert.deepStrictEqual(kinds(checkLinks('doc/x.md', lines, fenceOf(lines), exists)), ['1:link']);
+  // <…> で囲んだリンク先（ひな形のプレースホルダ）は許す
+  const template = split('[<書のパス>](<相対パス>)');
+  assert.deepStrictEqual(checkLinks('doc/x.md', template, fenceOf(template), exists), []);
 }
 
 // アンカー切れ
@@ -99,7 +105,7 @@ assert.deepStrictEqual([...anchorsOf('# A\n## A\n```\n# no\n```')], ['a', 'a-1']
 
 // 除外
 assert.ok(SKIP_ALL.test('doc/6.change_request/CR-001.md'));
-assert.ok(SKIP_ALL.test('.claude/skills/test/spec_template.md'));
+assert.ok(!SKIP_ALL.test('.claude/skills/test/spec_template.md'), '.claude/ は検査の対象');
 assert.ok(!SKIP_ALL.test('doc/1.SRS.md'));
 assert.ok(OLD_ID_TABLE_FILES.has('doc/2.ARCHITECTURE.md'));
 

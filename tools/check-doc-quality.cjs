@@ -1,7 +1,7 @@
 // Markdown 文書（と ID を書いたソース）の不備を検出する。検出だけで、ファイルは書き換えない。
 // 使い方: node tools/check-doc-quality.cjs（不備があれば終了コード 1）。`npm run lint` から実行する。
 // 検査の種類:
-//   table-columns   表の行の列数が見出し行と違う。見出しに空の列がある
+//   table-columns   表の行の列数が見出し行と違う。見出しに空の列がある（1 列め＝左上は許す）
 //   table-padding   表のコードスパンの中のパディング・二重のバックスラッシュ（整形ツールが未エスケープの `|` を列の区切りと読んだ跡）
 //   link            相対リンクの先のファイルがない
 //   anchor          `#` 付きの相対リンクの先に、その見出しがない（GitHub の見出しの ID の規則）
@@ -19,10 +19,10 @@ const ROOT = path.join(__dirname, '..');
 
 // ---- 除外（方式 (i): ファイル一覧をツールに持たせる） ----
 
-// 検査の対象に含めないファイル。履歴・素材・テスト用の入力で、意図して不整合や旧い記述を含む。
-// .claude/ は複数のリポジトリで共有するスキル（AGENTS.md 4 章）で、ひな形のプレースホルダ（リンク先 <相対パス> など）や、
-// 左上が空の表（行見出しの表）を意図して含む。tests/check-doc-quality.test.cjs は、検出させる不備の例を意図して含む
-const SKIP_ALL = /^(\.claude\/|tests\/check-doc-quality\.test\.cjs$|doc\/6\.change_request\/|doc\/0\.DTP\/assets\/|public\/samples\/|public\/vendor\/|tests\/fixtures\/|node_modules\/)/;
+// 検査の対象に含めないファイルと、その理由は DD-DELIVERY-021（doc/3.sw_design_notes/features/delivery.md）に書く。
+// 履歴・素材・テスト用の入力で、意図して不整合や旧い記述を含む。
+// tests/check-doc-quality.test.cjs は、検出させる不備の例を意図して含む
+const SKIP_ALL = /^(tests\/check-doc-quality\.test\.cjs$|doc\/6\.change_request\/|doc\/0\.DTP\/assets\/|public\/samples\/|public\/vendor\/|tests\/fixtures\/|node_modules\/)/;
 
 // 旧 ID と新 ID の対応表。旧 ID を書くのが意図どおりなので、旧い略号の検査から外す
 // （doc/2.ARCHITECTURE.md と doc/1.SRS.md は付録 A、dd-id-migration.md と詳細設計の目次は移行表）
@@ -109,8 +109,9 @@ function checkTableColumns(lines, fence) {
     if (!inTable) {
       cols = n;
       inTable = true;
-      if (line.split('|').slice(1, -1).some(c => c.trim() === '')) {
-        out.push({ line: i + 1, kind: 'table-columns', message: '見出しに空の列がある' });
+      // 1 列め（左上）は、行見出しの表で意図して空にするため許す。2 列め以降の空は、整形ツールが列を増やした跡
+      if (line.split('|').slice(2, -1).some(c => c.trim() === '')) {
+        out.push({ line: i + 1, kind: 'table-columns', message: '見出しに空の列がある（1 列め以外）' });
       }
     } else if (n !== cols) {
       out.push({ line: i + 1, kind: 'table-columns', message: `列数 ${n}（表は ${cols}）` });
@@ -143,7 +144,8 @@ function checkLinks(file, lines, fence, exists) {
     if (fence[i]) return;
     for (const m of stripCodeSpans(line).matchAll(/\]\(([^)\s]+)\)/g)) {
       const target = m[1];
-      if (/^(https?:|mailto:|#)/.test(target)) continue;
+      // <…> で囲んだリンク先は、ひな形のプレースホルダ（例: <相対パス>）なので許す
+      if (/^(https?:|mailto:|#)/.test(target) || /^<.*>$/.test(target)) continue;
       let rel;
       try { rel = decodeURIComponent(target.split('#')[0]); } catch { rel = target.split('#')[0]; }
       if (rel && !exists(path.posix.join(dir, rel))) {
