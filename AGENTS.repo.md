@@ -116,17 +116,17 @@ Dependabot security updates はオフにする。自動の PR は `package.json`
 
 `AGENTS.md` 1.11 の区分に当てるモデルと推論の強さ（Effort）を次のとおりとする。モデルの切り替えを伝えるときは、この表の名前で伝える。
 
-| 区分 | Claude Code        | Antigravity               |
-| :--- | :----------------- | :------------------------ |
-| 軽量 | Haiku 5.5・Medium  | Gemini 3.8 Flash・Medium  |
-| 標準 | Sonnet 5.5・Medium | Gemini 4 Hydrogen・Medium |
-| 上位 | Opus 5.5・High。デザインと試作の往復は Fable 5.2・High（使える量が心配なら Opus 5.5・High） | Gemini 4 Argon・High |
+| 区分 | Claude Code        | Antigravity                                                                             |
+| :--- | :----------------- | :-------------------------------------------------------------------------------------- |
+| 軽量 | Haiku 5.5・Medium  | Gemini 4 Hydrogen・Medium（旧 `Gemini 3.8 Flash` の後継。高速・低コストの日常作業向け） |
+| 標準 | Sonnet 5.5・Medium | Gemini 4 Neon・Medium（`Hydrogen` と `Carbon` の中間。複雑なコーディング・分析の標準スイートスポット） |
+| 上位 | Opus 5.5・High。デザインと試作の往復は Fable 5.2・High（使える量が心配なら Opus 5.5・High） | Gemini 4 Carbon・High（旧 `Gemini 4 Argon` の後継。最難関の長期推論・大規模設計・セキュリティ向け。コーディング中心なら `Gemini 4 Neon・High` も可） |
 
 - 標準で始めた作業が詰まったとき（原因の分からない失敗が 2 回続いたときなど）は、上位への切り替えを伝える
 - 軽量は、手順が決まっていて結果を機械的に確かめられる作業（文言の修正、版の更新、起票、表の整形など）に使う。本リポジトリの規則（日本語の書き方、ヒアドキュメントの禁止、署名の扱いなど）を守れているかを、完了の報告の前に `npm run lint` と差分の確認で確かめる
 - Antigravity は Gemini のモデルから選ぶ。Antigravity の Claude・GPT のモデルは、Gemini と別の使用量の枠を使う。Claude の作業は Claude Code で行い、Antigravity では Gemini の枠を使うことで、作業できる量を増やす
-- Gemini 4 Hydrogen と Gemini 4 Argon の区分は、選択画面からの推定である。Argon は Gemini の枠とは別に週の上限が設けられているため、上位と見なした。使ってみて見合わなければ、ユーザーと区分を見直す
-- 表にないモデル（Antigravity の Orchestrator など）は、区分を決めていない。使うときは、試してからユーザーと区分を決める
+- Gemini 4 の 3 階層（`Hydrogen` ＜ `Neon` ＜ `Carbon`）の位置づけは、Google DeepMind の各モデルカードおよび Google Antigravity / Google AI Studio 公式ドキュメント（2026 年 11 月公開）に基づく。`Gemini 3.8 Flash`（→ `Hydrogen`）および `Gemini 4 Argon`（→ `Carbon`）は Leaving Soon の旧世代モデル
+- 表にないモデル（Antigravity の Orchestrator（Neon / Carbon / Argon）など）は、区分を決めていない。使うときは、試してからユーザーと区分を決める
 - どのツールで作業するかは、その時点の使用量の残りで決める（`AGENTS.md` 1.11「使えるモデルと残量の確認」）。残りは時間で変わるため、この表には書かない
 
 ## 10. 発表モードの段階ごとに求める文書とテスト
