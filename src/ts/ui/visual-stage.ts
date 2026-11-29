@@ -73,7 +73,7 @@ export const TIMELINE_TITLE_RE = /^(?:(?:19|20)\d{2}(?:[年/\-.\s]*(?:Q[1-4]|H[1
 export const COMPARE_BEFORE_RE = /^(?:Before|As[\s-]?Is|Legacy|Old|従来(?:方式|手法)?|旧(?:方式|世代|システム)?|変更前|導入前|課題|問題点)(?:\s*[:：\-—/／(（].*)?$/i;
 export const COMPARE_AFTER_RE = /^(?:After|To[\s-]?Be|New|Modern|Lucivo|新(?:方式|手法|世代|システム)?|変更後|導入後|解決(?:策)?|改善後)(?:\s*[:：\-—/／(（].*)?$/i;
 
-// 雛形に合わせて本文要素を組み替える（DD-VISUAL-013〜017, 035〜037）。els はスラブの DOM の中の要素で、直接書き換える
+// 雛形に合わせて本文要素を組み替える（DD-VISUAL-013〜017, DD-VISUAL-020, DD-VISUAL-022, DD-VISUAL-023）。els はスラブの DOM の中の要素で、直接書き換える
 export function applySlabTemplate(template, els) {
   const last = els[els.length - 1];
   if (template === 'lead') {
