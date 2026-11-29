@@ -3,13 +3,13 @@ node_modules/
 # AI エージェントの作業ディレクトリ（AGENTS.md 1.10）
 work/
 
-# Web 版のビルドの出力（tools/build-app.cjs。doc/2.ARCHITECTURE.md 4.14）。css/tailwind.css は事前生成でコミットする
+# Web 版のビルドの出力（tools/build-app.cjs。doc/2.ARCHITECTURE.md 6.1）。css/tailwind.css は事前生成でコミットする
 /public/js/
 /public/css/style.css
 /public/css/modes/
 /public/samples/samples-data.js
 /public/vendor/style-fonts/
-# 転送用のページと言語別のページ（ひな形は src/index.html。4.14 ARC-PUB-009）
+# 転送用のページと言語別のページ（ひな形は src/index.html。6.1 ARC-DELIVERY-009）
 /public/index.html
 /public/ja/
 /public/en/
