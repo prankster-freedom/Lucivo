@@ -1,8 +1,9 @@
 // 文書とテストコードの ID（FR・NFR・ARC・DD・TC）のつながりを検査する。検出だけで、ファイルは書き換えない。
-// 使い方: node tools/check-traceability.cjs [--gaps] [--strict]
+// 使い方: node tools/check-traceability.cjs [--gaps] [--strict[=<種類>,<種類>...]]
 //   （何も付けない: 構造上の誤りだけを数えて、あれば終了コード 1。つながりの欠けは件数だけ表示する）
 //   --gaps    つながりの欠けを一覧で表示する
-//   --strict  つながりの欠けがあっても終了コード 1 にする
+//   --strict  つながりの欠けがあっても終了コード 1 にする。種類を指定すると（例: --strict=tc-no-impl,arc-no-dd）、
+//             その種類の欠けだけを終了コード 1 の対象にし、一覧も表示する
 // 構造上の誤り（終了コード 1 にする）:
 //   undefined-ref      定義のない ID の参照（範囲の両端を含む。「DD-X-001・002・003」の 3 つめ以降の番号も見る）
 //   duplicate-def      同じ ID の二重定義（同じ書き方（表の行・見出し・箇条書き）で 2 回以上）
@@ -13,7 +14,7 @@
 //   arc-no-dd  ARC が、どの詳細設計（doc/3.sw_design_notes/features/）からも参照されていない
 //   tc-no-impl 確認方法が「自動」の TC が、tests/ のどこにも書かれていない（TC の ID の文字列で調べる）
 // 確認方法が「自動」でない TC（手動・目視・保留）は、tests/ との突き合わせから外す。
-// 除外するファイルは tools/doc-id-refs.cjs の一覧（DD-DELIVERY-021）。
+// 除外するファイルは tools/doc-id-refs.cjs の一覧（DD-DELIVERY-021）。欠けの検査から外す ID は ARC_NO_DD_EXCLUDE（DD-DELIVERY-023）。
 'use strict';
 
 const fs = require('fs');
@@ -46,6 +47,25 @@ const isTestSpec = f => DEF_SOURCE.TC(f);
 const isDesignNote = f => DEF_SOURCE.DD(f);
 const isTestCode = f => f.startsWith('tests/') && f.endsWith('.cjs');
 const REF_FILE = /\.(md|ts|css|cjs|html|json|yml)$/;
+
+// arc-no-dd の検査から外す ARC。PERFORMANCE（横断）は性能の予算と計測の運用の設計で、詳細設計の文書を持たない
+// （性能の判断は ARC と、要求の判定基準 doc/1.SRS.md 5.1、テスト doc/4.test_spec/performance.md に置く）。理由は DD-DELIVERY-023
+const ARC_NO_DD_EXCLUDE = /^ARC-PERFORMANCE-/;
+
+const GAP_KINDS = ['no-tc', 'arc-no-dd', 'tc-no-impl'];
+
+// --strict の指定を読む。戻り値: null（指定なし）／ Set（終了コード 1 の対象にする欠けの種類）。知らない種類は例外
+function parseStrict(argv) {
+  const arg = argv.find(a => a === '--strict' || a.startsWith('--strict='));
+  if (!arg) return null;
+  if (arg === '--strict') return new Set(GAP_KINDS);
+  const kinds = arg.slice('--strict='.length).split(',').map(s => s.trim()).filter(Boolean);
+  const unknown = kinds.filter(k => !GAP_KINDS.includes(k));
+  if (!kinds.length || unknown.length) {
+    throw new Error(`--strict の種類が不正です: ${unknown.join(', ') || '（空）'}（使える種類: ${GAP_KINDS.join(', ')}）`);
+  }
+  return new Set(kinds);
+}
 
 const splitCells = line => line.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim());
 
@@ -176,7 +196,7 @@ function analyze(files) {
     if ((type === 'FR' || type === 'NFR' || type === 'DD') && !referencedByTc.has(id)) {
       gap(id, 'no-tc', 'どの TC からも参照されていない');
     }
-    if (type === 'ARC' && !arcReferencedByDd.has(id)) gap(id, 'arc-no-dd', 'どの詳細設計からも参照されていない');
+    if (type === 'ARC' && !ARC_NO_DD_EXCLUDE.test(id) && !arcReferencedByDd.has(id)) gap(id, 'arc-no-dd', 'どの詳細設計からも参照されていない');
     if (type === 'TC') {
       const row = tcRows.get(id);
       if (row && isAutomated(row.method) && !tcInTests.has(id)) {
@@ -204,25 +224,34 @@ function loadFiles() {
 }
 
 function main(argv) {
+  let strict;
+  try {
+    strict = parseStrict(argv);
+  } catch (e) {
+    console.error(e.message);
+    process.exit(2);
+  }
   const { errors, gaps, stats } = analyze(loadFiles());
   const print = p => console.log(`${p.file}:${p.line}: [${p.kind}] ${p.message}`);
   errors.forEach(print);
 
+  const failing = strict ? gaps.filter(g => strict.has(g.kind)) : [];
   const byKind = gaps.reduce((acc, g) => ({ ...acc, [g.kind]: (acc[g.kind] || 0) + 1 }), {});
   const summary = Object.entries(byKind).map(([k, n]) => `${k} ${n}`).join('、') || 'なし';
-  if (argv.includes('--gaps')) gaps.forEach(print);
+  // 一覧は、--gaps のときは全部、--strict のときは終了コード 1 の対象の分
+  (argv.includes('--gaps') ? gaps : failing).forEach(print);
   console.log(
     `ID: FR ${stats.FR}・NFR ${stats.NFR}・ARC ${stats.ARC}・DD ${stats.DD}・TC ${stats.TC}`
     + `（自動 ${stats.automatedTc}、確認方法の列なし ${stats.methodUnknown}）`
   );
   console.log(`つながりの欠け: ${summary}${argv.includes('--gaps') ? '' : '（一覧は --gaps）'}`);
-  if (errors.length || (argv.includes('--strict') && gaps.length)) {
-    console.error(`ID のつながりの不備 ${errors.length + (argv.includes('--strict') ? gaps.length : 0)} 件`);
+  if (errors.length || failing.length) {
+    console.error(`ID のつながりの不備 ${errors.length + failing.length} 件`);
     process.exit(1);
   }
-  console.log('構造上の誤りなし');
+  console.log(strict ? `構造上の誤りなし・指定した種類（${[...strict].join(', ')}）の欠けなし` : '構造上の誤りなし');
 }
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { analyze, parseTcRows, isAutomated, splitCells };
+module.exports = { analyze, parseTcRows, isAutomated, splitCells, parseStrict, GAP_KINDS };
