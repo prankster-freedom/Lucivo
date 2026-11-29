@@ -6,20 +6,20 @@ tags: ["Lucivo", "テスト仕様"]
 
 # テスト仕様 目次
 
-| feature      | 略号            | テスト仕様                         | 対応する詳細設計                                                 |
-| :----------- | :-------------- | :--------------------------------- | :--------------------------------------------------------------- |
-| file-loading | `FILE`          | [file-loading.md](file-loading.md) | [file-io.md](../3.sw_design_notes/features/file-io.md) |
-| diagram-rendering | `DIAG`     | [diagram-rendering.md](diagram-rendering.md) | [mermaid.md](../3.sw_design_notes/features/mermaid.md) |
-| markdown-typography | `MD`     | [markdown-typography.md](markdown-typography.md) | [markdown.md](../3.sw_design_notes/features/markdown.md) |
-| math-rendering | `MATH`        | [math-rendering.md](math-rendering.md) | [markdown.md](../3.sw_design_notes/features/markdown.md) |
-| front-matter | `FM`            | [front-matter.md](front-matter.md) | [markdown.md](../3.sw_design_notes/features/markdown.md) |
-| edge-style   | `EDGE`          | [edge-style.md](edge-style.md)     | [mermaid.md](../3.sw_design_notes/features/mermaid.md)     |
-| visual-templates | `VTPL`      | [visual-templates.md](visual-templates.md) | [visual.md](../3.sw_design_notes/features/visual.md) |
-| stage-show   | `LIGHT`, `SHOW` | [stage-show.md](stage-show.md)     | [stage.md](../3.sw_design_notes/features/stage.md)     |
-| modes        | `MODE`, `SHOW`  | [modes/README.md](modes/README.md) | [modes/README.md](../3.sw_design_notes/features/modes/README.md) |
-| offline      | `OFF`           | [offline.md](offline.md)           | [delivery.md](../3.sw_design_notes/features/delivery.md)           |
-| performance  | `PERF`          | [performance.md](performance.md)   | [workspace.md](../3.sw_design_notes/features/workspace.md)（描画の優先・差分描画）、[markdown.md](../3.sw_design_notes/features/markdown.md)（数式） |
-| i18n         | `I18N`          | [i18n.md](i18n.md)                 | [2.ARCHITECTURE.md](../2.ARCHITECTURE.md#419-多言語対応i18nのアーキテクチャarc-i18n-001005fr-065067-nfr-001-nfr-008) |
+| feature             | 略号            | テスト仕様                                       | 対応する詳細設計                                         |
+| :------------------ | :-------------- | :----------------------------------------------- | :------------------------------------------------------- |
+| file-loading        | `FILE`          | [file-loading.md](file-loading.md)               | [file-io.md](../3.sw_design_notes/features/file-io.md)、[workspace.md](../3.sw_design_notes/features/workspace.md)（URL 状態・更新確認・計測） |
+| diagram-rendering   | `DIAG`          | [diagram-rendering.md](diagram-rendering.md)     | [mermaid.md](../3.sw_design_notes/features/mermaid.md)、[workspace.md](../3.sw_design_notes/features/workspace.md)（描画パイプライン・編集位置追従）、[structurizr.md](../3.sw_design_notes/features/structurizr.md) |
+| markdown-typography | `MD`            | [markdown-typography.md](markdown-typography.md) | [markdown.md](../3.sw_design_notes/features/markdown.md) |
+| math-rendering      | `MATH`          | [math-rendering.md](math-rendering.md)           | [markdown.md](../3.sw_design_notes/features/markdown.md) |
+| front-matter        | `FM`            | [front-matter.md](front-matter.md)               | [markdown.md](../3.sw_design_notes/features/markdown.md) |
+| edge-style          | `EDGE`          | [edge-style.md](edge-style.md)                   | [mermaid.md](../3.sw_design_notes/features/mermaid.md)   |
+| visual-templates    | `VTPL`          | [visual-templates.md](visual-templates.md)       | [visual.md](../3.sw_design_notes/features/visual.md)     |
+| stage-show          | `LIGHT`, `SHOW` | [stage-show.md](stage-show.md)                   | [stage.md](../3.sw_design_notes/features/stage.md)       |
+| modes               | `MODE`, `SHOW`  | [modes/README.md](modes/README.md)               | [modes/README.md](../3.sw_design_notes/features/modes/README.md) |
+| offline             | `OFF`           | [offline.md](offline.md)                         | [delivery.md](../3.sw_design_notes/features/delivery.md) |
+| performance         | `PERF`          | [performance.md](performance.md)                 | [workspace.md](../3.sw_design_notes/features/workspace.md)（描画の優先・差分描画）、[markdown.md](../3.sw_design_notes/features/markdown.md)（数式） |
+| i18n                | `I18N`          | [i18n.md](i18n.md)                               | [i18n.md](../3.sw_design_notes/features/i18n.md)（アーキテクチャは [2.ARCHITECTURE.md](../2.ARCHITECTURE.md) 5.9） |
 
 ## 実行方法
 
