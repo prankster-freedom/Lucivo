@@ -66,7 +66,7 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 | DD-STAGE-024 | 時間の上限       | 光が走る時間が `LIGHT.maxSpan`（13 秒）を超えるときは、全部の線の時刻と速さを同じ割合で変える              | `DTP-LIGHT-040`        |
 
 - **背景（DD-STAGE-022）**: Mermaid の線の `id` やクラスからノードを引く方法は、図の種類で形式が異なり（状態遷移図の線には接続先の情報がない）、`scopeSvgIds()` の影響も受ける。座標の照合なら 1 つの処理で全図種に効く。
-- **背景（DD-STAGE-020）**: 計画は描画のたびではなく画面に入ったときに作るため、キャッシュからの再描画を遅くしない（`TC-PERF-002`）。
+- **背景（DD-STAGE-020）**: 計画は描画のたびではなく画面に入ったときに作るため、キャッシュからの再描画を遅くしない（`TC-PERFORMANCE-002`）。
 
 ## 光の描画
 
@@ -79,7 +79,7 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 | DD-STAGE-034 | 手順の光 | `.vs-steps::after` を接続線と同じ幅の箱とし、箱の右端（縦は下端）に彗星を描いて、箱を `transform` だけで動かす。周期 `--vs-cycle` は `(n - 1) × --vs-leg ÷ 0.7` | `DTP-LIGHT-050` |
 | DD-STAGE-035 | 丸の反応 | `li::after` の輪とシェブロンのアニメーションを、`--vs-i`（項目の番号。`applySlabTemplate()` が付ける）と `--vs-leg` から求めた遅延で、光の到達に合わせる | `DTP-LIGHT-050`        |
 
-- **背景（DD-STAGE-031）**: 図の大きさが同じでも、`Split` と `Canvas` の切り替えなどで表示枠の幅が変わると図の位置が動く。図だけを監視すると光が線から外れた（`TC-LIGHT-004`）ため、表示枠も監視する。
+- **背景（DD-STAGE-031）**: 図の大きさが同じでも、`Split` と `Canvas` の切り替えなどで表示枠の幅が変わると図の位置が動く。図だけを監視すると光が線から外れた（`TC-STAGE-013`）ため、表示枠も監視する。
 - **背景（DD-STAGE-034）**: 位置（`left`）を動かすと毎フレーム配置の計算が起きる。`transform` の割合は箱自身の幅が基準になるため、線と同じ幅の箱を動かせば、線の長さを JS で測らずに始点から終点まで動かせる。
 
 ## ステージ発表
@@ -123,10 +123,10 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 - **`app.js` のグローバルへの依存**: `state`、`hexToRgba`、`updateSlabSplit`、`updateAllSlabSplits`、`clearVisualStageSpotlight`、`showToast`、`isModalOpen`、`setModalOpen`、`escapeHtml` を直接使う。`app.js` の後に読み込まれる前提のため、読み込みは必ず `loadLibrary('stage')` を通す。
 - **モードの切り替えはボタン経由**: 外観とビューモードは `app.js` の中で複数の表示を更新するため、`stage.js` では状態を直接書き換えず、既存のボタンの `click()` で切り替える。
 - **座標系**: 線の座標と光の大きさは図の座標系（viewBox）。画面の大きさへの変換は `flow.matrix` に任せる。`Canvas` の画素で計算しない。
-- **図の中身の前提**: 線とノードは Mermaid の出力のクラス（`.flowchart-link`、`.transition`、`.messageLine0/1`、`g.node`）から探す。Mermaid の版を上げるときは `TC-LIGHT-001`〜`002` で確かめる。
-- **確認用の口**: `LucivoStage.seekLights()`、`lightPlans()`、`showState()` はテストとゲラの撮影で使う（`tests/e2e.cjs`）。`showState()` の `overview`・`selected`・`pointer`・`curtain`・`autoLooped` は俯瞰・ポインター・幕間・ループ待機のテスト（`TC-SHOW-006`, `011`, `012`, `014`）が使う。名前を変えるときはテストも直す。
+- **図の中身の前提**: 線とノードは Mermaid の出力のクラス（`.flowchart-link`、`.transition`、`.messageLine0/1`、`g.node`）から探す。Mermaid の版を上げるときは `TC-STAGE-010`〜`011` で確かめる。
+- **確認用の口**: `LucivoStage.seekLights()`、`lightPlans()`、`showState()` はテストとゲラの撮影で使う（`tests/e2e.cjs`）。`showState()` の `overview`・`selected`・`pointer`・`curtain`・`autoLooped` は俯瞰・ポインター・幕間・ループ待機のテスト（`TC-STAGE-035`, `040`〜`042`）が使う。名前を変えるときはテストも直す。
 - **俯瞰の縮小と負のマージン**: 俯瞰の縮小図は、`style.css` の `transform: scale(var(--ov-s))` と、右・下の負のマージン（`100vw × (s − 1)`）の組で升目に収まる。どちらか一方だけを変えると、升目と縮小図がずれる。`--ov-s` は `layoutOverview()` が書く（`DD-STAGE-051`）。
 - **俯瞰から戻るときのトランジション**: スラブは `transform` のトランジションを持つため、発表中のシーン（`.is-scene`）では `transition: none` にしている。外すと、俯瞰から戻った後にもう一度拡大する動きが出る。
-- **ポインターの処理でレイアウトを読まない**: `paintPointer()` に `getBoundingClientRect()` などを足すと、マウスの動きのたびにレイアウトの計算が起き、`TC-SHOW-012` が不合格になる（`DD-STAGE-056`）。
+- **ポインターの処理でレイアウトを読まない**: `paintPointer()` に `getBoundingClientRect()` などを足すと、マウスの動きのたびにレイアウトの計算が起き、`TC-STAGE-041` が不合格になる（`DD-STAGE-056`）。
 - **色の二重管理**: 図の光の色（`LIGHT_COLORS`）と手順の光の色（`style.css` の `--vs-glow`）は、デザイン仕様（`DTP-LIGHT-020`）を正として、両方を合わせて直す。
 - **発表中の拡大**: `html.is-stage-show` の `font-size` で誌面全体を拡大する。ここに `px` で書いた寸法は拡大されない（`DD-STAGE-042`）。

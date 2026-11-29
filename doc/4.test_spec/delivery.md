@@ -1,0 +1,27 @@
+---
+title: Lucivo テスト仕様 - 配布・オフライン動作（DELIVERY）
+description: NFR-008 に関わるオフライン動作・フォント同梱・HTML 書き出し停止および配布用カラートーン生成のテストケース。
+tags: ["Lucivo", "テスト仕様", "DELIVERY", "オフライン", "配布"]
+---
+
+# テスト仕様: 配布・オフライン動作（`DELIVERY`）
+
+要求: [1.SRS.md](../1.SRS.md)（`NFR-008`, `FR-MERMAID-004`）／詳細設計: [delivery.md](../3.sw_design_notes/features/delivery.md)（`DD-DELIVERY-*`）／アーキテクチャ: [2.ARCHITECTURE.md](../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-*`）／自動テスト: [tests/e2e/delivery.cjs](../../tests/e2e/delivery.cjs)・[tests/build-color-tone-tables.test.cjs](../../tests/build-color-tone-tables.test.cjs)
+
+## 1. オフライン動作・同梱資産・書き出し制限
+
+ブラウザをオフラインにして `dist/index.html` を `file://` で開き、`notation_sample.md` を読み込んで確かめる。
+
+| ID                | 観点         | 分類                 | 手順                                                                               | 期待結果                                                             | 確認方法 | 対応 ID                      |
+| :---------------- | :----------- | :------------------- | :--------------------------------------------------------------------------------- | :------------------------------------------------------------------- | :------- | :--------------------------- |
+| `TC-DELIVERY-010` | 外部への通信 | Integration Contract | 文書の読み込みから図と数式の描画までの通信とエラーを記録する                       | 図と数式が描画される。`file:` 以外への通信とコンソールのエラーがない | 自動     | `NFR-008`, `DD-DELIVERY-010` |
+| `TC-DELIVERY-011` | フォント同梱 | Integration Contract | Inter、Plus Jakarta Sans、Noto Sans JP、JetBrains Mono、KaTeX のフォントを読み込む | すべてローカル同梱から読み込める                                     | 自動     | `NFR-008`, `DD-DELIVERY-011` |
+| `TC-DELIVERY-012` | HTML エクスポート（保留） | Integration Contract | `HTML` を押し、書き出された HTML を調べる                             | `./vendor/` への参照がなく、CDN の URL に置き換わっている            | 保留（0.2.0 は HTML の書き出しを外したため実行しない。`CR-001` で見直す） | `DD-DELIVERY-012` |
+| `TC-DELIVERY-013` | HTML の書き出しの停止 | Boundary    | 起動した画面のヘッダーを調べる                                                     | `HTML` ボタン（`#btn-export-html`）がない                            | 自動     | `FR-MERMAID-004`, `DD-DELIVERY-014` |
+
+## 2. 配布資産・カラートーン表生成（単体テスト）
+
+| ID                | 観点 | 分類 | 手順 | 期待結果 | 確認方法                                               | 対応 ID |
+| :---------------- | :--- | :--- | :--- | :------- | :----------------------------------------------------- | :------ |
+| `TC-DELIVERY-020` | トーン設定のラウンドトリップとコントラスト比検証 | Unit | `node tests/build-color-tone-tables.test.cjs` により、トーン設定の読み取り・表書き出し・再読み取りの一致、コントラスト比計算、必須行欠落時の例外送出を検証する | 再読み取り・2 回目書き出しが完全一致し、不正データで適切なエラーが送出される | 自動（単体: `tests/build-color-tone-tables.test.cjs`） | `FR-WORKSPACE-004`, `NFR-008`, `DTP-003` |
+| `TC-DELIVERY-021` | トーン一覧表・Markdown/HTML 表行解析・見本強調 | Unit | `node tests/build-color-tone-tables.test.cjs` により、基本色一覧の上下セル分割、Markdown/HTML 両形式からのセル抽出、「基にした配色」一致見本の強調表示を検証する | 基本色数・上下セル分割・強調スタイルが仕様どおりに出力される | 自動（単体: `tests/build-color-tone-tables.test.cjs`） | `FR-WORKSPACE-004`, `DTP-003` |

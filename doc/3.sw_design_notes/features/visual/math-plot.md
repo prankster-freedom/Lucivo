@@ -19,4 +19,4 @@ tags: ["Lucivo", "詳細設計", "VISUAL"]
 | DD-VISUAL-094 | 数式と補足グラフの併記   | `renderMath(container)` は、Visualモード（`state.diagramMode === 'visual'`）かつ SVG 外の `.lucivo-math` に対して `getTexPlotSpec()` を呼び、有効な関数であれば `.has-math-plot`（ブロックは `.is-block-plot`、インラインは `.is-inline-plot`）を付与して、`<span class="vs-math-formula">`（KaTeX 組版）と `<img class="vs-math-plot-img" src="data:image/png;base64,...">` を並べて格納する                                                                                                                                                                      | `FR-VISUAL-012`, `DTP-VTPL-065` |
 
 - **背景（DD-VISUAL-091）**: `$E = mc^2$` や `$\alpha + \beta = \gamma$` のような物理定数式・関係式まで誤ってグラフ化しないよう、未知の変数名をすべて拒否し、変数 `x` のみを含む陽関数に限定している。
-- **背景（DD-VISUAL-093）**: `TC-VTPL-010` が検証する「Visualモードの 2 回目の描画で `getComputedStyle` を 1 回も呼ばない」制約を守るため、4 スタイル × Light/Dark の配色パレットを定数テーブル `MATH_PLOT_PALETTES` として持ち、生成した PNG Data URL をメモリキャッシュして再利用する。
+- **背景（DD-VISUAL-093）**: `TC-VISUAL-019` が検証する「Visualモードの 2 回目の描画で `getComputedStyle` を 1 回も呼ばない」制約を守るため、4 スタイル × Light/Dark の配色パレットを定数テーブル `MATH_PLOT_PALETTES` として持ち、生成した PNG Data URL をメモリキャッシュして再利用する。
