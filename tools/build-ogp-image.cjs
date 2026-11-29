@@ -1,6 +1,6 @@
-// OGP の画像（AST-147、DTP-010、FR-065、#443）を、作図元の SVG から 1200×630 の PNG に書き出す。
+// OGP の画像（AST-147、DTP-010、FR-I18N-001、#443）を、作図元の SVG から 1200×630 の PNG に書き出す。
 // 使い方: リポジトリ直下で node tools/build-ogp-image.cjs（作図元を変えたときに実行し、PNG をコミットする）。
-// 書き出しにブラウザ（Playwright の Chromium）が要るため、ビルドのたびには作らない（doc/2.ARCHITECTURE.md 4.14 ARC-PUB-001）
+// 書き出しにブラウザ（Playwright の Chromium）が要るため、ビルドのたびには作らない（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-001）
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');

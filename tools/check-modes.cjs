@@ -1,4 +1,4 @@
-// 発表モードの登録表（src/ts/modes/modes.json）と、モードのファイルの過不足を検査する（doc/2.ARCHITECTURE.md 4.16 ARC-MODE-009）。
+// 発表モードの登録表（src/ts/modes/modes.json）と、モードのファイルの過不足を検査する（doc/2.ARCHITECTURE.md 5.8 ARC-PRESENTMODE-009）。
 // - 登録表の各行について、ソース・テスト・文書（デザイン仕様を除く）がそろっているか
 // - 登録表にない <id> のファイルが、ソース・テスト・各文書の modes/ に残っていないか（廃止のときの消し忘れ）
 // - 各 modes/README.md（目次）が、登録されたモードだけを指しているか
@@ -11,7 +11,7 @@ const REGISTRY = path.join(ROOT_DIR, 'src', 'ts', 'modes', 'modes.json');
 const STAGES = ['web', 'all'];
 const GATE_KEYS = ['start', 'errors', 'narrow', 'esc'];
 
-// 文書の置き場所（ARC-MODE-004 の表）。デザイン仕様（doc/0.DTP/features/modes/<id>.md）は、デザインを伴うモードだけが書くため、そろっているかは調べない
+// 文書の置き場所（ARC-PRESENTMODE-004 の表）。デザイン仕様（doc/0.DTP/features/modes/<id>.md）は、デザインを伴うモードだけが書くため、そろっているかは調べない
 const DOC_DIRS = [
   'doc/1.SRS/features/modes',
   'doc/3.sw_design_notes/features/modes',

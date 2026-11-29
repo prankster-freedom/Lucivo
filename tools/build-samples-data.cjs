@@ -1,5 +1,5 @@
 // samples/*.md から file:// 直開き時用の遅延読み込みデータ samples/samples-data.js を生成する（DD-FILE-015）。
-// samples-data.js はビルドの出力でコミットしない（doc/2.ARCHITECTURE.md 4.14）。tools/build-app.cjs が出力先（public/ または dist/）に作る。
+// samples-data.js はビルドの出力でコミットしない（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-001）。tools/build-app.cjs が出力先（public/ または dist/）に作る。
 // 使い方: node tools/build-samples-data.cjs [出力先のルート]（既定は public/。samples/*.md は常に public/samples/ から読む）
 const fs = require('fs');
 const path = require('path');

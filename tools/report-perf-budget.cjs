@@ -26,7 +26,7 @@ const LABELS = {
   visualScrollLongTaskMs: 'Visual (長文・shapes): スクロール Long Task 合計 (ms)'
 };
 
-// NFR-006 / NFR-007 判定基準（doc/1.SRS.md 5.1, ARC-PERF-004）
+// NFR-006 / NFR-007 判定基準（doc/1.SRS.md 5.1, ARC-PERFORMANCE-004）
 const THRESHOLDS = {
   fastOpenMs: { target: 3000, limit: 5000, pctWarn: 30 },
   visualOpenShapesMs: { target: 3000, limit: 5000, pctWarn: 30 },

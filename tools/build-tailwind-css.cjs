@@ -23,7 +23,7 @@ const TAILWIND_CONFIG = {
 
 // class 属性、className への代入、classList の引数に現れる文字列からクラス名の候補を集める
 function collectClasses() {
-  // HTML はひな形（src/index.html。doc/2.ARCHITECTURE.md 4.14 ARC-PUB-009）から集める
+  // HTML はひな形（src/index.html。doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-009）から集める
   const html = fs.readFileSync(path.join(ROOT_DIR, 'src', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(APP_DIR, 'js', 'app.js'), 'utf8');
   const chunks = [];

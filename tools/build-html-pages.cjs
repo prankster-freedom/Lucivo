@@ -1,6 +1,6 @@
-// HTML のひな形（src/index.html）から、配布先ごとの HTML を作る（doc/2.ARCHITECTURE.md 4.14 ARC-PUB-009、FR-065、#443）。
+// HTML のひな形（src/index.html）から、配布先ごとの HTML を作る（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-009、FR-I18N-001、#443）。
 // - web: 言語別のページ（ja/index.html・en/index.html）と、ルートの転送用のページ（index.html）
-// - standalone: 1 つの index.html（ひな形から計測のスニペットを除いたもの。ARC-ANA-002）
+// - standalone: 1 つの index.html（ひな形から計測のスニペットを除いたもの。ARC-WORKSPACE-008）
 const fs = require('fs');
 const path = require('path');
 const esbuild = require('esbuild');
@@ -12,7 +12,7 @@ const LANGS = ['ja', 'en'];
 const SITE_URL = 'https://prankster-freedom.github.io/Lucivo/';
 const PAGES_TARGETS = ['production', 'preview'];
 const ANALYTICS_PATTERN = /[ \t]*<!-- LUCIVO_WEB_ANALYTICS_START -->[\s\S]*?<!-- LUCIVO_WEB_ANALYTICS_END -->\r?\n?/g;
-// README への導線（FR-024・FR-049）。ひな形は日本語版の URL を書き、英語版のページでは英語版の README を開く URL に置き換える
+// README への導線（FR-WORKSPACE-008・009）。ひな形は日本語版の URL を書き、英語版のページでは英語版の README を開く URL に置き換える
 const README_URL_JA = 'Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md';
 const README_URL_EN = 'Lucivo/preview/en/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.en.md';
 
