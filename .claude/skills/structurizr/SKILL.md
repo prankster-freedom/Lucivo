@@ -36,7 +36,7 @@ Structurizr DSL の構文・意味論・エッジケース（識別子スコー�
 ### 参照時の原則（`AGENTS.md` 1.1 準拠）
 
 1. **未検証の構文を推測で実装しない**: 引数順・大文字小文字の扱い・デフォルト値・スコープ規則に少しでも迷いがある場合は、必ず上記 URL（特に Language reference・Basics・GitHub リポジトリ）を検索・閲覧して裏付けを取る。
-2. **公式仕様と Lucivo の差分を明記する**: オフライン制約や段階的対応（Phase 2a〜2e）により公式仕様と異なる挙動をとる箇所は、要求仕様書（`doc/1.SRS/features/structurizr.md`）および詳細設計ノート（`doc/3.sw_design_notes/features/diagram-rendering.md`）に背景・根拠とともに明記する。
+2. **公式仕様と Lucivo の差分を明記する**: オフライン制約や段階的対応（Phase 2a〜2e）により公式仕様と異なる挙動をとる箇所は、要求仕様書（`doc/1.SRS/features/structurizr.md`）および詳細設計ノート（`doc/3.sw_design_notes/features/structurizr.md`）に背景・根拠とともに明記する。
 3. **サンプル DSL は公式構文に準拠させる**: `public/samples/sample-Structurizr*.md` に書く DSL は、Lucivo 独自方言を入れず、公式 Structurizr（local / playground / CLI）でもそのまま通る標準構文とする。
 
 ---
