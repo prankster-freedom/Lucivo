@@ -2,9 +2,9 @@
 import { escapeHtml } from '../utils/escape';
 import { loadLibrary } from '../ui/state';
 
-// 絵文字ショートコード（:rocket: など。FR-058、DD-MD-070〜072）。GitHub と同じ名前を、絵文字に変換する。
+// 絵文字ショートコード（:rocket: など。FR-MARKDOWN-009、DD-MARKDOWN-069〜071）。GitHub と同じ名前を、絵文字に変換する。
 // 対応表は大きいため、起動時には読み込まず、ショートコードの形（:名前:）が文書に現れたときだけ読み込む（NFR-006）。
-// 表を読み込むまでは、元の文字を入れた置き場所（span）を出し、読み込んだ後に絵文字へ置き換える（数式と同じ。DD-MATH-012）。
+// 表を読み込むまでは、元の文字を入れた置き場所（span）を出し、読み込んだ後に絵文字へ置き換える（数式と同じ。DD-MARKDOWN-093）。
 // 名前が表にないもの（時刻の :30: など）は、元の文字のまま。インラインコード・コードブロック・URL の中は、Marked が先にコードや URL として読むため変換しない
 
 export const emojiExtension = {

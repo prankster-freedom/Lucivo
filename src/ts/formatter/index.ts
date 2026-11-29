@@ -1,4 +1,4 @@
-// Markdown の整形の入口（FR-053, DD-FILE-088）。js/formatter.js として別にビルドし、
+// Markdown の整形の入口（FR-FILEIO-006, DD-FILEIO-080）。js/formatter.js として別にビルドし、
 // 文書を読み込むとき（または「今の文書を整える」を押したとき）だけ読み込む（NFR-006）。
 // アプリは window.LucivoFormatter.format() だけを呼ぶ。エンジン（markdownlint・表の整列）を
 // 差し替えるときは、この入口の format() の中身だけを変える（プラガブルな構成）。

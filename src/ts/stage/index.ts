@@ -1,8 +1,8 @@
 // @ts-nocheck
 // Visualモードの舞台演出。Visualモードに初めて入ったときに読み込み、高速モードの起動には影響させない（NFR-006）
-//  - シグナル・ライト（FR-018）: 図の結線に重ねた Canvas に、上流から下流へ伝わる光を描く（stage-lights.ts）
+//  - シグナル・ライト（FR-STAGE-001）: 図の結線に重ねた Canvas に、上流から下流へ伝わる光を描く（stage-lights.ts）
 //  - 俯瞰・光のポインター（DTP-SHOW-070, 080）: stage-overview.ts
-//  - ステージ発表（FR-019）: 章を 1 シーンとして全画面でページ送りする
+//  - ステージ発表（FR-STAGE-002）: 章を 1 シーンとして全画面でページ送りする
 import {
   flows,
   buildPlan,
@@ -452,7 +452,7 @@ function onShowKey(event) {
     overview.onOverviewKey(event);
     return;
   }
-  // Structurizr ビュー切替ショートカット（[ / ] および補助 Shift+ArrowLeft / Shift+ArrowRight。ARC-STR-006）
+  // Structurizr ビュー切替ショートカット（[ / ] および補助 Shift+ArrowLeft / Shift+ArrowRight。ARC-STRUCTURIZR-006）
   if (event.key === '[' || (event.shiftKey && event.key === 'ArrowLeft')) {
     if (getStageC4Controller()) {
       event.preventDefault();
@@ -496,7 +496,7 @@ function onShowKey(event) {
   action();
 }
 
-// スマホの左右スワイプで送り戻す（FR-019、DD-SHOW-012）。左スワイプで次、右スワイプで前
+// スマホの左右スワイプで送り戻す（FR-STAGE-002、DD-STAGE-046）。左スワイプで次、右スワイプで前
 const SWIPE = { minDx: 50, ratio: 1.5, clickGuardMs: 600 };
 const swipe = { x: 0, y: 0, tracking: false, guardUntil: 0 };
 
@@ -563,7 +563,7 @@ function toggleShowAppearance() {
   document.getElementById('btn-theme-toggle').click();
 }
 
-// 版面の比率のページ（DD-VTPL-157）があるか。あるときは、ページの組みを一様に拡大して見せる
+// 版面の比率のページ（DD-VISUAL-107）があるか。あるときは、ページの組みを一様に拡大して見せる
 function isPageMode() {
   return Boolean(document.documentElement.dataset.pageRatio);
 }
@@ -582,7 +582,7 @@ function updatePageStageScale() {
 }
 
 function collectScenes() {
-  // ページ割りの待ち行列を処理しきってから、続きのページを含めてシーンを集める（ARC-PAGE-005）
+  // ページ割りの待ち行列を処理しきってから、続きのページを含めてシーンを集める（ARC-VISUAL-009）
   if (window.LucivoPageFit) window.LucivoPageFit.flush();
   const wrap = stageContainer().querySelector('.exhibition-wrap');
   return wrap ? Array.from(wrap.querySelectorAll(':scope > .exhibition-hero, :scope > .exhibition-slab')) : [];

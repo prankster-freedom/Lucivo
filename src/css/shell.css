@@ -2,7 +2,7 @@
    シェル・ナビゲーション・ファイルメニュー・フォルダ一覧
    ========================================================================== */
 
-/* ファイルメニュー（FR-006） */
+/* ファイルメニュー（FR-FILEIO-003） */
 .file-menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -70,7 +70,7 @@
 }
 
 /* ==========================================================================
-   フォルダの一覧（FR-044, DTP-008）
+   フォルダの一覧（FR-FILEIO-009, DTP-008）
    ========================================================================== */
 /* エディタの左に置く細い列。広い画面（lg）では並べ、狭い画面ではエディタとプレビューの上に重ねる */
 .folder-pane {
@@ -228,7 +228,7 @@
   font-size: 0.75rem;
   color: var(--text-muted);
 }
-/* フォルダ内横断検索バーと検索結果一覧（FR-064, #331） */
+/* フォルダ内横断検索バーと検索結果一覧（FR-FILEIO-012, #331） */
 .folder-search-bar {
   position: relative;
   display: flex;
@@ -458,7 +458,7 @@ body[data-appearance="dark"] .lucivo-search-hit {
   }
 }
 
-/* ブランドロゴ（Light / Dark 連動、DD-FILE-007） */
+/* ブランドロゴ（Light / Dark 連動、DD-WORKSPACE-020） */
 body[data-appearance="light"] .brand-logo-dark,
 body[data-appearance="dark"] .brand-logo-light,
 body[data-appearance="dark"] .brand-mark-light {
@@ -604,7 +604,7 @@ body[data-appearance="light"] .brand-mark-dark {
   width: auto;
   display: block;
 }
-/* 公開リポジトリへのリンクにしたロゴ（FR-024）。見た目はロゴのまま、触れたときだけ反応を返す */
+/* 公開リポジトリへのリンクにしたロゴ（FR-WORKSPACE-008）。見た目はロゴのまま、触れたときだけ反応を返す */
 .brand-link {
   display: inline-flex;
   border-radius: 9999px;
@@ -618,7 +618,7 @@ body[data-appearance="light"] .brand-mark-dark {
   outline-offset: 3px;
 }
 
-/* 起動直後・エディタが空のときの案内（FR-007） */
+/* 起動直後・エディタが空のときの案内（FR-FILEIO-001） */
 .empty-guide {
   padding: 2rem 1rem;
   text-align: center;
@@ -657,7 +657,7 @@ body[data-appearance="light"] .brand-mark-dark {
 .info-style-btn {
   white-space: nowrap;
 }
-/* 起動画面の公開 URL 貼り付けフォーム（FR-050, #373） */
+/* 起動画面の公開 URL 貼り付けフォーム（FR-FILEIO-013, #373） */
 .empty-guide-url-form {
   display: flex;
   align-items: stretch;
@@ -732,7 +732,7 @@ body[data-appearance="light"] .brand-mark-dark {
     font-size: 0.9rem;
   }
 }
-/* 起動画面の同梱サンプルのカード（FR-007, FR-067, DTP-005, ARC-PUB-008） */
+/* 起動画面の同梱サンプルのカード（FR-FILEIO-001, FR-I18N-003, DTP-005, ARC-DELIVERY-008） */
 .empty-guide-samples {
   display: flex;
   flex-direction: column;
@@ -882,7 +882,7 @@ body[data-appearance="light"] .brand-mark-dark {
   flex-shrink: 0;
   color: var(--accent);
 }
-/* 最新版の配布元（FR-024）。案内の最後に、控えめな 1 行で置く */
+/* 最新版の配布元（FR-WORKSPACE-008）。案内の最後に、控えめな 1 行で置く */
 .empty-guide-latest {
   font-size: 0.8rem;
   color: var(--text-muted);
@@ -897,7 +897,7 @@ body[data-appearance="light"] .brand-mark-dark {
 .empty-guide-latest a:hover {
   text-decoration-thickness: 2px;
 }
-/* 現在の版と更新の確認（FR-049）。「最新版はこちら」と同じ控えめな文字で 1 行に置く */
+/* 現在の版と更新の確認（FR-WORKSPACE-009）。「最新版はこちら」と同じ控えめな文字で 1 行に置く */
 .empty-guide-update {
   font-size: 0.8rem;
   color: var(--text-muted);
@@ -1006,7 +1006,7 @@ body[data-appearance="light"] .brand-mark-dark {
   box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4) !important;
 }
 
-/* ヘッダー右側アイコンボタン（FR-018, FR-049, DD-FILE-084〜086） */
+/* ヘッダー右側アイコンボタン（FR-STAGE-001, FR-WORKSPACE-009, DD-WORKSPACE-030〜032） */
 .header-icon-btn {
   width: 2rem;
   height: 2rem;

@@ -1,4 +1,4 @@
-// Visualモードのスタイル別見出し書体（Web 版のみ遅延読み込み。DTP-004, DD-VTPL-035, #218）
+// Visualモードのスタイル別見出し書体（Web 版のみ遅延読み込み。DTP-004, DD-VISUAL-042, #218）
 // スタンドアロン版（__LUCIVO_STYLE_FONTS__ === false）ではフォントファイルを同梱せず、共通の書体のままにする。
 import { assetUrl } from './asset-url';
 

@@ -30,7 +30,7 @@ export function createStageOverview(ctx) {
     const s = Math.max(OVERVIEW.minScale, fit(cols));
     wrap.style.setProperty('--ov-s', s.toFixed(4));
     wrap.style.setProperty('--ov-gap', `${gap.toFixed(1)}px`);
-    // 版面の比率のページ（DD-VTPL-157）: 升目はページの大きさのまま、画面と同じ大きさの升目に収まるよう縮める
+    // 版面の比率のページ（DD-VISUAL-107）: 升目はページの大きさのまま、画面と同じ大きさの升目に収まるよう縮める
     const page = pageSize();
     if (page) wrap.style.setProperty('--page-ov-s', (s * Math.min(window.innerWidth / page.w, window.innerHeight / page.h)).toFixed(4));
   }
@@ -54,7 +54,7 @@ export function createStageOverview(ctx) {
     tile.classList.add('is-ov-zooming');
     const rect = tile.getBoundingClientRect();
     let full = `translate(${-rect.left}px, ${-rect.top}px) scale(1)`;
-    // 版面の比率のページ: 全画面は、舞台の中央に拡大したページの位置と大きさ（DD-VTPL-157）
+    // 版面の比率のページ: 全画面は、舞台の中央に拡大したページの位置と大きさ（DD-VISUAL-107）
     const page = pageSize();
     if (page) {
       const s = Math.min((window.innerWidth * 0.88) / page.w, (window.innerHeight * 0.85) / page.h);

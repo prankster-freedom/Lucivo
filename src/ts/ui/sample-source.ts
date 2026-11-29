@@ -1,4 +1,4 @@
-// 同梱サンプルの置き場所（Web 版は GitHub 上のサンプルを読む。doc/2.ARCHITECTURE.md 4.14 ARC-PUB-007, FR-068）
+// 同梱サンプルの置き場所（Web 版は GitHub 上のサンプルを読む。doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-007, FR-FILEIO-015）
 // 配布先はビルドが埋め込む定数で決める。実行時に file:// かどうかは調べない。
 
 // standalone は true（samples/ と samples-data.js を同梱）、web は false（GitHub から読む）

@@ -1,4 +1,4 @@
-// 起動時の案内の「更新を確認」（FR-049, DD-FILE-084〜086）
+// 起動時の案内の「更新を確認」（FR-WORKSPACE-009, DD-WORKSPACE-030〜032）
 // ボタンを押したときだけ GitHub の最新リリースを問い合わせる。押さなければ通信しない（NFR-008）
 import { escapeHtml } from '../utils/escape';
 import { showToast } from './toast';

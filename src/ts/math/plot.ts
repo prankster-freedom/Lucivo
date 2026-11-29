@@ -5,7 +5,7 @@ export * from './plot-parser';
 export * from './plot-renderer';
 
 /* ==========================================================================
-   数式の補足グラフ: 公開 API とキャッシュ管理（FR-048, DD-VTPL-140〜144）
+   数式の補足グラフ: 公開 API とキャッシュ管理（FR-VISUAL-012, DD-VISUAL-090〜094）
    ========================================================================== */
 
 const mathSpecCache = new Map<string, TexPlotSpec | null>();

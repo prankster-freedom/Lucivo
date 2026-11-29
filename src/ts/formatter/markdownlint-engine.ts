@@ -1,4 +1,4 @@
-// markdownlint の自動修正で、表示崩れの原因になる記法の乱れを整える（FR-053, DD-FILE-089）。
+// markdownlint の自動修正で、表示崩れの原因になる記法の乱れを整える（FR-FILEIO-006, DD-FILEIO-081）。
 // 文の中身や、作者が意図した字下げ・空行を変えるおそれのある規則は使わない。
 import { lint } from 'markdownlint/sync';
 import { applyFixes } from 'markdownlint';

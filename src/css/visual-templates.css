@@ -1,5 +1,5 @@
 /* --------------------------------------------------------------------------
-   記述パターン別の雛形（FR-016, DD-VTPL-020〜024）。寸法・色は 0.DTP/features/visual-templates.md を正とする。
+   記述パターン別の雛形（FR-VISUAL-001, DD-VISUAL-030〜034）。寸法・色は 0.DTP/features/visual.md を正とする。
    既存の :is(.prose-doc, .exhibition-slab) の要素スタイルより詳細度を上げて上書きする
    -------------------------------------------------------------------------- */
 /* リード型（DTP-VTPL-020） */
@@ -139,7 +139,7 @@
   transform: scale(1.08);
 }
 
-/* 主役カード（FR-059, DTP-VTPL-031, RGH-149: ★付き項目の色ベタ・拡大強調修飾） */
+/* 主役カード（FR-VISUAL-009, DTP-VTPL-031, RGH-149: ★付き項目の色ベタ・拡大強調修飾） */
 .exhibition-slab .vs-points > li.vs-point-featured {
   background: var(--vs-c);
   border-color: color-mix(in oklab, var(--vs-c) 80%, #ffffff);
@@ -491,10 +491,10 @@
   border: 1px solid rgba(148, 163, 184, 0.25);
 }
 
-/* ==================== 本文が長い標準章の 2 段組み（FR-061, DD-VTPL-048, #233） ==================== */
+/* ==================== 本文が長い標準章の 2 段組み（FR-VISUAL-014, DD-VISUAL-058, #233） ==================== */
 /* 広い画面（1600px 以上）かつプレビュー領域に十分な幅があるとき（@container min-width: 56rem）のみ 2 段にする。
    スマホ幅・Split の狭幅・ステージ発表（is-stage-show）・印刷（@media print）・段幅を超える表を含む章（vs-has-wide-table）では 1 段のまま。
-   版面の比率のページ（html[data-page-ratio]）でも 1 段にする（ページに収まらない分は続きのページに分けるため。DD-VTPL-151） */
+   版面の比率のページ（html[data-page-ratio]）でも 1 段にする（ページに収まらない分は続きのページに分けるため。DD-VISUAL-101） */
 @media screen and (min-width: 1600px) {
   @container (min-width: 56rem) {
     html:not(.is-stage-show):not([data-page-ratio]) .exhibition-slab.vs-long-prose:not(.vs-has-wide-table) > .vs-two-col-body {

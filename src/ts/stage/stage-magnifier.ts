@@ -1,4 +1,4 @@
-// ステージ発表の円形拡大鏡（FR-072, DTP-SHOW-085, ARC-MAG-001〜004, NFR-007）
+// ステージ発表の円形拡大鏡（FR-STAGE-007, DTP-SHOW-085, ARC-STAGE-006〜009, NFR-007）
 // 中心〜平坦エリア割合を均一拡大し、外周を smootherstep で 1.0x へ連続減衰させる WebGL レンズ＋フォールバック
 
 export interface MagnifierCellPreset {
@@ -21,7 +21,7 @@ export interface MagnifierMatrixConfig {
 
 import rawMagnifierPresets from './stage-magnifier-presets.json';
 
-// 直径（長辺基準 30% / 45% / 60%、既定 45%）× 倍率（3 段階）× 明暗テーマのデザイン定数マトリクス（ARC-MAG-003）
+// 直径（長辺基準 30% / 45% / 60%、既定 45%）× 倍率（3 段階）× 明暗テーマのデザイン定数マトリクス（ARC-STAGE-008）
 export const MAGNIFIER_PRESETS: MagnifierMatrixConfig = rawMagnifierPresets as unknown as MagnifierMatrixConfig;
 
 // クロスオリジン画像（raw.githubusercontent.com 等）の foreignObject 内表示用 Data URI キャッシュ
@@ -485,7 +485,7 @@ export function createStageMagnifier(ctx: StageMagnifierContext) {
         hasTexture = true;
         paint();
       } catch (err) {
-        // file:// や Safari のセキュリティ制約時は CSS フォールバックへ切り替え（ARC-MAG-004）
+        // file:// や Safari のセキュリティ制約時は CSS フォールバックへ切り替え（ARC-STAGE-009）
         mag.fallback = true;
         mag.fallbackReason = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
         refreshFallback();
@@ -531,7 +531,7 @@ export function createStageMagnifier(ctx: StageMagnifierContext) {
     paint();
   }
 
-  // 1 フレームに 1 回、Uniform / CSS 変数更新のみを行い、レイアウトを読まない（NFR-007, ARC-MAG-002）
+  // 1 フレームに 1 回、Uniform / CSS 変数更新のみを行い、レイアウトを読まない（NFR-007, ARC-STAGE-007）
   function paint() {
     mag.frame = 0;
     if (!mag.on) return;

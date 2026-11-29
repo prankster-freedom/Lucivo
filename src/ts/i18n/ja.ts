@@ -1,4 +1,4 @@
-// 日本語 UI 辞書（FR-065, FR-066, ARC-I18N-002）
+// 日本語 UI 辞書（FR-I18N-001, FR-I18N-002, ARC-I18N-002）
 export const ja = {
   // ブランド・ヘルプ
   'brand.openReadmeTitle': 'Lucivo で README を開く（インターネットに接続します）',
@@ -8,7 +8,7 @@ export const ja = {
   'header.helpTitle': 'ヘルプ（README）を Lucivo で開く（インターネットに接続します）',
 
   // 言語切り替え
-  // 言語の切り替えの入口は、日本語を読めない人も使うため、切り替え先の言語を添える（FR-065）
+  // 言語の切り替えの入口は、日本語を読めない人も使うため、切り替え先の言語を添える（FR-I18N-001）
   'lang.switchAria': '表示言語を切り替え / Change language',
   'lang.switchTitle': '表示言語を切り替え / Change language（日本語 / English）',
   'lang.ja': '日本語',
@@ -81,7 +81,7 @@ export const ja = {
   'tools.moreYaml': 'YAML フロントマター切替',
   'tools.moreTheme': 'Light / Dark 切替',
   'tools.moreUpdate': '最新版を確認（通信発生）',
-  // 切り替えたい人は今の言語を読めないため、切り替え先の言語で書く（FR-065）
+  // 切り替えたい人は今の言語を読めないため、切り替え先の言語で書く（FR-I18N-001）
   'tools.moreLanguage': 'Switch to English',
 
   // 更新確認

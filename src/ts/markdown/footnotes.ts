@@ -2,7 +2,7 @@
 import { escapeHtml } from '../utils/escape';
 import { t } from '../i18n';
 
-// GFM の脚注（FR-057、DD-MD-060〜063）。`[^label]` を番号つきの上付きの参照に、`[^label]: 本文` を脚注の一覧にする。
+// GFM の脚注（FR-MARKDOWN-008、DD-MARKDOWN-065〜068）。`[^label]` を番号つきの上付きの参照に、`[^label]: 本文` を脚注の一覧にする。
 // 拡張は marked の自前の拡張として持つ（外部の拡張を同梱せずに、オフラインで動かすため）。
 // 定義（footnoteDef）は、レキサーが文書全体を走査する間に記録する。参照（footnoteRef）は、定義のある label だけを対象にする
 

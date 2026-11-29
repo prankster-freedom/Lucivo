@@ -1,6 +1,6 @@
 import { registerEscapeHandler } from './keymap';
 
-// 解説＋図版型（.exhibition-slab-split）で、解説の語と図の同じ名前のノードを光で結ぶ（#213, FR-015, DD-VTPL-050）。
+// 解説＋図版型（.exhibition-slab-split）で、解説の語と図の同じ名前のノードを光で結ぶ（#213, FR-MERMAID-006, DD-VISUAL-060）。
 
 const SKIP_SELECTOR = 'code, pre, a, script, style, .lucivo-math, .katex, .vs-term-link';
 let initialized = false;

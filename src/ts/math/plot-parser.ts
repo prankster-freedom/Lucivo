@@ -1,5 +1,5 @@
 /* ==========================================================================
-   数式の補足グラフ: TeX 数式の正規化・再帰下降構文解析・プロット仕様抽出（FR-048, DD-VTPL-140〜141）
+   数式の補足グラフ: TeX 数式の正規化・再帰下降構文解析・プロット仕様抽出（FR-VISUAL-012, DD-VISUAL-090、DD-VISUAL-091）
    ========================================================================== */
 
 export const MATH_PLOT_MAX_FUNCS = 4;
@@ -49,7 +49,7 @@ export interface TexPlotSpec {
   xPi: boolean;
 }
 
-// str[start] の '{' に対応する '}' を探し、中身と次の位置を返す（DD-VTPL-140）
+// str[start] の '{' に対応する '}' を探し、中身と次の位置を返す（DD-VISUAL-090）
 export function extractBracedGroup(str: string, start: number): { content: string; end: number } | null {
   let i = start;
   while (i < str.length && /\s/.test(str[i])) i++;
@@ -67,7 +67,7 @@ export function extractBracedGroup(str: string, start: number): { content: strin
   return null;
 }
 
-// TeX の \frac{A}{B} と \sqrt[n]{A} / \sqrt{A} を入れ子の内側から括弧付きの式に展開する（DD-VTPL-140）
+// TeX の \frac{A}{B} と \sqrt[n]{A} / \sqrt{A} を入れ子の内側から括弧付きの式に展開する（DD-VISUAL-090）
 export function expandTexConstructs(input: string): string | null {
   let s = input;
   for (let guard = 0; guard < 32; guard++) {
@@ -101,7 +101,7 @@ export function expandTexConstructs(input: string): string | null {
   return s;
 }
 
-// TeX の数式表現を構文解析器が読める形に正規化する。未対応のコマンドがあれば null を返す（DD-VTPL-140）
+// TeX の数式表現を構文解析器が読める形に正規化する。未対応のコマンドがあれば null を返す（DD-VISUAL-090）
 export function normalizeTexPlotExpr(raw: string): string | null {
   let s = raw
     .replace(/\\(?:,|;|:|!|quad|qquad| )/g, ' ')
@@ -257,7 +257,7 @@ class PlotExprParser {
   }
 }
 
-// 式を x の評価関数（クロージャ）に変換する。丸括弧なしの TeX 関数記法（\sin 2x）や関数べき乗（\sin^2 x）、絶対値 |x| にも対応する（DD-VTPL-140）
+// 式を x の評価関数（クロージャ）に変換する。丸括弧なしの TeX 関数記法（\sin 2x）や関数べき乗（\sin^2 x）、絶対値 |x| にも対応する（DD-VISUAL-090）
 export function parsePlotExpr(src: string): ParsedPlotExpr | null {
   const tokens = tokenizePlotExpr(src);
   if (!tokens) return null;
@@ -297,7 +297,7 @@ export function splitTopLevelTex(str: string): string[] {
   return parts.map(p => p.trim()).filter(Boolean);
 }
 
-// 定義域の記述（例: -2\pi \le x \le 2\pi, x \in [0, 4\pi]）から [lo, hi] を取り出す（DD-VTPL-141）
+// 定義域の記述（例: -2\pi \le x \le 2\pi, x \in [0, 4\pi]）から [lo, hi] を取り出す（DD-VISUAL-091）
 export function parseTexDomainPart(part: string): { range: [number, number]; xPi: boolean } | null {
   const clean = part.replace(/^\(|\)$/g, '').trim();
   let m = /^(.+?)\s*(?:\\le|\\leq|<|<=)\s*x\s*(?:\\le|\\leq|<|<=)\s*(.+)$/.exec(clean);
@@ -312,7 +312,7 @@ export function parseTexDomainPart(part: string): { range: [number, number]; xPi
   return { range: [lo, hi], xPi: /\\pi|π|\bpi\b/i.test(clean) };
 }
 
-// 式の性質（三角関数・減衰振動・定義域が正のみの関数）から見栄えのよい x の既定範囲を選ぶ（DD-VTPL-141）
+// 式の性質（三角関数・減衰振動・定義域が正のみの関数）から見栄えのよい x の既定範囲を選ぶ（DD-VISUAL-091）
 export function chooseAutoXRange(fns: PlotFunctionItem[]): { range: [number, number]; xPi: boolean } {
   const hasTrig = fns.some(f => f.norm && MATH_PLOT_TRIG_RE.test(f.norm));
   const hasExp = fns.some(f => f.norm && /\b(?:exp|e)\b/.test(f.norm));
@@ -332,7 +332,7 @@ export function chooseAutoXRange(fns: PlotFunctionItem[]): { range: [number, num
   return hasTrig ? { range: [-2 * Math.PI, 2 * Math.PI], xPi: true } : { range: [-5, 5], xPi: false };
 }
 
-// TeX の数式文字列がプロット可能な x の関数であれば { fns, x, xPi } を返し、対象外なら null を返す（DD-VTPL-141）
+// TeX の数式文字列がプロット可能な x の関数であれば { fns, x, xPi } を返し、対象外なら null を返す（DD-VISUAL-091）
 export function parseTexPlotSpec(tex: string): TexPlotSpec | null {
   if (!tex || typeof tex !== 'string') return null;
   let body = tex.trim();

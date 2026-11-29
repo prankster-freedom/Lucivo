@@ -1,4 +1,4 @@
-// 割り付けから 3D の空間（DOM）を組み立て、毎フレーム更新する（DD-MWLK-006、DTP-MWLK-020〜070）。
+// 割り付けから 3D の空間（DOM）を組み立て、毎フレーム更新する（DD-PRESENTMODE-015、DTP-MWLK-020〜070）。
 // 歩いている間に書き換えるのは、世界全体の transform、各要素の opacity と display、近づくと現れるパーツの transform だけで、
 // 値が変わったときだけ書く。壁・床・天井のタイルは、子要素と疑似要素を持たない 1 枚の要素にし、大きさと背景は 1 度だけ設定する。
 import { FLOOR, TINTS, rampLengthFor, tintAt, zoneAt, type Plan, type PartKind, type Measure } from './layout';

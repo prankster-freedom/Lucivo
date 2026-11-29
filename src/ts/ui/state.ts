@@ -237,8 +237,8 @@ export const VISUAL_THEMES = {
 };
 
 // Visual Stage のノード装飾（g.node の形・塗りの置き換え）を適用する図種。
-// 他の図種の g.node（クラス図のクラスなど）に適用すると図の構造が崩れるため、限定する（FR-008）
-// Dark の Visual Stage の配色（DD-DIAG-024）。カード背景が暗くなるため、背景の上に直接描く線・文字を明るくする。
+// 他の図種の g.node（クラス図のクラスなど）に適用すると図の構造が崩れるため、限定する（FR-MERMAID-003）
+// Dark の Visual Stage の配色（DD-MERMAID-044）。カード背景が暗くなるため、背景の上に直接描く線・文字を明るくする。
 // 装飾したノードの塗り（色付きの図形・白いカード）と、その上の文字の色は装飾の処理が決めるため、ここでは変わらない
 export const VISUAL_DARK_BASE = {
   clusterBg: '#1B2433',
@@ -264,18 +264,18 @@ export const VISUAL_STYLE_KEYS = Object.keys(VISUAL_THEMES);
 
 export const NODE_DECORATED_TYPES = ['flowchart-v2', 'flowchart', 'stateDiagram'];
 
-// 図種ごとの矢印の既定の形状（FR-012）。フローチャートは業務フロー図で一般的な直角にする
+// 図種ごとの矢印の既定の形状（FR-MERMAID-005）。フローチャートは業務フロー図で一般的な直角にする
 export const DEFAULT_CURVES = { flowchart: 'step', state: 'smooth', class: 'step' };
 export const CURVE_LABELS = { smooth: '曲線', step: '直角', straight: '直線' };
 
-// 図の中の文字が判読できる表示上の最小サイズ（2 段組みと印刷の段組みの判定に使う。Fit の下限ではない。DD-DIAG-030）と、小さな図の拡大の上限
+// 図の中の文字が判読できる表示上の最小サイズ（2 段組みと印刷の段組みの判定に使う。Fit の下限ではない。DD-MERMAID-050）と、小さな図の拡大の上限
 export const MIN_FIT_FONT_PX = 10;
 export const MAX_FIT_SCALE = 1.5;
-// 図の周りの広い余白を詰める図種（DD-DIAG-028）
+// 図の周りの広い余白を詰める図種（DD-MERMAID-048）
 export const TIGHT_VIEWBOX_TYPES = ['timeline', 'journey'];
 
 // マインドマップなどの枝ごとの色（cScale）と円グラフの色（pie）。Mermaid は darkMode のとき派生色を暗くしすぎ、
-// Dark の背景の上でノードと枝、スライスと凡例が黒く沈むので、明度をそろえた色を明示する（DD-DIAG-025）
+// Dark の背景の上でノードと枝、スライスと凡例が黒く沈むので、明度をそろえた色を明示する（DD-MERMAID-045）
 export const DARK_SECTION_HUES = [215, 172, 262, 32, 145, 330, 195, 12, 95, 285, 50, 240];
 export function darkSectionScale() {
   const vars: Record<string, string> = {};
@@ -507,7 +507,7 @@ export function getEffectiveVisualPalette(style: string, appearance = state.appe
   return VISUAL_STYLE_PALETTES[style] || VISUAL_STYLE_PALETTES.shapes;
 }
 
-// Light の Visualモードの、マインドマップ・タイムラインなどの枝ごとの色（DD-DIAG-026, DTP-003）。
+// Light の Visualモードの、マインドマップ・タイムラインなどの枝ごとの色（DD-MERMAID-046, DTP-003）。
 // Mermaid の派生のままでは、色相を 30 度ずつ回した彩度の高い色（蛍光の黄緑など）になり、誌面の淡い調子から浮く。
 // スタイルの 4 色を白で薄めた塗り（3 段の濃さ）にして、トーンを誌面にそろえる。文字は濃い色、縁と下線は元の色を少し沈めた色
 const LIGHT_SECTION_TINTS = [0.42, 0.62, 0.28];
@@ -524,7 +524,7 @@ export function lightSectionScale(style: string) {
   }
   return vars;
 }
-// Light の Visualモードの円グラフの扇の色（DD-DIAG-027, DTP-003）。
+// Light の Visualモードの円グラフの扇の色（DD-MERMAID-047, DTP-003）。
 // Mermaid の派生のままでは、淡い主色から作った半透明の色になり、隣の扇や背景と見分けにくい。
 // スタイルの 4 色をそのまま（濃い側）先頭の 4 枚に当て、5 枚目以降は白・濃紺を混ぜた段にする。不透明で塗る
 export function lightPieScale(style: string) {
@@ -537,7 +537,7 @@ export function lightPieScale(style: string) {
   }
   return vars;
 }
-// Light の Visualモードの 4 象限チャートの塗り（DD-DIAG-029, DTP-003）。Mermaid の派生のままでは、4 つの象限がほぼ同じ色になり、
+// Light の Visualモードの 4 象限チャートの塗り（DD-MERMAID-049, DTP-003）。Mermaid の派生のままでは、4 つの象限がほぼ同じ色になり、
 // 象限の違いが伝わらない。スタイルの 4 色を白で薄めた色を 1 象限ずつ当てる。点は濃紺で、象限の上でも見分けられる
 export function lightQuadrantScale(style: string) {
   const palette = getEffectiveVisualPalette(style, 'light');
@@ -554,7 +554,7 @@ export const CIRCLE_DARK_TEXT_FILLS = ['#ECB674'];
 // シーケンス図のメッセージの数式を、メッセージ線から離す量（SVG の座標単位）
 export const SEQUENCE_MATH_LIFT = 6;
 
-// 公開リポジトリ（最新版の配布元。FR-024）。README を Lucivo で開く公開 URL は、言語で変わるため i18n の getReadmeViewerUrl() で作る
+// 公開リポジトリ（最新版の配布元。FR-WORKSPACE-008）。README を Lucivo で開く公開 URL は、言語で変わるため i18n の getReadmeViewerUrl() で作る
 export const REPOSITORY_URL = 'https://github.com/prankster-freedom/Lucivo';
 // 新しいタブで開き、開いたページから Lucivo の画面を操作されないようにする
 export const REPOSITORY_LINK_ATTRS = `href="${REPOSITORY_URL}" target="_blank" rel="noopener noreferrer"`;
@@ -570,7 +570,7 @@ export function getLayoutLabel(layoutId = state.visualLayout): string {
   return layoutId === 'single' ? t('layout.single') : t('layout.page');
 }
 
-// 起動画面のサンプルのカード（FR-007, ARC-PUB-008）。サムネイルは assets/thumbs/ に同梱し、表示言語に合わせる（起動時に外部通信しない）
+// 起動画面のサンプルのカード（FR-FILEIO-001, ARC-DELIVERY-008）。サムネイルは assets/thumbs/ に同梱し、表示言語に合わせる（起動時に外部通信しない）
 interface SampleLink { file: string; label: I18nKey }
 interface SampleCard { id: string; thumbAlt: I18nKey; desc: I18nKey; links: SampleLink[]; mode?: 'visual'; presentMode?: string; webOnly?: boolean }
 
@@ -592,7 +592,7 @@ function escapeAttr(value: string): string {
 }
 
 // リンク先。Web 版は GitHub 上のサンプルを開く URL、スタンドアロン版は同梱を開くので移動しない。
-// Web 版は言語別のページ（/ja/・/en/）にいるため、言語は ./ の言語のディレクトリで表し、?lang= を付けない（FR-065）
+// Web 版は言語別のページ（/ja/・/en/）にいるため、言語は ./ の言語のディレクトリで表し、?lang= を付けない（FR-I18N-001）
 function sampleCardHref(file: string, presentMode?: string, mode?: 'visual'): string {
   if (hasBundledSamples()) return '#';
   const params = [`url=${encodeURIComponent(samplesRawUrl(resolveSampleFileName(file)))}`];
@@ -691,12 +691,12 @@ export const state = {
   isVisualMode: false,
   infographicStyle: 'shapes',
   visualLayout: 'page' as 'page' | 'single',
-  // 版面の比率（ARC-PAGE-001）。'auto' は画面の向きで決める。手で選ぶ UI と URL の ratio は #438 の 7c
+  // 版面の比率（ARC-VISUAL-005）。'auto' は画面の向きで決める。手で選ぶ UI と URL の ratio は #438 の 7c
   pageRatio: 'auto' as 'auto' | '16:10' | '10:16',
   showFrontMatter: false,
   signalLightsEnabled: true,
   ambientEffectsEnabled: false,
-  // 図の番号 → 矢印の形状（'smooth' / 'step' / 'straight'）。画面の表示の間だけ保持する（DD-EDGE-003）
+  // 図の番号 → 矢印の形状（'smooth' / 'step' / 'straight'）。画面の表示の間だけ保持する（DD-MERMAID-082）
   curveByIndex: new Map()
 };
 
@@ -745,19 +745,19 @@ export const LIBRARIES = {
     style: './vendor/katex/katex.min.css',
     global: 'katex'
   },
-  // Visualモードの舞台演出（FR-018, FR-019）。高速モードの起動には読み込まない（NFR-006）
+  // Visualモードの舞台演出（FR-STAGE-001, FR-STAGE-002）。高速モードの起動には読み込まない（NFR-006）
   stage: { script: './js/stage.js', global: 'LucivoStage' },
-  // file:// 直開き時の同梱サンプル読み込みフォールバック（FR-006）。サンプルを選んだときだけ読み込む（NFR-006）
+  // file:// 直開き時の同梱サンプル読み込みフォールバック（FR-FILEIO-003）。サンプルを選んだときだけ読み込む（NFR-006）
   samples: { script: './samples/samples-data.js', global: 'LUCIVO_SAMPLES' },
-  // Markdown の整形（FR-053, DD-FILE-088）。文書を読み込むときと「今の文書を整える」のときだけ読み込む（NFR-006）
+  // Markdown の整形（FR-FILEIO-006, DD-FILEIO-080）。文書を読み込むときと「今の文書を整える」のときだけ読み込む（NFR-006）
   formatter: { script: './js/formatter.js', global: 'LucivoFormatter' },
-  // 絵文字ショートコードの対応表（FR-058, DD-MD-070〜072）。ショートコードを含む文書を描くときだけ読み込む（NFR-006）
+  // 絵文字ショートコードの対応表（FR-MARKDOWN-009, DD-MARKDOWN-069〜071）。ショートコードを含む文書を描くときだけ読み込む（NFR-006）
   emoji: { script: './js/emoji.js', global: 'LucivoEmoji' },
-  // Structurizr（C4 モデル）描画エンジン（FR-071, ARC-STR-002）。Web 版のみビルドし、対象ブロックを含む文書でのみ読み込む
+  // Structurizr（C4 モデル）描画エンジン（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-002）。Web 版のみビルドし、対象ブロックを含む文書でのみ読み込む
   structurizr: { script: './js/structurizr.js', global: 'LucivoStructurizr' }
 };
 export const libraryLoads = new Map();
-// 書き出した HTML はアプリの外へ持ち出すため、同梱ファイルの相対パスを CDN の URL に置き換える（DD-OFF-003）
+// 書き出した HTML はアプリの外へ持ち出すため、同梱ファイルの相対パスを CDN の URL に置き換える（DD-DELIVERY-012）
 export const EXPORT_URLS = {
   './vendor/fonts/fonts.css': 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap',
   './vendor/marked.min.js': 'https://cdn.jsdelivr.net/npm/marked@18.2.1/lib/marked.umd.js',
@@ -780,7 +780,7 @@ export function loadLibrary(name) {
         document.head.appendChild(link);
       }
       const script = document.createElement('script');
-      // 言語別のページ（/ja/・/en/）では 1 階層上のアセットを読む（ARC-PUB-009）
+      // 言語別のページ（/ja/・/en/）では 1 階層上のアセットを読む（ARC-DELIVERY-009）
       script.src = assetUrl(lib.script);
       script.onload = () => resolve(!!window[lib.global]);
       script.onerror = () => {

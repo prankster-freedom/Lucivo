@@ -3,7 +3,7 @@ import { getEffectiveVisualPalette, VISUAL_STYLE_PALETTES } from '../ui/state';
 import type { TexPlotSpec } from './plot-parser';
 
 /* ==========================================================================
-   数式の補足グラフ: 範囲計算・目盛生成・Canvas プロット描画（FR-048, DD-VTPL-142〜144）
+   数式の補足グラフ: 範囲計算・目盛生成・Canvas プロット描画（FR-VISUAL-012, DD-VISUAL-092〜094）
    ========================================================================== */
 
 export const MATH_PLOT_PALETTES: Record<string, string[]> = VISUAL_STYLE_PALETTES;
@@ -28,7 +28,7 @@ export interface PlotTick {
   label: string;
 }
 
-// y の範囲はサンプリング値の 2〜98% パーセンタイル範囲に余白を足して決め、tan 等の発散で潰れないようにする（DD-VTPL-142）
+// y の範囲はサンプリング値の 2〜98% パーセンタイル範囲に余白を足して決め、tan 等の発散で潰れないようにする（DD-VISUAL-092）
 export function autoPlotRange(series: [number, number][][]): [number, number] {
   const ys = series.flat().map(p => p[1]).filter(Number.isFinite).sort((a, b) => a - b);
   if (!ys.length) return [-1, 1];
@@ -68,7 +68,7 @@ export function plotPiTicks(lo: number, hi: number, maxTicks = 9): PlotTick[] {
   return plotTicks(lo, hi, Math.max(3, maxTicks - 2));
 }
 
-// サンプリング点列から不連続点（漸近線や定義域外）で切断した連続区間の点列群を生成する（DD-VTPL-142）
+// サンプリング点列から不連続点（漸近線や定義域外）で切断した連続区間の点列群を生成する（DD-VISUAL-092）
 export function splitPlotSegments(
   pts: [number, number][],
   top: number,
@@ -248,7 +248,7 @@ function drawPlotTicksAndFrame(pc: PlotCanvasContext, xTicks: PlotTick[], yTicks
   });
 }
 
-// 関数仕様 spec をオフスクリーン Canvas にプロット描画し、PNG ラスター画像の Data URL に変換する（DD-VTPL-143）
+// 関数仕様 spec をオフスクリーン Canvas にプロット描画し、PNG ラスター画像の Data URL に変換する（DD-VISUAL-093）
 export function renderMathPlotToDataUrl(
   spec: TexPlotSpec,
   isDisplay: boolean,

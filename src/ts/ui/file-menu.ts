@@ -63,10 +63,10 @@ export function confirmDiscardEdits(fileName) {
   return window.confirm(t('file.confirmDiscard', { name: fileName }));
 }
 
-// folderPath: フォルダから開いたときの、フォルダの中のパス（例: docs/a.md）。相対パスの画像の基準にする（DD-FILE-075）
-// isSample: 同梱サンプルとして開いたとき。相対パスの画像とリンクは samples フォルダを基準にする（DD-FILE-081）
-// encoding: ファイルから読んだときの文字コード（decodeMarkdown() の結果。同梱サンプルは UTF-8）（FR-048, DD-FILE-083）
-// formatted: 読み込み時の整形の結果（FR-053）。整えたときは、読み込みの知らせに直した箇所の数を添える
+// folderPath: フォルダから開いたときの、フォルダの中のパス（例: docs/a.md）。相対パスの画像の基準にする（DD-FILEIO-045）
+// isSample: 同梱サンプルとして開いたとき。相対パスの画像とリンクは samples フォルダを基準にする（DD-FILEIO-053）
+// encoding: ファイルから読んだときの文字コード（decodeMarkdown() の結果。同梱サンプルは UTF-8）（FR-FILEIO-005, DD-FILEIO-061）
+// formatted: 読み込み時の整形の結果（FR-FILEIO-006）。整えたときは、読み込みの知らせに直した箇所の数を添える
 export function applyLoadedMarkdown(rawText, fileName, folderPath = null, isSample = false, encoding = 'UTF-8', formatted = null, remoteUrl: string | null = null, remoteFetchUrl: string | null = null, opts: { preserveScroll?: boolean; silentToast?: boolean; keepWatch?: boolean; pushHistory?: boolean } = {}) {
   // 改行コードを LF にそろえる。そろえないと、textarea が LF に変えた内容と食い違い、編集していないのに破棄の確認が出る
   const text = normalizeText(String(rawText));
@@ -83,7 +83,7 @@ export function applyLoadedMarkdown(rawText, fileName, folderPath = null, isSamp
   runtime.currentSampleFile = isSample ? fileName : null;
   document.getElementById('save-file-name').textContent = fileName;
   renderFolderList();
-  // 印刷の「PDF として保存」は、ウィンドウのタイトルを既定のファイル名に使う（FR-040, DD-FILE-050）
+  // 印刷の「PDF として保存」は、ウィンドウのタイトルを既定のファイル名に使う（FR-WORKSPACE-006, DD-WORKSPACE-021）
   document.title = `${fileName}${APP_TITLE_SUFFIX}`;
   state.curveByIndex.clear();
   setEditorReadOnly(true);
@@ -98,7 +98,7 @@ export function applyLoadedMarkdown(rawText, fileName, folderPath = null, isSamp
   }
   runtime.followedKey = null;
   if (opts.silentToast) return;
-  // UTF-8 以外で読んだときは、何として読んだかと、保存すると UTF-8 になることを知らせる（DD-FILE-083）
+  // UTF-8 以外で読んだときは、何として読んだかと、保存すると UTF-8 になることを知らせる（DD-FILEIO-061）
   const formatNote = formatted && formatted.changed ? t('file.formatNote', { summary: formatSummary(formatted) }) : '';
   showToast(isUtf8Family(encoding)
     ? t('file.loadedToast', { name: fileName, formatNote })
@@ -106,7 +106,7 @@ export function applyLoadedMarkdown(rawText, fileName, folderPath = null, isSamp
 }
 
 /* ==========================================================================
-   Markdown の整形（FR-053, DD-FILE-088〜092）
+   Markdown の整形（FR-FILEIO-006, DD-FILEIO-080〜084）
    ========================================================================== */
 // 読み込み時に整えるかどうか。既定は整える。ブラウザに覚えられないとき（プライベートの窓など）も既定のまま動く
 export const FORMAT_ON_LOAD_KEY = 'lucivo.formatOnLoad';
@@ -144,7 +144,7 @@ export async function formatMarkdown(text) {
   }
 }
 
-// 利用者が開いた文書（ファイル・フォルダ・URL）を、読み込む前に整える。同梱サンプルは整えない（DD-FILE-091）
+// 利用者が開いた文書（ファイル・フォルダ・URL）を、読み込む前に整える。同梱サンプルは整えない（DD-FILEIO-083）
 export async function prepareLoadedText(rawText) {
   const text = normalizeText(String(rawText));
   if (!isFormatOnLoadEnabled()) return { text, formatted: null };
@@ -152,7 +152,7 @@ export async function prepareLoadedText(rawText) {
   return result ? { text: result.text, formatted: result } : { text, formatted: null };
 }
 
-// 設定の「今の文書を整える」。整えた内容は保存していない編集として扱う（DD-FILE-092）
+// 設定の「今の文書を整える」。整えた内容は保存していない編集として扱う（DD-FILEIO-084）
 export async function formatCurrentDocument() {
   const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement;
   const result = await formatMarkdown(editor.value);
@@ -185,7 +185,7 @@ export function setupFormatter() {
   });
 }
 
-// ファイルのバイト列を読み、文字コードを判定してから開く（FR-048, DD-FILE-082, FR-062, DD-FILE-094）
+// ファイルのバイト列を読み、文字コードを判定してから開く（FR-FILEIO-005, DD-FILEIO-060, FR-FILEIO-014, DD-FILEIO-090）
 export async function loadMarkdownFile(file, fileHandle = null) {
   if (!confirmDiscardEdits(file.name)) return;
   let decoded;
@@ -253,7 +253,7 @@ async function fetchOrLoadSampleText(targetFileName: string): Promise<string | n
   return null;
 }
 
-// Web 版は、GitHub 上のサンプルを公開 URL として読み込む（FR-068, ARC-PUB-007）。取得できなければ null
+// Web 版は、GitHub 上のサンプルを公開 URL として読み込む（FR-FILEIO-015, ARC-DELIVERY-007）。取得できなければ null
 async function fetchWebSample(targetFileName: string): Promise<{ text: string; url: string } | null> {
   const url = samplesRawUrl(targetFileName);
   try {
@@ -288,7 +288,7 @@ export function resetToEmptyGuide() {
   runtime.renderApp();
 }
 
-// 開くメニュー・起動画面から同梱サンプルをワンクリックで読み込む（DD-FILE-015, FR-067, FR-068）
+// 開くメニュー・起動画面から同梱サンプルをワンクリックで読み込む（DD-FILEIO-021, FR-I18N-003, FR-FILEIO-015）
 export async function loadBundledSample(fileName, opts: { silentToast?: boolean; pushHistory?: boolean; visualMode?: boolean } = {}) {
   const resolvedName = resolveSampleFileName(fileName);
   if (!confirmDiscardEdits(resolvedName)) return false;
@@ -324,8 +324,8 @@ export async function loadBundledSample(fileName, opts: { silentToast?: boolean;
   return true;
 }
 
-// 読み込み直後の閲覧中に誤って編集しないよう、エディタと、内容を変えるボタンをまとめて切り替える（DD-FILE-040）。
-// 「閲覧 | 編集」の切り替えは、ファイルを読み込んだ後は表示したままにし、今の状態のほうを選択中にする（DD-FILE-041）
+// 読み込み直後の閲覧中に誤って編集しないよう、エディタと、内容を変えるボタンをまとめて切り替える（DD-FILEIO-024）。
+// 「閲覧 | 編集」の切り替えは、ファイルを読み込んだ後は表示したままにし、今の状態のほうを選択中にする（DD-FILEIO-025）
 export function setEditorReadOnly(isReadOnly) {
   document.getElementById('markdown-editor').readOnly = isReadOnly;
   document.getElementById('editor-lock').classList.remove('hidden');
@@ -337,12 +337,12 @@ export function setEditorReadOnly(isReadOnly) {
   document.getElementById('btn-test-err').disabled = isReadOnly;
 }
 
-// エディタの内容をダウンロードする。元のファイルは上書きしない（DD-FILE-030）
+// エディタの内容をダウンロードする。元のファイルは上書きしない（DD-FILEIO-023）
 export function saveMarkdownFile() {
   const text = document.getElementById('markdown-editor').value;
   downloadBlob(text, runtime.currentFileName, 'text/markdown;charset=utf-8');
   runtime.lastLoadedMarkdown = text;
-  // ブラウザは UTF-8 でしか書き出せないため、元の文字コードと違うときは知らせる（DD-FILE-083）
+  // ブラウザは UTF-8 でしか書き出せないため、元の文字コードと違うときは知らせる（DD-FILEIO-061）
   showToast(isUtf8Family(runtime.currentFileEncoding)
     ? t('file.savedToast', { name: runtime.currentFileName })
     : t('file.savedUtf8Toast', { name: runtime.currentFileName, encoding: runtime.currentFileEncoding }));
@@ -430,8 +430,8 @@ export function setupFileMenu() {
       if (fileName) loadBundledSample(fileName);
     };
   });
-  // 起動画面（.empty-guide）の同梱サンプルのカード（FR-007, FR-067）。href はコピーや別タブのためで、通常のクリックはアプリ内で読み込む。
-  // 発表モードで開始するカード（data-empty-present）は、href のとおりに移動する（FR-069）
+  // 起動画面（.empty-guide）の同梱サンプルのカード（FR-FILEIO-001, FR-I18N-003）。href はコピーや別タブのためで、通常のクリックはアプリ内で読み込む。
+  // 発表モードで開始するカード（data-empty-present）は、href のとおりに移動する（FR-STAGE-009）
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target.closest('[data-empty-sample]') : null;
     if (!target) return;
@@ -443,7 +443,7 @@ export function setupFileMenu() {
     const visualMode = target.getAttribute('data-empty-mode') === 'visual';
     void loadBundledSample(fileName, { pushHistory: true, visualMode });
   });
-  // 起動画面（.empty-guide）の公開 URL 貼り付けフォーム（FR-050, #373）
+  // 起動画面（.empty-guide）の公開 URL 貼り付けフォーム（FR-FILEIO-013, #373）
   document.addEventListener('submit', event => {
     const form = event.target instanceof Element ? event.target.closest('[data-empty-url-form]') : null;
     if (!form) return;
@@ -462,7 +462,7 @@ export function setupFileMenu() {
       if (submitBtn) submitBtn.disabled = false;
     });
   });
-  // 言語切り替えメニュー（FR-065）
+  // 言語切り替えメニュー（FR-I18N-001）
   document.querySelectorAll('#lang-menu [data-lang-option]').forEach((btn: any) => {
     btn.onclick = () => {
       const next = btn.getAttribute('data-lang-option') === 'en' ? 'en' : 'ja';
@@ -590,7 +590,7 @@ export async function handleDroppedDataTransfer(dt: DataTransfer) {
   loadMarkdownFile(file, matchedHandle);
 }
 
-// ウィンドウのどこにファイルやフォルダを落としても開く（FR-041, DD-FILE-060）。ドラッグ中だけ、受け付けの表示（#drop-overlay）を重ねる
+// ウィンドウのどこにファイルやフォルダを落としても開く（FR-FILEIO-004, DD-FILEIO-030）。ドラッグ中だけ、受け付けの表示（#drop-overlay）を重ねる
 export function setupFileDrop() {
   const overlay = document.getElementById('drop-overlay');
   let depth = 0;
@@ -629,5 +629,5 @@ export function setupFileDrop() {
 }
 
 /* ==========================================================================
-   フォルダを開く（FR-043〜045, DD-FILE-070〜078）
+   フォルダを開く（FR-FILEIO-002、FR-FILEIO-009、FR-FILEIO-010, DD-FILEIO-040〜045、DD-FILEIO-050、DD-FILEIO-018、DD-FILEIO-019）
    ========================================================================== */

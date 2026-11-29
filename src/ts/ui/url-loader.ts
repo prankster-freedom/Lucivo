@@ -1,4 +1,4 @@
-// 公開 URL パラメータ（?url=... / #url=...）および表示状態パラメータ（FR-050, FR-061, DD-FILE-087, DD-FILE-093）
+// 公開 URL パラメータ（?url=... / #url=...）および表示状態パラメータ（FR-FILEIO-013, FR-WORKSPACE-007, DD-FILEIO-070, DD-WORKSPACE-040）
 // パラメータが指定されていない通常起動では外部通信を行わない（NFR-008）
 
 const FETCH_TIMEOUT_MS = 10000;
@@ -11,10 +11,10 @@ export interface DisplayStateSnapshot {
   tone: string;
   viewMode: string;
   visualLayout?: string;
-  /** 版面の比率の選択（FR-070。auto は省略） */
+  /** 版面の比率の選択（FR-VISUAL-015。auto は省略） */
   pageRatio?: string;
   lang?: 'ja' | 'en';
-  /** ページの言語のディレクトリ（Web 版の言語別のページ /ja/・/en/。スタンドアロン版は null。ARC-PUB-009） */
+  /** ページの言語のディレクトリ（Web 版の言語別のページ /ja/・/en/。スタンドアロン版は null。ARC-DELIVERY-009） */
   pageLang?: 'ja' | 'en' | null;
 }
 
@@ -55,7 +55,7 @@ export function extractMarkdownUrlFromLocation(search: string, hash: string): st
 }
 
 /**
- * window.location の search / hash から表示状態パラメータを抽出・検証する（FR-061）。
+ * window.location の search / hash から表示状態パラメータを抽出・検証する（FR-WORKSPACE-007）。
  * 不正な値・未定義の識別名は無視する。
  */
 export function parseDisplayStateParams(
@@ -97,7 +97,7 @@ export function parseDisplayStateParams(
     if (layout === 'single' && result.isVisualMode === undefined) result.isVisualMode = true;
   }
 
-  // 版面の比率（FR-070）。省略と auto は自動（画面の向きで決める）
+  // 版面の比率（FR-VISUAL-015）。省略と auto は自動（画面の向きで決める）
   const ratio = getMergedParam(searchParams, hashParams, 'ratio')?.toLowerCase();
   if (ratio === '16:10' || ratio === '10:16' || ratio === 'auto') result.pageRatio = ratio;
 
@@ -106,7 +106,7 @@ export function parseDisplayStateParams(
     result.lang = lang;
   }
 
-  // 発表モードの起動の合図（FR-069）。登録された識別名だけを受け付ける
+  // 発表モードの起動の合図（FR-STAGE-009）。登録された識別名だけを受け付ける
   const present = getMergedParam(searchParams, hashParams, 'present')?.toLowerCase();
   if (present && validPresentModes.includes(present)) {
     result.present = present;
@@ -210,7 +210,7 @@ export function matchLongestBranchRef(
 
 /**
  * GitHub の `tree` URL について、スラッシュを含むブランチ名（`feature/...` 等）の境目を
- * `matching-refs` API（最大 5 ページ・500 件）で解決する（FR-050, DD-FILE-087, #370）。
+ * `matching-refs` API（最大 5 ページ・500 件）で解決する（FR-FILEIO-013, DD-FILEIO-070, #370）。
  * `/tree/<ref>` のように 1 セグメントのみの場合や、一致するブランチがない・取得失敗時は
  * `parseGitHubTreeUrl()` の既定解釈へフォールバックする。
  */
@@ -379,7 +379,7 @@ export function buildAppUrlWithState(
   defaultViewMode: string
 ): string {
   const next = new URL(currentHref);
-  // present は起動の合図で、アドレスバーには残さない（FR-069。再読み込みや共有で再び始まらないように）
+  // present は起動の合図で、アドレスバーには残さない（FR-STAGE-009。再読み込みや共有で再び始まらないように）
   next.searchParams.delete('present');
   if (remoteUrl) next.searchParams.set('url', remoteUrl);
   else next.searchParams.delete('url');
@@ -421,7 +421,7 @@ export function buildAppUrlWithState(
   }
 
   if (displayState.pageLang && (displayState.lang === 'ja' || displayState.lang === 'en')) {
-    // 言語別のページでは、言語をパスの言語のディレクトリで表し、lang を付けない（FR-065, ARC-PUB-009）。
+    // 言語別のページでは、言語をパスの言語のディレクトリで表し、lang を付けない（FR-I18N-001, ARC-DELIVERY-009）。
     // /ja/ と /en/ は同じ深さのため、パスを書き換えても相対パスの参照は変わらない
     next.pathname = next.pathname.replace(/\/(?:ja|en)\/(index\.html)?$/, `/${displayState.lang}/$1`);
     next.searchParams.delete('lang');

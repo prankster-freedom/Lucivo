@@ -1,4 +1,4 @@
-/* ==================== 版面の比率とページ割り（FR-070, DTP-VTPL-150, ARC-PAGE-001〜007, DD-VTPL-150〜158） ==================== */
+/* ==================== 版面の比率とページ割り（FR-VISUAL-015, DTP-VTPL-150, ARC-VISUAL-005〜011, DD-VISUAL-100〜108） ==================== */
 /* Visualモードのページ単位で、表紙と各章を比率の箱（ページ）にする。<html data-page-ratio> は page-fit.ts が、
    ページの箱を使うとき（Visualモード・ページ単位・横 16:10）だけ付ける。この属性がないときは、今の表示・発表・印刷のまま。
    詰める段階（data-fit-step）・続きのページ（.is-continuation）・図の高さ（--fit-area-height）は page-fit.ts が決める。
@@ -10,7 +10,7 @@ html[data-page-ratio="10:16"] {
   --page-aspect-ratio: 10 / 16;
 }
 
-/* ページの大きさ（#455, DD-VTPL-151）: 1 ページの全体が表示枠に収まるよう、ページの幅（.exhibition-wrap の幅）の上限を、
+/* ページの大きさ（#455, DD-VISUAL-101）: 1 ページの全体が表示枠に収まるよう、ページの幅（.exhibition-wrap の幅）の上限を、
    表示枠の高さから決める（--page-max-width は page-fit.ts が測る）。縦の短い画面では、余る幅が左右の余白になる。
    ステージ発表と印刷は、画面で決めたページの幅（--page-width）を使うため、画面の表示だけに効かせる */
 @media screen {
@@ -19,7 +19,7 @@ html[data-page-ratio="10:16"] {
   }
 }
 
-/* ページの箱（DD-VTPL-151）: 中身の量で高さを変えない。余白は画面の幅（vw）によらない固定の値にし、発表と印刷で同じ組みにする */
+/* ページの箱（DD-VISUAL-101）: 中身の量で高さを変えない。余白は画面の幅（vw）によらない固定の値にし、発表と印刷で同じ組みにする */
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab) {
   --page-pad-y: 32px;
   --page-pad-x: 36px;
@@ -38,7 +38,7 @@ html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-he
 html[data-page-ratio] .exhibition-wrap.has-content-visibility:not(.is-single-page) > .exhibition-slab:nth-child(n+7) {
   contain-intrinsic-size: none;
 }
-/* 詰める段階 1 以上: 余白と行間を詰める（DD-VTPL-152） */
+/* 詰める段階 1 以上: 余白と行間を詰める（DD-VISUAL-102） */
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > [data-fit-step]:not([data-fit-step="0"]) {
   --page-pad-y: 22px;
   --page-pad-x: 28px;
@@ -58,7 +58,7 @@ html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab >
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab[data-fit-step]:not([data-fit-step="0"]) > h2 {
   margin-bottom: calc(0.6rem + var(--page-center-pad, 0px));
 }
-/* 縦 10:16（DTP-VTPL-150, DD-VTPL-160）: 幅の狭いページで題が上を占めないよう、余白を詰め、題を一段小さくする。
+/* 縦 10:16（DTP-VTPL-150, DD-VISUAL-110）: 幅の狭いページで題が上を占めないよう、余白を詰め、題を一段小さくする。
    札（STAGE nn）と印（2 / 3）を 1 行目の左右に置き、題を 2 行目に置く（目安は題 2 行まで）。
    余白の値は page-fit.ts の STEP_PAD_BOTTOM['10:16'] と同じにする */
 html[data-page-ratio="10:16"] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab) {
@@ -99,7 +99,7 @@ html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-sl
   margin-bottom: 1rem;
 }
 
-/* 図（DD-VTPL-153）: 表示枠の余白を固定の値にし（page-fit.ts の VIEWPORT_PAD）、高さの目安は page-fit.ts が残りの高さで上書きする */
+/* 図（DD-VISUAL-103）: 表示枠の余白を固定の値にし（page-fit.ts の VIEWPORT_PAD）、高さの目安は page-fit.ts が残りの高さで上書きする */
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) .exhibition-viewport,
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) .exhibition-slab-split:not(.is-stacked) .exhibition-viewport {
   padding: 24px;
@@ -111,7 +111,7 @@ html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab i
   object-fit: contain;
 }
 
-/* 続きのページ（DD-VTPL-155）: 題の右の 2 / 3 の印と、右下の「続く →」 */
+/* 続きのページ（DD-VISUAL-105）: 題の右の 2 / 3 の印と、右下の「続く →」 */
 .page-no-pill {
   margin-left: auto;
   flex-shrink: 0;
@@ -157,7 +157,7 @@ body[data-appearance="dark"] .page-no-pill {
   display: none !important;
 }
 
-/* ステージ発表（DD-VTPL-157）: ページの組みを変えずに、画面に合わせて一様に拡大する。
+/* ステージ発表（DD-VISUAL-107）: ページの組みを変えずに、画面に合わせて一様に拡大する。
    倍率（--page-stage-scale）は stage/index.ts が、舞台の余白（上 6vh・下 9vh・左右 6vw）を引いた大きさから決める */
 html.is-stage-show[data-page-ratio] #visual-stage-container {
   overflow: hidden;
@@ -208,7 +208,7 @@ html.is-stage-show.is-stage-overview[data-page-ratio] .exhibition-wrap > :is(.ex
   padding-top: calc(var(--page-pad-y) + var(--page-center-pad, 0px));
 }
 
-/* 印刷（DD-VTPL-158）: 画面で決めたページを、ページの幅のまま zoom で版面（277 × 172mm）に収め、1 ページに 1 枚ずつ刷る */
+/* 印刷（DD-VISUAL-108）: 画面で決めたページを、ページの幅のまま zoom で版面（277 × 172mm）に収め、1 ページに 1 枚ずつ刷る */
 @media print {
   html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard) {
     width: var(--page-width, 62rem);

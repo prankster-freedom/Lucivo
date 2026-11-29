@@ -1,7 +1,7 @@
 import { registerEscapeHandler } from '../ui/keymap';
 import { t, type I18nKey } from '../i18n';
 
-// 図の倍率（FR-005, DD-DIAG-045）。図のカードと Expand の画面で、同じ部品と同じ切替の処理を使う
+// 図の倍率（FR-MERMAID-004, DD-MERMAID-064）。図のカードと Expand の画面で、同じ部品と同じ切替の処理を使う
 //   Fit  : 縦横が描画領域に収まる（scale-fit。既定）
 //   1:n  : 横が描画領域に収まる（scale-width）
 //   n:1  : 縦が描画領域に収まる（scale-height）
@@ -64,7 +64,7 @@ export function setScaleMode(vp: Element, picker: Element | null, action: ScaleA
   closeScaleMenus(picker);
 }
 
-// Ctrl + ホイールで倍率を変えたときは、どの倍率も選んでいない状態にする（DD-DIAG-071）
+// Ctrl + ホイールで倍率を変えたときは、どの倍率も選んでいない状態にする（DD-MERMAID-071）
 export function clearScaleMode(vp: Element, picker: Element | null): void {
   Object.values(VIEWPORT_CLASS).forEach(cls => vp.classList.remove(cls));
   if (!picker) return;
