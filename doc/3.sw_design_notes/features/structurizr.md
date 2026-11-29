@@ -56,3 +56,12 @@ Core（揮発性: 高。対応構文を段階的に拡張している）。根�
 | DD-STRUCTURIZR-017 | 内蔵 `default` テーマのカスケード順（`themes.ts`） | オフライン完結原則（`NFR-001`）を維持するため外部 URL は引き続き `THEME_IGNORED` 警告とする一方、`theme default` / `themes default` は `themes.ts` の内蔵プリセットへ解決する。Pass 2 で `[...themeStyles, ...workspaceStyles]` の順に合成することで、DSL 内の記述順にかかわらずワークスペース `styles` が常に優先上書きされる                                                                                              |                                                      |     |     |
 | DD-STRUCTURIZR-018 | 式フィルタのトークン再構築と逐次評価（`expression.ts`） | `parser.ts` の `collectViewRules()` で空白なしの隣接トークン列・スペース区切りの `->` / `&&` / `                                                                                                                                                                                                                                                                                                                       |                                                      | ` および引用符付き式文字列を 1 式へ再構築し、Pass 2 で識別子参照を内部要素 ID へ正規化して未定義参照や未対応要素型を `ParseWarning` へ収集する。`view-resolver.ts` は `ViewSpec.rules` を記述順に逐次評価し、要素追加時は新規追加要素に関わる関係を自動有効化、関係式 `exclude` は要素を残してエッジのみ除外、関係式 `include` は両端要素がビューに存在する関係のみ再有効化する |  |
 | DD-STRUCTURIZR-019 | `filtered` ビュー解決とベースビュー非表示          | 公式仕様（`docs.structurizr.com/dsl/cookbook/filtered-view/`）に従い、`filtered <baseKey> <include                                                                                                                                                                                                                                                                                                                          | exclude> <tags> [key]` はベースビューを解決したうえで `tags` の OR 一致でノード・エッジをフィルタリングし、端点が欠けたエッジと空境界を除去して `autoLayout` を継承する。`resolveAllStructurizrViews()` では `filtered` ビューに参照されたベースビューを一覧から隠し（ドリルダウン先も対応する `filtered` ビューへ補正）、`view=<baseKey>` が明示指定された場合のみ `controller.ts` がベースビューを表示対象へ補完する |  |  |
+
+## 実装上の注意
+
+コードからは読み取りにくい点と、過去にはまった点。変えるときに確かめる。
+
+- 起動時および Structurizr を含まない文書では読み込まない（`NFR-006`）。`channel === 'web'` のビルドでのみ生成し、スタンドアロン版（`dist/`）には含めない（`NFR-008`）。
+- 画面表示中の `<svg>` は既存図と同じく `[data-stage-index]` の直下に配置し（`DD-STRUCTURIZR-010`）、ビュー切替バーと印刷専用コンテナ（`.lucivo-structurizr-print-all`）を兄弟要素に置く。
+- `elkjs`（`EPL-2.0 OR GPL-3.0-or-later`）のライセンス本文は、Web 版ビルド時に `public/js/STRUCTURIZR_LICENSES.txt` として自動出力する。
+- 版の更新時は `package.json` の `"elkjs"` を更新し、`npm run test:unit`（`tests/structurizr-core.test.cjs`）および `node tests/e2e.cjs testStructurizr` を通す。

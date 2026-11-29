@@ -33,7 +33,7 @@ flowchart TD
 
 - **`samples/notation_sample.md` への依存**: 図の並び（1 つ目がフローチャート）、数式・フロントマター・大きな図の内容や個数を前提にした判定がある。`samples/notation_sample.md` を変えたら、テストの判定とテスト仕様も見直す。
 - **ページ内で実行する関数**: `inspect*` の関数は `page.evaluate` でページ内で実行する。Node.js の変数は参照できないため、必要な値は引数で渡す。
-- **アプリのグローバルへの依存**: `state`、`renderApp`、`lastLoadedMarkdown`、`followedKey`（追従の鍵）、`#telemetry-status` の文言、`LucivoStage` を直接参照している（[js/app.js.md](../js/app.js.md)、[js/stage.js.md](../js/stage.js.md)）。
+- **アプリのグローバルへの依存**: `state`、`renderApp`、`lastLoadedMarkdown`、`followedKey`（追従の鍵）、`#telemetry-status` の文言、`LucivoStage` を直接参照している（[workspace.md](../../3.sw_design_notes/features/workspace.md) と [stage.md](../../3.sw_design_notes/features/stage.md) の「実装上の注意」）。
 - **`samples/visual-sample.md` への依存**: `TC-LIGHT-*`、`TC-SHOW-*` は、章の番号と図の並び（9 章のフローチャートが 1 つ目、シーケンス図が 4 つ目）を前提にしている。`TC-VTPL-014` は全スラブの雛形の並び（16 章が用語集、17 章がコールアウト）を、`TC-DIAG-023` は 13・14 章の見出しを照合する。発表のシーン数は定数 `SHOWCASE_SCENES`（表紙＋前書き＋章の数）1 か所で持つため、章を増減したらこの定数を直す。
 - **印刷の確認**: `page.pdf()` は印刷の CSS で出力する。ただし `page.emulateMedia({ media: 'screen' })` を明示した後は画面の CSS で出力されるため、印刷の CSS を調べた後は `media: null` に戻してから PDF を作る（`TC-VTPL-022`）。ページ数と用紙の向きは `inspectPdf()` で PDF の文字列から読む。
 - **スクロールの確認**: 編集位置への追従（`TC-DIAG-022`, `023`）は、動きを減らす設定（`reducedMotion: 'reduce'`）で開き、スクロールを即座に終えてから位置を調べる。スムーズスクロールのままでは、長い距離で 1.5 秒ほどかかり、途中の位置を読む。

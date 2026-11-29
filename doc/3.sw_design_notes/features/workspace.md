@@ -171,3 +171,34 @@ flowchart TD
 - **背景（DD-WORKSPACE-090）**: エディタ入力中に文字がショートカットとして誤動作するのを防ぐため、入力判定を厳密に行う。
 - **背景（DD-WORKSPACE-091）**: マウスを使わずに章単位のレビューや移動を高速に行えるようにし、思考の流れを止めない。`J` = 次（下）・`K` = 前（上）は vi に由来し、多くのサービスで使われている慣習に合わせる。キーボードの左右の並び（左が前・右が次）で操作したい利用者のために、`[`（前）/ `]`（次）も受け付ける。
   - 採らなかった案: `J` を前、`K` を次に入れ替える案。キーの左右の並びには合うが、慣習に慣れた利用者が戸惑う。
+
+## 実装上の注意
+
+コードからは読み取りにくい点と、過去にはまった点。変えるときに確かめる。
+
+- **テストからの間接的な依存**: `tests/e2e.cjs` は、ページ内のグローバルな `state`・`renderApp`・`lastLoadedMarkdown` と、`#telemetry-status` の文言（`Rendering` を含むかどうかで描画の完了を判定）を直接参照する。名前や文言を変えるときはテストも直す。
+- **CSS との間接的な依存**: 生成する HTML のクラス名（`lucivo-math`、`front-matter`、`fm-*`、`edge-curve-btn`、`exhibition-*`、`vs-*` など）と、雛形の組み替えで付ける CSS 変数（`--vs-n`、`--vs-cols`、`--vs-cols-wide`）は `style.css` が前提にしている。`--accent` などの CSS 変数は `syncCssTokens()` がパレットに合わせて上書きする。
+- **要素の探索範囲**: 図のカードの要素は、表示中のコンテナの中だけから探す。`document` 全体から探すと、別のモードの同じ番号のカードを拾う（`DD-WORKSPACE-012`）。
+- **図の枠はレンダラーへ移していない**: 図の枠（`.lucivo-slot` の `outerHTML` の置き換え）は、SVG のキャッシュの状態で中身が変わる。HTML に含めると、差分の再描画がブロックの HTML をキャッシュする前提が崩れるため、描画のあとに差し込む（#287）。
+- **見出しの元の行**: `renderApp()` は最上位のトークンの `raw` の改行を数えて `srcLine` を付ける。トークンを足す・除く処理（図のスロットへの置き換えなど）を入れるときも、行の数え方は元のトークンの `raw` で進める。`renderer.heading`（`setupMarkedHeadings()`）を別の拡張で上書きすると、`data-src-line` が出力されず、編集位置への追従（`FR-WORKSPACE-003`）が止まる（`DD-WORKSPACE-060`）。
+- **プレビューのスクロール**: J/K の章移動と編集位置への追従は、`previewScrollTopOf()` と `scrollBehavior()` を共有する。上端からの余白（`PREVIEW_SCROLL_MARGIN`）を変えると、両方とテスト（`TC-DIAG-022`）に効く。
+- **モーダル開閉の共通化**: `#zoom-modal` と `#shortcut-modal` の表示状態確認・開閉は `isModalOpen(id)` / `setModalOpen(id, open)` に統一しており、`stage.js` からもこれを参照する。
+- **キーボードナビゲーションと入力抑止**: `setupKeyboardShortcuts()` は非発表時に動作し、`document.activeElement` が `isEditableElement`（textarea / input / select）の場合はショートカットを抑止して文字入力を優先する（`DD-WORKSPACE-090`）。
+- **遅延読み込み**: `window.mermaid` / `window.katex` は、図・数式が現れるまで存在しない。`window.LucivoStage` は Visualモードの描画で読み込むまで存在しない。`setupMermaid()` は Mermaid がなければ何もしないため、描画の直前（`processDirtyBlocks()` で `loadLibrary('mermaid')` を待った後）に呼ぶ。
+- **モードの切替の画面の状態**: 高速モード / Visualモードのボタンの選択状態とスタイルバーの表示は、`syncStageModeUi()` だけで切り替える（`DD-WORKSPACE-070`）。`state.isVisualMode` を変える処理を足すときは、あわせてこの関数を呼ぶ。
+- **ウィンドウのタイトル**: `document.title` は `applyLoadedMarkdown()` だけで変える（`DD-WORKSPACE-021`）。読み込みの経路を増やすときは、`applyLoadedMarkdown()` を通すと、タイトル・読み取り専用・破棄の確認が揃う。
+- **要素の id**: `app.js` と `tests/e2e.cjs` が id で参照している（`#shortcut-modal`、`#zoom-modal` など）。id を変えるときは、両方を検索して直す。
+- **head に書かないライブラリ**: Mermaid と KaTeX は、`app.js` の `LIBRARIES` が必要になったときに読み込む（版もそこで固定している）。
+- **初期値で隠す要素**: スタイルバー（`#style-bar`）は `.is-hidden`、エディタの「閲覧 / 編集」の切り替え（`#editor-lock`）は `.hidden` を初期値に持ち、`app.js` が表示する（`DD-WORKSPACE-070`、`DD-FILEIO-025`）。どちらも Tailwind の `flex` などと同じ要素に付くため、`style.css` の詳細度の高い規則で隠している。初期値のクラスを外すと、起動直後に表示される。
+- **Web 版の利用状況計測（GTM / GA4、`DD-WORKSPACE-050`）**: ひな形 `src/index.html` の `LUCIVO_WEB_ANALYTICS_START`〜`END` は `gtm.js?id=GTM-KMQ3KLNT` 読み込み前に `gtm.start`（`event: 'gtm.js'`）を `dataLayer` へ積み、スタンドアロン版ビルド（`tools/build-app.cjs --channel standalone`）では除去される。GTM / GA4 側の設定および確認手順は次のとおり。
+  - **GTM の変数（データレイヤー変数）**: `release_channel`、`design_style`、`tone`、`present_mode` の 4 つをデータレイヤー変数として作成する。
+  - **GTM のトリガー（カスタムイベント）**: イベント名 `design_style_select`、`tone_select`、`present_mode_select` に対応するカスタムイベントトリガーを作成する（`.*` 正規表現一致で `^(design_style_select|tone_select|present_mode_select)$` にまとめることも可）。
+  - **GTM のタグ（GA4 イベント）**: 対象イベントごとに GA4 イベントタグを作成し、イベントパラメータに `release_channel` と該当パラメータ（`design_style` / `tone` / `present_mode`）を割り当てて公開する。
+  - **GA4 のカスタムディメンション**: GA4 管理画面（カスタム定義）で `release_channel`、`design_style`、`tone`、`present_mode` をイベントスコープのカスタムディメンションとして登録する。
+  - **動作確認（GTM Preview / GA4 リアルタイム）**:
+    1. GTM の「プレビュー」でカナリー版（`/preview/`）または正式版を開き、Tag Assistant のタイムライン先頭に `Container Loaded`（`gtm.js` / `gtm.start`）が発火していることを確認する。
+    2. デザインスタイル・トーン・発表モード（メニュー選択時）を切り替え、それぞれのカスタムイベントが発火して `release_channel` がプレビュー版で `preview`、正式版で `production` になっていることを確認する。
+    3. GA4 の「DebugView」または「レポート > リアルタイム」で、`design_style_select` / `tone_select` / `present_mode_select` とパラメータが受信されていることを確認する。
+    4. `http://localhost` 等のローカルビルドおよび `dist/index.html`（`file://`）ではカスタムイベントが送信されないことを確認する。
+- **読み込み順**: `index.html` で `tailwind.css` より後に読み込むため、同じ詳細度なら本ファイルが優先される。`tailwind.css` は生成物のため直接編集しない。
+- **クラス名の出どころ**: `lucivo-math`、`front-matter`、`fm-*`、`edge-curve-btn`、`exhibition-slab-split`、`is-stacked`、`vs-*`、`has-spotlight`、`is-spotlight`、`is-reached`、`has-stage-focus`、`is-stage-focused`、`vs-cover-*`、`vs-num`、`vs-label`、`slab-actions`、`kbd-key` などは `app.js` が、`signal-light-canvas`、`has-signal-light`、`is-stage-show`、`is-scene`、`is-built`、`is-building`、`stage-*` は `stage.js` が生成・付与するクラス名で、HTML ファイルには現れない。

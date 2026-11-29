@@ -353,3 +353,17 @@ sequenceDiagram
 - `src/ts/ui/folder-search.ts` に、行・見出し索引の作成（`indexMarkdownLines()`）、単一ファイルの検索（`searchInIndexedFile()`）、フォルダ全体の非同期横断検索（`runFolderSearch()` / `scheduleFolderSearch()`）、およびプレビュー・エディタへの移動と強調（`focusSearchMatchInCurrentDoc()` / `clearPreviewSearchHighlights()`）を置く。
 - **遅延索引キャッシュ**: フォルダを開いた時点では全ファイルを読み込まず、最初に検索語が入力されたときに `folder.getFile(path)` → `decodeMarkdown()` でテキストを読み、行配列とフェンス外の見出し一覧（`{ line, text }`）を `fileLinesCache`（キー: `path`、署名: `${lastModified}:${size}`）にキャッシュする。現在開いている文書（`path === runtime.currentFolderPath`）はエディタの最新テキストから索引を作る。25 ファイルごとに `setTimeout(0)` でメインスレッドに制御を返し、検索世代（`searchGeneration`）が変わったら古い検索を中断する。GitHub `tree` リモートフォルダでは大量の通信を防ぐため先頭 `REMOTE_SEARCH_FILE_LIMIT`（60 件）を検索対象とする。
 - **該当箇所への移動と強調**: 結果をクリックすると `openFolderSearchResult()` が必要なら `openFolderFile(match.path)` で文書を開いたうえで `focusSearchMatchInCurrentDoc()` を呼ぶ。エディタ側は `lineStartOffset()` と `measureEditorLineTop()` で該当行の一致語句を選択・スクロールする。プレビュー側は `[data-src-line]` から `match.line` 以前の直近見出し（Visualモードではその見出しを含む `.exhibition-slab`）を特定し、`TreeWalker` でテキストノードの一致箇所を `<mark class="lucivo-search-hit">` に包んで `previewScrollTopOf()` でスクロールする。
+
+## 実装上の注意
+
+コードからは読み取りにくい点と、過去にはまった点。変えるときに確かめる。
+
+- **フォルダの形**: フォルダは、File System Access API と `<input webkitdirectory>` のどちらで開いても、`openedFolder = { name, files, truncated, getFile(path) }` にそろえる（`DD-FILEIO-040`）。一覧・画像・ファイルを開く処理は、この形だけを使い、方式を区別しない。方式を足すときも、この形を作る関数を足す。
+- **相対パスの画像の 2 段階**: DOMPurify のフックは同期で、ファイルを待てない。フックでは `data-folder-src` を付けて `src` を消し、描画の後の `resolveFolderImages()` で blob URL を入れる。読み込み済みの URL は次の描画からフックの中で使う（`DD-FILEIO-050`）。フォルダを替えるときは `clearFolderImageUrls()` で URL を捨てる。
+- **ヘッダーのメニュー**: 開く・保存のメニューは `HEADER_MENUS` の組で開閉する。メニューを足すときは、この組に足すと、外側のクリックと Esc キーで閉じる処理と、片方を開くともう片方を閉じる処理が効く。`closeFileMenu` は、テストからも呼ぶ `closeHeaderMenus` の別名。
+- **開く・保存のメニューの項目**: 項目の並び（開く: 「ファイルを開く…」「フォルダを開く…」、同梱サンプル 3 件。保存: 「Markdown を保存（ファイル名）」「印刷 / PDF として保存…」）は `TC-FILE-002`・`TC-FILE-021` が文字で照合している。項目を増やすときはテストも直す。「前回のフォルダ「名前」を開く」（`#menu-open-recent-folder`）は、覚えたフォルダがあるときだけ `hidden` を外すため、テストは表示中の項目だけを数える。
+- **生成物を直接直さない**: `public/js/formatter.js` は `npm run build:prod` で作る。生成物はコミットしない（`doc/2.ARCHITECTURE.md` 4.14）ので、ソースを直したらビルドし直して確かめる。
+- **見えない文字**: 同梱する markdownlint の部品は、ゼロ幅接合子などの見えない文字を含む。`charset: 'ascii'` でビルドしているので、出力ではエスケープになる。設定を外すと `npm run lint` が失敗する。
+- **規則を足すとき**: 表示を変えないか、作者の書き方を不要に変えないかを確かめる。規則を足したら、`tests/fixtures/format/messy.md` に乱れの例を、`messy.expected.md` に整えた結果を足し、TC-FILE-036・037 を合格させる。
+- **ライセンス**: markdownlint の版を変えたら `npm run build:vendor` を実行し、`public/THIRD_PARTY_LICENSES.txt` を作り直す（同梱したパッケージを esbuild の metafile から集める）。
+- **テストへの影響**: 「ファイルを開く…」で開いた文書は整える。元のファイルとエディタの内容を照らし合わせるテストは、整形を止めるか、整えた文書と照らし合わせる（TC-FILE-029・035）。

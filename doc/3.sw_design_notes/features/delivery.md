@@ -60,3 +60,180 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 - `tools/build-vendor.cjs` を置く理由: 同梱ファイルを手で更新すると、`package.json` の版とずれるため。
 - `public/vendor/` を git で管理する理由: `public/` だけで動く状態を保ち、配布の手順にビルドを増やさないため。
 - 版を上げるときの注意: SVG の後処理の多くが Mermaid の出力の構造に依存している。`EXPORT_URLS` の版も合わせて変える。
+
+## 実装上の注意
+
+コードからは読み取りにくい点と、過去にはまった点。変えるときに確かめる。
+
+- **HTML の書き出し**: 処理は残しているが、0.2.0 ではボタン（`#btn-export-html`）がないため、つながない（`DD-DELIVERY-014`、`CR-001`）。
+- **Tailwind のクラス**: 生成する HTML で新しい Tailwind のクラスを使ったら、`npm run build` の後に `tools/build-tailwind-css.cjs` で `css/tailwind.css` を作り直す。
+- **同梱のライブラリの版**: SVG の後処理の多くが Mermaid の出力の構造（class 名、id、要素の並び）に依存している。版を上げるときは、テストを全件実行し、図の画像を目視で確認する。
+- **Tailwind のクラス**: フォルダの一覧と保存メニューは、`css/tailwind.css` に既にあるクラスと、`css/style.css` の専用のクラス（`.folder-pane` など）だけで組んでいる。新しい Tailwind のクラスを使うときは、`tools/build-tailwind-css.cjs` で作り直す。
+- **HTML エクスポート**: `document.documentElement.outerHTML` を書き出すため、`<head>` の読み込み（KaTeX の CSS など）は書き出した HTML にもそのまま入る。0.2.0 では、ヘッダーの `HTML` ボタン（`#btn-export-html`）を置いていない（`DD-DELIVERY-014`、`CR-001`）。作り直すときにボタンを戻す。
+- **参照は `./` で書く（`ARC-DELIVERY-009`）**: ひな形の `src`・`href` は `./` からの相対パスで書く。言語別のページ（1 階層深い）では、ビルドが `../` に書き換える。`./` 以外（`assets/…` のような書き方）は書き換わらず、言語別のページで読めなくなる。JavaScript で組み立てるアセットの参照は、`assetUrl()`（`src/ts/ui/asset-url.ts`）を通す。
+- **Tailwind のクラスの追加**: Tailwind は使っているクラスだけを事前に生成した `css/tailwind.css` を読み込んでいます。`index.html` や `src/ts/` で新しい Tailwind のクラスを使ったら、`npm run build` でビルドしてから `node tools/build-tailwind-css.cjs` で作り直し、`css/tailwind.css` をコミットしてください（クラス名はビルドした `js/app.js` から集めます）。作り直さないと、そのクラスは効きません。
+
+## ビルドスクリプトの実装上の注意
+
+### tools/build-tailwind-css.cjs
+
+
+ソース: [tools/build-tailwind-css.cjs](../../../tools/build-tailwind-css.cjs)／背景: アーキテクチャ設計書 2 章
+
+### 依存関係
+
+```mermaid
+flowchart TD
+  subgraph Dependencies
+    pw["playwright（リポジトリ直下の node_modules）"]
+    cdn["Tailwind CSS の CDN 版（版を固定）"]
+    src["src/index.html（HTML のひな形） / js/app.js（クラス名の候補）"]
+  end
+  tool["tools/build-tailwind-css.cjs"]
+  pw --> tool
+  cdn --> tool
+  src --> tool
+  subgraph Consumers
+    css["css/tailwind.css（生成物）"]
+  end
+  tool --> css
+```
+
+### 変更するときの注意
+
+- クラス名の候補は、`class="…"` の属性、`className` への代入、`classList` の引数から集める。それ以外の書き方（文字列を組み立てて作るクラス名など）で Tailwind のクラスを使うと、生成から漏れる。
+- Tailwind の設定（`fontFamily` の拡張）は、このスクリプトの中にある。フォントなどの設定を変えるときは、ここを直して作り直す。
+- 実行には、CDN へのインターネット接続が必要。
+- クラス名は、ビルドした `public/js/app.js` と `index.html` から集める。`app.js` はコミットしない出力のため、先に `npm run build` を実行する（なければ、このスクリプトは止まる）。生成した `css/tailwind.css` は、コミットする（`doc/2.ARCHITECTURE.md` 4.14）。
+
+### tools/build-html-pages.cjs
+
+
+ソース: [tools/build-html-pages.cjs](../../../tools/build-html-pages.cjs)／設計: アーキテクチャ設計書 4.14 `ARC-DELIVERY-009`、要求 `FR-I18N-001`／テスト: `TC-I18N-005`〜`009`、[tests/build-html-pages.test.cjs](../../../tests/build-html-pages.test.cjs)
+
+### 依存関係
+
+```mermaid
+flowchart LR
+  tpl["src/index.html（ひな形）"] --> pages["tools/build-html-pages.cjs"]
+  env["LUCIVO_PAGES_TARGET（production / preview）"] --> pages
+  app["tools/build-app.cjs"] -->|"writeHtmlPages(出力先, channel, target)"| pages
+  pages -->|web| ja["public/ja/index.html"]
+  pages -->|web| en["public/en/index.html"]
+  pages -->|web| root["public/index.html（転送用）"]
+  pages -->|standalone| dist["dist/index.html"]
+```
+
+### 注意点
+
+- **転送のスクリプトは文字列にして埋め込む**: `lucivoLangRedirect()` は、`toString()` で文字列にし、esbuild で縮めて `<script>` に入れる。関数の外の変数や `require` したものを参照すると、ブラウザで動かない。転送用のページは 1KB 未満に収める（単体テストで確かめる）。処理を足すときは、大きさに気を付ける。
+- **`<meta charset>` の直後に入れる**: 言語別のページでは、転送のスクリプトを `<meta charset="UTF-8" />` の直後に入れ、計測（GTM）より先に動かす。ひな形のこの行の書き方を変えると、ビルドが止まる。
+- **参照の書き換えは `./` で始まるものだけ**: `src="./…"`・`href="./…"` を `../` に書き換える。ひな形に `./` 以外の相対パスを書くと、言語別のページで読めなくなる。
+- **README への導線**: ひな形には日本語版の README を開く URL（`/preview/ja/`）を書き、英語版のページでは英語版の URL（`/preview/en/` と `README.en.md`）に置き換える。URL を変えるときは、`src/ts/i18n/index.ts` の `getReadmeViewerUrl()` と、本スクリプトの `README_URL_JA`・`README_URL_EN` をそろえる。
+- **説明文と OGP の文言（`PAGE_META`）**: 言語ごとの説明文と `og:locale` を持つ。日本語版を正とし、日本語版を変えたら、同じ作業の中で英語版も訳して変える（`AGENTS.repo.md` 12 章）。タイトルはひな形の `<title>` を使うため、ここには持たない。`og:image` は `OGP_IMAGE`（`AST-147`。本書の `tools/build-ogp-image.cjs` の節）を指す。
+- **`LUCIVO_PAGES_TARGET`**: 未指定は `production`（`hreflang` を書く）。`/preview/` のビルド（`deploy.yml`）だけが `preview` を渡し、`noindex` を書いて `hreflang` を書かない。
+
+### tools/build-ogp-image.cjs
+
+
+ソース: [tools/build-ogp-image.cjs](../../../tools/build-ogp-image.cjs)／デザイン: `DTP-010`、素材: `AST-147`／設計: アーキテクチャ設計書 4.14 `ARC-DELIVERY-009` とファイルの分類
+
+### 依存関係
+
+```mermaid
+flowchart LR
+  src["doc/0.DTP/assets/sources/ogp-image.svg（作図元）"] --> tool["tools/build-ogp-image.cjs"]
+  pw["playwright（Chromium）"] --> tool
+  tool --> png["public/assets/ogp/lucivo-ogp.png（1200×630。コミットする）"]
+  png --> pages["tools/build-html-pages.cjs（og:image の URL）"]
+```
+
+### 注意点
+
+- **ビルドのたびには動かさない**: 書き出しにブラウザが要るため、`css/tailwind.css` と同じく事前生成としてコミットする。作図元を変えたら、`node tools/build-ogp-image.cjs` を実行し、PNG もコミットする。
+- **Web 版だけ**: `tools/build-app.cjs` は、`assets/ogp/` をスタンドアロン版（`dist/`）へ写さない（`WEB_ONLY`）。
+- **大きさ**: 単体テスト（`tests/build-html-pages.test.cjs`）が、PNG の幅と高さ（1200×630）を確かめる。
+
+### tools/build-samples-data.cjs
+
+
+ソース: [tools/build-samples-data.cjs](../../../tools/build-samples-data.cjs)／設計: `DD-FILEIO-021`
+
+### 依存関係
+
+```mermaid
+flowchart TD
+  subgraph Dependencies
+    v["samples/visual-sample.md"]
+    n["samples/notation_sample.md"]
+  end
+  tool["tools/build-samples-data.cjs"]
+  v --> tool
+  n --> tool
+  subgraph Consumers
+    out["samples/samples-data.js（生成物）"]
+    app["js/app.js（loadLibrary('samples') で遅延読み込み）"]
+  end
+  tool --> out
+  out --> app
+```
+
+### 変更するときの注意
+
+- `samples/samples-data.js` はビルドの出力でコミットしない（`doc/2.ARCHITECTURE.md` 4.14）。`tools/build-app.cjs` が、出力先（`public/` または `dist/`）に毎回作る。このスクリプトは、出力先を受け取る関数 `buildSamplesData(outRoot)` を書き出し、単体でも実行できる。
+- `samples/*.md` は、常に `public/samples/` から読む。ここを変えた後は、ビルドし直さないと `file://` で古いサンプルが読み込まれ、`TC-FILE-003` の一致検証が失敗する。
+- 改行コードは LF（`\n`）に統一し、先頭の UTF-8 BOM（`\uFEFF`）は除いて出力する。
+
+### tools/build-vendor.cjs
+
+
+ソース: [tools/build-vendor.cjs](../../../tools/build-vendor.cjs)／設計: [delivery.md](../../3.sw_design_notes/features/delivery.md)
+
+- 実行すると `public/vendor/` を消して作り直す。`public/vendor/` に手で置いたファイルは残らない。
+- ライブラリやフォントの版を変えたら、`npm install` のあとに実行し、`src/ts/` の `EXPORT_URLS`（`app.ts`・`ui/slab-export.ts`・`ui/state.ts`）の版も合わせる。
+- KaTeX のフォントは woff2 だけを同梱する。`katex.min.css` は woff・ttf も指定しているが、woff2 に対応するブラウザはそれらを読み込まない。
+- `public/THIRD_PARTY_LICENSES.txt` には、`public/vendor/` のライブラリとフォントに加え、`js/formatter.js`（`tools/build-app.cjs` でビルドする Markdown の整形の部品）に同梱するパッケージのライセンスも載せる。同梱するパッケージは、esbuild の metafile から集める（`bundledPackages()`。手で一覧を持つと版の更新でずれるため。`DD-FILEIO-080`）。
+
+### tools/capture-readme-shots.cjs
+
+
+ソース: [tools/capture-readme-shots.cjs](../../../tools/capture-readme-shots.cjs)
+
+README の冒頭に載せる画面写真（Visualモードの表紙と要点カード）を撮り直す。主にエージェントが、画面の見た目を変えたときに実行する。配布物には含めない。
+
+### 使い方
+
+```sh
+node tools/capture-readme-shots.cjs [出力先のフォルダ]
+```
+
+既定の出力先は `doc/images/readme/`（`AGENTS.repo.md` 2 章）。Playwright の Chromium が必要（`npx playwright install chromium`）。
+
+### 依存関係
+
+```mermaid
+flowchart TD
+  subgraph Dependencies
+    app["index.html・js/app.js・css/"]
+    sample["samples/visual-sample.md"]
+    pw["playwright（Chromium）"]
+  end
+  tool["tools/capture-readme-shots.cjs"]
+  app --> tool
+  sample --> tool
+  pw --> tool
+  subgraph Outputs
+    cover["doc/images/readme/visual-cover.png"]
+    cards["doc/images/readme/visual-cards.png"]
+  end
+  tool --> cover
+  tool --> cards
+  cover --> readme["README.md"]
+  cards --> readme
+```
+
+### 変更するときの注意
+
+- 撮る章は、`visual-sample.md` の章の題（「4列カード」）で探している。サンプルの章の題を変えたら、スクリプトも合わせる。
+- 右下の状態表示（`#telemetry-pill`）と章の操作部（`.slab-actions`）は、CSS で隠して撮る。README の写真に操作部を写さないため。
+- 撮った後は、画像を開いて、崩れや写り込みがないことを確かめてからコミットする。
