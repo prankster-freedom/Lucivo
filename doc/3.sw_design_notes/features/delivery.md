@@ -65,20 +65,17 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 
 コードからは読み取りにくい点と、過去にはまった点。変えるときに確かめる。
 
-- **HTML の書き出し**: 処理は残しているが、0.2.0 ではボタン（`#btn-export-html`）がないため、つながない（`DD-DELIVERY-014`、`CR-001`）。
-- **Tailwind のクラス**: 生成する HTML で新しい Tailwind のクラスを使ったら、`npm run build` の後に `tools/build-tailwind-css.cjs` で `css/tailwind.css` を作り直す。
+- **HTML の書き出し（`DD-DELIVERY-012`。停止の経緯は `DD-DELIVERY-014`）**: `document.documentElement.outerHTML` を書き出すため、`<head>` の読み込み（KaTeX の CSS など）は書き出した HTML にもそのまま入る。書き出しの処理は残しているが、0.2.0 ではヘッダーの `HTML` ボタン（`#btn-export-html`）がないため、つながない（`CR-001`）。作り直すときにボタンを戻す。
+- **Tailwind のクラスの追加**: Tailwind は使っているクラスだけを事前に生成した `css/tailwind.css` を読み込む。`index.html` や `src/ts/` で新しい Tailwind のクラスを使ったら、`npm run build` でビルドしてから `node tools/build-tailwind-css.cjs` で作り直し、`css/tailwind.css` をコミットする（クラス名は、ビルドした `js/app.js` から集める）。作り直さないと、そのクラスは効かない。フォルダの一覧と保存メニューは、`css/tailwind.css` に既にあるクラスと、`css/style.css` の専用のクラス（`.folder-pane` など）だけで組んでいる。
 - **同梱のライブラリの版**: SVG の後処理の多くが Mermaid の出力の構造（class 名、id、要素の並び）に依存している。版を上げるときは、テストを全件実行し、図の画像を目視で確認する。
-- **Tailwind のクラス**: フォルダの一覧と保存メニューは、`css/tailwind.css` に既にあるクラスと、`css/style.css` の専用のクラス（`.folder-pane` など）だけで組んでいる。新しい Tailwind のクラスを使うときは、`tools/build-tailwind-css.cjs` で作り直す。
-- **HTML エクスポート**: `document.documentElement.outerHTML` を書き出すため、`<head>` の読み込み（KaTeX の CSS など）は書き出した HTML にもそのまま入る。0.2.0 では、ヘッダーの `HTML` ボタン（`#btn-export-html`）を置いていない（`DD-DELIVERY-014`、`CR-001`）。作り直すときにボタンを戻す。
 - **参照は `./` で書く（`ARC-DELIVERY-009`）**: ひな形の `src`・`href` は `./` からの相対パスで書く。言語別のページ（1 階層深い）では、ビルドが `../` に書き換える。`./` 以外（`assets/…` のような書き方）は書き換わらず、言語別のページで読めなくなる。JavaScript で組み立てるアセットの参照は、`assetUrl()`（`src/ts/ui/asset-url.ts`）を通す。
-- **Tailwind のクラスの追加**: Tailwind は使っているクラスだけを事前に生成した `css/tailwind.css` を読み込んでいます。`index.html` や `src/ts/` で新しい Tailwind のクラスを使ったら、`npm run build` でビルドしてから `node tools/build-tailwind-css.cjs` で作り直し、`css/tailwind.css` をコミットしてください（クラス名はビルドした `js/app.js` から集めます）。作り直さないと、そのクラスは効きません。
 
 ## ビルドスクリプトの実装上の注意
 
 ### tools/build-tailwind-css.cjs
 
 
-ソース: [tools/build-tailwind-css.cjs](../../../tools/build-tailwind-css.cjs)／背景: アーキテクチャ設計書 2 章
+ソース: [tools/build-tailwind-css.cjs](../../../tools/build-tailwind-css.cjs)／背景: アーキテクチャ設計書 1.1
 
 ### 依存関係
 
@@ -104,12 +101,12 @@ flowchart TD
 - クラス名の候補は、`class="…"` の属性、`className` への代入、`classList` の引数から集める。それ以外の書き方（文字列を組み立てて作るクラス名など）で Tailwind のクラスを使うと、生成から漏れる。
 - Tailwind の設定（`fontFamily` の拡張）は、このスクリプトの中にある。フォントなどの設定を変えるときは、ここを直して作り直す。
 - 実行には、CDN へのインターネット接続が必要。
-- クラス名は、ビルドした `public/js/app.js` と `index.html` から集める。`app.js` はコミットしない出力のため、先に `npm run build` を実行する（なければ、このスクリプトは止まる）。生成した `css/tailwind.css` は、コミットする（`doc/2.ARCHITECTURE.md` 4.14）。
+- クラス名は、ビルドした `public/js/app.js` と `index.html` から集める。`app.js` はコミットしない出力のため、先に `npm run build` を実行する（なければ、このスクリプトは止まる）。生成した `css/tailwind.css` は、コミットする（`doc/2.ARCHITECTURE.md` 6.1）。
 
 ### tools/build-html-pages.cjs
 
 
-ソース: [tools/build-html-pages.cjs](../../../tools/build-html-pages.cjs)／設計: アーキテクチャ設計書 4.14 `ARC-DELIVERY-009`、要求 `FR-I18N-001`／テスト: `TC-I18N-005`〜`009`、[tests/build-html-pages.test.cjs](../../../tests/build-html-pages.test.cjs)
+ソース: [tools/build-html-pages.cjs](../../../tools/build-html-pages.cjs)／設計: アーキテクチャ設計書 6.1 `ARC-DELIVERY-009`、要求 `FR-I18N-001`／テスト: `TC-I18N-005`〜`009`、[tests/build-html-pages.test.cjs](../../../tests/build-html-pages.test.cjs)
 
 ### 依存関係
 
@@ -136,7 +133,7 @@ flowchart LR
 ### tools/build-ogp-image.cjs
 
 
-ソース: [tools/build-ogp-image.cjs](../../../tools/build-ogp-image.cjs)／デザイン: `DTP-010`、素材: `AST-147`／設計: アーキテクチャ設計書 4.14 `ARC-DELIVERY-009` とファイルの分類
+ソース: [tools/build-ogp-image.cjs](../../../tools/build-ogp-image.cjs)／デザイン: `DTP-010`、素材: `AST-147`／設計: アーキテクチャ設計書 6.1 `ARC-DELIVERY-009` とファイルの分類
 
 ### 依存関係
 
@@ -164,12 +161,10 @@ flowchart LR
 ```mermaid
 flowchart TD
   subgraph Dependencies
-    v["samples/visual-sample.md"]
-    n["samples/notation_sample.md"]
+    s["public/samples/ の 6 種（visual-sample・notation_sample・notation_sample_extra1・museum-walk-sample・print-sample・sample-Structurizr）と、あれば英語版（*.en.md）"]
   end
   tool["tools/build-samples-data.cjs"]
-  v --> tool
-  n --> tool
+  s --> tool
   subgraph Consumers
     out["samples/samples-data.js（生成物）"]
     app["js/app.js（loadLibrary('samples') で遅延読み込み）"]
@@ -180,7 +175,7 @@ flowchart TD
 
 ### 変更するときの注意
 
-- `samples/samples-data.js` はビルドの出力でコミットしない（`doc/2.ARCHITECTURE.md` 4.14）。`tools/build-app.cjs` が、出力先（`public/` または `dist/`）に毎回作る。このスクリプトは、出力先を受け取る関数 `buildSamplesData(outRoot)` を書き出し、単体でも実行できる。
+- `samples/samples-data.js` はビルドの出力でコミットしない（`doc/2.ARCHITECTURE.md` 6.1）。`tools/build-app.cjs` が、出力先（`public/` または `dist/`）に毎回作る。このスクリプトは、出力先を受け取る関数 `buildSamplesData(outRoot)` を書き出し、単体でも実行できる。
 - `samples/*.md` は、常に `public/samples/` から読む。ここを変えた後は、ビルドし直さないと `file://` で古いサンプルが読み込まれ、`TC-FILE-003` の一致検証が失敗する。
 - 改行コードは LF（`\n`）に統一し、先頭の UTF-8 BOM（`\uFEFF`）は除いて出力する。
 

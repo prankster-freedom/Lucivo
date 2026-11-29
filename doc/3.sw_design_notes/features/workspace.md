@@ -59,7 +59,7 @@ flowchart TD
   F --> G["setupMermaid(モード) → mermaid.render()"]
   G --> H{"描画世代が最新か（DD-WORKSPACE-011）"}
   H -->|古い| I["結果を捨てて終了"]
-  H -->|最新| J["postProcessSvg()：図種の判定 → 装飾 → id の一意化（DD-MERMAID-020〜030）"]
+  H -->|最新| J["postProcessSvg()：図種の判定 → 装飾 → id の一意化（DD-MERMAID-020〜025、DD-MERMAID-040〜049）"]
   J --> K["キャッシュに保存し、描画開始時のコンテナ内のカードに書き込む"]
 ```
 
@@ -77,7 +77,7 @@ flowchart TD
 
 | ID               | 要素 | 内容 | 対応する要求                                   |
 | :--------------- | :--- | :--- | :--------------------------------------------- |
-| DD-WORKSPACE-020 | ブランドロゴと Favicon（`#app-favicon`、`.brand-logo-light`、`.brand-logo-dark`） | `<head>` に Favicon（`AST-010`）、ヘッダー左端にカプセルロゴ（`AST-011`）、初期案内にフルバナーロゴ（`AST-012`）を配置する。画像ロゴは Light 用・Dark 用の両方を配置して `body[data-appearance]` の CSS で即座に表示を切り替え、Favicon はテーマ切替時に `href` を `./assets/logos/${state.appearance}/favicon.svg` に更新する | `FR-WORKSPACE-004`, `FR-FILEIO-001`, `DTP-005` |
+| DD-WORKSPACE-020 | ブランドロゴと Favicon（`#app-favicon`、`.brand-logo-light`、`.brand-logo-dark`） | `<head>` に Favicon（`AST-010`）、ヘッダー左端にカプセルロゴ（`AST-011`）、初期案内にフルバナーロゴ（`AST-012`）を配置する。画像ロゴは Light 用・Dark 用の両方を配置して `body[data-appearance]` の CSS で再読み込みなしに表示を切り替え、Favicon はテーマ切替時に `href` を `./assets/logos/${state.appearance}/favicon.svg` に更新する | `FR-WORKSPACE-004`, `FR-FILEIO-001`, `DTP-005` |
 
 ### DD-WORKSPACE-021 ウィンドウのタイトル（`FR-WORKSPACE-006`）
 
@@ -122,7 +122,7 @@ flowchart TD
 - `src/ts/ui/analytics.ts` に `getReleaseChannel(version)`、`resolveReleaseChannel(env)`、`trackWebEvent(eventName, params, env)` を配置する。
 - `getReleaseChannel(version)` は `APP_VERSION`（`__LUCIVO_VERSION__`）に `'(build id:'` が含まれない場合 `null`、`'-canary'` が含まれる場合 `'preview'`、それ以外を `'production'` と判定する。`resolveReleaseChannel()` はさらに `window.location.protocol === 'file:'` または `navigator.webdriver === true` を `null` とし、ローカル開発・スタンドアロン版・E2E 実行時のイベント送信を抑止する。
 - 送信箇所は次の 3 か所とし、起動時の `applyInitialDisplayStateFromUrl()` からは呼び出さない。
-  1. `src/ts/app.ts` の `selectInfographicStyle(style)`: `trackWebEvent('design_style_select', { design_style: style })`
+  1. `src/ts/ui/view-controls.ts` の `selectInfographicStyle(style)`: `trackWebEvent('design_style_select', { design_style: style })`
   2. `src/ts/ui/view-controls.ts` の `selectTone(toneId)`: `getToneEntry(toneId)` から不変の集計用 ID `analyticsId`（`000-default` または `NNN-<id>` 形式）を取得し、`trackWebEvent('tone_select', { tone: toneEntry.id, tone_id: toneEntry.analyticsId, appearance: state.appearance })` を送信する
   3. `src/ts/ui/present-modes.ts` の `loadMode(id)`: `trackWebEvent('present_mode_select', { present_mode: id })`
 - **カラートーン集計用 ID の一意性管理**: `src/ts/ui/state.ts` の `ColorToneSpec` に `analyticsId` を持たせ、廃止済みトーンの番号・ID・`analyticsId` は `doc/0.DTP/assets/color-tones/retired.json` に永久予約する。`tools/check-tones.cjs`（`npm run lint` に組み込み）により、ストック文書（`doc/0.DTP/assets/color-tones/`）内の番号・ID 重複、`retired.json` との重複・再利用、および製品 `COLOR_TONES` の `analyticsId` とストック番号・ID の整合を自動検査する。
@@ -191,14 +191,14 @@ flowchart TD
 - **head に書かないライブラリ**: Mermaid と KaTeX は、`app.js` の `LIBRARIES` が必要になったときに読み込む（版もそこで固定している）。
 - **初期値で隠す要素**: スタイルバー（`#style-bar`）は `.is-hidden`、エディタの「閲覧 / 編集」の切り替え（`#editor-lock`）は `.hidden` を初期値に持ち、`app.js` が表示する（`DD-WORKSPACE-070`、`DD-FILEIO-025`）。どちらも Tailwind の `flex` などと同じ要素に付くため、`style.css` の詳細度の高い規則で隠している。初期値のクラスを外すと、起動直後に表示される。
 - **Web 版の利用状況計測（GTM / GA4、`DD-WORKSPACE-050`）**: ひな形 `src/index.html` の `LUCIVO_WEB_ANALYTICS_START`〜`END` は `gtm.js?id=GTM-KMQ3KLNT` 読み込み前に `gtm.start`（`event: 'gtm.js'`）を `dataLayer` へ積み、スタンドアロン版ビルド（`tools/build-app.cjs --channel standalone`）では除去される。GTM / GA4 側の設定および確認手順は次のとおり。
-  - **GTM の変数（データレイヤー変数）**: `release_channel`、`design_style`、`tone`、`present_mode` の 4 つをデータレイヤー変数として作成する。
+  - **GTM の変数（データレイヤー変数）**: `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode` の 6 つをデータレイヤー変数として作成する。
   - **GTM のトリガー（カスタムイベント）**: イベント名 `design_style_select`、`tone_select`、`present_mode_select` に対応するカスタムイベントトリガーを作成する（`.*` 正規表現一致で `^(design_style_select|tone_select|present_mode_select)$` にまとめることも可）。
-  - **GTM のタグ（GA4 イベント）**: 対象イベントごとに GA4 イベントタグを作成し、イベントパラメータに `release_channel` と該当パラメータ（`design_style` / `tone` / `present_mode`）を割り当てて公開する。
-  - **GA4 のカスタムディメンション**: GA4 管理画面（カスタム定義）で `release_channel`、`design_style`、`tone`、`present_mode` をイベントスコープのカスタムディメンションとして登録する。
+  - **GTM のタグ（GA4 イベント）**: 対象イベントごとに GA4 イベントタグを作成し、イベントパラメータに `release_channel` と該当パラメータ（`design_style` / `tone`・`tone_id`・`appearance` / `present_mode`）を割り当てて公開する。
+  - **GA4 のカスタムディメンション**: GA4 管理画面（カスタム定義）で `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode` をイベントスコープのカスタムディメンションとして登録する。
   - **動作確認（GTM Preview / GA4 リアルタイム）**:
     1. GTM の「プレビュー」でカナリー版（`/preview/`）または正式版を開き、Tag Assistant のタイムライン先頭に `Container Loaded`（`gtm.js` / `gtm.start`）が発火していることを確認する。
     2. デザインスタイル・トーン・発表モード（メニュー選択時）を切り替え、それぞれのカスタムイベントが発火して `release_channel` がプレビュー版で `preview`、正式版で `production` になっていることを確認する。
     3. GA4 の「DebugView」または「レポート > リアルタイム」で、`design_style_select` / `tone_select` / `present_mode_select` とパラメータが受信されていることを確認する。
     4. `http://localhost` 等のローカルビルドおよび `dist/index.html`（`file://`）ではカスタムイベントが送信されないことを確認する。
-- **読み込み順**: `index.html` で `tailwind.css` より後に読み込むため、同じ詳細度なら本ファイルが優先される。`tailwind.css` は生成物のため直接編集しない。
+- **読み込み順**: `index.html` で `tailwind.css` より後に読み込むため、同じ詳細度なら `src/css/style.css` が束ねる各 CSS が優先される。`tailwind.css` は生成物のため直接編集しない。
 - **クラス名の出どころ**: `lucivo-math`、`front-matter`、`fm-*`、`edge-curve-btn`、`exhibition-slab-split`、`is-stacked`、`vs-*`、`has-spotlight`、`is-spotlight`、`is-reached`、`has-stage-focus`、`is-stage-focused`、`vs-cover-*`、`vs-num`、`vs-label`、`slab-actions`、`kbd-key` などは `app.js` が、`signal-light-canvas`、`has-signal-light`、`is-stage-show`、`is-scene`、`is-built`、`is-building`、`stage-*` は `stage.js` が生成・付与するクラス名で、HTML ファイルには現れない。
