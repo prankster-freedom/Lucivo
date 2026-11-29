@@ -397,7 +397,7 @@ async function testFileLoading(browser) {
   await page.close();
 }
 
-// TC-FILE-035: 公開 URL パラメータ（?url=... / #url=...）からの Markdown 読み込み（FR-050, DD-FILE-087）
+// TC-FILE-035: 公開 URL パラメータ（?url=... / #url=...）からの Markdown 読み込み（FR-FILEIO-013, DD-FILEIO-070）
 async function testUrlLoading(browser) {
   const sjisBuf = fs.readFileSync(path.join(ROOT_DIR, 'tests', 'fixtures', 'encoding', 'sjis-lf.md'));
   const sjisExpected = fs.readFileSync(path.join(ROOT_DIR, 'tests', 'fixtures', 'encoding', 'source.md'), 'utf8').replace(/\r\n?/g, '\n');
@@ -446,7 +446,7 @@ async function testUrlLoading(browser) {
   await p2.goto(`${APP_URL}#url=${encodeURIComponent('https://example.com/docs/sjis_note.md')}`);
   await p2.waitForFunction(() => document.getElementById('markdown-editor') && document.getElementById('markdown-editor').value.length > 0, null, { timeout: 10000 });
   await waitRendered(p2);
-  // URL から開いた文書も、読み込み時に整える（FR-053）。期待する文書は source.md を同じ部品で整えたもの
+  // URL から開いた文書も、読み込み時に整える（FR-FILEIO-006）。期待する文書は source.md を同じ部品で整えたもの
   const hashRes = await p2.evaluate(src => ({
     val: document.getElementById('markdown-editor').value,
     readOnly: document.getElementById('markdown-editor').readOnly,
@@ -853,7 +853,7 @@ async function testUrlLoading(browser) {
       && sharedQuery.includes('style=cards') && sharedQuery.includes('tone=cobalt-workshop'),
       JSON.stringify({ sharedQuery }));
 
-    // TC-FILE-051: 起動画面サムネイルカード（Web 版 4 枚・別タブ遷移 / スタンドアロン版 2 枚・戻る対応、FR-007, FR-068）
+    // TC-FILE-051: 起動画面サムネイルカード（Web 版 4 枚・別タブ遷移 / スタンドアロン版 2 枚・戻る対応、FR-FILEIO-001, FR-FILEIO-015）
     const ctx51 = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ja-JP' });
     const p51 = await ctx51.newPage();
     await mockWebSamples(p51);
@@ -924,7 +924,7 @@ async function testUrlLoading(browser) {
         && distBackToGuide,
       JSON.stringify({ webCards, narrowOverflow, visualOpened, webSampleUrl, distCards, distBackToGuide }));
 
-    // TC-FILE-052: present=museum-walk による自動起動と Esc 復帰・スマホ抑止・スタンドアロン無視（FR-069）
+    // TC-FILE-052: present=museum-walk による自動起動と Esc 復帰・スマホ抑止・スタンドアロン無視（FR-STAGE-009）
     const ctx52 = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ja-JP' });
     const p52 = await ctx52.newPage();
     await mockWebSamples(p52);
@@ -1276,7 +1276,7 @@ async function testLocalImages(browser) {
       const loaded = alt => { const i = img(alt); return Boolean(i && i.complete && i.naturalWidth > 0); };
       return {
         visual: state.isVisualMode,
-        fileUrl: loaded('file-url'), htmlFileUrl: loaded('html-file-url'), // 指定した幅（width="48"）を、組んだときの幅で見る。版面の比率のページでは、詰める段階の zoom で画面上の幅が縮むため（DD-VTPL-152）
+        fileUrl: loaded('file-url'), htmlFileUrl: loaded('html-file-url'), // 指定した幅（width="48"）を、組んだときの幅で見る。版面の比率のページでは、詰める段階の zoom で画面上の幅が縮むため（DD-VISUAL-102）
         htmlWidth: img('html-file-url') && img('html-file-url').offsetWidth, abs: loaded('abs'),
         missing,
         jsSrc: img('js') ? img('js').getAttribute('src') : 'removed',
@@ -1476,7 +1476,7 @@ async function testFolder(browser) {
   const unexpected = page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND|Failed to load resource/.test(e));
   record('TC-FILE-025', fellBack && prefer && unexpected.length === 0, JSON.stringify({ fellBack, prefer, errors: unexpected }));
 
-  // TC-FILE-049: フォルダ内文書の横断全文検索と該当箇所への移動・強調（FR-064, #331）
+  // TC-FILE-049: フォルダ内文書の横断全文検索と該当箇所への移動・強調（FR-FILEIO-012, #331）
   await page.evaluate(() => {
     const file = (name, text, type) => ({ kind: 'file', name, getFile: async () => new File([text], name, { type }) });
     const dir = (name, children) => ({
@@ -1641,7 +1641,7 @@ const ENCODING_CASES = [
 
 async function testEncoding(browser) {
   const page = await openStagePage(browser);
-  // 文字コードの判定だけを確かめるため、読み込み時の整形（FR-053）は止める。整形は testFormatter で確かめる
+  // 文字コードの判定だけを確かめるため、読み込み時の整形（FR-FILEIO-006）は止める。整形は testFormatter で確かめる
   await page.evaluate(() => localStorage.setItem('lucivo.formatOnLoad', '0'));
   const expected = fs.readFileSync(path.join(ENCODING_FIXTURE, 'source.md'), 'utf8');
   const dialogs = [];
@@ -1701,7 +1701,7 @@ async function testEncoding(browser) {
   await page.context().close();
 }
 
-// TC-FILE-046: ローカルファイルの外部更新の自動反映（FR-062, DD-FILE-094, #282）
+// TC-FILE-046: ローカルファイルの外部更新の自動反映（FR-FILEIO-014, DD-FILEIO-090, #282）
 async function testAutoReload(browser) {
   const page = await openApp(browser);
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -1811,9 +1811,9 @@ async function testAutoReload(browser) {
   await page.context().close();
 }
 
-// TC-FILE-048: Web 版の利用状況計測とスタンドアロン版・E2E の抑止（FR-063, #321）
+// TC-FILE-048: Web 版の利用状況計測とスタンドアロン版・E2E の抑止（FR-WORKSPACE-010, #321）
 async function testWebAnalytics(browser) {
-  // 計測は言語別のページ（/ja/・/en/）で行い、ルートの転送用のページには含めない（FR-063, FR-065）
+  // 計測は言語別のページ（/ja/・/en/）で行い、ルートの転送用のページには含めない（FR-WORKSPACE-010, FR-I18N-001）
   const webHtmls = ['ja', 'en'].map(lang => fs.readFileSync(path.join(ROOT_DIR, 'public', lang, 'index.html'), 'utf8'));
   const rootHtml = fs.readFileSync(path.join(ROOT_DIR, 'public', 'index.html'), 'utf8');
   const distHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');

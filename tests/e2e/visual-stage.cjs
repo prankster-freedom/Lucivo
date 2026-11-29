@@ -165,7 +165,7 @@ async function testVisualStageQuality(browser) {
   }
   record('TC-DIAG-019', rows.every(r => r.ok), JSON.stringify(rows));
 
-  // TC-DIAG-021 Visual Stage の自動 2 段組みレイアウトと 1 段組みへの自動フォールバック（FR-015, DD-DIAG-040〜042）
+  // TC-DIAG-021 Visual Stage の自動 2 段組みレイアウトと 1 段組みへの自動フォールバック（FR-MERMAID-006, DD-MERMAID-060〜062）
   await setMode(page, { style: 'shapes', appearance: 'light' });
   const splitCheck = await page.evaluate(() => {
     const root = document.getElementById('visual-stage-container');
@@ -213,9 +213,9 @@ async function testVisualStageQuality(browser) {
   });
   record('TC-DIAG-032', tag.lines === 1 && tag.whiteSpace === 'nowrap' && tag.height <= tag.fontSize * 2, JSON.stringify(tag));
 
-  // TC-DIAG-038 2 段組みの解説の置き方と、図の拡大の上限（DTP-VTPL-060, DD-DIAG-044, #146）
+  // TC-DIAG-038 2 段組みの解説の置き方と、図の拡大の上限（DTP-VTPL-060, DD-MERMAID-063, #146）
   // 章の高さが中身で決まる表示（シングルページ表示）で確かめる。ページ単位では、章が版面の比率の箱になり、
-  // 図の高さは版面の残りで決まるため（DD-VTPL-153）、画面より長い図の上限は働かない
+  // 図の高さは版面の残りで決まるため（DD-VISUAL-103）、画面より長い図の上限は働かない
   const setLayout038 = async id => {
     await page.evaluate(layoutId => document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`).click(), id);
     await page.waitForTimeout(400);
@@ -663,7 +663,7 @@ async function testVisualTemplates(browser) {
   record('TC-VTPL-006', !!(q && l) && q.borderLeft === 0 && q.align === 'center' && q.size > q.body && /“/.test(q.mark) && q.citeSmaller
     && l.size > l.body && l.bar === '4px', JSON.stringify({ quote: q, lead: l }));
 
-  // TC-VTPL-012 ベクター装飾素材の描画確認（FR-017, DD-VTPL-014, DD-VTPL-024）
+  // TC-VTPL-012 ベクター装飾素材の描画確認（FR-VISUAL-002, DD-VISUAL-017, DD-VISUAL-034）
   const motifs = await page.evaluate(() => {
     const root = document.getElementById('visual-stage-container');
     const cs = (el, p) => getComputedStyle(el, p || null);
@@ -722,7 +722,7 @@ async function testVisualTemplates(browser) {
     && !!(motifs.quote && motifs.quote.mask && motifs.quote.bg && motifs.quote.flourishMask && motifs.quote.flourishBg);
   record('TC-VTPL-012', motifsOk, JSON.stringify(motifs));
 
-  // TC-VTPL-013 動的ステージ演出（スポットライト・ステージ集中）の動作確認（FR-017, DD-VTPL-015, DD-VTPL-025）
+  // TC-VTPL-013 動的ステージ演出（スポットライト・ステージ集中）の動作確認（FR-VISUAL-002, DD-VISUAL-018, DD-VISUAL-035）
   const s26Loc = page.locator('#visual-stage-container .vs-tpl-points').last();
   await s26Loc.locator('.vs-points > li:nth-child(1)').click();
   await page.waitForTimeout(300);
@@ -829,7 +829,7 @@ async function testVisualTemplates(browser) {
   record('TC-VTPL-002', bTpl.length === Object.keys(bExpected).length && bWrong.length === 0 && !!o8 && o8.vertical,
     bWrong.length ? JSON.stringify(bWrong) : `${bTpl.length} 章`);
 
-  // TC-VTPL-014 samples/visual-sample.md の検証（FR-015, FR-016）。光の演出は TC-LIGHT で確かめる
+  // TC-VTPL-014 samples/visual-sample.md の検証（FR-MERMAID-006, FR-VISUAL-001）。光の演出は TC-LIGHT で確かめる
   const vtplMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
   await setMode(page, { style: 'std', appearance: 'light' });
   await page.evaluate(md => {
@@ -858,7 +858,7 @@ async function testVisualTemplates(browser) {
     const hasCodeShowcase = slabs[13] ? !!slabs[13].querySelector('pre.vs-code-block .vs-code-copy-btn') : false;
     const hasTimeline = slabs[14] ? !!slabs[14].querySelector('ul.vs-points-timeline .vs-timeline-badge') : false;
     const hasCompare = slabs[15] ? !!(slabs[15].querySelector('.vs-compare-before') && slabs[15].querySelector('.vs-compare-after')) : false;
-    // 16 章: 用語集（FR-035）、17 章: コールアウト（FR-034）
+    // 16 章: 用語集（FR-VISUAL-011）、17 章: コールアウト（FR-MARKDOWN-005）
     const glossaryRows = slabs[16] ? slabs[16].querySelectorAll('dl.vs-glossary > .vs-gloss-row > dt + dd').length : 0;
     const calloutTypes = slabs[17] ? Array.from(slabs[17].querySelectorAll('.md-alert')).map(a => a.className.replace('md-alert md-alert-', '')) : [];
     return {
@@ -938,7 +938,7 @@ async function testVisualTemplates(browser) {
   await page.close();
 }
 
-// TC-VTPL-015, 016: Visualモードの表紙と誌面の表（FR-020, FR-021）
+// TC-VTPL-015, 016: Visualモードの表紙と誌面の表（FR-VISUAL-003, FR-VISUAL-005）
 const coverChapters = n => Array.from({ length: n }, (_, i) => `## ${i + 1}. 章 ${i + 1}\n\n本文 ${i + 1}。\n`).join('\n');
 const COVER_MD = [
   '---',
@@ -1045,7 +1045,7 @@ async function testCoverAndTables(browser) {
   await page.waitForTimeout(300);
   const tableRule = await page.evaluate(() => {
     const slab = document.querySelectorAll('#visual-stage-container .exhibition-slab:not(.is-continuation)')[12];
-    // 版面の比率で続きのページに分けた章は、続きのページの表も見る（複製した表は除く。DD-VTPL-155）
+    // 版面の比率で続きのページに分けた章は、続きのページの表も見る（複製した表は除く。DD-VISUAL-105）
     const pages = [slab];
     for (let n = slab.nextElementSibling; n && n.classList.contains('is-continuation'); n = n.nextElementSibling) pages.push(n);
     const [wide, num] = pages.flatMap(p => Array.from(p.querySelectorAll('table:not([data-pf-clone])')));
@@ -1063,7 +1063,7 @@ async function testCoverAndTables(browser) {
     };
     const cells = Array.from(wide.querySelectorAll('th, td'));
     const col = (table, n) => Array.from(table.querySelectorAll(`tr > :nth-child(${n})`));
-    // 版面の比率のページで詰めた章は、本文に zoom が掛かり、画面上の幅と線の太さが縮む（DD-VTPL-152）。
+    // 版面の比率のページで詰めた章は、本文に zoom が掛かり、画面上の幅と線の太さが縮む（DD-VISUAL-102）。
     // 線の太さは画面の画素に丸められる（2px × 0.75 → 1 画素）ため、詰めていないときは 2px、詰めたときは 1 画素以上で見る
     const k = wide.offsetWidth ? wide.getBoundingClientRect().width / wide.offsetWidth : 1;
     const headWidth = cs(wide.querySelector('th')).borderBottomWidth;
@@ -1116,7 +1116,7 @@ async function testCoverAndTables(browser) {
   record('TC-VTPL-016', tableOk, JSON.stringify({ tableRule, rule, fast }));
 
   // TC-VTPL-017（スラブ画像エクスポート）は、0.2.0 で章の画像化の操作部を外したため保留（CR-001）
-  // TC-VTPL-024 章の画像化の操作部を出さない（DD-VTPL-124）
+  // TC-VTPL-024 章の画像化の操作部を出さない（DD-VISUAL-074）
   await page.click('#btn-visual-mode');
   await page.waitForTimeout(300);
   const visualSlabs = await page.locator('#visual-stage-container .exhibition-slab').count();
@@ -1126,7 +1126,7 @@ async function testCoverAndTables(browser) {
   const fastActions = await page.locator('#standard-doc-container .slab-actions').count();
   record('TC-VTPL-024', visualSlabs > 0 && visualActions === 0 && fastActions === 0, JSON.stringify({ visualSlabs, visualActions, fastActions }));
 
-  // TC-VTPL-018 KPI メトリクス・ショーケース（FR-027, DD-VTPL-035）
+  // TC-VTPL-018 KPI メトリクス・ショーケース（FR-VISUAL-006, DD-VISUAL-042）
   await page.click('#btn-visual-mode');
   const SHOWCASE_EXT_MD = [
     '---',
@@ -1212,7 +1212,7 @@ async function testCoverAndTables(browser) {
     && vtpl18.metricDisplayOk && vtpl18.tabular && vtpl18.barAfter && vtpl18.normalHasMetric === 0;
   record('TC-VTPL-018', vtpl18Ok, JSON.stringify(vtpl18));
 
-  // TC-VTPL-019 タイムライン・ロードマップ修飾（FR-029）と Before / After 比較ペアカード修飾（FR-030）
+  // TC-VTPL-019 タイムライン・ロードマップ修飾（FR-VISUAL-007）と Before / After 比較ペアカード修飾（FR-VISUAL-008）
   const vtpl19 = await page.evaluate(() => {
     const slabs = document.querySelectorAll('#visual-stage-container .exhibition-slab');
     const timelineSlab = slabs[2];
@@ -1276,7 +1276,7 @@ async function testCoverAndTables(browser) {
     && headingScale.h5 >= 1 && headingScale.h6 >= 1 && headingScale.h3SpaceAbove > headingScale.h3SpaceBelow * 2 && headingScale.h4SpaceAbove > headingScale.h4SpaceBelow * 2,
   JSON.stringify(headingScale));
 
-  // TC-VTPL-020 コード・ショーケース（FR-031, #262）と表紙スペックバッジ・ドットマトリクス透かし（FR-032）
+  // TC-VTPL-020 コード・ショーケース（FR-VISUAL-010, #262）と表紙スペックバッジ・ドットマトリクス透かし（FR-VISUAL-004）
   const readCodeBlockColors = () => page.evaluate(() => {
     const pre = document.querySelector('#visual-stage-container .exhibition-slab pre.vs-code-block');
     const code = pre && pre.querySelector('code');
@@ -1345,7 +1345,7 @@ async function testCoverAndTables(browser) {
     && vtpl20After.copyLabelAfter === 'Copied' && vtpl20After.isCopied && /コードをクリップボードにコピー/.test(vtpl20After.toast);
   record('TC-VTPL-020', vtpl20Ok, JSON.stringify({ vtpl20Before, vtpl20LightCode, vtpl20DarkCode, vtpl20After }));
 
-  // TC-VTPL-039 コードブロックのテーマ連動シンタックスハイライト（FR-065, DTP-VTPL-038, #330）
+  // TC-VTPL-039 コードブロックのテーマ連動シンタックスハイライト（FR-I18N-001, DTP-VTPL-038, #330）
   const SYNTAX_TEST_MD = [
     '# シンタックスハイライト確認',
     '',
@@ -1435,7 +1435,7 @@ async function testCoverAndTables(browser) {
     && fastLightSyntax.tsHasKw && fastLightSyntax.kwColor !== fastLightSyntax.strColor;
   record('TC-VTPL-039', vtpl39Ok, JSON.stringify({ shapesLightSyntax, circlesLightSyntax, circlesDarkSyntax, fastLightSyntax }));
 
-  // TC-VTPL-025 数式の補足グラフとラスター画像変換（FR-048, DD-VTPL-140〜144）
+  // TC-VTPL-025 数式の補足グラフとラスター画像変換（FR-VISUAL-012, DD-VISUAL-090〜094）
   const MATH_PLOT_TEST_MD = [
     '## 1. 数式の補足グラフ（インラインとブロック）',
     '',
@@ -1606,7 +1606,7 @@ async function testCoverAndTables(browser) {
     && vtpl26.chkAppearance === 'none' && vtpl26.cardCount === 3 && vtpl26.sameRow;
   record('TC-VTPL-026', vtpl26Ok, JSON.stringify(vtpl26));
 
-  // TC-VTPL-030 要点カード型の主役カード修飾（FR-059, DD-VTPL-038, DTP-VTPL-031, RGH-149）
+  // TC-VTPL-030 要点カード型の主役カード修飾（FR-VISUAL-009, DD-VISUAL-023, DTP-VTPL-031, RGH-149）
   const FEATURED_TEST_MD = [
     '# 主役カード確認',
     '',
@@ -1727,7 +1727,7 @@ async function testCoverAndTables(browser) {
 
   record('TC-VTPL-030', vtpl30Ok, JSON.stringify({ vtpl30Visual, vtpl30Fast }));
 
-  // TC-VTPL-031 アンビエント・グラデーション＆有機的揺らぎ演出（FR-060, DD-VTPL-034, DD-VTPL-039, DTP-VTPL-096, #202）
+  // TC-VTPL-031 アンビエント・グラデーション＆有機的揺らぎ演出（FR-VISUAL-013, DD-VISUAL-041, DD-VISUAL-024, DTP-VTPL-096, #202）
   const AMBIENT_TEST_MD = [
     '---',
     'title: Lucivo Ambient Stage Showcase',
@@ -1924,7 +1924,7 @@ async function testCoverAndTables(browser) {
     && badgeFastCount === 0;
   record('TC-VTPL-033', badgeOk, JSON.stringify({ badgeLight: { count: badgeLight.badges.length, noteHasBadge: badgeLight.noteHasBadge, sample: badgeLight.badges[0] }, badgeDarkSample: badgeDark.badges[0], badgeFastCount }));
 
-  // TC-VTPL-034 長い標準章の 2 段組み（FR-061, DD-VTPL-049, #233, #263, #352）
+  // TC-VTPL-034 長い標準章の 2 段組み（FR-VISUAL-014, DD-VISUAL-059, #233, #263, #352）
   const longPara = 'これは本文が長い標準章の段組み表示を検証するための日本語の段落です。広い画面では 2 段組みに切り替えて 1 行を短くし、左右の視線移動を減らして読みやすくします。'.repeat(2);
   const twoColMd = [
     '# 2 段組みのテスト',
@@ -1977,7 +1977,7 @@ async function testCoverAndTables(browser) {
   ].join('\n');
   await setMode(page, { style: 'shapes', appearance: 'light' });
   // 長文の 2 段組みは、ページの箱を使わない表示（シングルページ表示）で使う。版面の比率のページでは 1 段にし、
-  // 収まらない分は続きのページに分ける（DD-VTPL-151）
+  // 収まらない分は続きのページに分ける（DD-VISUAL-101）
   await page.evaluate(() => document.querySelector('[data-layout-id="single"]').click());
   await setDocument(page, twoColMd);
   await page.waitForFunction(() => !!document.querySelector('#visual-stage-container .lucivo-math .katex'), null, { timeout: 10000 });
@@ -2308,7 +2308,7 @@ async function testCoverAndTables(browser) {
       JSON.stringify({ keymapCheck, errors: page.consoleErrors }));
   }
 
-  // TC-VTPL-036 スタイル別見出し書体（声色）の切替と配布先出し分け（#218, DTP-004, DD-VTPL-035）
+  // TC-VTPL-036 スタイル別見出し書体（声色）の切替と配布先出し分け（#218, DTP-004, DD-VISUAL-042）
   // 1) スタンドアロン版（dist/）: 書体ファイルを含めず、スタイル切替でも style-fonts 読み込みやエラーが起きない
   const standaloneNoFontDir = !fs.existsSync(path.join(APP_DIR, 'vendor', 'style-fonts'));
   await setMode(page, { style: 'circles', appearance: 'light' });
@@ -2415,7 +2415,7 @@ async function testCoverAndTables(browser) {
     );
   record('TC-VTPL-036', vtpl36Ok, JSON.stringify({ standaloneNoFontDir, standaloneLinks, webFontCheck }));
 
-  // TC-VTPL-038 解説＋図版型の語とノードの光連動（#213, FR-015, DD-VTPL-050）
+  // TC-VTPL-038 解説＋図版型の語とノードの光連動（#213, FR-MERMAID-006, DD-VISUAL-060）
   const splitLinkMd = [
     '# 光連動テスト',
     '',
@@ -2493,11 +2493,11 @@ function inspectPdf(buffer) {
   };
 }
 
-// TC-MD-012 コールアウト、TC-VTPL-021 定義リスト型、TC-VTPL-022 印刷・PDF の配布資料（FR-034〜036）
+// TC-MD-012 コールアウト、TC-VTPL-021 定義リスト型、TC-VTPL-022 印刷・PDF の配布資料（FR-MARKDOWN-005、FR-VISUAL-011、FR-VISUAL-016）
 async function testCalloutsGlossaryPrint(browser) {
   const page = await openStagePage(browser);
   const extraMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample_extra1.md'), 'utf8');
-  // 同梱サンプルとして開いた扱いにする（11 章の画像を samples フォルダから読む。DD-FILE-081）
+  // 同梱サンプルとして開いた扱いにする（11 章の画像を samples フォルダから読む。DD-FILEIO-053）
   await page.evaluate(() => { currentSampleFile = 'notation_sample_extra1.md'; });
   await setDocument(page, extraMd);
 
@@ -2631,7 +2631,7 @@ async function testCalloutsGlossaryPrint(browser) {
   record('TC-VTPL-022', printOk, JSON.stringify({ printed, visualPdf, fastPdf, printCalls }));
 
   // TC-VTPL-028 改ページ: 版面は 16:10（A4 横の用紙との差は余白で合わせる）。図のある章も 1 ページに収まり、
-  // 見出しと札だけが前のページに残らない。見出しの下に数行分が残らなければ、見出しごと次のページへ送る（FR-036, DD-VTPL-134・135）
+  // 見出しと札だけが前のページに残らない。見出しの下に数行分が残らなければ、見出しごと次のページへ送る（FR-VISUAL-016, DD-VISUAL-084、DD-VISUAL-085）
   const tallFlow = ['```mermaid', 'flowchart TD', '  A[開始] --> B[手順 1] --> C[手順 2] --> D[手順 3] --> E[手順 4] --> F[手順 5] --> G[手順 6] --> H[終了]', '```'].join('\n');
   const pagingMd = [1, 2, 3].map(n => `## 第 ${n} 章\n\n図の前の短い説明です。\n\n${tallFlow}\n`).join('\n')
     + '\n## 第 4 章\n\n' + Array.from({ length: 6 }, (_, k) => `### 節 ${k + 1}\n\n` + '本文の段落です。'.repeat(40)).join('\n\n') + '\n';
@@ -2645,8 +2645,8 @@ async function testCalloutsGlossaryPrint(browser) {
   });
   await page.emulateMedia({ media: null });
   await setMode(page, { style: 'shapes', appearance: 'light' });
-  // TC-VTPL-028・029・037 は、ページの箱を使わないとき（シングルページ表示。#308）の印刷の詰め方（DD-VTPL-132〜139）を確かめる。
-  // ページ単位（版面の比率のページ）の印刷は、画面のページを 1 対 1 で刷る（DD-VTPL-158）ため、TC-VTPL-047 で確かめる
+  // TC-VTPL-028・029・037 は、ページの箱を使わないとき（シングルページ表示。#308）の印刷の詰め方（DD-VISUAL-082〜089）を確かめる。
+  // ページ単位（版面の比率のページ）の印刷は、画面のページを 1 対 1 で刷る（DD-VISUAL-108）ため、TC-VTPL-047 で確かめる
   await page.evaluate(() => document.querySelector('[data-layout-id="single"]').click());
   await waitRendered(page);
   const slabCount = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .exhibition-slab').length);
@@ -2686,7 +2686,7 @@ async function testCalloutsGlossaryPrint(browser) {
 
   // TC-VTPL-029 印刷・PDF の確認サンプル（samples/print-sample.md。受け入れテストと共用）を Visualモードの PDF にすると 18 ページ。
   // 小見出しの送りが効かない、表紙の目次が送られる、白紙のページが付く、のどれでもページ数が変わる。
-  // 1 ページに収まる表（15 行以下）だけを分けない（FR-036, DD-VTPL-135・136）
+  // 1 ページに収まる表（15 行以下）だけを分けない（FR-VISUAL-016, DD-VISUAL-085、DD-VISUAL-086）
   const printSample = fs.readFileSync(path.join(APP_DIR, 'samples', 'print-sample.md'), 'utf8');
   await setDocument(page, printSample);
   const sampleSlabs = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .exhibition-slab').length);
@@ -2696,7 +2696,7 @@ async function testCalloutsGlossaryPrint(browser) {
   await page.emulateMedia({ media: 'print' });
   const sampleTables = await page.evaluate(() => Array.from(document.querySelectorAll('#visual-stage-container .exhibition-slab table'))
     .map(t => ({ rows: t.querySelectorAll('tbody > tr').length, breakInside: getComputedStyle(t).breakInside })));
-  // 1 ページに収まる表紙と章は、発表と同じくページの上下中央に置く（枠を版面の高さにし、中身を上下中央にそろえる。DD-VTPL-137）
+  // 1 ページに収まる表紙と章は、発表と同じくページの上下中央に置く（枠を版面の高さにし、中身を上下中央にそろえる。DD-VISUAL-087）
   const centered = await page.evaluate(() => ['.exhibition-hero', '.exhibition-slab'].map(sel => {
     const cs = getComputedStyle(document.querySelector(`#visual-stage-container ${sel}`));
     return { display: cs.display, justify: cs.justifyContent, minHeightMm: Math.round(parseFloat(cs.minHeight) * 25.4 / 96) };
@@ -2711,7 +2711,7 @@ async function testCalloutsGlossaryPrint(browser) {
     && centered.every(c => c.display === 'flex' && c.justify === 'center' && c.minHeightMm === 172);
   record('TC-VTPL-029', sampleOk, JSON.stringify({ samplePdf, sampleAgenda, printTitleProp, sampleTables, centered }));
 
-  // TC-VTPL-037 印刷の 1 ページ収容（#261, FR-036, DD-VTPL-139）:
+  // TC-VTPL-037 印刷の 1 ページ収容（#261, FR-VISUAL-016, DD-VISUAL-089）:
   // visual-sample.md を狭幅の Split 表示（1060x800、画面上は STAGE 09 が .is-stacked になる条件）から刷っても、
   // STAGE 05（7項目標準リスト）と STAGE 09（解説＋図版型）がそれぞれ 1 ページに収まり、Canvas 表示と同じ 25 ページになること。
   // 横長図の STAGE 10 は印刷でも全幅 1 段組みを維持する。
@@ -2784,9 +2784,9 @@ async function testCalloutsGlossaryPrint(browser) {
   await page.context().close();
 }
 
-// TC-DIAG-022, 023 Split 表示の編集位置への追従（FR-037）。スクロールを即座に終えるため、動きを減らす設定で開く
+// TC-DIAG-022, 023 Split 表示の編集位置への追従（FR-WORKSPACE-003）。スクロールを即座に終えるため、動きを減らす設定で開く
 
-// TC-DIAG-039・040 図の倍率（Fit / 1:n / n:1 / 100%）と、Expand の画面の倍率（FR-005, DD-DIAG-045）
+// TC-DIAG-039・040 図の倍率（Fit / 1:n / n:1 / 100%）と、Expand の画面の倍率（FR-MERMAID-004, DD-MERMAID-064）
 const SCALE_MD = [
   '# 倍率', '',
   '## 縦長の図', '',
@@ -2817,7 +2817,7 @@ async function testDiagramScaleModes(browser) {
     const picker = vp.parentElement.querySelector('.scale-picker');
     const toggle = picker.querySelector('.scale-more-toggle');
     const round = v => +v.toFixed(1);
-    // 版面の比率のページでは、描画領域の高さを page-fit.ts がページの残りの高さで上書きし（DD-VTPL-153）、
+    // 版面の比率のページでは、描画領域の高さを page-fit.ts がページの残りの高さで上書きし（DD-VISUAL-103）、
     // 詰める段階の zoom で画面上の大きさが縮む。画面上の大きさにそろえて比べる
     const k = vp.offsetWidth ? vp.getBoundingClientRect().width / vp.offsetWidth : 1;
     const pageArea = parseFloat(vp.style.getPropertyValue('--fit-area-height'));
@@ -2916,7 +2916,7 @@ const TARGET_STAGE_NOS = ['01', '03', '04', '06', '08', '09', '10', '12', '13', 
 
 async function extractVisualFingerprint(page) {
   return page.evaluate((stageNos) => {
-    // 版面の比率のページ割り（DD-VTPL-156）を処理しきってから測る
+    // 版面の比率のページ割り（DD-VISUAL-106）を処理しきってから測る
     if (window.LucivoPageFit) window.LucivoPageFit.flush();
     const cvs = document.createElement('canvas');
     cvs.width = 1;

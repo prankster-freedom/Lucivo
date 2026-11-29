@@ -1,4 +1,4 @@
-// 発表モード共通の品質の関門（TC-MODE-001〜006。doc/2.ARCHITECTURE.md 4.16 ARC-MODE-007）。
+// 発表モード共通の品質の関門（TC-MODE-001〜006。doc/2.ARCHITECTURE.md 5.8 ARC-PRESENTMODE-007）。
 // 登録表（src/ts/modes/modes.json）のすべてのモードを、Web 版（public/ を手元のサーバーで配る）で検査する。stage: "all" のモードは、同じ検査を file://（dist/）でも行う。
 // 検査の項目: 始められる / コンソールにエラーが出ない / スマホの幅（390px）で横にはみ出さない / Esc で元の表示に戻る。
 // 関門を通らないと分かっていて直さないモードは、登録表の gateSkip に項目（start・errors・narrow・esc）と理由を書く。

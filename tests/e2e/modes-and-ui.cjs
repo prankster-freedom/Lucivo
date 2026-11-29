@@ -639,13 +639,13 @@ async function testOffline(browser) {
   record('TC-OFF-001', external.length === 0 && errors.length === 0, JSON.stringify({ external: external.slice(0, 5), errors: errors.slice(0, 5) }));
   record('TC-OFF-002', fonts.loaded.length === 4 && fonts.math > 0, JSON.stringify(fonts));
   // TC-OFF-003（HTML エクスポートの参照の置き換え）は、0.2.0 で HTML の書き出しを外したため保留（CR-001）
-  // TC-OFF-004 HTML の書き出しのボタンを置かない（DD-OFF-005）
+  // TC-OFF-004 HTML の書き出しのボタンを置かない（DD-DELIVERY-014）
   const exportBtnCount = await page.locator('#btn-export-html').count();
   record('TC-OFF-004', exportBtnCount === 0, `exportBtnCount=${exportBtnCount}`);
   await ctx.close();
 }
 
-// Markdown の整形（TC-FILE-036〜040、FR-053）。messy.md を開くと messy.expected.md になる
+// Markdown の整形（TC-FILE-036〜040、FR-FILEIO-006）。messy.md を開くと messy.expected.md になる
 
 // TC-UI-005 操作系のディテール（#200, DTP-006）。キーボードの輪郭・メニューの開き方・押下・選択色・スクロールバー
 async function testInteractionDetails(browser) {

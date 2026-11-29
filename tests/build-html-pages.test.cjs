@@ -1,5 +1,5 @@
 // HTML のひな形から作る、言語別のページ・転送用のページ・スタンドアロン版の index.html を確かめる
-// （tools/build-html-pages.cjs、doc/2.ARCHITECTURE.md 4.14 ARC-PUB-009、FR-065、#443）。
+// （tools/build-html-pages.cjs、doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-009、FR-I18N-001、#443）。
 // 転送の動き（ブラウザでの言語の判定、クエリと # の引き継ぎ）は、E2E（TC-I18N-005〜009）で確かめる。
 const assert = require('assert');
 const {
@@ -27,7 +27,7 @@ for (const lang of ['ja', 'en']) {
   // ?lang= の転送のスクリプトが、計測より前（<meta charset> の直後）にある
   const scriptAt = html.indexOf('<script>');
   assert.ok(scriptAt > html.indexOf('<meta charset="UTF-8" />') && scriptAt < html.indexOf('LUCIVO_WEB_ANALYTICS_START'), `${lang}: 転送のスクリプトは先頭`);
-  assert.ok(html.includes('GTM-KMQ3KLNT'), `${lang}: 言語別のページは計測を含む（FR-063）`);
+  assert.ok(html.includes('GTM-KMQ3KLNT'), `${lang}: 言語別のページは計測を含む（FR-WORKSPACE-010）`);
 }
 
 // 2. README への導線: 英語版のページは英語版の README を、言語のディレクトリで開く

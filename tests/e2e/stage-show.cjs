@@ -150,7 +150,7 @@ async function testSignalLight(browser) {
 
   // TC-LIGHT-002 シーケンス図は時系列の順に 1 本ずつ流れ、長い図でも一巡の時間に上限がある
   await scrollToSlab(page, 11);
-  // 版面の比率で分けた章は、続きのページの図も含めて数える（DD-VTPL-155）
+  // 版面の比率で分けた章は、続きのページの図も含めて数える（DD-VISUAL-105）
   await page.evaluate(() => {
     const first = document.querySelectorAll('#visual-stage-container .exhibition-slab:not(.is-continuation)')[11];
     const pages = [first];
@@ -299,7 +299,7 @@ function inspectShow() {
     htmlClass: document.documentElement.classList.contains('is-stage-show'),
     covers: rect.left === 0 && rect.top === 0 && rect.width === innerWidth && rect.height === innerHeight,
     wrapRatio: wrapRect && wrapRect.height > 0 ? +(wrapRect.width / wrapRect.height).toFixed(3) : 0,
-    // シーンは、表紙と各ページ（版面の比率で分けた続きのページを含む。DD-VTPL-157）とエンドカード
+    // シーンは、表紙と各ページ（版面の比率で分けた続きのページを含む。DD-VISUAL-107）とエンドカード
     pages: wrap ? wrap.querySelectorAll(':scope > .exhibition-hero, :scope > .exhibition-slab').length : 0,
     topElement: document.elementFromPoint(20, 20).closest('#visual-stage-container, #stage-hud') !== null,
     shown: shown.length,
@@ -421,7 +421,7 @@ async function testStageShow(browser) {
       width: rect.width,
       // 文字の下限はなく、図全体が表示枠の幅に収まる（NFR-005）
       fitsWidth: rect.right <= svg.parentElement.getBoundingClientRect().right + 1 && svg.parentElement.scrollWidth <= svg.parentElement.clientWidth + 1,
-      // ページの組みを変えないよう札は残し、操作部品だけを見せない（DD-VTPL-157）
+      // ページの組みを変えないよう札は残し、操作部品だけを見せない（DD-VISUAL-107）
       header: getComputedStyle(scene.querySelector('.exhibition-diagram-header')).display,
       buttonsHidden: Array.from(scene.querySelectorAll('.exhibition-diagram-header button')).every(b => getComputedStyle(b).visibility === 'hidden'),
       fitsHeight: rect.bottom <= innerHeight,
@@ -453,7 +453,7 @@ async function testStageShow(browser) {
       const root = document.getElementById('visual-stage-container');
       const cur = document.querySelector('#visual-stage-container .exhibition-wrap > .is-scene');
       const h = cur ? ((cur.querySelector('h1, h2') || {}).textContent || '').trim().slice(0, 24) : '';
-      // 2 段組みの図の拡大の上限（DD-DIAG-044）は、発表では使わない。図の幅は fitSceneDiagrams が決める（DD-SHOW-004, #146）
+      // 2 段組みの図の拡大の上限（DD-MERMAID-063）は、発表では使わない。図の幅は fitSceneDiagrams が決める（DD-STAGE-043, #146）
       const splitSvg = cur && cur.classList.contains('exhibition-slab-split') ? cur.querySelector('.exhibition-viewport > svg') : null;
       return { overflow: root.scrollHeight - root.clientHeight, h, splitMaxWidth: splitSvg ? getComputedStyle(splitSvg).maxWidth : null };
     });
@@ -493,11 +493,11 @@ async function testStageShow(browser) {
   }
   await wqhdPage.context().close();
 
-  // 2 段組みの図の拡大の上限（DD-DIAG-044）は、ページ単位の表示と同じく発表でも使う（ページの組みのまま見せる。cappedInShow は記録のみ）
+  // 2 段組みの図の拡大の上限（DD-MERMAID-063）は、ページ単位の表示と同じく発表でも使う（ページの組みのまま見せる。cappedInShow は記録のみ）
   record('TC-SHOW-005', diagram.header !== 'none' && diagram.buttonsHidden && diagram.fitsHeight && diagram.fitsWidth && flowHead > 100 && wideOverflows.length === 0 && targetScenes.length >= 6 && wqhdOverflows.length === 0,
     JSON.stringify({ diagram, flowHead, wideOverflows, cappedInShow, wqhdOverflows }));
 
-  // TC-SHOW-004 1 ページに収まらない章は、続きのページ（1 シーンずつ）で見せ、シーンの中はスクロールしない（DTP-SHOW-020, DD-VTPL-157）
+  // TC-SHOW-004 1 ページに収まらない章は、続きのページ（1 シーンずつ）で見せ、シーンの中はスクロールしない（DTP-SHOW-020, DD-VISUAL-107）
   await page.keyboard.press('Home');
   await pressUntil(page, () => {
     const s = document.querySelector('#visual-stage-container .exhibition-wrap > .is-scene');
@@ -664,7 +664,7 @@ async function testStageShow(browser) {
   await page.context().close();
 }
 
-// TC-SHOW-011, 012: 発表の俯瞰（ライトテーブル）と光のポインター（FR-022, FR-023）
+// TC-SHOW-011, 012: 発表の俯瞰（ライトテーブル）と光のポインター（FR-STAGE-003, FR-STAGE-004）
 async function testStageOverviewPointer(browser) {
   const page = await openStagePage(browser);
   const showcaseMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
@@ -693,7 +693,7 @@ async function testStageOverviewPointer(browser) {
       visible: tiles.filter(t => getComputedStyle(t).display !== 'none').length,
       columns: new Set(rects.map(r => Math.round(r.left))).size,
       inside: rects.every(r => r.left >= 0 && r.right <= innerWidth + 1),
-      // 升目は、ページの形（16:10。DD-VTPL-157）
+      // 升目は、ページの形（16:10。DD-VISUAL-107）
       aspect: rects.every(r => Math.abs(r.width / r.height - 1.6) < 0.03),
       selectedClass: tiles.findIndex(t => t.classList.contains('is-ov-selected')),
       lightsOff: LucivoStage.lightPlans().every(p => !p.active),
@@ -844,7 +844,7 @@ async function testStageOverviewPointer(browser) {
   const style1 = await page.evaluate(() => ({ isVis: state.isVisualMode, style: state.infographicStyle }));
 
   // 4. J / K キーで #preview-scroll が確実に次章・前章へスクロールすること
-  // スタイルの切り替えで描き直したページ割り（DD-VTPL-156）が終わってから確かめる（終わる前は章の位置が動く）
+  // スタイルの切り替えで描き直したページ割り（DD-VISUAL-106）が終わってから確かめる（終わる前は章の位置が動く）
   await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   await page.evaluate(() => { document.getElementById('preview-scroll').scrollTop = 0; lastNavTargetTop = null; });
   await page.waitForTimeout(100);
@@ -879,7 +879,7 @@ async function testStageOverviewPointer(browser) {
   const scrollAfterJ1 = await pressAndSettle('j');
   const scrollAfterJ2 = await pressAndSettle('j');
   const scrollAfterK = await pressAndSettle('k');
-  // ] / [ も J / K と同じく次章・前章へ移り、ショートカット一覧に載っていること（FR-025, DD-KEY-002）
+  // ] / [ も J / K と同じく次章・前章へ移り、ショートカット一覧に載っていること（FR-STAGE-008, DD-WORKSPACE-091）
   const scrollAfterBracketR = await pressAndSettle(']');
   const scrollAfterBracketL = await pressAndSettle('[');
   const modalListsBrackets = await page.evaluate(() => {
@@ -912,7 +912,7 @@ async function testStageOverviewPointer(browser) {
     && editorValAfter.includes('m1234') && editorStyle === 'shapes';
   record('TC-SHOW-013', show13Ok, JSON.stringify({ modalOpen, modalClosed, toggledMode, style3, style1, scrollBefore, scrollAfterJ1, scrollAfterJ2, scrollAfterK, scrollAfterBracketR, scrollAfterBracketL, modalListsBrackets, guideHasQuestion, f5NotIntercepted, editorValAfter: editorValAfter.slice(-10), ...(show13Ok ? {} : { navTimeline }) }));
 
-  // TC-SHOW-014 幕間・質疑（Q&A）スタンバイカーテン（FR-028）と自動進行ループ待機パルス（FR-033）
+  // TC-SHOW-014 幕間・質疑（Q&A）スタンバイカーテン（FR-STAGE-005）と自動進行ループ待機パルス（FR-STAGE-006）
   await setDocument(page, showcaseMd);
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
@@ -979,7 +979,7 @@ async function testStageOverviewPointer(browser) {
     && ambientState.autoLooped && ambientState.ambientClass && ambientState.titleAnim === 'lucivo-ambient-breathe';
   record('TC-SHOW-014', show14Ok, JSON.stringify({ curtainOpen, afterPillJump, qOpened, escClosedCurtainOnly, ambientState }));
 
-  // TC-SHOW-029 円形拡大鏡（FR-072, DTP-SHOW-085, NFR-007）
+  // TC-SHOW-029 円形拡大鏡（FR-STAGE-007, DTP-SHOW-085, NFR-007）
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.showState().active);
   await page.keyboard.press('o');
@@ -1143,7 +1143,7 @@ async function testStageOverviewPointer(browser) {
     && mobilePortHud.btnHeight >= 36 && mobilePortHud.bottomMargin >= 44 && mobilePortHud.noOverlap;
   record('TC-SHOW-025', show25Ok, JSON.stringify({ desktopHud, mobileLandHud, mobilePortHud }));
 
-  // TC-SHOW-028 スマホの左右スワイプで送り戻す（#436、FR-019、DD-SHOW-012）
+  // TC-SHOW-028 スマホの左右スワイプで送り戻す（#436、FR-STAGE-002、DD-STAGE-046）
   const swipeCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const swipePage = await swipeCtx.newPage();
   const swipeErrors = [];

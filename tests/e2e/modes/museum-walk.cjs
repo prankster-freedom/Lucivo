@@ -1,4 +1,4 @@
-// ミュージアム・ウォーク（TC-MWLK-001〜011、FR-056）のテスト。tests/e2e.cjs が tests/e2e/modes/ のファイルを自動で集める（ARC-MODE-008）。
+// ミュージアム・ウォーク（TC-MWLK-001〜011、FR-PRESENTMODE-001）のテスト。tests/e2e.cjs が tests/e2e/modes/ のファイルを自動で集める（ARC-PRESENTMODE-008）。
 // 共通の品質（始められる・エラーがない・スマホの幅ではみ出さない・Esc で戻る）は present-modes.cjs の関門で確かめる。ここでは体験の核心だけを確かめる。
 // 確かめた場面のスクリーンショット（ゲラ）を SHOT_DIR に mw-*.png で残す（dtp の校正で使う）。
 const path = require('path');
@@ -80,7 +80,7 @@ async function testMuseumWalk(browser) {
     const built = await page.evaluate(id => {
       const i = window.LucivoModes.get(id).info();
       const vs = document.getElementById('visual-stage-container');
-      // 版面の比率で分けた続きのページ（題の複製を持つ）は、章に数えない（ARC-PAGE-008）
+      // 版面の比率で分けた続きのページ（題の複製を持つ）は、章に数えない（ARC-VISUAL-012）
       const slabs = vs.querySelectorAll('.exhibition-wrap > .exhibition-slab:not(.is-continuation) h2').length;
       const figures = Array.from(vs.querySelectorAll('[data-stage-index]')).filter(vp => vp.querySelector('svg')).length;
       const quotes = Array.from(vs.querySelectorAll('blockquote, .md-alert')).filter(q => !q.parentElement.closest('blockquote, .md-alert')).length;
@@ -593,7 +593,7 @@ async function testMuseumWalk(browser) {
       '',
       '## 章',
       '',
-      // 画像は試験のサーバーの絶対 URL で書く（ページは /ja/ にあり、Web 版の配布物には samples/ がない。ARC-PUB-007・009）
+      // 画像は試験のサーバーの絶対 URL で書く（ページは /ja/ にあり、Web 版の配布物には samples/ がない。ARC-DELIVERY-007、ARC-DELIVERY-009）
       `![プリズム](${server.rootUrl}samples/images/color-museum-prism.svg)`,
       '',
       '短い一文。',
