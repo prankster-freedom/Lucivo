@@ -16,7 +16,7 @@ const ANALYTICS_PATTERN = /[ \t]*<!-- LUCIVO_WEB_ANALYTICS_START -->[\s\S]*?<!--
 const README_URL_JA = 'Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md';
 const README_URL_EN = 'Lucivo/preview/en/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.en.md';
 
-// 言語別のページの説明文と OGP（FR-065、#443 の方針 12）。日本語版を正とし、日本語版を変えたら英語版も合わせて訳す
+// 言語別のページの説明文と OGP（FR-I18N-001、#443 の方針 12）。日本語版を正とし、日本語版を変えたら英語版も合わせて訳す
 // （AGENTS.repo.md 12 章）。タイトル（<title>・og:title）は、ひな形の <title> を両方の言語でそのまま使う
 const PAGE_META = {
   ja: {
@@ -39,7 +39,7 @@ function readTitle(template) {
   return match[1];
 }
 
-// ルートと言語別のページの <head> の先頭で動かす、言語の転送（FR-065）。文字列にして埋め込むため、外の変数を参照しない。
+// ルートと言語別のページの <head> の先頭で動かす、言語の転送（FR-I18N-001）。文字列にして埋め込むため、外の変数を参照しない。
 // pageLang が null のとき（ルート）: ?lang= / #lang=、localStorage、ブラウザの言語の順で言語を決め、その言語のディレクトリへ転送する。
 // pageLang があるとき（言語別のページ）: ?lang= / #lang= があるときだけ動き、ページの言語と同じなら lang を消すだけ、違えばもう一方のページへ転送する。
 // どちらも lang 以外のクエリと # 以降を引き継ぐ。file: ではフォルダの一覧が開かないよう、転送先を <言語>/index.html にする
@@ -131,7 +131,7 @@ function buildLanguagePage(template, lang, target) {
   return insertAfterCharset(html, head);
 }
 
-// ルートの転送用のページ。CSS・画像・Web フォント・計測を含めず、1KB 未満にする（FR-065）
+// ルートの転送用のページ。CSS・画像・Web フォント・計測を含めず、1KB 未満にする（FR-I18N-001）
 function buildRedirectPage(target) {
   const robots = target === 'preview' ? '<meta name="robots" content="noindex">' : '';
   return '<!DOCTYPE html>\n<html><head><meta charset="UTF-8">' + robots

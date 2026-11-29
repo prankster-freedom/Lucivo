@@ -64,9 +64,9 @@ const STAGE_MODE_ENTRIES = [
 
 // 必要なときだけ読み込む部品（起動時には読み込まない。NFR-006）
 const LAZY_ENTRIES = [
-  // Markdown の整形（FR-FILEIO-006, DD-FILE-088）。markdownlint を同梱する
+  // Markdown の整形（FR-FILEIO-006, DD-FILEIO-080）。markdownlint を同梱する
   { entry: path.join(ROOT_DIR, 'src', 'ts', 'formatter', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'formatter.js') },
-  // 絵文字ショートコードの対応表（FR-MARKDOWN-009, DD-MD-070〜072）。gemoji を同梱する
+  // 絵文字ショートコードの対応表（FR-MARKDOWN-009, DD-MARKDOWN-069〜071）。gemoji を同梱する
   { entry: path.join(ROOT_DIR, 'src', 'ts', 'emoji', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'emoji.js') },
   // Structurizr（C4 モデル）描画エンジン（FR-STRUCTURIZR-001, ARC-STRUCTURIZR-002）。Web 版のみビルドし elkjs を同梱する
   ...(channel === 'web'
