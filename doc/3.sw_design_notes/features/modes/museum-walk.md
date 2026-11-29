@@ -74,7 +74,7 @@ Camera --> World : 向き・立つ位置
 
 ## 背景と採らなかった案
 
-- **背景（DD-PRESENTMODE-011・003）**: 図の配色と組版（KaTeX の数式など）は Visualモードで描いたものを使うため、`host.showVisualCanvas()` で Visualモードに切り替えてから読む。Visualモードの DOM は、雛形（`DD-VISUAL-013` 以降）で要素を入れ物に包み直すが、`h3`・`p`・`li` などの要素そのものは残る。そのため、要素の種類で取り出せば、雛形の違いに左右されない。
+- **背景（DD-PRESENTMODE-011・012）**: 図の配色と組版（KaTeX の数式など）は Visualモードで描いたものを使うため、`host.showVisualCanvas()` で Visualモードに切り替えてから読む。Visualモードの DOM は、雛形（`DD-VISUAL-013` 以降）で要素を入れ物に包み直すが、`h3`・`p`・`li` などの要素そのものは残る。そのため、要素の種類で取り出せば、雛形の違いに左右されない。
 - **背景（DD-PRESENTMODE-012）**: 複製した中身の `id` を消すのは、見出しの `id` が元の文書と重複し、目次やリンクの飛び先が二重になるため。
 - **背景（DD-PRESENTMODE-013）**: パーツの高さを、文字数から見積もらずに測るのは、数式・画像・入れ子の箇条書きなど、文字数では高さが決まらない中身があるため。割り付けを純粋な処理にしたのは、門・広間・小部屋の規則を変えるときに、組み立てや毎フレームの更新に触れずに済ませるため。
 - **背景（DD-PRESENTMODE-014）**: 視線の動かし方は、作り込みで見直しが多く入る。空間の組み立てや入力と切り離し、値の表と場所ごとの指示を宣言的に持つことで、見直す場所を 1 つのファイルに閉じる。
@@ -89,7 +89,7 @@ Camera --> World : 向き・立つ位置
 
 ## 実装の部品と注意
 
-ソース: [src/ts/modes/museum-walk/](../../../../src/ts/modes/museum-walk/)／生成物: `public/js/modes/museum-walk.js`・`public/css/modes/museum-walk.css`（コミットしない）／設計: `DD-PRESENTMODE-010`〜`013`／目次: [README.md](README.md)
+ソース: [src/ts/modes/museum-walk/](../../../../src/ts/modes/museum-walk/)／生成物: `public/js/modes/museum-walk.js`・`public/css/modes/museum-walk.css`（コミットしない）／設計: `DD-PRESENTMODE-010`〜`022`／目次: [README.md](README.md)
 
 発表のドロップダウンで「ミュージアム・ウォーク」を選んだときだけ読み込む部品（登録表の `stage: "web"`）。読み込まれたときに `LucivoModes.register('museum-walk', { enter, exit, info, walkTo })` で自分を登録する。`walkTo` はテストと確認用。
 

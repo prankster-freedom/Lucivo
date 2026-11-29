@@ -212,7 +212,7 @@ sequenceDiagram
 ### DD-FILEIO-042 Markdown を集める（`FR-FILEIO-009`）
 
 - `scanDirectoryHandle(root)` は、`entries()` で深さ優先にたどる。名前が `.` で始まるフォルダと `node_modules` は入らない（`isSkippedFolderName()`）。
-- 拡張子は `DROPPABLE_FILE_PATTERN`（`.md` / `.markdown` / `.txt`）で判定する（DD-FILEIO-012、060 と同じ）。
+- 拡張子は `DROPPABLE_FILE_PATTERN`（`.md` / `.markdown` / `.txt`）で判定する（DD-FILEIO-012、030 と同じ）。
 - 上限: ファイルは `FOLDER_FILE_LIMIT`（2,000 件）、深さは `FOLDER_DEPTH_LIMIT`（12）。ファイルの上限に達したら打ち切り、`truncated` を立てる（トーストに「先頭の 2,000 件」と出す）。
 - 並び順（`sortFolderFiles()`）: フォルダの直下（`dir === ''`）を先に、その後は `dir`、同じ `dir` の中は `name` の順。比べ方は `Intl.Collator('ja', { numeric: true, sensitivity: 'base' })`（数字は数の大きさの順、大文字・小文字を区別しない）。
 
@@ -362,7 +362,7 @@ sequenceDiagram
 - **相対パスの画像の 2 段階**: DOMPurify のフックは同期で、ファイルを待てない。フックでは `data-folder-src` を付けて `src` を消し、描画の後の `resolveFolderImages()` で blob URL を入れる。読み込み済みの URL は次の描画からフックの中で使う（`DD-FILEIO-050`）。フォルダを替えるときは `clearFolderImageUrls()` で URL を捨てる。
 - **ヘッダーのメニュー**: 開く・保存のメニューは `HEADER_MENUS` の組で開閉する。メニューを足すときは、この組に足すと、外側のクリックと Esc キーで閉じる処理と、片方を開くともう片方を閉じる処理が効く。`closeFileMenu` は、テストからも呼ぶ `closeHeaderMenus` の別名。
 - **開く・保存のメニューの項目**: 項目の並び（開く: 「ファイルを開く…」「フォルダを開く…」、同梱サンプル 3 件。保存: 「Markdown を保存（ファイル名）」「印刷 / PDF として保存…」）は `TC-FILE-002`・`TC-FILE-021` が文字で照合している。項目を増やすときはテストも直す。「前回のフォルダ「名前」を開く」（`#menu-open-recent-folder`）は、覚えたフォルダがあるときだけ `hidden` を外すため、テストは表示中の項目だけを数える。
-- **生成物を直接直さない**: `public/js/formatter.js` は `npm run build:prod` で作る。生成物はコミットしない（`doc/2.ARCHITECTURE.md` 4.14）ので、ソースを直したらビルドし直して確かめる。
+- **生成物を直接直さない**: `public/js/formatter.js` は `npm run build:prod` で作る。生成物はコミットしない（`doc/2.ARCHITECTURE.md` 6.1）ので、ソースを直したらビルドし直して確かめる。
 - **見えない文字**: 同梱する markdownlint の部品は、ゼロ幅接合子などの見えない文字を含む。`charset: 'ascii'` でビルドしているので、出力ではエスケープになる。設定を外すと `npm run lint` が失敗する。
 - **規則を足すとき**: 表示を変えないか、作者の書き方を不要に変えないかを確かめる。規則を足したら、`tests/fixtures/format/messy.md` に乱れの例を、`messy.expected.md` に整えた結果を足し、TC-FILE-036・037 を合格させる。
 - **ライセンス**: markdownlint の版を変えたら `npm run build:vendor` を実行し、`public/THIRD_PARTY_LICENSES.txt` を作り直す（同梱したパッケージを esbuild の metafile から集める）。
