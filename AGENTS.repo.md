@@ -18,7 +18,7 @@
 | 要求仕様書       | `doc/SRS.md`, `doc/SRS/features/<feature名>.md` | `doc/1.SRS.md`, `doc/1.SRS/features/<feature名>.md` |
 | アーキテクチャ設計書 | `doc/ADS.md`                                | `doc/2.ARCHITECTURE.md`                     |
 | 詳細設計書       | `doc/DesignNotes/<対象>.md`（必要な場合のみ）   | `doc/3.sw_design_notes/features/`（目次は `README.md`） |
-| 実装ドキュメント | ソースコード（および Design Notes）             | `doc/3.implementation/`                     |
+| 実装ドキュメント | ソースコード（および Design Notes）             | 詳細設計ノートの「実装上の注意」（`doc/3.sw_design_notes/features/`）。`doc/3.implementation/` にはテスト実装の文書だけを置く |
 | テスト仕様書     | `doc/5.test_spec/`                              | `doc/4.test_spec/`                          |
 | 変更要求         | `doc/6.change_request/<サービス>/`              | GitHub Issue で管理する（cr スキルの「管理先」）。既存の CR 票（`doc/6.change_request/CR-*.md`）は履歴として残す |
 | README の画像    | （定めなし）                                    | `doc/images/readme/`（配布物の `public/` に入れない） |
@@ -65,7 +65,7 @@ dtp スキルの本番素材の置き場所 `<プロジェクト>/assets/` は�
 本定型依頼では、ユーザーから特別な停止指示がない限り、途中工程の【承認】を省略して次の工程を最後まで一気通貫で実行し、Pull Request の発行まで完了させてから結果をまとめて報告する（マージはユーザーの指示があるときに行う）。
 
 1. **`dtp`（Phase 1: デザイン設計）**: 定型依頼事項および今回の特記事項を踏まえ、ラフ案（`doc/0.DTP/roughs/`）や素材（本番 `public/assets/` および `doc/0.DTP/assets/`）を検討・整理し、デザイン仕様書（`doc/0.DTP/`）を更新する。
-2. **`swe1` → `swe2` → `swe3`**: 要求仕様書（`doc/1.SRS.md`, `doc/1.SRS/features/`）、アーキテクチャ設計書（`doc/2.ARCHITECTURE.md`）、詳細設計ノート（`doc/3.sw_design_notes/`）、実装ドキュメント（`doc/3.implementation/`）、ソースコード（`src/index.html`, `src/css/`, `src/ts/`, `src/js/` 等）および同梱サンプル（`public/samples/`）を更新する。
+2. **`swe1` → `swe2` → `swe3`**: 要求仕様書（`doc/1.SRS.md`, `doc/1.SRS/features/`）、アーキテクチャ設計書（`doc/2.ARCHITECTURE.md`）、詳細設計ノート（`doc/3.sw_design_notes/`）（実装上の注意を含む）、ソースコード（`src/index.html`, `src/css/`, `src/ts/`, `src/js/` 等）および同梱サンプル（`public/samples/`）を更新する。
 3. **`test`（E2E 自動検証）**: テスト仕様書（`doc/4.test_spec/`）と Playwright テスト（`tests/e2e.cjs`）を更新・実行し、全テストケースの合格とスクリーンショット（ゲラ）出力を確認する。特にビューモード切替（Split / Canvas）、図表倍率切替（Fit / 1:1）、多列テーブルの枠内収容など、表示崩れや動作逆転が起きやすい境界値の検証を含める。
 4. **`dtp`（Phase 2: 校正・デザインチェック）**: 出力されたゲラを用いてデザイン仕様および校正チェックリストに照らして検査し、枠はみ出しや文字潰れ、倍率異常がないか目視確認したうえで校正結果（`work/dtp_review/`）を記録して校了とする。
 5. **`commit` → PR 発行**: feature ブランチを作成し、Conventional Commits に従ってコミットを分割・push し、`gh pr create` で Pull Request を発行する。
