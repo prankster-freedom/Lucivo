@@ -8,7 +8,7 @@ tags: ["Lucivo", "DTP", "Visualモード", "レイアウト", "インタラク�
 
 Visualモードでは、文書を章（`h2`）ごとのスラブに分ける。本仕様は、スラブの中身の記述パターンを判定し、パターンに合った誌面の雛形・ベクター装飾素材で割り付けるとともに、講演・展示でのリアルタイムな視線誘導を支える動的ステージ演出を定める。全体の版面・配色・書体は [DTP 全体設計書](../README.md)（`DTP-001`〜`004`）に従う。
 
-- 対応する要求: `FR-VISUAL-001`, `FR-VISUAL-002`, `FR-VISUAL-003`, `FR-VISUAL-005`, `FR-VISUAL-006`, `FR-VISUAL-007`〜`FR-VISUAL-004`, `FR-VISUAL-011`, `FR-VISUAL-016`（[visual.md](../../1.SRS/features/visual.md)）、`FR-MERMAID-006`（解説＋図版型）、`FR-MARKDOWN-005`（コールアウト。[markdown.md](../../1.SRS/features/markdown.md)）
+- 対応する要求: `FR-VISUAL-001`, `FR-VISUAL-002`, `FR-VISUAL-003`, `FR-VISUAL-005`, `FR-VISUAL-006`, `FR-VISUAL-004`, `FR-VISUAL-007`, `FR-VISUAL-008`, `FR-VISUAL-010`, `FR-VISUAL-011`, `FR-VISUAL-016`（[visual.md](../../1.SRS/features/visual.md)）、`FR-MERMAID-006`（解説＋図版型）、`FR-MARKDOWN-005`（コールアウト。[markdown.md](../../1.SRS/features/markdown.md)）
 - 採用したラフ: `RGH-001`〜`RGH-008`, `RGH-013`, `RGH-101`, `RGH-102`, `RGH-104`, `RGH-107`, `RGH-111`, `RGH-112`, `RGH-115`, `RGH-118`, `RGH-119`（[roughs/README.md](../roughs/README.md)）
 - 使用する素材: フォント `AST-001`〜`AST-004`、ベクター装飾素材 `AST-005`〜`AST-008`, `AST-109`, `AST-110`、コールアウトのアイコン `AST-113`（[assets/README.md](../assets/README.md)）
 
