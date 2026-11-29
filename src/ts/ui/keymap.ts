@@ -1,4 +1,4 @@
-// ページ全体のキー操作割り当て表と単一 keydown 受け口（FR-025, DD-KEY-001〜004, #288）
+// ページ全体のキー操作割り当て表と単一 keydown 受け口（FR-STAGE-008, DD-WORKSPACE-090〜093, #288）
 // 複数ファイルに分散していた document.keydown リスナーを 1 か所に集約し、優先順位を明確にする。
 import { t, type I18nKey } from '../i18n';
 
@@ -146,7 +146,7 @@ export function setupGlobalKeymap(): void {
 
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (document.documentElement.classList.contains('is-stage-show')) return;
-    // エディタや入力欄にフォーカスがあるときは文字入力を優先しショートカットを起動しない（DD-KEY-001）
+    // エディタや入力欄にフォーカスがあるときは文字入力を優先しショートカットを起動しない（DD-WORKSPACE-090）
     if (isEditableElement(document.activeElement)) return;
 
     const action = shortcutActions.get(event.key);

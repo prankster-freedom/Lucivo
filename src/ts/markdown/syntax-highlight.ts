@@ -1,5 +1,5 @@
 // @ts-nocheck
-// コードブロックのシンタックスハイライト（FR-065, DTP-VTPL-038, DD-MD-025, #330）
+// コードブロックのシンタックスハイライト（FR-I18N-001, DTP-VTPL-038, DD-MARKDOWN-033, #330）
 // 外部ライブラリを追加せず（0 依存・完全オフライン NFR-008・起動軽量 NFR-006）、
 // 言語別のトークナイザーで .hl-kw / .hl-str / .hl-num / .hl-cmt / .hl-fn / .hl-type / .hl-attr / .hl-op の span を生成する。
 // テキストノードの文字自体は一切増減させないため、コピー（code.textContent）や内容一致（TC-VTPL-003）を完全に保つ。

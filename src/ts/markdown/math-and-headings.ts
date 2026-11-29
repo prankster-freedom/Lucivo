@@ -6,7 +6,7 @@ import { MATH_PLOT_BOX, getTexPlotSpec, getCachedMathPlotDataUrl } from '../math
 import { state, mathCache, loadLibrary } from '../ui/state';
 import { t } from '../i18n';
 
-// 置き場所の中身は TeX の原文。KaTeX を読み込めない場合は原文がそのまま表示される（DD-MATH-012, 022）
+// 置き場所の中身は TeX の原文。KaTeX を読み込めない場合は原文がそのまま表示される（DD-MARKDOWN-093、DD-MARKDOWN-103）
 export function mathPlaceholder(tag, tex, isDisplay, raw) {
   return `<${tag} class="lucivo-math" data-display="${isDisplay}" data-tex="${escapeHtml(tex)}">${escapeHtml(raw)}</${tag}>`;
 }
@@ -48,7 +48,7 @@ export function setupMarkedMath() {
 }
 
 // 見出しに元の Markdown の行番号（renderApp() が最上位の見出しのトークンに付けた srcLine）を data-src-line として出力する。
-// Split 表示の編集位置への追従（FR-037）が、プレビューの見出しと元の行を対応づけるために使う（DD-DIAG-060）
+// Split 表示の編集位置への追従（FR-WORKSPACE-003）が、プレビューの見出しと元の行を対応づけるために使う（DD-WORKSPACE-060）
 export function setupMarkedHeadings() {
   marked.use({
     renderer: {
@@ -61,8 +61,8 @@ export function setupMarkedHeadings() {
 }
 
 // サニタイズ後の HTML に入れた置き場所へ描画する。trust: false で、リンクや任意の属性を作るコマンドは描画しない
-// KaTeX は、数式が初めて現れたときに読み込む。読み込めなければ置き場所の原文のまま（DD-MATH-022）。
-// Visualモードでは x の関数の数式を検出し、PNG ラスター画像の補足グラフを数式と併記する（FR-048, DD-VTPL-144）
+// KaTeX は、数式が初めて現れたときに読み込む。読み込めなければ置き場所の原文のまま（DD-MARKDOWN-103）。
+// Visualモードでは x の関数の数式を検出し、PNG ラスター画像の補足グラフを数式と併記する（FR-VISUAL-012, DD-VISUAL-094）
 export function renderMath(container) {
   const targets = container.querySelectorAll('.lucivo-math');
   if (targets.length === 0) return;

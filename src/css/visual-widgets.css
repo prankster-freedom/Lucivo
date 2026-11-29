@@ -53,7 +53,7 @@ html.is-stage-show .slab-actions {
   display: none !important;
 }
 
-/* ==================== KPI メトリクス・ショーケース（FR-027, DTP-VTPL-035） ==================== */
+/* ==================== KPI メトリクス・ショーケース（FR-VISUAL-006, DTP-VTPL-035） ==================== */
 .exhibition-slab .vs-points > li.vs-metric-item {
   padding-top: 1.35rem;
 }
@@ -90,7 +90,7 @@ html.is-stage-show .slab-actions {
   background: linear-gradient(90deg, var(--vs-c), color-mix(in oklab, var(--vs-c) 30%, transparent));
 }
 
-/* ==================== タイムライン・ロードマップ修飾（FR-029, DTP-VTPL-036） ==================== */
+/* ==================== タイムライン・ロードマップ修飾（FR-VISUAL-007, DTP-VTPL-036） ==================== */
 /* 左上の小さな番号（01 など）は、日付のバッジと役割が重なるため出さない（#147） */
 .exhibition-slab .vs-points.vs-points-timeline > li.vs-timeline-item::before {
   display: none;
@@ -116,7 +116,7 @@ html.is-stage-show .slab-actions {
   text-box: trim-both cap alphabetic;
 }
 
-/* ==================== Before / After 比較ペアカード修飾（FR-030, DTP-VTPL-037） ==================== */
+/* ==================== Before / After 比較ペアカード修飾（FR-VISUAL-008, DTP-VTPL-037） ==================== */
 .exhibition-slab .vs-points.vs-points-compare > li.vs-compare-before {
   --vs-c: var(--border-strong);
   background: color-mix(in oklab, var(--vs-card-bg) 82%, transparent);
@@ -132,7 +132,7 @@ html.is-stage-show .slab-actions {
   background: linear-gradient(90deg, var(--vs-c1), var(--vs-c3));
 }
 
-/* ==================== コード・ショーケース（FR-031, DTP-VTPL-038, #262） ==================== */
+/* ==================== コード・ショーケース（FR-VISUAL-010, DTP-VTPL-038, #262） ==================== */
 /* Light 外観: 明るい紙面とトーンに調和するライトパネル配色 */
 .exhibition-slab pre.vs-code-block {
   position: relative;
@@ -141,7 +141,7 @@ html.is-stage-show .slab-actions {
   color: #1E293B !important;
   border: 1px solid color-mix(in oklab, var(--vs-c1) 24%, var(--vs-card-border)) !important;
   box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.08) !important;
-  /* Visualモードのテーマ（--vs-c1〜--vs-c4・トーン）に調和しつつ高いコントラストを保つシンタックス配色（FR-065, #330） */
+  /* Visualモードのテーマ（--vs-c1〜--vs-c4・トーン）に調和しつつ高いコントラストを保つシンタックス配色（FR-I18N-001, #330） */
   --hl-kw: color-mix(in oklab, var(--vs-c1) 62%, #0F172A);
   --hl-fn: color-mix(in oklab, var(--vs-c3) 65%, #1E1B4B);
   --hl-str: color-mix(in oklab, var(--vs-c4) 62%, #064E3B);
@@ -289,8 +289,8 @@ html.is-stage-show .exhibition-slab pre.vs-code-block > .vs-code-copy-btn {
 }
 
 
-/* ==================== コールアウト（GitHub アラート記法, FR-034, DTP-VTPL-039, DD-MD-022, DD-VTPL-033） ====================
-   --icon-alert-*: assets/icons/alert-*.svg（AST-113）と同一のベクター定義。file:// の CORS を避けるため data URI で持つ（DD-VTPL-024 と同じ理由）
+/* ==================== コールアウト（GitHub アラート記法, FR-MARKDOWN-005, DTP-VTPL-039, DD-MARKDOWN-032, DD-VISUAL-040） ====================
+   --icon-alert-*: assets/icons/alert-*.svg（AST-113）と同一のベクター定義。file:// の CORS を避けるため data URI で持つ（DD-VISUAL-034 と同じ理由）
    --alert-c: 種類ごとの意味の色（スタイルの 4 色には置き換えない。RGH-910）。--alert-ink: ラベルの色（Light は濃紺を混ぜてコントラストを確保） */
 :root {
   --icon-alert-note: url("data:image/svg+xml,%3Csvg id='alert-note.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Ccircle cx='8' cy='8' r='6.25' stroke='black' stroke-width='1.5'/%3E%3Cpath d='M8 7.25V11' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='4.9' r='1' fill='black'/%3E%3C/svg%3E");
@@ -362,7 +362,7 @@ body[data-appearance="dark"] .md-alert-caution { --alert-c: #F87171; }
   margin-bottom: 0.5rem;
 }
 
-/* ==================== 定義リスト型（glossary, FR-035, DTP-VTPL-045, DD-VTPL-032） ==================== */
+/* ==================== 定義リスト型（glossary, FR-VISUAL-011, DTP-VTPL-045, DD-VISUAL-039） ==================== */
 .exhibition-slab .vs-glossary {
   margin-top: 0.5rem;
   border-top: 2px solid var(--vs-c1);
@@ -429,7 +429,7 @@ body[data-appearance="dark"] .md-alert-caution { --alert-c: #F87171; }
 }
 
 
-/* ==================== 数式の補足グラフ（FR-048, DTP-VTPL-065, DD-VTPL-143〜144） ==================== */
+/* ==================== 数式の補足グラフ（FR-VISUAL-012, DTP-VTPL-065, DD-VISUAL-093、DD-VISUAL-094） ==================== */
 .exhibition-slab .lucivo-math.is-block-plot {
   display: flex;
   flex-wrap: wrap;

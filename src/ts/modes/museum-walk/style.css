@@ -1,4 +1,4 @@
-/* ミュージアム・ウォーク（FR-056, DD-MWLK-006、DTP-MWLK-010〜070）。
+/* ミュージアム・ウォーク（FR-PRESENTMODE-001, DD-PRESENTMODE-015、DTP-MWLK-010〜070）。
    すべて #museum-walk の中に閉じる。クラスは mw- で始め、本体の CSS と名前がぶつからないようにする。
    壁・床・天井（.mw-wall・.mw-floor・.mw-ceil）は、子要素と疑似要素を持たない 1 枚の要素にする（歩いている間に再ペイントしない。DTP-MWLK-070） */
 
@@ -318,7 +318,7 @@ html.is-museum-walk body { overflow: hidden; }
   #museum-walk .mw-hint-narrow { display: inline; font-size: 11px; }
 }
 
-/* カメラワークの調整のパネル（DD-MWLK-010。URL に museum-tune を含めたときだけ作る） */
+/* カメラワークの調整のパネル（DD-PRESENTMODE-019。URL に museum-tune を含めたときだけ作る） */
 #museum-walk .mw-panel {
   position: absolute; left: 10px; top: 52px; width: 310px; max-width: calc(100% - 20px); max-height: calc(100% - 102px); overflow: auto;
   padding: 4px 14px 14px; cursor: default; font-size: 12px; line-height: 1.4; color: #ece8df;
@@ -429,7 +429,7 @@ html.is-museum-walk body { overflow: hidden; }
 #museum-walk.is-light .mw-progress { background: rgba(24, 28, 36, .10); }
 #museum-walk.is-light .mw-exit { color: rgba(24, 28, 36, .78); background: rgba(255, 255, 255, .55); border-color: rgba(24, 28, 36, .18); }
 
-/* 動きを減らす設定（DD-MWLK-009）。門を通り抜ける瞬間の光を出さない */
+/* 動きを減らす設定（DD-PRESENTMODE-018）。門を通り抜ける瞬間の光を出さない */
 @media (prefers-reduced-motion: reduce) {
   #museum-walk .mw-flash { display: none; }
 }

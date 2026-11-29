@@ -19,7 +19,7 @@ export function isRelativeSrc(src) {
   return Boolean(src) && !/^[a-z][a-z0-9+.-]*:|^[/#]/i.test(src);
 }
 
-// 読み込めない画像の代わりに置く枠（DD-MD-041）。hint は添える案内（なければ省く）
+// 読み込めない画像の代わりに置く枠（DD-MARKDOWN-051）。hint は添える案内（なければ省く）
 export function makeMissingImageBox(src, alt, hint) {
   const box = document.createElement('span');
   box.className = 'img-missing';
@@ -41,9 +41,9 @@ export function makeMissingImageBox(src, alt, hint) {
   return box;
 }
 
-// DOMPurify の既定は file: の URL を許さず、src ごと消す（DD-MD-040）。画像の src に限って、
+// DOMPurify の既定は file: の URL を許さず、src ごと消す（DD-MARKDOWN-050）。画像の src に限って、
 // ローカルのパスを file:// の URL に直して残す。リンク（a の href）の file: は、今までどおり消す。
-// フォルダから開いた文書の相対パスは、フォルダの中のパスを data-folder-src に移し、描画の後に読み込む（DD-FILE-076）
+// フォルダから開いた文書の相対パスは、フォルダの中のパスを data-folder-src に移し、描画の後に読み込む（DD-FILEIO-050）
 export function setupLocalImages() {
   DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
     if (node.nodeName !== 'IMG' || data.attrName !== 'src') return;
@@ -70,7 +70,7 @@ export function setupLocalImages() {
       }
       return;
     }
-    // 同梱サンプルの相対パスは、samples フォルダからの相対パスにする（index.html から見たパス。DD-FILE-081）
+    // 同梱サンプルの相対パスは、samples フォルダからの相対パスにする（index.html から見たパス。DD-FILEIO-053）
     if (runtime.currentSampleFile && isRelativeSrc(data.attrValue)) {
       const samplePath = resolveFolderPath('', data.attrValue);
       if (samplePath === null) return;
@@ -80,7 +80,7 @@ export function setupLocalImages() {
       data.forceKeepAttr = true;
       return;
     }
-    // 公開 URL で開いた単一文書の相対パスは、取得元の公開 URL を基準に絶対 URL へ解決する（FR-050, #280）
+    // 公開 URL で開いた単一文書の相対パスは、取得元の公開 URL を基準に絶対 URL へ解決する（FR-FILEIO-013, #280）
     if (runtime.currentRemoteFetchUrl && isRelativeSrc(data.attrValue)) {
       try {
         const resolved = new URL(data.attrValue, runtime.currentRemoteFetchUrl);
@@ -101,13 +101,13 @@ export function setupLocalImages() {
     data.forceKeepAttr = true;
   });
 
-  // 読み込めない画像は、代わりの文字（alt）だけが細く出て気づきにくいため、読み込めないことと src を示す（DD-MD-041）。
+  // 読み込めない画像は、代わりの文字（alt）だけが細く出て気づきにくいため、読み込めないことと src を示す（DD-MARKDOWN-051）。
   // error は泡立たないため、キャプチャの段階で受け取る
   document.addEventListener('error', event => {
     const img = event.target;
     if (!(img instanceof HTMLImageElement) || !img.closest('#preview-scroll')) return;
     const src = img.getAttribute('data-folder-src') || img.getAttribute('src') || '';
-    // 相対パスは、ファイルを開いた場合、ブラウザの制約で Markdown ファイルの場所を基準にできない（DD-MD-042）
+    // 相対パスは、ファイルを開いた場合、ブラウザの制約で Markdown ファイルの場所を基準にできない（DD-MARKDOWN-052）
     const hint = isRelativeSrc(src) && !img.hasAttribute('data-folder-src')
       ? t('render.missingImageRelativeHint')
       : '';
@@ -115,7 +115,7 @@ export function setupLocalImages() {
   }, true);
 }
 
-// フォルダから開いた文書の相対パスの画像を、フォルダから読んで表示する（DD-FILE-076）
+// フォルダから開いた文書の相対パスの画像を、フォルダから読んで表示する（DD-FILEIO-050）
 export function resolveFolderImages(container) {
   if (!runtime.openedFolder || !container) return;
   const folder = runtime.openedFolder;
@@ -133,7 +133,7 @@ export function resolveFolderImages(container) {
   });
 }
 
-// 表（table）が親コンテナやスラブの枠をはみ出さないよう、横スクロール可能な .table-container で包む（DD-MD-020）
+// 表（table）が親コンテナやスラブの枠をはみ出さないよう、横スクロール可能な .table-container で包む（DD-MARKDOWN-028）
 // Markdown が作る表は、Marked のレンダラーが最初から包んで出力する（block-renderers.ts, #287）。
 // この関数は、Markdown に直接書かれた HTML の <table> がある文書のためだけに残す
 export function wrapTables(container) {

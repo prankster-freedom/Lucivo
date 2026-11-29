@@ -1,4 +1,4 @@
-// 文書の構造を、奥行き（z）に沿った空間の割り付けに変える（DD-MWLK-004、DTP-MWLK-020・030）。
+// 文書の構造を、奥行き（z）に沿った空間の割り付けに変える（DD-PRESENTMODE-013、DTP-MWLK-020・030）。
 // DOM に触らない純粋な処理。パーツの高さは、引数の measure() で測った値を受け取る。
 // 進む向きは -Z。目の高さが y = 0、床が y = FLOOR。左の壁は x = -half。
 import type { Outline, Block } from './outline';

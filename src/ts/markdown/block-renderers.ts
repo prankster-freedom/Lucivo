@@ -1,5 +1,5 @@
 /* ==========================================================================
-   表の包み・コールアウトを、Marked のレンダラー（文字列の段階）で最初から出力する（#287, DD-MD-020・021）
+   表の包み・コールアウトを、Marked のレンダラー（文字列の段階）で最初から出力する（#287, DD-MARKDOWN-028、DD-MARKDOWN-031）
    描画のあとに DOM を走査して書き換える二段構えをやめ、要素の HTML の定義をここの 1 か所にする。
    Markdown に直接書かれた HTML の <table>・<blockquote> は、レンダラーを通らないため、
    本文にあるときだけ、従来の DOM の書き換え（wrapTables・decorateAlerts）を残す。
@@ -101,7 +101,7 @@ export function setupMarkedBlocks(): void {
         if (!color) return html;
         return html.replace('<code>', `<code><span class="lucivo-color-swatch" style="background-color:${color};" aria-hidden="true"></span>`);
       },
-      // コードブロックにテーマ連動のシンタックスハイライトを適用する（FR-065, #330）
+      // コードブロックにテーマ連動のシンタックスハイライトを適用する（FR-I18N-001, #330）
       code(token) {
         const rawLang = String(token.lang || '').trim().split(/\s+/)[0];
         const safeLang = rawLang.replace(/[^a-zA-Z0-9_+-]/g, '');

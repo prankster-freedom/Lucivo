@@ -188,7 +188,7 @@ function parseMarkdownAndMermaidSlots(rawMarkdown: string, body: string) {
     return token;
   });
 
-  // 脚注の番号と一覧を決める。Visualモードは章ごと、高速モードは文書の末尾に置く（FR-057）
+  // 脚注の番号と一覧を決める。Visualモードは章ごと、高速モードは文書の末尾に置く（FR-MARKDOWN-008）
   return {
     mermaidBlocks,
     tokensToKeep: applyFootnotes(tokensToKeep, state.isVisualMode),
@@ -493,7 +493,7 @@ export function renderApp() {
   const rawMarkdown = (document.getElementById('markdown-editor') as HTMLTextAreaElement).value;
   if (!runtime.isInputRender) runtime.caretState.dirty = true;
   runtime.isInputRender = false;
-  // フロントマターは Marked に渡さない。渡すと先頭の --- が水平線、YAML が段落になる（DD-FM-001）
+  // フロントマターは Marked に渡さない。渡すと先頭の --- が水平線、YAML が段落になる（DD-MARKDOWN-080）
   const { yaml, body } = splitFrontMatter(rawMarkdown);
   noteRawHtmlBlocks(body);
   const { mermaidBlocks, tokensToKeep, links, hasFootnotes } = parseMarkdownAndMermaidSlots(rawMarkdown, body);
@@ -511,7 +511,7 @@ export function renderApp() {
   const activeContainer = isVisual ? visContainer : stdContainer;
   const modeTag = isVisual ? `vis-${state.infographicStyle}` : 'std';
 
-  // 高速モードの差分ブロック再描画（#235, DD-DIAG-083）
+  // 高速モードの差分ブロック再描画（#235, DD-WORKSPACE-083）
   let usedIncremental = false;
   let visualPatchedScopes: HTMLElement[] | null = null;
 
@@ -936,7 +936,7 @@ export function renderApp() {
   } else {
     mountStage(activeContainer);
   }
-  // 版面の比率とページ割り（ARC-PAGE-005）: 全体の描画はすべての章、差分の描画は差し込んだ章（と表紙）を決め直す
+  // 版面の比率とページ割り（ARC-VISUAL-009）: 全体の描画はすべての章、差分の描画は差し込んだ章（と表紙）を決め直す
   if (!isVisual) {
     requestPageFit(null);
   } else if (visualPatchedScopes !== null) {
@@ -1014,7 +1014,7 @@ async function processDirtyBlocks(dirtyBlocks, target) {
   const hasMermaid = dirtyBlocks.some(b => b.kind !== 'structurizr');
   const hasStructurizr = dirtyBlocks.some(b => b.kind === 'structurizr');
 
-  // Mermaid / Structurizr は、それぞれの図が初めて現れたときに遅延読み込みする（NFR-006, ARC-STR-002）
+  // Mermaid / Structurizr は、それぞれの図が初めて現れたときに遅延読み込みする（NFR-006, ARC-STRUCTURIZR-002）
   const [mermaidReady, structurizrReady] = await Promise.all([
     hasMermaid ? loadLibrary('mermaid') : Promise.resolve(true),
     hasStructurizr ? loadLibrary('structurizr') : Promise.resolve(true)
@@ -1092,7 +1092,7 @@ async function processDirtyBlocks(dirtyBlocks, target) {
         }
       }
     } catch (err) {
-      // Mermaid が描画のために body に置いた一時的な要素が残っていれば消す（DD-DIAG-064）
+      // Mermaid が描画のために body に置いた一時的な要素が残っていれば消す（DD-MERMAID-030）
       document.getElementById(`d${renderId}`)?.remove();
       console.error(`Mermaid render failed for block ${block.index}:`, err);
       if (isStale()) return;
@@ -1180,7 +1180,7 @@ function applyZoomModalSvgMetrics(zoomSvg: SVGSVGElement | null, zoomCanvas: HTM
 // scope: 新規にバインドする範囲、rootContainer: 表示中の全体コンテナ
 export function bindViewportInteractions(scope, rootContainer = scope) {
   bindDiagramPanZoom(scope);
-  // 矢印の形状を選ぶと、その図だけキャッシュのキーが変わり、描き直される（DD-EDGE-011）
+  // 矢印の形状を選ぶと、その図だけキャッシュのキーが変わり、描き直される（DD-MERMAID-086）
   scope.querySelectorAll('.edge-curve-btn').forEach(btn => {
     btn.onclick = () => {
       state.curveByIndex.set(parseInt(btn.getAttribute('data-index'), 10), btn.getAttribute('data-curve'));
@@ -1196,7 +1196,7 @@ export function bindViewportInteractions(scope, rootContainer = scope) {
       const frame = btn.closest(`#diagram-frame-${idx}`);
       if (!vp || !frame) return;
 
-      // Ctrl + ホイールで変えた倍率（DD-DIAG-071）は、倍率を選んだら解除する
+      // Ctrl + ホイールで変えた倍率（DD-MERMAID-071）は、倍率を選んだら解除する
       clearDiagramZoom(vp);
       setScaleMode(vp, frame.querySelector('.scale-picker'), action as ScaleAction);
       updateSlabSplit(vp.closest('.exhibition-slab-split'));
@@ -1255,7 +1255,7 @@ export function bindViewportInteractions(scope, rootContainer = scope) {
         zoomC4Bar.classList.add('hidden');
       }
       zoomCanvas.innerHTML = svgEl.outerHTML;
-      // Expand の画面も、図のカードと同じ倍率の部品で切り替える。開いたときは Fit（DD-DIAG-045）
+      // Expand の画面も、図のカードと同じ倍率の部品で切り替える。開いたときは Fit（DD-MERMAID-064）
       applyZoomModalSvgMetrics(zoomCanvas.querySelector('svg'), zoomCanvas);
       setModalOpen('zoom-modal', true);
       const zoomViewport = document.getElementById('zoom-viewport');

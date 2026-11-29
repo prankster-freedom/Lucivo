@@ -29,7 +29,7 @@ export function decorateVisualSvg(svg, diagramType) {
     return;
   }
   if (diagramType === 'mindmap' && state.appearance !== 'dark') decorateMindmapRoot(svg, styleMode);
-  // その他の図種は、構造を保ったまま setupMermaid のスタイル配色だけで描画する（FR-008）
+  // その他の図種は、構造を保ったまま setupMermaid のスタイル配色だけで描画する（FR-MERMAID-003）
   if (!NODE_DECORATED_TYPES.includes(diagramType)) return;
 
   // サブグラフの磨りガラス・フレーム化（カード背景の明暗に合わせる）
@@ -57,7 +57,7 @@ export function decorateVisualSvg(svg, diagramType) {
   fixMarkerScale(svg);
 }
 
-// Light のマインドマップの中心（主題）を、スタイルの第 1 色で塗る（DD-DIAG-026）。
+// Light のマインドマップの中心（主題）を、スタイルの第 1 色で塗る（DD-MERMAID-046）。
 // 中心の色は Mermaid では Git グラフと共通の変数（git0）から決まり、ノードが白いスタイルでは灰色になって主役に見えない。
 // 変数を変えると Git グラフの色も変わるため、描画後に中心だけを塗り直す（書き出しにも残るよう、要素のスタイルに書く）
 function decorateMindmapRoot(svg, styleMode) {

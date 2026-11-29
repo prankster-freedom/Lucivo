@@ -1,4 +1,4 @@
-// 図の SVG を画像にして、広間の立体図の層にする（DD-MWLK-007、DTP-MWLK-050）。
+// 図の SVG を画像にして、広間の立体図の層にする（DD-PRESENTMODE-016、DTP-MWLK-050）。
 // 画像の中の SVG は別の文書になるため、元の図と id が重複せず、矢じりやグラデーションの参照が崩れない。
 
 export interface FigureLayer { url: string; role: 'lines' | 'nodes' | 'all'; }

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// フォルダ内の Markdown 文書を横断して全文検索し、該当箇所への移動とプレビュー強調を行う（FR-064, DD-FILE-096, #331）
+// フォルダ内の Markdown 文書を横断して全文検索し、該当箇所への移動とプレビュー強調を行う（FR-FILEIO-012, DD-FILEIO-100, #331）
 import { decodeMarkdown } from '../utils/text-decode';
 import { escapeHtml } from '../utils/escape';
 import { state, runtime } from './state';

@@ -1,7 +1,7 @@
-// 「その他（アプリ設定）」の、ミュージアム・ウォークの描画の軽さ（FR-056、DTP-MWLK-070、DD-MWLK-013、#426）。
+// 「その他（アプリ設定）」の、ミュージアム・ウォークの描画の軽さ（FR-PRESENTMODE-001、DTP-MWLK-070、DD-PRESENTMODE-022、#426）。
 // 選んだ段階を、localStorage の 'lucivo-museum-walk-light' に保存する。ミュージアム・ウォークは、始めるたびに、
 // この値を読んで段階を決める（URL の指定が先、保存した値が次、端末の既定が最後）。
-// 発表モードは本体のコードを読み込まない（ARC-MODE-006）ため、本体が書き、モードが読む形で受け渡す。
+// 発表モードは本体のコードを読み込まない（ARC-PRESENTMODE-006）ため、本体が書き、モードが読む形で受け渡す。
 import { showToast } from './toast';
 import { t } from '../i18n';
 import { isPresentModeAvailable } from './sample-source';

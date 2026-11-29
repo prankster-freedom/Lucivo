@@ -1,4 +1,4 @@
-// 発表モードの登録と、本体とモードの境界（host API）。doc/2.ARCHITECTURE.md 4.16（ARC-MODE-001〜006）
+// 発表モードの登録と、本体とモードの境界（host API）。doc/2.ARCHITECTURE.md 5.8（ARC-PRESENTMODE-001〜006）
 // モードは src/ts/modes/<id>/ に独立して置き、発表のドロップダウンで選ばれたときに js/modes/<id>.js・css/modes/<id>.css を読み込む。
 // メニューに出すモードの一覧は、ビルド（tools/build-app.cjs）が配布先で絞って埋め込む。実行時に file:// かどうかは調べない。
 import { state } from './state';
@@ -13,7 +13,7 @@ declare const __LUCIVO_PRESENT_MODES__: Array<{ id: string; label: string; label
 const PRESENT_MODES: Array<{ id: string; label: string; labelEn?: string }> =
   typeof __LUCIVO_PRESENT_MODES__ !== 'undefined' ? __LUCIVO_PRESENT_MODES__ : [];
 
-// モードが本体について知ってよいのは、この host と LucivoModes だけ（ARC-MODE-006）
+// モードが本体について知ってよいのは、この host と LucivoModes だけ（ARC-PRESENTMODE-006）
 export interface ModeHost {
   showVisualCanvas(): Promise<HTMLElement | null>;
   restoreView(): void;
@@ -154,7 +154,7 @@ function loadMode(id: string): Promise<boolean> {
   return loads.get(id)!;
 }
 
-// URL パラメータ present で始める発表モード（FR-069, ARC-MODE-011）。present はアドレスバーから取り除かれる前に、起動の最初に読み取る
+// URL パラメータ present で始める発表モード（FR-STAGE-009, ARC-PRESENTMODE-011）。present はアドレスバーから取り除かれる前に、起動の最初に読み取る
 export interface PendingPresent {
   id: string;
   appearance?: 'dark' | 'light';
@@ -182,7 +182,7 @@ export async function startPendingPresent(pending: PendingPresent | null): Promi
   modes.get(pending.id)!.enter(host, { appearance: pending.appearance });
 }
 
-// 発表のドロップダウンの項目を、埋め込まれた表の順に、ステージ発表の後ろへ作る（ARC-MODE-005）。closeMenus はメニューを閉じる関数
+// 発表のドロップダウンの項目を、埋め込まれた表の順に、ステージ発表の後ろへ作る（ARC-PRESENTMODE-005）。closeMenus はメニューを閉じる関数
 export function setupPresentModes(closeMenus: () => void): void {
   const menu = document.getElementById('present-menu');
   if (!menu) return;

@@ -1,4 +1,4 @@
-// ミュージアム・ウォークのカメラワーク（DD-MWLK-005、DTP-MWLK-060）。
+// ミュージアム・ウォークのカメラワーク（DD-PRESENTMODE-014、DTP-MWLK-060）。
 // 演出を見直すときは、このファイルの 3 つだけを直す: 値の表（CAMERA_SPEC）、場所ごとの指示（cues()）、組み合わせ方（direct()）。
 // 空間の組み立てや入力には触れない。場所は割り付け（layout.ts の Plan）から読む。
 import { elevationAt, rampSpans, type Plan, type Section } from './layout';
@@ -11,7 +11,7 @@ export const smooth = (a: number, b: number, x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-// 行の形: [キー, 説明, 初期値, 最小, 最大, 刻み]。1 要素だけの行は、調整のパネル（DD-MWLK-010）の見出し
+// 行の形: [キー, 説明, 初期値, 最小, 最大, 刻み]。1 要素だけの行は、調整のパネル（DD-PRESENTMODE-019）の見出し
 export type SpecRow = [string] | [string, string, number, number, number, number];
 export const CAMERA_SPEC: SpecRow[] = [
   ['視線'],
@@ -66,7 +66,7 @@ export const CAMERA_SPEC: SpecRow[] = [
   ['zoomBobSpeed', '近寄り・戻りの揺れの速さ', 4.5, 1, 24, 0.5]
 ];
 
-// 動きを減らす設定のときに上書きする値（DD-MWLK-009）
+// 動きを減らす設定のときに上書きする値（DD-PRESENTMODE-018）
 export const REDUCED_MOTION: Record<string, number> = { friction: 6, stride: 420, bob: 0, zoomBob: 0, zoomEase: 60, elevEase: 60, rampPitchFwd: 0, rampPitchBack: 0 };
 
 export type CameraValues = Record<string, number>;
