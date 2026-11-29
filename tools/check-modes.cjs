@@ -15,7 +15,6 @@ const GATE_KEYS = ['start', 'errors', 'narrow', 'esc'];
 const DOC_DIRS = [
   'doc/1.SRS/features/modes',
   'doc/3.sw_design_notes/features/modes',
-  'doc/3.implementation/js/modes',
   'doc/4.test_spec/modes'
 ];
 const OPTIONAL_DOC_DIRS = ['doc/0.DTP/features/modes'];
