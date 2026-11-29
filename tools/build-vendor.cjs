@@ -26,7 +26,7 @@ const FONTS = [
 
 const LICENSED = ['marked', 'dompurify', 'mermaid', 'katex', ...FONTS.map(([pkg]) => `@fontsource-variable/${pkg}`)];
 
-// js/formatter.js（tools/build-app.cjs でビルドする Markdown の整形。FR-053）に同梱するパッケージ。
+// js/formatter.js（tools/build-app.cjs でビルドする Markdown の整形。FR-FILEIO-006）に同梱するパッケージ。
 // 手で一覧を持つと版の更新でずれるため、esbuild の metafile から、束に入ったパッケージを集める
 function bundledPackages(entry) {
   const esbuild = require('esbuild');
