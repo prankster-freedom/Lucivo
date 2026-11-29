@@ -1,4 +1,4 @@
-// 版面の比率とページ割り（FR-070, DTP-VTPL-150, DD-VTPL-150〜158。#438）
+// 版面の比率とページ割り（FR-VISUAL-015, DTP-VTPL-150, DD-VISUAL-100〜108。#438）
 // TC-VTPL-042〜048
 const fs = require('fs');
 const path = require('path');

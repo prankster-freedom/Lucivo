@@ -262,7 +262,7 @@ function inspectEdgeStyle(isVisual) {
   });
 }
 
-// クラス図の線の端の向き（DD-EDGE-005）を調べる。ページ内で実行する。
+// クラス図の線の端の向き（DD-MERMAID-084）を調べる。ページ内で実行する。
 // 記号（継承の三角形など）が付く端ごとに、端の区間が縦（x の差が 0.5px 未満）かを返す
 function inspectClassEdgeEnds(isVisual) {
   const root = document.querySelector(isVisual ? '#visual-stage-container' : '#standard-doc-container');
@@ -405,7 +405,7 @@ async function testEditFollow(browser) {
   const toSlab14 = await caretAt('## 14.', 5);
   const extraMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample_extra1.md'), 'utf8');
   await setMode(page, { style: 'std', appearance: 'light' });
-  // 同梱サンプルとして開いた扱いにする（11 章の画像を samples フォルダから読む。DD-FILE-081）
+  // 同梱サンプルとして開いた扱いにする（11 章の画像を samples フォルダから読む。DD-FILEIO-053）
   await page.evaluate(() => { currentSampleFile = 'notation_sample_extra1.md'; });
   await setDocument(page, extraMd);
   const inCodeBlock = await caretAt('# チルダによるコードブロック', 3);
@@ -465,8 +465,8 @@ async function testEditFollow(browser) {
   await page.context().close();
 }
 
-// TC-DIAG-024 スタイルバーは Visualモードのときだけ表示する（FR-003, DD-DIAG-063）
-// TC-DIAG-025: 構文エラーの図を描いても、Mermaid のエラーの図が body に残らない（DD-DIAG-064）
+// TC-DIAG-024 スタイルバーは Visualモードのときだけ表示する（FR-MERMAID-002, DD-WORKSPACE-070）
+// TC-DIAG-025: 構文エラーの図を描いても、Mermaid のエラーの図が body に残らない（DD-MERMAID-030）
 async function testSyntaxErrorCleanup(browser) {
   const page = await openStagePage(browser);
   const ok = '# 図\n\n```mermaid\nflowchart TD\n  A --> B\n```\n';
@@ -546,7 +546,7 @@ flowchart TD
   await page.context().close();
 }
 
-// TC-DIAG-037 フローチャートのノードの文字は文節の区切りで折り返し、番号だけの行や 1 文字だけの行を作らない（DD-DIAG-035, #145）
+// TC-DIAG-037 フローチャートのノードの文字は文節の区切りで折り返し、番号だけの行や 1 文字だけの行を作らない（DD-MERMAID-025, #145）
 async function testNodeLabelWrap(browser) {
   const page = await openStagePage(browser, { viewport: { width: 1440, height: 900 } });
   // 同梱サンプルの、語の途中で折り返していたフローチャート（visual-sample.md 11.1 と creative-sample.md「物語の流れ」）

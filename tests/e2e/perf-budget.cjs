@@ -516,7 +516,7 @@ async function testPerfOptimizations(browser) {
 
   const visInc = await p13.evaluate(() => {
     const stripRuntimeLights = root => {
-      // 版面の比率のページ割り（DD-VTPL-156）を処理しきってから比べる。通し番号（分けた要素と章の組の番号）は描画のたびに変わるため除く
+      // 版面の比率のページ割り（DD-VISUAL-106）を処理しきってから比べる。通し番号（分けた要素と章の組の番号）は描画のたびに変わるため除く
       if (window.LucivoPageFit) window.LucivoPageFit.flush();
       const clone = root.cloneNode(true);
       clone.querySelectorAll('[data-pf-id], [data-pf-clone], [data-pf-split], [data-page-group]').forEach(el => {
@@ -688,7 +688,7 @@ async function testPerfOptimizations(browser) {
   ].join('\n');
 
   // シングルページ表示で確かめる。ページ単位（版面の比率のページ）では、ページ割りが画面外の章も測るため、
-  // 2 段組みの判定を画面外の章も含めてその場で決める（DD-VTPL-156）。画面外の章の判定を後回しにするのは、章の高さが中身で決まる表示だけ
+  // 2 段組みの判定を画面外の章も含めてその場で決める（DD-VISUAL-106）。画面外の章の判定を後回しにするのは、章の高さが中身で決まる表示だけ
   await p14.evaluate(() => { state.visualLayout = 'single'; });
   await p14.evaluate(text => {
     const editor = document.getElementById('markdown-editor');

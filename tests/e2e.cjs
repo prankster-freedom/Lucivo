@@ -71,8 +71,8 @@ const { testI18n, testLangPages } = require('./e2e/i18n.cjs');
 
 const { testPerfBudget, testPerfOptimizations } = require('./e2e/perf-budget.cjs');
 
-// 発表モードのテスト（tests/e2e/modes/<id>.cjs）は、フォルダから自動で集める（doc/2.ARCHITECTURE.md 4.16 ARC-MODE-008）。
-// 共通の品質の関門（present-modes.cjs。ARC-MODE-007）は、登録表の全モードを回す
+// 発表モードのテスト（tests/e2e/modes/<id>.cjs）は、フォルダから自動で集める（doc/2.ARCHITECTURE.md 5.8 ARC-PRESENTMODE-008）。
+// 共通の品質の関門（present-modes.cjs。ARC-PRESENTMODE-007）は、登録表の全モードを回す
 const MODES_TEST_DIR = path.join(__dirname, 'e2e', 'modes');
 const MODE_SUITES = (fs.existsSync(MODES_TEST_DIR) ? fs.readdirSync(MODES_TEST_DIR) : [])
   .filter(name => name.endsWith('.cjs'))
@@ -88,7 +88,7 @@ const SUITES = [
   { name: 'testAutoReload', tcPrefix: ['TC-FILE-046'], fn: testAutoReload },
   { name: 'testWebAnalytics', tcPrefix: ['TC-FILE-048'], fn: testWebAnalytics },
   { name: 'testI18n', tcPrefix: ['TC-I18N-001', 'TC-I18N-002', 'TC-I18N-003', 'TC-I18N-004'], fn: testI18n },
-  // Web 版の言語別のページ（/ja/・/en/）と、ルート・?lang= の転送（FR-065, ARC-PUB-009）
+  // Web 版の言語別のページ（/ja/・/en/）と、ルート・?lang= の転送（FR-I18N-001, ARC-DELIVERY-009）
   { name: 'testLangPages', tcPrefix: ['TC-I18N-005', 'TC-I18N-006', 'TC-I18N-007', 'TC-I18N-008', 'TC-I18N-009'], fn: testLangPages },
   { name: 'testTitleAndDrop', tcPrefix: ['TC-FILE-017', 'TC-FILE-018', 'TC-FILE-019', 'TC-FILE-032', 'TC-FILE-033'], fn: testTitleAndDrop },
   { name: 'testSampleLinks', tcPrefix: ['TC-FILE-028'], fn: testSampleLinks },
@@ -115,7 +115,7 @@ const SUITES = [
   { name: 'testSignalLight', tcPrefix: ['TC-LIGHT-'], fn: testSignalLight, serial: true },
   { name: 'testStageShow', tcPrefix: ['TC-SHOW-001', 'TC-SHOW-002', 'TC-SHOW-003', 'TC-SHOW-004', 'TC-SHOW-005', 'TC-SHOW-006', 'TC-SHOW-007', 'TC-SHOW-026', 'TC-SHOW-027'], fn: testStageShow, timeoutMs: 180000 },
   { name: 'testStageOverviewPointer', tcPrefix: ['TC-SHOW-008', 'TC-SHOW-009', 'TC-SHOW-010', 'TC-SHOW-011', 'TC-SHOW-012', 'TC-SHOW-013', 'TC-SHOW-014', 'TC-SHOW-025', 'TC-SHOW-028', 'TC-SHOW-029'], fn: testStageOverviewPointer },
-  // 版面の比率とページ割り（FR-070, #438）。同梱サンプル 6 本の全ページのゲラを撮るため、既定より長くする
+  // 版面の比率とページ割り（FR-VISUAL-015, #438）。同梱サンプル 6 本の全ページのゲラを撮るため、既定より長くする
   { name: 'testPageRatio', tcPrefix: ['TC-VTPL-042', 'TC-VTPL-043', 'TC-VTPL-044', 'TC-VTPL-045', 'TC-VTPL-046', 'TC-VTPL-047', 'TC-VTPL-048', 'TC-VTPL-049'], fn: testPageRatio, timeoutMs: 240000 },
   // 縦 10:16 の版面と、比率の選び方（#438 の 7c）
   { name: 'testPageRatioPortrait', tcPrefix: ['TC-VTPL-050', 'TC-VTPL-051', 'TC-VTPL-052', 'TC-VTPL-053', 'TC-VTPL-054'], fn: testPageRatioPortrait, timeoutMs: 180000 },

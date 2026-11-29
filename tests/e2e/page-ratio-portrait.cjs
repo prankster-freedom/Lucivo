@@ -1,4 +1,4 @@
-// 縦 10:16 の版面と、比率の選び方（FR-070, DTP-VTPL-150, DD-VTPL-150・158・160〜162。#438 の 7c）
+// 縦 10:16 の版面と、比率の選び方（FR-VISUAL-015, DTP-VTPL-150, DD-VISUAL-100、DD-VISUAL-108、DD-VISUAL-110〜162。#438 の 7c）
 // TC-VTPL-050〜054
 const fs = require('fs');
 const path = require('path');

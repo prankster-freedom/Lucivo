@@ -43,7 +43,7 @@ function inspectMarkdown(isVisual) {
     return 'rgb(255, 255, 255)';
   };
   const px = v => parseFloat(v);
-  // Visual Stage の段落・リストは、雛形（FR-016）を適用しない標準型の章で調べる（雛形の章は見た目を変えるため）
+  // Visual Stage の段落・リストは、雛形（FR-VISUAL-001）を適用しない標準型の章で調べる（雛形の章は見た目を変えるため）
   const std = isVisual ? '.vs-tpl-standard ' : '';
   const body = q(`${std}h4 ~ p`);
   const h3 = q('h3'), h4 = q('h4');
@@ -100,14 +100,14 @@ function inspectMarkdown(isVisual) {
       const aligns = cells.map(c => [cs(c.th).textAlign, cs(c.td).textAlign]);
       return { ok: aligns[0].every(a => a === 'center') && aligns[1].every(a => a === 'right'), aligns };
     })(),
-    // 水平線は、両端へ消える罫（背景のグラデーション）と中央のプリズムの飾り（::after の mask、AST-115）で描く（DD-MD-018）
+    // 水平線は、両端へ消える罫（背景のグラデーション）と中央のプリズムの飾り（::after の mask、AST-115）で描く（DD-MARKDOWN-029）
     hr: hr && (() => {
       const s = cs(hr), a = cs(hr, '::after');
       const ok = px(s.borderTopWidth) === 0 && /linear-gradient/.test(s.backgroundImage) && /hr-prism-divider/.test(a.maskImage || a.webkitMaskImage)
         && !isTransparent(a.backgroundColor) && a.backgroundColor !== backdrop(hr) && px(s.height) >= 12;
       return { ok, bg: s.backgroundImage.slice(0, 40), ornament: a.backgroundColor, backdrop: backdrop(hr), height: s.height };
     })(),
-    // タスクのチェックボックスは既定の見た目を消し、チェックしたものは AST-117 のマークを mask で描く（DD-MD-012）
+    // タスクのチェックボックスは既定の見た目を消し、チェックしたものは AST-117 のマークを mask で描く（DD-MARKDOWN-022）
     task: (() => {
       const boxes = Array.from(root.querySelectorAll(`${std}li > input[type="checkbox"]`));
       const on = boxes.find(b => b.checked), off = boxes.find(b => !b.checked);
@@ -124,7 +124,7 @@ function inspectMarkdown(isVisual) {
       const framed = el => px(cs(el).borderTopWidth) >= 1 && cs(el).borderTopColor !== backdrop(el);
       const m = cs(mark);
       const small = el => px(cs(el).fontSize) < px(cs(el.parentElement).fontSize);
-      // 折りたたみは既定の三角を消し、AST-116 のシェブロン（summary::before の mask）を出す（DD-MD-019）
+      // 折りたたみは既定の三角を消し、AST-116 のシェブロン（summary::before の mask）を出す（DD-MARKDOWN-030）
       const chevron = cs(summary, '::before');
       const marker = cs(summary).listStyleType === 'none' && cs(summary).display === 'flex'
         && /disclosure-chevron/.test(chevron.maskImage || chevron.webkitMaskImage) && !isTransparent(chevron.backgroundColor);
@@ -170,7 +170,7 @@ async function testMarkdownTypography(browser) {
     return { ok: Math.abs(full - half) < 0.5 && full > 0, full, half, font: getComputedStyle(ed).fontFamily };
   });
   (byTc['TC-MD-004'] = byTc['TC-MD-004'] || []).push({ mode: 'mono-1to2', ok: monoRatio.ok, detail: monoRatio });
-  // TC-MD-023 折りたたみの開閉（DD-MD-019）。開くとシェブロンが 90 度回り、中身の高さが 0 から伸びる。動きを減らす設定では即時に開く
+  // TC-MD-023 折りたたみの開閉（DD-MARKDOWN-030）。開くとシェブロンが 90 度回り、中身の高さが 0 から伸びる。動きを減らす設定では即時に開く
   const toggleDetails = () => page.evaluate(async () => {
     const d = document.querySelector('#visual-stage-container details');
     const s = d.querySelector('summary');
@@ -411,7 +411,7 @@ async function testFrontMatter(browser) {
   await page.close();
 }
 
-// 記述パターン別の雛形（FR-016）: 章ごとの雛形を調べる。ページ内で実行する。
+// 記述パターン別の雛形（FR-VISUAL-001）: 章ごとの雛形を調べる。ページ内で実行する。
 async function testTree(browser) {
   const page = await openStagePage(browser);
   const md = [
@@ -540,7 +540,7 @@ async function testFormatter(browser) {
   record('TC-FILE-039', manual.value === expected && manual.dirty && /を整えました（保存すると反映されます）$/.test(manual.toast) && manual.modalClosed,
     JSON.stringify({ sameAsExpected: manual.value === expected, dirty: manual.dirty, toast: manual.toast, modalClosed: manual.modalClosed }));
 
-  // TC-FILE-040: 同梱サンプルは、読み込み時の整形をオンにしていても整えない（DD-FILE-091）
+  // TC-FILE-040: 同梱サンプルは、読み込み時の整形をオンにしていても整えない（DD-FILEIO-083）
   await page.click('#btn-open-settings');
   await page.check('#setting-format-on-load');
   await page.click('#btn-close-settings');
@@ -556,7 +556,7 @@ async function testFormatter(browser) {
   await page.context().close();
 }
 
-// TC-MD-020 GFM の脚注（FR-057）。高速モードは文書の末尾に、Visualモードは参照した章の末尾に一覧を置く
+// TC-MD-020 GFM の脚注（FR-MARKDOWN-008）。高速モードは文書の末尾に、Visualモードは参照した章の末尾に一覧を置く
 async function testFootnotes(browser) {
   const page = await openStagePage(browser);
   const md = [
@@ -606,7 +606,7 @@ async function testFootnotes(browser) {
   await page.close();
 }
 
-// TC-MD-021 絵文字ショートコード（FR-058）。表は、ショートコードを含む文書を描くときだけ読み込む
+// TC-MD-021 絵文字ショートコード（FR-MARKDOWN-009）。表は、ショートコードを含む文書を描くときだけ読み込む
 async function testEmojiShortcodes(browser) {
   const page = await openStagePage(browser);
   const emojiScriptLoaded = () => page.evaluate(() => Array.from(document.scripts).some(s => /js\/emoji\.js/.test(s.src)));

@@ -1,5 +1,5 @@
 // Structurizr（C4 モデル）描画・ビュー切替・ドリルダウン・ステージ発表・全ビュー印刷・
-// スタンドアロン版フォールバックの E2E テスト（FR-071, ARC-STR-001〜007）
+// スタンドアロン版フォールバックの E2E テスト（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-001〜007）
 const fs = require('fs');
 const path = require('path');
 const {
