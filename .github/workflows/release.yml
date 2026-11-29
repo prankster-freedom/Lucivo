@@ -71,7 +71,7 @@ jobs:
           mkdir -p "/tmp/release-pkg/${ZIP_DIR}"
           cp -R dist/. "/tmp/release-pkg/${ZIP_DIR}/"
           (cd /tmp/release-pkg && zip -rq "$GITHUB_WORKSPACE/${ZIP_NAME}" "${ZIP_DIR}")
-          # Web 版（Actions アーティファクト）にはサンプルを含めない。GitHub 上のサンプルを読む（ARC-PUB-007）
+          # Web 版（Actions アーティファクト）にはサンプルを含めない。GitHub 上のサンプルを読む（ARC-DELIVERY-007）
           rm -rf public/samples
 
           node - <<'EOF'
