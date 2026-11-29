@@ -1,7 +1,7 @@
 /**
  * tests/analytics.test.cjs
  *
- * src/ts/ui/analytics.ts（Web 版の GA4 利用状況計測、#321）の単体テスト。
+ * src/ts/ui/analytics.ts（Web 版の GA4 利用状況計測、#321）の単体テスト（TC-WORKSPACE-041, TC-WORKSPACE-042）。
  * 実行: node tests/analytics.test.cjs
  */
 'use strict';

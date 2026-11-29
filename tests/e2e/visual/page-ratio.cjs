@@ -1,10 +1,10 @@
 // 版面の比率とページ割り（FR-VISUAL-015, DTP-VTPL-150, DD-VISUAL-100〜108。#438）
-// TC-VTPL-042〜048
+// TC-VISUAL-051〜058
 const fs = require('fs');
 const path = require('path');
-const { openStagePage, setDocument, waitRendered, record, APP_DIR, SHOT_DIR } = require('./helpers.cjs');
+const { openStagePage, setDocument, waitRendered, record, APP_DIR, SHOT_DIR } = require('../helpers.cjs');
 
-// 分ける対象を集めた文書（TC-VTPL-043〜045）
+// 分ける対象を集めた文書（TC-VISUAL-052〜054）
 function buildFixture() {
   const lines = ['# 版面の試験', '', '## 短い章', '', '短い本文です。', ''];
   lines.push('## 少しあふれる章', '');
@@ -79,7 +79,7 @@ async function testPageRatio(browser) {
   const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 } });
   const visualMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
 
-  // TC-VTPL-042 比率を当てる条件
+  // TC-VISUAL-051 比率を当てる条件
   await openVisual(page, visualMd);
   const onPage = await page.evaluate(inspectPages);
   await setLayout(page, 'single');
@@ -108,13 +108,13 @@ async function testPageRatio(browser) {
     && onSingle.attr === null && onSingle.marks === 0
     && onFast === null && backToPage === '16:10'
     && onPortrait.attr === '10:16' && onPortrait.pages > 0 && onPortrait.bad.length === 0;
-  record('TC-VTPL-042', ratioOk, JSON.stringify({
+  record('TC-VISUAL-051', ratioOk, JSON.stringify({
     attr: onPage.attr, pages: onPage.pages.length,
     bad: onPage.pages.filter(p => Math.abs(p.ratio - 1.6) >= 0.016 || p.over > 1),
     onSingle, onFast, backToPage, onPortrait
   }));
 
-  // TC-VTPL-043 詰める・背の低い章
+  // TC-VISUAL-052 詰める・背の低い章
   const fixture = buildFixture();
   await openVisual(page, fixture);
   const fx = await page.evaluate(inspectPages);
@@ -124,9 +124,9 @@ async function testPageRatio(browser) {
   const fitOk = Boolean(shortCh) && shortCh.step === '0' && parseFloat(shortCh.centerPad) > 0
     && tightCh.length === 1 && Number(tightCh[0].step) >= 1 && tightCh[0].over <= 1 && !tightCh[0].no
     && h2Tops.length === 1;
-  record('TC-VTPL-043', fitOk, JSON.stringify({ shortCh, tightCh, h2Tops }));
+  record('TC-VISUAL-052', fitOk, JSON.stringify({ shortCh, tightCh, h2Tops }));
 
-  // TC-VTPL-044 分ける
+  // TC-VISUAL-053 分ける
   const groups = ['長いリスト', '長い表', '長いコード', '長い段落', '脚注のある長い章'].map(title => fx.pages.filter(p => p.title === title));
   const groupsOk = groups.every(g => g.length >= 2 && g.every((p, i) => p.no === String(i + 1) && p.count === String(g.length)
     && p.pill === `${i + 1} / ${g.length}` && p.cont === (i < g.length - 1) && p.isCont === (i > 0) && p.over <= 1));
@@ -173,9 +173,9 @@ async function testPageRatio(browser) {
     && detail.codeLines === 80 && typeof copyText === 'string' && copyText.split('\n').filter(Boolean).length === 80
     && detail.paraHas70
     && detail.fnPages.length >= 2 && detail.fnPages[detail.fnPages.length - 1] && detail.fnPages.slice(0, -1).every(v => !v);
-  record('TC-VTPL-044', splitOk, JSON.stringify({ groups: groups.map(g => g.map(p => `${p.pill}|${p.cont}|${Math.round(p.over)}`)), detail, expectedStarts, copyLines: copyText ? copyText.split('\n').filter(Boolean).length : null }));
+  record('TC-VISUAL-053', splitOk, JSON.stringify({ groups: groups.map(g => g.map(p => `${p.pill}|${p.cont}|${Math.round(p.over)}`)), detail, expectedStarts, copyLines: copyText ? copyText.split('\n').filter(Boolean).length : null }));
 
-  // TC-VTPL-045 決め直す（差分の描画・シングルページ表示との行き来）
+  // TC-VISUAL-054 決め直す（差分の描画・シングルページ表示との行き来）
   const countPages = () => document.querySelectorAll('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)').length;
   const before = await page.evaluate(countPages);
   await page.evaluate(() => {
@@ -209,9 +209,9 @@ async function testPageRatio(browser) {
   const again = await page.evaluate(countPages);
   const refitOk = grown > before && reverted === before && orphans === 0 && singleMarks === 0
     && JSON.stringify(singleAfterSplit) === JSON.stringify(singleFresh) && again === before;
-  record('TC-VTPL-045', refitOk, JSON.stringify({ before, grown, reverted, orphans, singleMarks, sameText: JSON.stringify(singleAfterSplit) === JSON.stringify(singleFresh), again }));
+  record('TC-VISUAL-054', refitOk, JSON.stringify({ before, grown, reverted, orphans, singleMarks, sameText: JSON.stringify(singleAfterSplit) === JSON.stringify(singleFresh), again }));
 
-  // TC-VTPL-046 ステージ発表
+  // TC-VISUAL-055 ステージ発表
   await openVisual(page, visualMd);
   await page.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
   await page.waitForTimeout(600);
@@ -258,18 +258,18 @@ async function testPageRatio(browser) {
     && showInfo.rootFont === rootFontPage
     && contIndex > 0
     && Math.abs(tileRatio - 1.6) < 0.03;
-  record('TC-VTPL-046', showOk, JSON.stringify({ canvasPages, endcards, showInfo, rootFontPage, contIndex, goTo, tileRatio }));
+  record('TC-VISUAL-055', showOk, JSON.stringify({ canvasPages, endcards, showInfo, rootFontPage, contIndex, goTo, tileRatio }));
 
-  // TC-VTPL-047 印刷: PDF のページの数が、画面のページの数と同じ
+  // TC-VISUAL-056 印刷: PDF のページの数が、画面のページの数と同じ
   await waitPageFit(page);
   const printPages = await page.evaluate(countPages);
   await page.emulateMedia({ media: 'print' });
   const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
   await page.emulateMedia({ media: 'screen' });
   const pdfPages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-  record('TC-VTPL-047', pdfPages === printPages, JSON.stringify({ pdfPages, printPages }));
+  record('TC-VISUAL-056', pdfPages === printPages, JSON.stringify({ pdfPages, printPages }));
 
-  // TC-VTPL-049 ページの大きさ（#455）: 縦の短い横長の画面（スマホの横向き）でも、1 ページの全体が表示枠に収まり、左右の中央に置かれる。
+  // TC-VISUAL-058 ページの大きさ（#455）: 縦の短い横長の画面（スマホの横向き）でも、1 ページの全体が表示枠に収まり、左右の中央に置かれる。
   // 高さが足りる画面では、ページの幅は今までどおり（上限 62rem）
   const inspectFit = () => {
     const scroller = document.getElementById('preview-scroll');
@@ -308,9 +308,9 @@ async function testPageRatio(browser) {
   const sizeOk = phoneFit.attr === '16:10' && phoneFit.pages > 0 && phoneFit.tooTall === 0 && phoneFit.offCenter === 0 && phoneFit.badRatio === 0 && phoneFit.overPages.length === 0
     && phoneFit.width <= (phoneFit.viewH - 32) * 1.6 + 2
     && wideFit.tooTall === 0 && wideFit.overPages.length === 0 && wideFit.width === 992;
-  record('TC-VTPL-049', sizeOk, JSON.stringify({ phoneFit, wideFit }));
+  record('TC-VISUAL-058', sizeOk, JSON.stringify({ phoneFit, wideFit }));
 
-  // TC-VTPL-048 版面のゲラ（目視）
+  // TC-VISUAL-057 版面のゲラ（目視）
   const samples = ['visual-sample.md', 'print-sample.md', 'color-museum-sample.md', 'museum-walk-sample.md', 'notation_sample.md', 'notation_sample_extra1.md'];
   const galley = [];
   for (const file of samples) {
@@ -325,7 +325,7 @@ async function testPageRatio(browser) {
   }
   // 同梱サンプルの相対パスの画像は、エディタに入れて開くと読めない（ERR_FILE_NOT_FOUND）。版面とは関係がないため除く
   const pageErrors = page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND/.test(e));
-  record('TC-VTPL-048', galley.every(g => g.over === 0) && pageErrors.length === 0, JSON.stringify({ galley, consoleErrors: pageErrors, note: '画像は目視で確かめる' }));
+  record('TC-VISUAL-057', galley.every(g => g.over === 0) && pageErrors.length === 0, JSON.stringify({ galley, consoleErrors: pageErrors, note: '画像は目視で確かめる' }));
 
   await page.context().close();
 }

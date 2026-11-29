@@ -18,6 +18,7 @@ const {
   loadSample,
   selectVisualStyle,
   setMode,
+  selectScale,
   openStagePage,
   setDocument,
   scrollToSlab,
@@ -29,269 +30,271 @@ const {
   openWebPageWithSample
 } = require('./helpers.cjs');
 
-async function testStartupAndCache(browser) {
-  const page = await openApp(browser);
-  await waitRendered(page);
-  const libs = () => page.evaluate(() => ({
-    mermaid: !!window.mermaid,
-    katex: !!window.katex,
-    tailwindCdn: !!document.querySelector('script[src*="cdn.tailwindcss.com"]') || typeof window.tailwind !== 'undefined',
-    tailwindCss: !!document.querySelector('link[href$="css/tailwind.css"]'),
-    headerFlex: getComputedStyle(document.querySelector('header')).display,
-    menuHidden: getComputedStyle(document.getElementById('file-menu')).display
-  }));
-  const atStart = await libs();
-  await page.evaluate(() => { document.getElementById('markdown-editor').value = '# 図も数式もない文書\n\n本文です。'; renderApp(); });
-  await waitRendered(page);
-  const plain = await libs();
-  // loadSample はエディタが空でなくなるのを待つため、読み込みの前に空に戻す
-  await page.evaluate(() => { document.getElementById('markdown-editor').value = ''; lastLoadedMarkdown = ''; renderApp(); });
-  await loadSample(page);
-  await page.waitForFunction(() => window.katex && document.querySelector('#standard-doc-container .lucivo-math .katex'));
-  const withSample = await libs();
-  record('TC-PERF-001', !atStart.mermaid && !atStart.katex && !atStart.tailwindCdn && atStart.tailwindCss && atStart.headerFlex === 'flex' && atStart.menuHidden === 'none'
-    && !plain.mermaid && !plain.katex && withSample.mermaid && withSample.katex, JSON.stringify({ atStart, plain, withSample }));
 
-  // TC-PERF-002 キャッシュから表示するときは、Fit の計算と数式の描画をやり直さない
-  const timing = await page.evaluate(() => {
-    const before = { fit: fitCache.size, math: mathCache.size };
-    let computed = 0;
-    const orig = window.getComputedStyle;
-    window.getComputedStyle = function (...args) { computed++; return orig.apply(this, args); };
-    const t0 = performance.now();
-    renderApp();
-    const ms = performance.now() - t0;
-    window.getComputedStyle = orig;
-    return { before, after: { fit: fitCache.size, math: mathCache.size }, getComputedStyleCalls: computed, renderMs: +ms.toFixed(1) };
+// TC-WORKSPACE-013, 014 Split 表示の編集位置への追従（FR-WORKSPACE-003）。スクロールを即座に終えるため、動きを減らす設定で開く
+async function testEditFollow(browser) {
+  const page = await openStagePage(browser, { reducedMotion: 'reduce' });
+  const md = fs.readFileSync(SAMPLE, 'utf8');
+  await setDocument(page, md);
+  // カーソルを置いてキー操作のイベントを送り、追従の後のプレビューの状態を返す
+  const caretAt = async (needle, offset = 0, scrollFirst = null) => {
+    return page.evaluate(async ({ needle, offset, scrollFirst }) => {
+      const editor = document.getElementById('markdown-editor');
+      const scroller = document.getElementById('preview-scroll');
+      if (scrollFirst !== null) scroller.scrollTop = scrollFirst;
+      const pos = needle === null ? 0 : editor.value.indexOf(needle) + offset;
+      editor.focus();
+      editor.setSelectionRange(pos, pos);
+      editor.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
+      await new Promise(r => { setTimeout(r, 250); });
+      const top = el => Math.round(el.getBoundingClientRect().top - scroller.getBoundingClientRect().top);
+      const heads = Array.from(document.querySelectorAll('#standard-doc-container h2, #visual-stage-container .exhibition-slab[data-stage-no]'));
+      const visible = heads.find(h => Math.abs(top(h) - 16) <= 2);
+      return { scrollTop: Math.round(scroller.scrollTop), at: visible ? visible.textContent.trim().slice(0, 24) : null };
+    }, { needle, offset, scrollFirst });
+  };
+  // 見出しの data-src-line が元の行と一致する（コードブロックの中の # は数えない）
+  const lines = await page.evaluate(() => {
+    const src = document.getElementById('markdown-editor').value.split('\n');
+    return Array.from(document.querySelectorAll('#standard-doc-container [data-src-line]')).map(h => ({ line: Number(h.dataset.srcLine), src: src[Number(h.dataset.srcLine)] || '', text: h.textContent.trim() }));
   });
-  record('TC-PERF-002', timing.before.fit >= 18 && timing.before.math >= 5 && timing.after.fit === timing.before.fit && timing.after.math === timing.before.math && timing.getComputedStyleCalls === 0,
-    JSON.stringify(timing));
-
-  // TC-PERF-003 長い文書の追従は描画時に作った見出し一覧を引き、入力・移動ごとに querySelectorAll をやり直さない
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const longMd = Array.from({ length: 200 }, (_, i) => `## ${i + 1}. 見出し ${i + 1}\n\n${'本文行\n'.repeat(18)}`).join('\n');
-  await page.evaluate(md => {
-    const editor = document.getElementById('markdown-editor');
-    editor.value = md;
-    renderApp();
-  }, longMd);
-  await waitRendered(page);
+  const linesOk = lines.length > 20 && lines.every(l => /^#{1,6}\s/.test(l.src) && l.src.replace(/^#+\s*/, '').trim() === l.text);
+  const toSection12 = await caretAt('## 12.', 8);
+  const sameSection = await caretAt('## 12.', 40, 0);
+  const toSection3 = await caretAt('## 3.', 3);
+  const toFrontMatter = await caretAt(null);
+  await page.click('.view-mode-btn[data-view-mode="canvas"]');
+  const inCanvas = await caretAt('## 20.', 3, 0);
   await page.click('.view-mode-btn[data-view-mode="split"]');
-  const followPerf = await page.evaluate(async () => {
-    const editor = document.getElementById('markdown-editor');
-    const scroller = document.getElementById('preview-scroll');
-    const container = document.getElementById('standard-doc-container');
-    let qsaCalls = 0;
-    const origQsa = container.querySelectorAll.bind(container);
-    container.querySelectorAll = function (sel) {
-      if (sel === '[data-src-line]') qsaCalls++;
-      return origQsa(sel);
-    };
-    const pos150 = editor.value.indexOf('## 150.');
-    const pos199 = editor.value.indexOf('## 199.');
-    editor.focus();
-    const t0 = performance.now();
-    editor.setSelectionRange(pos150 + 3, pos150 + 3);
-    editor.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
-    await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); });
-    const at150 = Math.round(scroller.scrollTop);
-    // 同じ見出し区間のまま 1 文字入力・BackSpace をシミュレート（250ms の再描画待ち前）
-    const editPos = pos150 + 12;
-    editor.setSelectionRange(editPos, editPos);
-    editor.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'a', bubbles: true }));
-    editor.value = editor.value.slice(0, editPos) + 'a' + editor.value.slice(editPos);
-    editor.setSelectionRange(editPos + 1, editPos + 1);
-    editor.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: 'a', bubbles: true }));
-    await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); });
-    editor.setSelectionRange(pos199 + 3, pos199 + 3);
-    editor.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
-    await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); });
-    const ms = performance.now() - t0;
-    const at199 = Math.round(scroller.scrollTop);
-    container.querySelectorAll = origQsa;
-    return { qsaCalls, at150, at199, followMs: +ms.toFixed(1) };
-  });
-  record('TC-PERF-003', followPerf.qsaCalls === 0 && followPerf.at150 > 0 && followPerf.at199 > followPerf.at150, JSON.stringify(followPerf));
+  record('TC-WORKSPACE-013', linesOk && /^12\./.test(toSection12.at || '') && sameSection.scrollTop === 0 && /^3\./.test(toSection3.at || '')
+    && toFrontMatter.scrollTop === 0 && inCanvas.scrollTop === 0 && page.consoleErrors.length === 0,
+  JSON.stringify({ linesOk, sample: lines.slice(0, 3), toSection12, sameSection, toSection3, toFrontMatter, inCanvas }));
 
-  // TC-PERF-004 図のキャッシュが上限（200件）を超えず、最近使った項目が残る（LRU）
-  const cacheLimit = await page.evaluate(() => {
-    svgCache.clear();
-    fitCache.clear();
-    for (let i = 0; i < 205; i++) {
-      svgCache.set(`k-${i}`, `<svg>${i}</svg>`);
-      fitCache.set(`k-${i}`, { minWidth: i, maxWidth: i + 10 });
-      if (i === 100) {
-        svgCache.get('k-0');
-        fitCache.get('k-0');
-      }
-    }
-    return {
-      svgSize: svgCache.size,
-      fitSize: fitCache.size,
-      keptHot: svgCache.has('k-0') && fitCache.has('k-0'),
-      evictedOld: !svgCache.has('k-1') && !fitCache.has('k-1'),
-      keptLatest: svgCache.has('k-204') && fitCache.has('k-204')
-    };
-  });
-  record('TC-PERF-004', cacheLimit.svgSize === 200 && cacheLimit.fitSize === 200 && cacheLimit.keptHot && cacheLimit.evictedOld && cacheLimit.keptLatest,
-    JSON.stringify(cacheLimit));
-
-  // TC-PERF-005 可視領域の図を優先し、図と図の間でメインスレッドへ制御を返す（#236）
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const multiDiagramMd = Array.from({ length: 10 }, (_, i) => [
-    `## ${i + 1}. 図セクション ${i + 1}`, '',
-    '説明文のダミー段落です。画面の高さを十分に超える長さにするための本文です。\n\n'.repeat(10),
-    '```mermaid',
-    `flowchart LR`,
-    `  A${i}[開始${i}] --> B${i}[処理${i}] --> C${i}[完了${i}]`,
-    '```', ''
-  ].join('\n')).join('\n');
-  await page.evaluate(md => {
-    const editor = document.getElementById('markdown-editor');
-    editor.blur();
-    editor.value = md;
-    renderApp();
-  }, multiDiagramMd);
-  await waitRendered(page);
-  const asyncOrder = await page.evaluate(async () => {
-    const scroller = document.getElementById('preview-scroll');
-    // 末尾へスクロールした状態でキャッシュを空にし、再描画の順番と割り込みを測る
-    scroller.scrollTop = scroller.scrollHeight;
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    svgCache.clear();
-    const order = [];
-    let yieldsObserved = 0;
-    const origRender = mermaid.render.bind(mermaid);
-    mermaid.render = async function (id, src) {
-      const m = /^mermaid-render-(\d+)-/.exec(id);
-      if (m) order.push(Number(m[1]));
-      setTimeout(() => { yieldsObserved++; }, 0);
-      return origRender(id, src);
-    };
-    renderApp();
-    // すべて描き終えるまで待つ
-    const start = performance.now();
-    while (order.length < 10 && performance.now() - start < 15000) {
-      await new Promise(r => setTimeout(r, 30));
-    }
-    mermaid.render = origRender;
-    // 描画途中にモードを切り替えても古い描画結果が残らないことを確認
-    svgCache.clear();
-    renderApp();
-    await new Promise(r => setTimeout(r, 10));
-    document.getElementById('btn-visual-mode').click();
-    const start2 = performance.now();
-    while (document.querySelectorAll('#visual-stage-container [data-stage-index] > svg').length < 10 && performance.now() - start2 < 15000) {
-      await new Promise(r => setTimeout(r, 50));
-    }
-    const visSvgs = document.querySelectorAll('#visual-stage-container [data-stage-index] > svg').length;
-    const stdChildren = document.getElementById('standard-doc-container').children.length;
-    return { order, first: order[0], yieldsObserved, visSvgs, stdChildren };
-  });
-  record('TC-PERF-005', asyncOrder.order.length === 10 && asyncOrder.first >= 7 && asyncOrder.yieldsObserved >= 1 && asyncOrder.visSvgs === 10 && asyncOrder.stdChildren === 0,
-    JSON.stringify(asyncOrder));
-
-  // TC-PERF-006 長い文書で画面外ブロックのレイアウトと描画を省き、印刷時は解除する（#238）
+  // TC-WORKSPACE-014 Visualモードは章の上端へ送り、同じ章の小見出しの間では送り直さない。コードブロックの中の # は見出しにしない
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  const showcaseMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
+  await setDocument(page, showcaseMd);
+  const toSlab13 = await caretAt('### 13.2', 5);
+  const withinSlab = await caretAt('### 13.3', 5, 0);
+  const toSlab14 = await caretAt('## 14.', 5);
+  const extraMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample_extra1.md'), 'utf8');
   await setMode(page, { style: 'std', appearance: 'light' });
-  await page.evaluate(md => {
+  // 同梱サンプルとして開いた扱いにする（11 章の画像を samples フォルダから読む。DD-FILEIO-053）
+  await page.evaluate(() => { currentSampleFile = 'notation_sample_extra1.md'; });
+  await setDocument(page, extraMd);
+  const inCodeBlock = await caretAt('# チルダによるコードブロック', 3);
+  record('TC-WORKSPACE-014', /STAGE 13/.test(toSlab13.at || '') && withinSlab.scrollTop === 0 && /STAGE 14/.test(toSlab14.at || '')
+    && /^6\./.test(inCodeBlock.at || '') && page.consoleErrors.length === 0,
+  JSON.stringify({ toSlab13, withinSlab, toSlab14, inCodeBlock }));
+
+  // TC-WORKSPACE-015 Split 表示の逆向き追従（プレビュー → エディタ）
+  await setDocument(page, md);
+  const reverseFast = await page.evaluate(async () => {
     const editor = document.getElementById('markdown-editor');
-    editor.value = md;
-    renderApp();
-  }, longMd);
-  await waitRendered(page);
-  const cvScreen = await page.evaluate(() => {
-    const root = document.getElementById('standard-doc-container');
-    const first = root.children[0];
-    const later = root.children[30];
-    return {
-      hasClass: root.classList.contains('has-content-visibility'),
-      firstCv: first ? getComputedStyle(first).contentVisibility : null,
-      laterCv: later ? getComputedStyle(later).contentVisibility : null,
-      laterCis: later ? getComputedStyle(later).containIntrinsicBlockSize : null
-    };
+    const scroller = document.getElementById('preview-scroll');
+    editor.setSelectionRange(0, 0);
+    editor.scrollTop = 0;
+    const h12 = Array.from(document.querySelectorAll('#standard-doc-container h2')).find(h => h.textContent.includes('12.'));
+    const p12 = h12 ? h12.nextElementSibling : null;
+    if (!h12 || !p12) return { ok: false };
+    h12.scrollIntoView();
+    const previewTopBefore = Math.round(scroller.scrollTop);
+    p12.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise(r => { setTimeout(r, 100); });
+    const caretPos = editor.selectionStart;
+    const expectedPos = editor.value.indexOf('## 12.');
+    const previewTopAfter = Math.round(scroller.scrollTop);
+    // ボタン操作では動かない
+    editor.setSelectionRange(0, 0);
+    const btn = document.querySelector('#standard-doc-container .diagram-controls button');
+    if (btn) btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise(r => { setTimeout(r, 50); });
+    const afterBtnPos = editor.selectionStart;
+    return { ok: caretPos === expectedPos && editor.scrollTop > 0 && previewTopAfter === previewTopBefore && afterBtnPos === 0, caretPos, expectedPos, editorScrollTop: Math.round(editor.scrollTop), previewTopBefore, previewTopAfter, afterBtnPos };
   });
-  await page.emulateMedia({ media: 'print' });
-  const cvPrint = await page.evaluate(() => {
-    const later = document.getElementById('standard-doc-container').children[30];
-    return later ? getComputedStyle(later).contentVisibility : null;
-  });
-  await page.emulateMedia({ media: null });
-  await page.evaluate(() => {
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  await setDocument(page, showcaseMd);
+  const reverseVisual = await page.evaluate(async () => {
     const editor = document.getElementById('markdown-editor');
-    editor.value = '# 短い文書\n\n段落 1\n\n段落 2';
-    renderApp();
+    editor.setSelectionRange(0, 0);
+    const slab14 = document.querySelector('#visual-stage-container .exhibition-slab[data-stage-no="14"]');
+    const bodyEl = slab14 ? (slab14.querySelector('p') || slab14) : null;
+    if (!bodyEl) return { ok: false };
+    bodyEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise(r => { setTimeout(r, 100); });
+    const caretPos = editor.selectionStart;
+    const expectedPos = editor.value.indexOf('## 14.');
+    return { ok: caretPos === expectedPos && editor.scrollTop > 0, caretPos, expectedPos, editorScrollTop: Math.round(editor.scrollTop) };
   });
-  await waitRendered(page);
-  const cvShort = await page.evaluate(() => document.getElementById('standard-doc-container').classList.contains('has-content-visibility'));
-  record('TC-PERF-006', cvScreen.hasClass && cvScreen.firstCv === 'visible' && cvScreen.laterCv === 'auto'
-    && Boolean(cvScreen.laterCis && cvScreen.laterCis !== 'none') && cvPrint === 'visible' && !cvShort,
-    JSON.stringify({ cvScreen, cvPrint, cvShort }));
-
-  // TC-PERF-007 高速モードの差分ブロック再描画: 未変更 DOM を保持し、全体再描画と innerHTML が一致する（#235）
-  const sampleMd = fs.readFileSync(SAMPLE, 'utf8');
-  await page.evaluate(md => {
+  await page.click('.view-mode-btn[data-view-mode="canvas"]');
+  const reverseCanvas = await page.evaluate(() => {
     const editor = document.getElementById('markdown-editor');
-    editor.value = md;
-    renderApp();
-  }, sampleMd);
-  await waitRendered(page);
-  const incResult = await page.evaluate(() => {
-    const editor = document.getElementById('markdown-editor');
-    const root = document.getElementById('standard-doc-container');
-    const figBefore = root.querySelector('.diagram-frame');
-    const tblBefore = root.querySelector('.table-container');
-    const mathBefore = root.querySelector('.lucivo-math');
-    const headings = root.querySelectorAll('h2[data-src-line]');
-    const lastH2Before = headings[headings.length - 1];
-    const lastLineBefore = Number(lastH2Before?.dataset.srcLine || 0);
-
-    // 先頭側の 1 段落に 1 行追記して差分再描画
-    const targetText = '## 1. 見出しと段落\n';
-    const edited = editor.value.replace(targetText, `${targetText}\n差分再描画テストの追記行です。\n`);
-    editor.value = edited;
-    const tPatch = performance.now();
-    renderApp();
-    const patchMs = performance.now() - tPatch;
-
-    const figAfter = root.querySelector('.diagram-frame');
-    const tblAfter = root.querySelector('.table-container');
-    const mathAfter = root.querySelector('.lucivo-math');
-    const headingsAfter = root.querySelectorAll('h2[data-src-line]');
-    const lastH2After = headingsAfter[headingsAfter.length - 1];
-    const lastLineAfter = Number(lastH2After?.dataset.srcLine || 0);
-    const patchHtml = root.innerHTML;
-    const hasEditedText = root.textContent.includes('差分再描画テストの追記行です。');
-
-    // 空文書を経由して差分キャッシュを破棄し、同じ編集後文書を全体再描画して DOM 一致を確認
-    editor.value = '';
-    renderApp();
-    editor.value = edited;
-    const tFull = performance.now();
-    renderApp();
-    const fullMs = performance.now() - tFull;
-    const fullHtml = root.innerHTML;
-
-    return {
-      sameFig: figBefore !== null && figBefore === figAfter,
-      sameTbl: tblBefore !== null && tblBefore === tblAfter,
-      sameMath: mathBefore !== null && mathBefore === mathAfter,
-      sameLastH2: lastH2Before !== null && lastH2Before === lastH2After,
-      lineDelta: lastLineAfter - lastLineBefore,
-      hasEditedText,
-      htmlExactMatch: patchHtml === fullHtml,
-      patchMs: +patchMs.toFixed(1),
-      fullMs: +fullMs.toFixed(1)
-    };
+    editor.setSelectionRange(0, 0);
+    const slab13 = document.querySelector('#visual-stage-container .exhibition-slab[data-stage-no="13"]');
+    if (slab13) slab13.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return editor.selectionStart === 0;
   });
-  record('TC-PERF-007', incResult.sameFig && incResult.sameTbl && incResult.sameMath && incResult.sameLastH2
-    && incResult.lineDelta === 2 && incResult.hasEditedText && incResult.htmlExactMatch,
-    JSON.stringify(incResult));
-  if (page.consoleErrors.length) record('TC-PERF-CONSOLE', false, JSON.stringify(page.consoleErrors));
-  await page.close();
+  record('TC-WORKSPACE-015', reverseFast.ok && reverseVisual.ok && reverseCanvas && page.consoleErrors.length === 0,
+    JSON.stringify({ reverseFast, reverseVisual, reverseCanvas }));
+  await page.context().close();
 }
 
+// TC-WORKSPACE-020 スタイルバーは Visualモードのときだけ表示する（FR-MERMAID-002, DD-WORKSPACE-070）
+// TC-MERMAID-015: 構文エラーの図を描いても、Mermaid のエラーの図が body に残らない（DD-MERMAID-030）
+
+async function testStyleBar(browser) {
+  const page = await openStagePage(browser);
+  await setDocument(page, fs.readFileSync(SAMPLE, 'utf8'));
+  const barState = () => page.evaluate(() => {
+    const bar = document.getElementById('style-bar');
+    const workspace = document.getElementById('workspace-main');
+    return {
+      visual: state.isVisualMode,
+      style: state.infographicStyle,
+      barShown: getComputedStyle(bar).display !== 'none',
+      workspaceTop: Math.round(workspace.getBoundingClientRect().top)
+    };
+  });
+  const fastStart = await barState();
+  await page.click('#btn-visual-mode');
+  await waitRendered(page);
+  const visual = await barState();
+  // Visualモードでスタイルを押しても、モードは Visualモードのまま
+  await page.click('.info-style-btn[data-info-style="cards"]');
+  await waitRendered(page);
+  const styled = await barState();
+  await page.click('#btn-mode-fast');
+  await waitRendered(page);
+  const backToFast = await barState();
+  // 高速モードからキーボードの 3 でスタイルを選ぶと、Visualモードに切り替わり、スタイルバーが現れる
+  await page.locator('#btn-mode-fast').focus();
+  await page.keyboard.press('3');
+  await waitRendered(page);
+  const byKey = await barState();
+  // 狭い幅（360px・412px・768px）でスタイルバーに横スクロールが出ず、プルダウン・色見本・アイコンになること（#406）
+  const inspectMobileBar = () => page.evaluate(() => {
+    const bar = document.getElementById('style-bar');
+    const vis = el => !!el && getComputedStyle(el).display !== 'none';
+    return {
+      barScroll: bar ? bar.scrollWidth : 9999,
+      barClient: bar ? bar.clientWidth : 0,
+      pillsHidden: !vis(document.querySelector('#style-bar .pill-container')),
+      mobileStyleShown: vis(document.getElementById('btn-mobile-style')),
+      toneNameHidden: !vis(document.getElementById('active-tone-name')),
+      layoutNameHidden: !vis(document.getElementById('active-layout-name')),
+      layoutIconShown: vis(document.getElementById('active-layout-icon'))
+    };
+  });
+  await page.setViewportSize({ width: 360, height: 844 });
+  const mob360 = await inspectMobileBar();
+  await page.screenshot({ path: path.join(SHOT_DIR, 'mobile-stylebar-360.png') });
+  await page.click('#btn-mobile-style');
+  const styleMenuOpened = await page.evaluate(() => !document.getElementById('mobile-style-menu').classList.contains('hidden'));
+  await page.keyboard.press('Escape');
+  const styleMenuEscaped = await page.evaluate(() => document.getElementById('mobile-style-menu').classList.contains('hidden') && document.activeElement?.id === 'btn-mobile-style');
+  await page.click('#btn-mobile-style');
+  await page.click('#mobile-style-menu [data-mobile-style="editorial"]');
+  await waitRendered(page);
+  const mobStyled = await page.evaluate(() => ({
+    style: state.infographicStyle,
+    label: document.getElementById('mobile-style-name')?.textContent?.trim()
+  }));
+  await page.setViewportSize({ width: 412, height: 915 });
+  const mob412 = await inspectMobileBar();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const mob768 = await inspectMobileBar();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  record('TC-WORKSPACE-020', !fastStart.visual && !fastStart.barShown
+    && visual.visual && visual.barShown && visual.workspaceTop > fastStart.workspaceTop
+    && styled.visual && styled.style === 'cards' && styled.barShown
+    && !backToFast.visual && !backToFast.barShown && backToFast.workspaceTop === fastStart.workspaceTop
+    && byKey.visual && byKey.style === 'circles' && byKey.barShown
+    && mob360.barScroll <= mob360.barClient && mob360.pillsHidden && mob360.mobileStyleShown
+    && mob360.toneNameHidden && mob360.layoutNameHidden && mob360.layoutIconShown
+    && styleMenuOpened && styleMenuEscaped
+    && mobStyled.style === 'editorial' && Boolean(mobStyled.label)
+    && mob412.barScroll <= mob412.barClient
+    && mob768.barScroll <= mob768.barClient
+    && page.consoleErrors.length === 0,
+  JSON.stringify({ fastStart, visual, styled, backToFast, byKey, mob360, styleMenuOpened, styleMenuEscaped, mobStyled, mob412, mob768, errors: page.consoleErrors }));
+
+  // TC-WORKSPACE-021 トーン刷新とその他メニュー化（#221）
+  await page.click('#btn-tone-menu');
+  const toneMenuInfo = await page.evaluate(() => {
+    const menu = document.getElementById('tone-menu');
+    const items = menu ? Array.from(menu.querySelectorAll('.tone-menu-item')) : [];
+    return {
+      opened: !!menu && !menu.classList.contains('hidden'),
+      itemCount: items.length,
+      swatchCount: document.querySelectorAll('#active-tone-swatches .tone-swatch-dot').length
+    };
+  });
+  await page.click('.tone-menu-item[data-tone-id="matcha-wagashi"]');
+  await waitRendered(page);
+  const afterTone = await page.evaluate(() => {
+    const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
+    const c1 = wrap ? getComputedStyle(wrap).getPropertyValue('--vs-c1').trim().toLowerCase() : '';
+    const toneName = document.getElementById('active-tone-name')?.textContent?.trim() || '';
+    const settingsBtnText = document.getElementById('btn-open-settings')?.textContent?.trim() || '';
+    const oldPaletteCount = document.querySelectorAll('.palette-option-btn, #active-palette-name').length;
+    const hasFormatToggle = !!document.getElementById('setting-format-on-load');
+    return { c1, toneName, settingsBtnText, oldPaletteCount, hasFormatToggle };
+  });
+  // 既定のスタイル準拠に戻す
+  await page.click('#btn-tone-menu');
+  await page.click('.tone-menu-item[data-tone-id="default"]');
+  await waitRendered(page);
+  const diag41Ok = toneMenuInfo.opened && toneMenuInfo.itemCount === 21 && toneMenuInfo.swatchCount === 4
+    && afterTone.c1 === '#7d9763' && afterTone.toneName === '抹茶と和三盆'
+    && afterTone.settingsBtnText === 'その他' && afterTone.oldPaletteCount === 0 && afterTone.hasFormatToggle;
+  record('TC-WORKSPACE-021', diag41Ok, JSON.stringify({ toneMenuInfo, afterTone }));
+  await page.context().close();
+}
+
+// ウィンドウのタイトル（TC-WORKSPACE-025）とファイルのドロップ（TC-FILEIO-025、TC-FILEIO-026）
+
+async function testWebAnalytics(browser) {
+  // 計測は言語別のページ（/ja/・/en/）で行い、ルートの転送用のページには含めない（FR-WORKSPACE-010, FR-I18N-001）
+  const webHtmls = ['ja', 'en'].map(lang => fs.readFileSync(path.join(ROOT_DIR, 'public', lang, 'index.html'), 'utf8'));
+  const rootHtml = fs.readFileSync(path.join(ROOT_DIR, 'public', 'index.html'), 'utf8');
+  const distHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
+  const hasGtmInWeb = webHtmls.every(html => html.includes('GTM-KMQ3KLNT') && html.includes("'gtm.start'"))
+    && !rootHtml.includes('GTM-KMQ3KLNT') && !rootHtml.includes('googletagmanager.com');
+  const noGtmInDist = !distHtml.includes('GTM-KMQ3KLNT')
+    && !distHtml.includes('LUCIVO_WEB_ANALYTICS_START')
+    && !distHtml.includes('googletagmanager.com');
+
+  const srv = await startWebServer();
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+
+  // GTM 外部通信はオフライン環境でも失敗しないよう空応答でモック
+  await page.route('https://www.googletagmanager.com/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await page.goto(`${srv.url}?mode=visual&style=cards&tone=warm`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof renderApp === 'function');
+  // スタイルとトーンを切り替えても、E2E (navigator.webdriver=true) およびローカルビルドではカスタムイベントを送らない
+  await page.click('.info-style-btn[data-info-style="editorial"]');
+  await page.click('#btn-tone-menu');
+  await page.click('.tone-menu-item[data-tone-id="matcha-wagashi"]');
+  const events = await page.evaluate(() => (window.dataLayer || []).filter(item =>
+    item && ['design_style_select', 'tone_select', 'present_mode_select'].includes(item.event)
+  ));
+  await ctx.close();
+  if (typeof srv.close === 'function') await srv.close();
+  else if (srv.server) await new Promise(r => srv.server.close(r));
+
+  record('TC-WORKSPACE-040',
+    hasGtmInWeb && noGtmInDist && events.length === 0 && errors.length === 0,
+    JSON.stringify({ hasGtmInWeb, noGtmInDist, eventsCount: events.length, errors }));
+}
+
+
+// TC-WORKSPACE-022, 034, 016: 狭い画面のヘッダー・Web 版の更新確認非表示・Split 境目ドラッグ（#88, #89, #82）
 async function testResponsiveAndWebUi(browser) {
-  // TC-UI-001: 狭い画面（390px / 768px）ではみ出しなし・初期表示 Canvas・メニュー統合
+  // TC-WORKSPACE-022: 狭い画面（390px / 768px）ではみ出しなし・初期表示 Canvas・メニュー統合
   const narrowCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const narrowPage = await narrowCtx.newPage();
   await narrowPage.goto(APP_URL);
@@ -452,7 +455,7 @@ async function testResponsiveAndWebUi(browser) {
     && s.fileBtn && s.saveBtn && s.desktopView && s.stageShow && !s.moreBtn && s.helpBtn
     && s.settingsBtn && s.animBtn && s.yamlBtn && s.themeBtn && s.langWrap && s.updateWrap;
 
-  record('TC-UI-001',
+  record('TC-WORKSPACE-022',
     mobileInit.scrollWidth <= mobileInit.innerWidth
     && mobileInit.viewMode === 'canvas' && mobileInit.editorHidden
     && mobileInit.markVisible && mobileInit.fullHidden
@@ -475,7 +478,7 @@ async function testResponsiveAndWebUi(browser) {
     })
   );
 
-  // TC-UI-002: Web 版（http://）では「最新版確認」ボタン・起動時案内の「更新を確認」を出さない
+  // TC-WORKSPACE-034: Web 版（http://）では「最新版確認」ボタン・起動時案内の「更新を確認」を出さない
   const http = require('http');
   const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
   const server = http.createServer((req, res) => {
@@ -517,7 +520,7 @@ async function testResponsiveAndWebUi(browser) {
   });
   await webCtx.close();
   server.close();
-  record('TC-UI-002',
+  record('TC-WORKSPACE-034',
     webWide.headerUpdateHidden && webWide.guideUpdateBtnHidden && webWide.guideResultHidden
     && webWide.versionShown.length > 0 && /^スタンドアロン版はこちら/.test(webWide.latestText)
     && webWide.latestHref === 'https://github.com/prankster-freedom/Lucivo/releases'
@@ -525,7 +528,7 @@ async function testResponsiveAndWebUi(browser) {
     JSON.stringify({ webWide, webNarrow })
   );
 
-  // TC-UI-004: スマホ幅（390px）の Visualモードで、見出し・図の操作バー・右下の表示が崩れない（#152）
+  // TC-WORKSPACE-023: スマホ幅（390px）の Visualモードで、見出し・図の操作バー・右下の表示が崩れない（#152）
   const phoneServer = await startWebServer();
   try {
     const phonePage = await openWebPageWithSample(browser, phoneServer);
@@ -557,13 +560,13 @@ async function testResponsiveAndWebUi(browser) {
       return { headingCount: headings.length, headingsOk: headings.every(h => h.badgeAbove && h.textLeft < 40), bars, teleWidth: Math.round(tele.width), docOverflow: document.documentElement.scrollWidth - innerWidth };
     });
     await phonePage.screenshot({ path: path.join(SHOT_DIR, 'mobile-visual-390.png') });
-    record('TC-UI-004', phone.headingCount >= 10 && phone.headingsOk && phone.bars.length >= 3 && phone.bars.every(o => o <= 0) && phone.teleWidth <= 40 && phone.docOverflow <= 0, JSON.stringify(phone));
+    record('TC-WORKSPACE-023', phone.headingCount >= 10 && phone.headingsOk && phone.bars.length >= 3 && phone.bars.every(o => o <= 0) && phone.teleWidth <= 40 && phone.docOverflow <= 0, JSON.stringify(phone));
     await phonePage.context().close();
   } finally {
     phoneServer.close();
   }
 
-  // TC-UI-003: Split 表示で境目をドラッグして幅比率を変更・20〜80% クランプ・リロード復元（#82）
+  // TC-WORKSPACE-016: Split 表示で境目をドラッグして幅比率を変更・20〜80% クランプ・リロード復元（#82）
   const splitCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const splitPage = await splitCtx.newPage();
   await splitPage.goto(APP_URL);
@@ -599,7 +602,7 @@ async function testResponsiveAndWebUi(browser) {
   await splitPage.click('[data-view-mode="canvas"]');
   const resizerHiddenInCanvas = await splitPage.evaluate(() => document.getElementById('split-resizer').classList.contains('hidden'));
   await splitCtx.close();
-  record('TC-UI-003',
+  record('TC-WORKSPACE-016',
     beforeSplit.resizerVisible
     && afterDrag.editorWidth > beforeSplit.editorWidth + 150
     && parseFloat(clamped) === 80
@@ -610,44 +613,8 @@ async function testResponsiveAndWebUi(browser) {
   );
 }
 
-// TC-OFF-001〜003: インターネットに接続していなくても、同梱のファイルだけで動く（NFR-008）
-async function testOffline(browser) {
-  const ctx = await browser.newContext({ offline: true, viewport: { width: 1600, height: 1000 } });
-  const page = await ctx.newPage();
-  const external = [];
-  const errors = [];
-  page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) external.push(r.url()); });
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(APP_URL);
-  await page.waitForFunction(() => typeof renderApp === 'function');
-  await page.setInputFiles('#file-input', SAMPLE);
-  await page.waitForFunction(() => window.mermaid && window.katex
-    && document.querySelector('#standard-doc-container .diagram-card svg, #standard-doc-container svg[id^="mermaid"]')
-    && document.querySelector('#standard-doc-container .lucivo-math .katex'), null, { timeout: 30000 });
-  await page.evaluate(() => document.fonts.ready);
-  const fonts = await page.evaluate(async () => {
-    const families = ['Inter', 'Plus Jakarta Sans', 'Noto Sans JP', 'JetBrains Mono'];
-    const loaded = [];
-    for (const family of families) {
-      const faces = await document.fonts.load(`500 16px "${family}"`, '日本語 Lucivo');
-      if (faces.length) loaded.push(family);
-    }
-    const math = await document.fonts.load('16px KaTeX_Main', 'x');
-    return { loaded, math: math.length };
-  });
-  record('TC-OFF-001', external.length === 0 && errors.length === 0, JSON.stringify({ external: external.slice(0, 5), errors: errors.slice(0, 5) }));
-  record('TC-OFF-002', fonts.loaded.length === 4 && fonts.math > 0, JSON.stringify(fonts));
-  // TC-OFF-003（HTML エクスポートの参照の置き換え）は、0.2.0 で HTML の書き出しを外したため保留（CR-001）
-  // TC-OFF-004 HTML の書き出しのボタンを置かない（DD-DELIVERY-014）
-  const exportBtnCount = await page.locator('#btn-export-html').count();
-  record('TC-OFF-004', exportBtnCount === 0, `exportBtnCount=${exportBtnCount}`);
-  await ctx.close();
-}
+// TC-WORKSPACE-024 操作系のディテール（#200, DTP-006）。キーボードの輪郭・メニューの開き方・押下・選択色・スクロールバー
 
-// Markdown の整形（TC-FILE-036〜040、FR-FILEIO-006）。messy.md を開くと messy.expected.md になる
-
-// TC-UI-005 操作系のディテール（#200, DTP-006）。キーボードの輪郭・メニューの開き方・押下・選択色・スクロールバー
 async function testInteractionDetails(browser) {
   const page = await openApp(browser);
   await waitRendered(page);
@@ -716,13 +683,15 @@ async function testInteractionDetails(browser) {
     && stillProps === 0 && pressed === '0.97'
     && !defaultBlue.test(fast.sel) && fast.sel !== visual.sel && /rgb\(131, 145, 166\)/.test(fast.scrollbar) && /rgb\(100, 116, 139\)/.test(visual.scrollbar)
     && fast.width === 'thin' && page.consoleErrors.length === 0;
-  record('TC-UI-005', ok, JSON.stringify({ bareFocus, menu, ring, stillProps, pressed, fast, visual, errors: page.consoleErrors }));
+  record('TC-WORKSPACE-024', ok, JSON.stringify({ bareFocus, menu, ring, stillProps, pressed, fast, visual, errors: page.consoleErrors }));
   await page.close();
 }
 
+
 module.exports = {
-  testInteractionDetails,
-  testStartupAndCache,
+  testEditFollow,
+  testStyleBar,
+  testWebAnalytics,
   testResponsiveAndWebUi,
-  testOffline
+  testInteractionDetails
 };

@@ -185,7 +185,7 @@ function getDirectSuitesForFile(filePath) {
     return [...modeSuites, ...GATE_SUITES];
   }
 
-  const e2eFileMatch = norm.match(/^tests\/e2e\/([^/]+)\.cjs$/);
+  const e2eFileMatch = norm.match(/^tests\/e2e\/(.+)\.cjs$/);
   if (e2eFileMatch) {
     const exported = extractSuiteNamesFromSource(path.join(ROOT_DIR, norm));
     if (exported.length > 0) return exported;

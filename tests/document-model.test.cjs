@@ -1,7 +1,7 @@
 /**
  * tests/document-model.test.cjs
  *
- * src/ts/markdown/document-model.ts（文書モデル層・増分字句解析、#291）の単体テスト。
+ * src/ts/markdown/document-model.ts（文書モデル層・増分字句解析、#291）の単体テスト（TC-MARKDOWN-060）。
  * 実行: node tests/document-model.test.cjs
  */
 'use strict';

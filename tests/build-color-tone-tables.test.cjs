@@ -1,7 +1,7 @@
 /**
  * tests/build-color-tone-tables.test.cjs
  *
- * tools/build-color-tone-tables.cjs の単体テスト。
+ * tools/build-color-tone-tables.cjs の単体テスト（TC-DELIVERY-020, TC-DELIVERY-021）。
  * この道具は、カラートーンの文書（doc/0.DTP/assets/color-tones/）を書き出すだけで、配布物のビルドには使わない。
  * そのため、変更しても E2E は走らせない（tools/resolve-affected-suites.cjs の DOC_PATTERNS）。
  * 変更の確認は、この単体テストで行う（npm run lint の test:unit。全 PR の lint ジョブで走る）。

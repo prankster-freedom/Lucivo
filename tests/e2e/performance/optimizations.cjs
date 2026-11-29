@@ -1,5 +1,5 @@
 /**
- * 性能の予算（#256）を E2E で測るスイート（TC-PERF-008）。
+ * 性能の予算（#256）を E2E で測るスイート（TC-PERFORMANCE-008）。
  * - 高速モード / Visualモード（4 スタイル）の開く時間
  * - 長文での 1 文字入力から表示反映までの時間
  * - 長文スクロール中の長いタスク（50ms 以上）の数と合計時間
@@ -15,248 +15,11 @@ const {
   record,
   openApp,
   selectVisualStyle
-} = require('./helpers.cjs');
+} = require('../helpers.cjs');
 
-const BASELINE_PATH = path.join(ROOT_DIR, 'tests', 'perf-baseline.json');
-const BUDGET_OUT_PATH = path.join(OUT_DIR, 'perf-budget.json');
-
-function median(values) {
-  if (!values.length) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1
-    ? sorted[mid]
-    : +((sorted[mid - 1] + sorted[mid]) / 2).toFixed(1);
-}
-
-function buildLongPerfDoc(chapters = 40) {
-  const parts = ['# 性能計測用長文ドキュメント\n'];
-  for (let i = 1; i <= chapters; i++) {
-    parts.push(`## ${i}. 第 ${i} 章のテーマ\n`);
-    parts.push(`これは第 ${i} 章の解説文です。十分な文字数と段落構造を持たせて、レイアウトと再描画の負荷を計測します。\n`);
-    if (i % 4 === 1) {
-      parts.push('- 要点 1: 構造を保つ\n- 要点 2: 描画を軽く保つ\n- 要点 3: 見た目を崩さない\n');
-    } else if (i % 4 === 2) {
-      parts.push('1. 手順 A: 入力を受け取る\n2. 手順 B: 差分を計算する\n3. 手順 C: 画面を更新する\n');
-    } else if (i % 4 === 3) {
-      parts.push(`\`\`\`mermaid\nflowchart LR\n  A${i}[開始] --> B${i}[処理]\n  B${i} --> C${i}[完了]\n\`\`\`\n`);
-    } else {
-      parts.push(`> 第 ${i} 章のステートメント: 品質と軽快さを両立します。\n`);
-    }
-  }
-  return parts.join('\n');
-}
-
-async function measureOpenTime(browser, mdText, { visualStyle = null } = {}) {
-  const page = await openApp(browser);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  if (visualStyle) {
-    await selectVisualStyle(page, visualStyle);
-  }
-  const ms = await page.evaluate(async text => {
-    const editor = document.getElementById('markdown-editor');
-    editor.value = text;
-    lastLoadedMarkdown = text;
-    const t0 = performance.now();
-    renderApp();
-    // 図や非同期描画の完了（telemetry-status が Rendering でなくなる）＋次フレームまで待つ
-    await new Promise(resolve => {
-      const check = () => {
-        const status = document.getElementById('telemetry-status')?.textContent || '';
-        if (!/Rendering/.test(status)) {
-          requestAnimationFrame(() => resolve());
-          return;
-        }
-        setTimeout(check, 16);
-      };
-      check();
-    });
-    return +(performance.now() - t0).toFixed(1);
-  }, mdText);
-  const errors = [...page.consoleErrors];
-  await page.close();
-  return { ms, errors };
-}
-
-async function measureInputAndScroll(browser, longMd, { visualStyle = null, runs = 3 } = {}) {
-  const page = await openApp(browser);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.click('.view-mode-btn[data-view-mode="split"]');
-  if (visualStyle) {
-    await selectVisualStyle(page, visualStyle);
-  }
-
-  // 初回表示を完了させる
-  await page.evaluate(text => {
-    const editor = document.getElementById('markdown-editor');
-    editor.value = text;
-    lastLoadedMarkdown = text;
-    renderApp();
-  }, longMd);
-  await page.waitForFunction(() => !/Rendering/.test(document.getElementById('telemetry-status').textContent), null, { timeout: 60000 });
-  await page.waitForTimeout(200);
-
-  // 1 文字入力から表示反映までの時間を複数回計測
-  const inputRuns = [];
-  for (let i = 0; i < runs; i++) {
-    const ms = await page.evaluate(async idx => {
-      const editor = document.getElementById('markdown-editor');
-      const marker = '## 20. 第 20 章のテーマ';
-      const pos = editor.value.indexOf(marker);
-      if (pos >= 0) {
-        const before = editor.value.slice(0, pos + marker.length);
-        const after = editor.value.slice(pos + marker.length);
-        editor.value = `${before}${idx % 2 === 0 ? '!' : ''}${after.replace(/^!/, '')}`;
-      }
-      const t0 = performance.now();
-      renderApp();
-      await new Promise(resolve => {
-        const check = () => {
-          const status = document.getElementById('telemetry-status')?.textContent || '';
-          if (!/Rendering/.test(status)) {
-            requestAnimationFrame(() => resolve());
-            return;
-          }
-          setTimeout(check, 8);
-        };
-        check();
-      });
-      return +(performance.now() - t0).toFixed(1);
-    }, i);
-    inputRuns.push(ms);
-    await page.waitForTimeout(50);
-  }
-
-  // スクロール中の長いタスク（50ms 以上）を計測
-  const scrollMetrics = await page.evaluate(async () => {
-    const scroller = document.getElementById('preview-scroll');
-    const longTasks = [];
-    let observer = null;
-    if (typeof PerformanceObserver === 'function') {
-      try {
-        observer = new PerformanceObserver(list => {
-          for (const entry of list.getEntries()) {
-            longTasks.push(entry.duration);
-          }
-        });
-        observer.observe({ type: 'longtask', buffered: false });
-      } catch (_) {
-        observer = null;
-      }
-    }
-
-    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-    const steps = 10;
-    for (let s = 1; s <= steps; s++) {
-      scroller.scrollTop = Math.round((maxScroll * s) / steps);
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    }
-    await new Promise(r => setTimeout(r, 100));
-    if (observer) observer.disconnect();
-
-    const totalMs = +longTasks.reduce((a, b) => a + b, 0).toFixed(1);
-    return {
-      count: longTasks.length,
-      totalMs,
-      maxMs: longTasks.length ? +Math.max(...longTasks).toFixed(1) : 0
-    };
-  });
-
-  const errors = [...page.consoleErrors];
-  await page.close();
-  return { inputRuns, inputMedianMs: median(inputRuns), scroll: scrollMetrics, errors };
-}
-
-async function testPerfBudget(browser) {
-  const notationMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample.md'), 'utf8');
-  const visualMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
-  const longMd = buildLongPerfDoc(40);
-  const allErrors = [];
-
-  // 1. 高速モード: 開く時間（3 回の中央値）
-  const fastOpenRuns = [];
-  for (let i = 0; i < 3; i++) {
-    const r = await measureOpenTime(browser, notationMd);
-    fastOpenRuns.push(r.ms);
-    allErrors.push(...r.errors);
-  }
-
-  // 2. Visualモード 4 スタイル: 開く時間（各スタイル 2 回計測の中央値、代表 shapes は 3 回）
-  const visualOpen = {};
-  for (const style of VISUAL_STYLES) {
-    const n = style === 'shapes' ? 3 : 2;
-    const runs = [];
-    for (let i = 0; i < n; i++) {
-      const r = await measureOpenTime(browser, visualMd, { visualStyle: style });
-      runs.push(r.ms);
-      allErrors.push(...r.errors);
-    }
-    visualOpen[style] = { medianMs: median(runs), runs };
-  }
-
-  // 3. 高速モード長文: 1 文字入力反映 & スクロール Long Task
-  const fastLong = await measureInputAndScroll(browser, longMd, { runs: 3 });
-  allErrors.push(...fastLong.errors);
-
-  // 4. Visualモード長文（shapes）: 1 文字入力反映 & スクロール Long Task
-  const visualLong = await measureInputAndScroll(browser, longMd, { visualStyle: 'shapes', runs: 3 });
-  allErrors.push(...visualLong.errors);
-
-  const metrics = {
-    fastOpenMs: median(fastOpenRuns),
-    visualOpenShapesMs: visualOpen.shapes.medianMs,
-    visualOpenCardsMs: visualOpen.cards.medianMs,
-    visualOpenCirclesMs: visualOpen.circles.medianMs,
-    visualOpenEditorialMs: visualOpen.editorial.medianMs,
-    fastInputMs: fastLong.inputMedianMs,
-    visualInputMs: visualLong.inputMedianMs,
-    fastScrollLongTaskCount: fastLong.scroll.count,
-    fastScrollLongTaskMs: fastLong.scroll.totalMs,
-    visualScrollLongTaskCount: visualLong.scroll.count,
-    visualScrollLongTaskMs: visualLong.scroll.totalMs
-  };
-
-  let baseline = null;
-  if (fs.existsSync(BASELINE_PATH)) {
-    try {
-      baseline = JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf8'));
-    } catch (_) {
-      baseline = null;
-    }
-  }
-
-  const comparisons = {};
-  for (const [key, value] of Object.entries(metrics)) {
-    const baseVal = baseline && typeof baseline[key] === 'number' ? baseline[key] : null;
-    const delta = baseVal !== null ? +(value - baseVal).toFixed(1) : null;
-    const pct = baseVal !== null && baseVal > 0 ? +(((value - baseVal) / baseVal) * 100).toFixed(1) : null;
-    comparisons[key] = { current: value, baseline: baseVal, delta, pct };
-  }
-
-  const report = {
-    measuredAt: new Date().toISOString(),
-    metrics,
-    comparisons,
-    details: {
-      fastOpenRuns,
-      visualOpen,
-      fastInputRuns: fastLong.inputRuns,
-      visualInputRuns: visualLong.inputRuns,
-      fastScroll: fastLong.scroll,
-      visualScroll: visualLong.scroll
-    }
-  };
-
-  fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(BUDGET_OUT_PATH, JSON.stringify(report, null, 2));
-
-  const validMetrics = Object.values(metrics).every(v => typeof v === 'number' && Number.isFinite(v) && v >= 0);
-  record('TC-PERF-008', validMetrics && allErrors.length === 0, JSON.stringify(metrics));
-  if (allErrors.length) record('TC-PERF-BUDGET-CONSOLE', false, JSON.stringify(allErrors));
-}
 
 async function testPerfOptimizations(browser) {
-  // TC-PERF-009 (#255): resize の rAF 集約と updateAllSlabSplits の一括読み書き
+  // TC-PERFORMANCE-009 (#255): resize の rAF 集約と updateAllSlabSplits の一括読み書き
   const page = await openApp(browser);
   await page.setViewportSize({ width: 1280, height: 800 });
   await selectVisualStyle(page, 'shapes');
@@ -325,7 +88,7 @@ async function testPerfOptimizations(browser) {
     return slabs.map(s => s.classList.contains('is-stacked'));
   });
 
-  record('TC-PERF-009',
+  record('TC-PERFORMANCE-009',
     wideState.slabCount === 2 &&
     wideState.before[0] === false &&
     wideState.before[1] === true &&
@@ -337,7 +100,7 @@ async function testPerfOptimizations(browser) {
   );
   await page.close();
 
-  // TC-PERF-010 (#253): 画面外の手順型アニメーションを停止し、画面内に入ったら再開する
+  // TC-PERFORMANCE-010 (#253): 画面外の手順型アニメーションを停止し、画面内に入ったら再開する
   const p10 = await openApp(browser);
   await p10.setViewportSize({ width: 1280, height: 700 });
   await selectVisualStyle(p10, 'shapes');
@@ -402,7 +165,7 @@ async function testPerfOptimizations(browser) {
     return { first: stateOf(first), last: stateOf(last) };
   });
 
-  record('TC-PERF-010',
+  record('TC-PERFORMANCE-010',
     initialSteps.count === 12 &&
     !initialSteps.first.offscreen &&
     initialSteps.first.cometPlay === 'running' &&
@@ -420,7 +183,7 @@ async function testPerfOptimizations(browser) {
   );
   await p10.close();
 
-  // TC-PERF-011 (#252): 背景が動かないステートメント・要点カードで backdrop-filter を使わず静的な塗りにしていること
+  // TC-PERFORMANCE-011 (#252): 背景が動かないステートメント・要点カードで backdrop-filter を使わず静的な塗りにしていること
   const p11 = await openApp(browser);
   await p11.setViewportSize({ width: 1280, height: 800 });
   await selectVisualStyle(p11, 'shapes');
@@ -456,13 +219,13 @@ async function testPerfOptimizations(browser) {
       quoteBgImg: quoteCs ? quoteCs.backgroundImage !== 'none' : false
     };
   });
-  record('TC-PERF-011',
+  record('TC-PERFORMANCE-011',
     blurCheck.liBlur === 'none' && blurCheck.liBgImg && blurCheck.quoteBlur === 'none' && blurCheck.quoteBgImg,
     JSON.stringify(blurCheck)
   );
   await p11.close();
 
-  // TC-PERF-012 (#254): 多数のノードを持つ図で、影の filter 属性がノードごとではなくグループ 1 つに集約されること
+  // TC-PERFORMANCE-012 (#254): 多数のノードを持つ図で、影の filter 属性がノードごとではなくグループ 1 つに集約されること
   const p12 = await openApp(browser);
   await p12.setViewportSize({ width: 1280, height: 800 });
   const bigFlow = [
@@ -494,13 +257,13 @@ async function testPerfOptimizations(browser) {
     });
     shadowResults.push({ style, ...res });
   }
-  record('TC-PERF-012',
+  record('TC-PERFORMANCE-012',
     shadowResults.length === 4 && shadowResults.every(r => r.nodes === 20 && r.filtered === 1),
     JSON.stringify(shadowResults)
   );
   await p12.close();
 
-  // TC-PERF-013 (#251): Visualモードの章単位差分組み直し（DOM 保持・全体描画との完全一致）と content-visibility
+  // TC-PERFORMANCE-013 (#251): Visualモードの章単位差分組み直し（DOM 保持・全体描画との完全一致）と content-visibility
   const p13 = await openApp(browser);
   await p13.setViewportSize({ width: 1280, height: 800 });
   await selectVisualStyle(p13, 'shapes');
@@ -634,7 +397,7 @@ async function testPerfOptimizations(browser) {
     Boolean(document.querySelector('#visual-stage-container .exhibition-wrap.has-content-visibility'))
   );
 
-  record('TC-PERF-013',
+  record('TC-PERFORMANCE-013',
     visInc.sameHero &&
     visInc.sameFirstSlab &&
     visInc.sameLastSlab &&
@@ -651,7 +414,7 @@ async function testPerfOptimizations(browser) {
   );
   await p13.close();
 
-  // TC-PERF-014 (#274): document に passive:false の wheel リスナーを置かないこと、および
+  // TC-PERFORMANCE-014 (#274): document に passive:false の wheel リスナーを置かないこと、および
   // Visualモードの resize 時に画面外（content-visibility: auto）スラブの強制レイアウトを避け、画面復帰時に遅延更新すること
   const ctx14 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await ctx14.addInitScript(() => {
@@ -745,7 +508,7 @@ async function testPerfOptimizations(browser) {
     };
   });
 
-  record('TC-PERF-014',
+  record('TC-PERFORMANCE-014',
     beforeScroll14.docWheelRegs === 0 &&
     beforeScroll14.slabCount === 28 &&
     beforeScroll14.firstStacked === true &&
@@ -755,7 +518,7 @@ async function testPerfOptimizations(browser) {
   );
   await ctx14.close();
 
-  // TC-PERF-015 (#287): 表の包みとコールアウトを、Marked のレンダラーが最初から出力する。
+  // TC-PERFORMANCE-015 (#287): 表の包みとコールアウトを、Marked のレンダラーが最初から出力する。
   // DOM の形（従来の DOM の書き換えと同じ）、マーカーでない引用の保持、直接書いた HTML の表のフォールバック、
   // Visualモードの出力を確かめる
   const p15 = await openApp(browser);
@@ -850,14 +613,14 @@ async function testPerfOptimizations(browser) {
     s.quotes.some(q => q.includes('[!WARNING] 同じ行に本文が続く引用')) &&
     s.quotes.some(q => q.includes('通常の引用です。')) &&
     !s.leftoverMarker;
-  record('TC-PERF-015',
+  record('TC-PERFORMANCE-015',
     shapeOk15(fast15) && raw15.tables === 2 && raw15.wrapped && raw15.doubleWrapped === 0 &&
     shapeOk15(visual15) && p15.consoleErrors.length === 0,
     JSON.stringify({ fast15, raw15, visual15, consoleErrors: p15.consoleErrors })
   );
   await p15.close();
 
-  // TC-PERF-017 (#329): 脚注を含む文書での差分再描画（高速モード・Visualモード）と、
+  // TC-PERFORMANCE-017 (#329): 脚注を含む文書での差分再描画（高速モード・Visualモード）と、
   // H2 見出し編集時の表紙 DOM 保持（目次タイトルその場更新）、および追従時の [data-src-line] 全文 DOM 再走査 0 回
   const p17 = await openApp(browser);
   await p17.setViewportSize({ width: 1280, height: 800 });
@@ -997,7 +760,7 @@ async function testPerfOptimizations(browser) {
     };
   }, fnDocEdited);
 
-  record('TC-PERF-017',
+  record('TC-PERFORMANCE-017',
     fastFnInc.sameFirstH2 &&
     fastFnInc.sameThirdH2 &&
     fastFnInc.sameFnSection &&
@@ -1017,4 +780,7 @@ async function testPerfOptimizations(browser) {
   await p17.close();
 }
 
-module.exports = { testPerfBudget, testPerfOptimizations };
+
+module.exports = {
+  testPerfOptimizations
+};

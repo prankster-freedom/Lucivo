@@ -1,8 +1,8 @@
 // 縦 10:16 の版面と、比率の選び方（FR-VISUAL-015, DTP-VTPL-150, DD-VISUAL-100、DD-VISUAL-108、DD-VISUAL-110〜112。#438 の 7c）
-// TC-VTPL-050〜054
+// TC-VISUAL-059〜063
 const fs = require('fs');
 const path = require('path');
-const { openStagePage, setDocument, waitRendered, record, APP_DIR, APP_URL, SHOT_DIR } = require('./helpers.cjs');
+const { openStagePage, setDocument, waitRendered, record, APP_DIR, APP_URL, SHOT_DIR } = require('../helpers.cjs');
 
 const waitPageFit = page => page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
 
@@ -69,7 +69,7 @@ const pageList = () => Array.from(document.querySelectorAll('#visual-stage-conta
 async function testPageRatioPortrait(browser) {
   const visualMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
 
-  // TC-VTPL-050 縦 10:16 の版面（スマホの縦長・自動）
+  // TC-VISUAL-059 縦 10:16 の版面（スマホの縦長・自動）
   const phone = await openStagePage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await openVisual(phone, visualMd);
   await phone.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
@@ -90,14 +90,14 @@ async function testPageRatioPortrait(browser) {
     && pills.length > 0 && pills.every(p => p.pillOnBadgeRow)
     && pf.pages.every(p => p.h2Height <= p.height * 0.2)
     && phoneErrors.length === 0;
-  record('TC-VTPL-050', portraitOk, JSON.stringify({
+  record('TC-VISUAL-059', portraitOk, JSON.stringify({
     attr: pf.attr, pages: pf.pages.length, viewH: pf.viewH, size: pf.pages[0] && [Math.round(pf.pages[0].width), Math.round(pf.pages[0].height)],
     bad: pf.pages.filter(p => Math.abs(p.ratio - 0.625) >= 0.01 || p.over > 1 || p.offCenter > 3 || p.height > pf.viewH || p.h2Height > p.height * 0.2),
     pillsOnBadgeRow: `${pills.filter(p => p.pillOnBadgeRow).length}/${pills.length}`,
     maxH2: Math.round(Math.max(...pf.pages.map(p => p.h2Height))), consoleErrors: phoneErrors
   }));
 
-  // TC-VTPL-051 比率の選び方（自動・手で選ぶ・URL の ratio・シングルページ表示で隠す）
+  // TC-VISUAL-060 比率の選び方（自動・手で選ぶ・URL の ratio・シングルページ表示で隠す）
   const page = await openStagePage(browser, { viewport: { width: 1440, height: 900 } });
   await openVisual(page, visualMd);
   const auto = await page.evaluate(() => ({
@@ -134,9 +134,9 @@ async function testPageRatioPortrait(browser) {
     && single.attr === null && single.hidden
     && fromUrl.attr === '10:16' && fromUrl.choice === '10:16'
     && badUrl.attr === '16:10' && badUrl.choice === 'auto';
-  record('TC-VTPL-051', chooseOk, JSON.stringify({ auto, menu, chosen, chosenBad: chosenPages.pages.filter(p => Math.abs(p.ratio - 0.625) >= 0.01 || p.over > 1).length, single, fromUrl, badUrl }));
+  record('TC-VISUAL-060', chooseOk, JSON.stringify({ auto, menu, chosen, chosenBad: chosenPages.pages.filter(p => Math.abs(p.ratio - 0.625) >= 0.01 || p.over > 1).length, single, fromUrl, badUrl }));
 
-  // TC-VTPL-052 縦 10:16 のステージ発表（横長の画面の中央に、縦長のページが立つ）
+  // TC-VISUAL-061 縦 10:16 のステージ発表（横長の画面の中央に、縦長のページが立つ）
   await reopen(page, '?mode=visual&ratio=10:16');
   await openVisual(page, visualMd);
   await page.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
@@ -161,9 +161,9 @@ async function testPageRatioPortrait(browser) {
     && Math.abs(show.ratio - 0.625) < 0.01
     && Math.abs(show.left - show.right) <= 2 && show.left > show.vh * 0.3
     && show.top >= 0 && show.bottom <= show.vh;
-  record('TC-VTPL-052', showOk, JSON.stringify({ canvasPages, endcards, show }));
+  record('TC-VISUAL-061', showOk, JSON.stringify({ canvasPages, endcards, show }));
 
-  // TC-VTPL-053 縦 10:16 の印刷: A4 縦に、画面のページを 1 ページずつ刷る
+  // TC-VISUAL-062 縦 10:16 の印刷: A4 縦に、画面のページを 1 ページずつ刷る
   await waitPageFit(page);
   const printPages = await page.evaluate(countPages);
   await page.emulateMedia({ media: 'print' });
@@ -175,9 +175,9 @@ async function testPageRatioPortrait(browser) {
   const boxes = [...new Set((raw.match(/\/MediaBox\s*\[[^\]]+\]/g) || []).map(b => b.replace(/\s+/g, ' ')))];
   // A4 縦は 595 × 842pt（端数は丸める）
   const portraitBox = boxes.length > 0 && boxes.every(b => { const n = b.match(/[\d.]+/g).map(Number); return Math.round(n[2]) === 595 && Math.round(n[3]) === 842; });
-  record('TC-VTPL-053', pdfPages === printPages && portraitBox && printAttr === '10:16', JSON.stringify({ pdfPages, printPages, boxes, printAttr }));
+  record('TC-VISUAL-062', pdfPages === printPages && portraitBox && printAttr === '10:16', JSON.stringify({ pdfPages, printPages, boxes, printAttr }));
 
-  // TC-VTPL-054 比率を切り替えても、初めから開いたときと同じページ割りになり、分けたページを戻すと本文の並びが元に戻る
+  // TC-VISUAL-063 比率を切り替えても、初めから開いたときと同じページ割りになり、分けたページを戻すと本文の並びが元に戻る
   const extraMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample_extra1.md'), 'utf8');
   await reopen(page, '?mode=visual&ratio=10:16');
   await openVisual(page, extraMd);
@@ -199,7 +199,7 @@ async function testPageRatioPortrait(browser) {
   const original = await page.evaluate(blockOrder);
   const misordered = original.map((x, i) => (x === restored[i] ? null : i)).filter(i => i !== null);
   const switchOk = fresh === switched && continuations > 0 && original.length > 0 && misordered.length === 0;
-  record('TC-VTPL-054', switchOk, JSON.stringify({ samePages: fresh === switched, pages: fresh.split(',').length, switchedPages: switched.split(',').length, continuations, misordered }));
+  record('TC-VISUAL-063', switchOk, JSON.stringify({ samePages: fresh === switched, pages: fresh.split(',').length, switchedPages: switched.split(',').length, continuations, misordered }));
 
   await page.context().close();
 }
