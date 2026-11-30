@@ -850,6 +850,13 @@ function processQueue(budget: number) {
   if (wrap) updatePageSize(wrap);
   // ステージ発表の間は、今のシーン以外のページが隠れていて測れないため、測る間だけ見えない形で組む
   const measuringHidden = Boolean(wrap && document.documentElement.classList.contains('is-stage-show'));
+  // 組みの幅が、前に決めたときから変わっていたら、すべての章を決め直す。一部の章だけを決めたあとに lastWrapWidth を進めると、
+  // 後から届く幅の変化の知らせ（ResizeObserver）が「変化なし」と見なし、前の幅で決めた章が残るため（#503）
+  if (wrap && !measuringHidden && !isPrinting() && lastWrapWidth && Math.abs(fitWidthOf(wrap) - lastWrapWidth) >= 1) {
+    Array.from(wrap.children).forEach(el => {
+      if (isPage(el) && !el.classList.contains('is-continuation')) queue.add(el as HTMLElement);
+    });
+  }
   if (measuringHidden) wrap.classList.add('is-page-measuring');
   try {
     fitItems(budget);
