@@ -625,54 +625,79 @@ async function testLocalImages(browser) {
   await page.context().close();
 }
 
-// TC-MARKDOWN-061 / 062 プレビューの幅の設定（FR-MARKDOWN-010, #498）。横幅の広い画面（2000px）の Canvas で、選択ごとにカードの幅を測る
+// TC-MARKDOWN-061〜063 プレビューの幅の設定（FR-MARKDOWN-010, #498）。図の倍率（Fit / 1:n / n:1）と同じ考え方で、
+// 選択ごとに本文カードの幅を、Canvas エリア（#preview-scroll）の大きさと比べる。紙面の比率は 16:10
 async function testPreviewWidth(browser) {
-  const page = await openStagePage(browser, { viewport: { width: 2000, height: 1000 } });
-  await page.click('[data-view-mode="canvas"]');
-  await waitRendered(page);
-  const measure = () => page.evaluate(() => {
-    const card = document.getElementById('standard-doc-container').getBoundingClientRect().width;
-    const scroll = document.getElementById('preview-scroll').clientWidth;
+  const open = async viewport => {
+    const page = await openStagePage(browser, { viewport });
+    await page.click('[data-view-mode="canvas"]');
+    await waitRendered(page);
+    return page;
+  };
+  const measure = page => page.evaluate(() => {
+    const area = document.getElementById('preview-scroll');
     return {
-      card: Math.round(card),
-      scroll,
-      ratio: card / scroll,
+      card: Math.round(document.getElementById('standard-doc-container').getBoundingClientRect().width),
+      areaW: area.clientWidth,
+      areaH: area.clientHeight,
       attr: document.documentElement.getAttribute('data-preview-width'),
-      overflowX: document.getElementById('preview-scroll').scrollWidth > document.getElementById('preview-scroll').clientWidth
+      overflowX: area.scrollWidth > area.clientWidth
     };
   });
-  const choose = async value => {
+  const choose = async (page, value) => {
     await page.click('#btn-open-settings');
     await page.selectOption('#setting-preview-width', value);
     await page.click('#btn-close-settings');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(300);
   };
-  const standard = await measure();
-  await choose('wide');
-  const wide = await measure();
-  await choose('max');
-  const max = await measure();
+  const near = (a, b) => Math.abs(a - b) <= 1.5;
+
+  // 横長の画面（2000 x 1000）: Fit と n:1 は縦で決まり、1:n は横で決まる
+  const wideScreen = await open({ width: 2000, height: 1000 });
+  const standard = await measure(wideScreen);
+  await choose(wideScreen, 'fit');
+  const fit = await measure(wideScreen);
+  await choose(wideScreen, 'width');
+  const width = await measure(wideScreen);
+  await choose(wideScreen, 'height');
+  const height = await measure(wideScreen);
   record('TC-MARKDOWN-061',
     standard.attr === null && standard.card <= 864 && standard.card > 800
-      && wide.attr === 'wide' && wide.card > 1200 && wide.card <= 1280
-      && max.attr === 'max' && max.ratio >= 0.88 && max.ratio <= 0.91 && !max.overflowX
-      && page.consoleErrors.length === 0,
-    JSON.stringify({ standard, wide, max, errors: page.consoleErrors }));
+      && fit.attr === 'fit' && near(fit.card, fit.areaH * 1.6) && fit.card < fit.areaW && !fit.overflowX
+      && width.attr === 'width' && near(width.card, width.areaW) && !width.overflowX
+      && height.attr === 'height' && near(height.card, height.areaH * 1.6) && !height.overflowX
+      && wideScreen.consoleErrors.length === 0,
+    JSON.stringify({ standard, fit, width, height, errors: wideScreen.consoleErrors }));
+
   // 保存と復元、および標準へ戻すと属性を外す
-  await page.reload();
-  await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
-  await page.click('[data-view-mode="canvas"]');
-  await waitRendered(page);
-  const restored = await measure();
-  const selectValue = await page.evaluate(() => document.getElementById('setting-preview-width').value);
-  await choose('standard');
-  const back = await measure();
-  const stored = await page.evaluate(() => localStorage.getItem('lucivo-preview-width'));
+  await choose(wideScreen, 'width');
+  await wideScreen.reload();
+  await wideScreen.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
+  await wideScreen.click('[data-view-mode="canvas"]');
+  await waitRendered(wideScreen);
+  const restored = await measure(wideScreen);
+  const selectValue = await wideScreen.evaluate(() => document.getElementById('setting-preview-width').value);
+  await choose(wideScreen, 'standard');
+  const back = await measure(wideScreen);
+  const stored = await wideScreen.evaluate(() => localStorage.getItem('lucivo-preview-width'));
   record('TC-MARKDOWN-062',
-    restored.attr === 'max' && restored.ratio >= 0.88 && selectValue === 'max'
+    restored.attr === 'width' && near(restored.card, restored.areaW) && selectValue === 'width'
       && back.attr === null && back.card <= 864 && stored === null,
     JSON.stringify({ restored, selectValue, back, stored }));
-  await page.close();
+  await wideScreen.close();
+
+  // 縦に長い画面（1300 x 1400。エリアが 16:10 より縦長）: Fit は横で止まり、n:1 は横にはみ出してスクロールする
+  const tallScreen = await open({ width: 1300, height: 1400 });
+  await choose(tallScreen, 'fit');
+  const tallFit = await measure(tallScreen);
+  await choose(tallScreen, 'height');
+  const tallHeight = await measure(tallScreen);
+  record('TC-MARKDOWN-063',
+    near(tallFit.card, tallFit.areaW) && tallFit.card < tallFit.areaH * 1.6 && !tallFit.overflowX
+      && near(tallHeight.card, tallHeight.areaH * 1.6) && tallHeight.card > tallHeight.areaW && tallHeight.overflowX
+      && tallScreen.consoleErrors.length === 0,
+    JSON.stringify({ tallFit, tallHeight, errors: tallScreen.consoleErrors }));
+  await tallScreen.close();
 }
 
 module.exports = {
