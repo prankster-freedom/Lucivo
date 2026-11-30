@@ -89,14 +89,47 @@ async function testPageScale(browser) {
   // 幅 640px 未満（スマホの縦持ち）では、スタイルバーに収まらないため隠す
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
-  const visibleOnPhone = await page.evaluate(() => getComputedStyle(document.getElementById('btn-scale-menu')).display !== 'none');
+  // 幅が狭いときは、誌面・比率・倍率の 3 つのボタンの代わりに、1 つにまとめたボタンを出す（#502）。横スクロールは出ない
+  const phone = await page.evaluate(() => {
+    const shown = id => getComputedStyle(document.getElementById(id)).display !== 'none';
+    const bar = document.getElementById('style-bar');
+    return {
+      separate: ['btn-layout-menu', 'btn-ratio-menu', 'btn-scale-menu'].some(shown),
+      combined: shown('btn-view-menu'),
+      barOverflow: bar.scrollWidth - bar.clientWidth
+    };
+  });
+  await page.click('#btn-view-menu');
+  const sections = await page.evaluate(() => ({
+    headings: Array.from(document.querySelectorAll('#view-menu [data-view-section]')).filter(e => !e.classList.contains('hidden')).map(e => e.getAttribute('data-view-section')),
+    items: Array.from(document.querySelectorAll('#view-menu .tone-menu-item')).filter(e => !e.classList.contains('hidden')).length
+  }));
+  await page.click('#view-menu [data-view-kind="scale"][data-view-id="width"]');
+  await page.waitForTimeout(300);
+  const chosen = await page.evaluate(() => ({ scale: document.documentElement.dataset.pageScale, menuOpen: !document.getElementById('view-menu').classList.contains('hidden') }));
+  await page.click('#btn-view-menu');
+  await page.click('#view-menu [data-view-kind="scale"][data-view-id="fit"]');
+  await page.waitForTimeout(300);
+  // シングルページにすると、メニューは誌面の節だけになる
+  await page.click('#btn-view-menu');
+  await page.click('#view-menu [data-view-kind="layout"][data-view-id="single"]');
+  await page.waitForTimeout(300);
+  await page.click('#btn-view-menu');
+  const singleSections = await page.evaluate(() => Array.from(document.querySelectorAll('#view-menu [data-view-section]')).filter(e => !e.classList.contains('hidden')).map(e => e.getAttribute('data-view-section')));
+  await page.click('#view-menu [data-view-kind="layout"][data-view-id="page"]');
+  await page.waitForTimeout(300);
   await page.setViewportSize({ width: 2000, height: 900 });
   await page.waitForTimeout(400);
   await waitPageFit(page);
+  const wideCombined = await page.evaluate(() => getComputedStyle(document.getElementById('btn-view-menu')).display !== 'none');
   record('TC-VISUAL-069',
     ui.adjacent && ui.sameClass && ui.visibleOnPage && ui.choice === 'fit'
-      && JSON.stringify(ui.items) === JSON.stringify(['fit', 'width', 'height']) && !visibleOnSingle && !visibleOnPhone,
-    JSON.stringify({ ui, visibleOnSingle, visibleOnPhone }));
+      && JSON.stringify(ui.items) === JSON.stringify(['fit', 'width', 'height']) && !visibleOnSingle
+      && !phone.separate && phone.combined && phone.barOverflow <= 0
+      && JSON.stringify(sections.headings) === JSON.stringify(['layout', 'ratio', 'scale']) && sections.items === 8
+      && chosen.scale === 'width' && !chosen.menuOpen
+      && JSON.stringify(singleSections) === JSON.stringify(['layout']) && !wideCombined,
+    JSON.stringify({ ui, visibleOnSingle, phone, sections, chosen, singleSections, wideCombined }));
 
   // TC-VISUAL-070 Fit・1:n・n:1 の寸法（横長のエリア）
   const fit = await measureVisual(page);

@@ -107,6 +107,7 @@ export function setToneMenuOpen(open: boolean) {
     setLayoutMenuOpen(false);
     setRatioMenuOpen(false);
     setScaleMenuOpen(false);
+    setViewMenuOpen(false);
     const rect = btn.getBoundingClientRect();
     const top = Math.round(rect.bottom + 6);
     menu.style.top = `${top}px`;
@@ -245,6 +246,7 @@ export function getScaleLabel(id: string): string {
 
 // 倍率の切り替え: ページ単位のときだけ出す
 export function syncScaleUi() {
+  syncViewMenuUi();
   const btn = document.getElementById('btn-scale-menu');
   if (!btn) return;
   btn.classList.toggle('hidden', state.visualLayout === 'single');
@@ -314,6 +316,85 @@ export function loadPageScale() {
   } catch {
     state.pageScale = 'fit';
   }
+}
+
+// 幅が狭いとき（640px 未満）の、誌面・ページの比率・表示倍率を 1 つにまとめたメニュー（FR-VISUAL-018, DD-VISUAL-113, #502）。
+// スタイルバーに 3 つのボタンが横スクロールなしで収まらないため、幅が狭いときだけ、3 つを 1 つのボタンにまとめる（ボタンの出し分けは shell.css）。
+const VIEW_MENU_ICON = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="5.5" cy="4.5" r="1.4" fill="var(--panel-bg)" stroke="currentColor" stroke-width="1.2"/><circle cx="10.5" cy="8" r="1.4" fill="var(--panel-bg)" stroke="currentColor" stroke-width="1.2"/><circle cx="6.5" cy="11.5" r="1.4" fill="var(--panel-bg)" stroke="currentColor" stroke-width="1.2"/></svg>';
+
+function viewMenuItem(kind: 'layout' | 'ratio' | 'scale', id: string, label: string): string {
+  return `<button type="button" role="menuitemradio" aria-checked="false" data-view-kind="${kind}" data-view-id="${id}" class="tone-menu-item"><span class="tone-menu-label">${label}</span></button>`;
+}
+
+export function buildViewMenuItems(): string {
+  const heading = (key: string, kind: string) => `<div class="tone-menu-heading" data-view-section="${kind}" data-i18n="${key}">${t(key)}</div>`;
+  return [
+    heading('view.sectionLayout', 'layout'),
+    ...['page', 'single'].map(id => viewMenuItem('layout', id, getLayoutLabel(id))),
+    heading('view.sectionRatio', 'ratio'),
+    ...PAGE_RATIO_IDS.map(id => viewMenuItem('ratio', id, getRatioLabel(id))),
+    heading('view.sectionScale', 'scale'),
+    ...PAGE_SCALE_IDS.map(id => viewMenuItem('scale', id, getScaleLabel(id)))
+  ].join('');
+}
+
+// ボタンとメニューの表示を、今の状態に合わせる。シングルページでは、比率と倍率の節を隠す
+export function syncViewMenuUi() {
+  const btn = document.getElementById('btn-view-menu');
+  const menu = document.getElementById('view-menu');
+  if (!btn || !menu) return;
+  const single = state.visualLayout === 'single';
+  const iconEl = document.getElementById('active-view-icon');
+  if (iconEl && !iconEl.innerHTML) iconEl.innerHTML = VIEW_MENU_ICON;
+  const current = [getLayoutLabel(state.visualLayout)];
+  if (!single) current.push(getRatioLabel(state.pageRatio), getScaleLabel(state.pageScale));
+  btn.setAttribute('aria-label', `${t('styleBar.viewTitle')}: ${current.join(' / ')}`);
+  menu.querySelectorAll('[data-view-section]').forEach(el => {
+    const kind = el.getAttribute('data-view-section');
+    el.classList.toggle('hidden', single && kind !== 'layout');
+    const label = t(`view.section${kind === 'layout' ? 'Layout' : kind === 'ratio' ? 'Ratio' : 'Scale'}`);
+    el.textContent = label;
+  });
+  menu.querySelectorAll('.tone-menu-item').forEach(item => {
+    const kind = item.getAttribute('data-view-kind');
+    const id = item.getAttribute('data-view-id') || '';
+    const active = kind === 'layout' ? id === state.visualLayout
+      : kind === 'ratio' ? id === ((PAGE_RATIO_IDS as readonly string[]).includes(state.pageRatio) ? state.pageRatio : 'auto')
+        : id === normalizePageScale(state.pageScale);
+    item.classList.toggle('is-active', active);
+    item.setAttribute('aria-checked', active ? 'true' : 'false');
+    item.classList.toggle('hidden', single && kind !== 'layout');
+    const lbl = item.querySelector('.tone-menu-label');
+    if (lbl) lbl.textContent = kind === 'layout' ? getLayoutLabel(id) : kind === 'ratio' ? getRatioLabel(id) : getScaleLabel(id);
+  });
+}
+
+export function setViewMenuOpen(open: boolean) {
+  const btn = document.getElementById('btn-view-menu');
+  const menu = document.getElementById('view-menu');
+  if (!btn || !menu) return;
+  if (open) {
+    setStyleMenuOpen(false);
+    setToneMenuOpen(false);
+    setLayoutMenuOpen(false);
+    setRatioMenuOpen(false);
+    setScaleMenuOpen(false);
+    syncViewMenuUi();
+    const rect = btn.getBoundingClientRect();
+    menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+    menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - 236)))}px`;
+    menu.style.maxHeight = `${Math.max(160, Math.round(window.innerHeight - rect.bottom - 20))}px`;
+  }
+  menu.classList.toggle('hidden', !open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+// 選んだ項目を、それぞれの選択と同じ処理で反映する。メニューは選んだら閉じる
+export function selectFromViewMenu(kind: string, id: string) {
+  setViewMenuOpen(false);
+  if (kind === 'layout') selectVisualLayout(id);
+  else if (kind === 'ratio') selectPageRatio(id);
+  else if (kind === 'scale') selectPageScale(id);
 }
 
 export function setLayoutMenuOpen(open: boolean) {

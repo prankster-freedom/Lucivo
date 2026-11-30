@@ -1157,12 +1157,28 @@ body.is-split-dragging {
   white-space: nowrap;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-/* 表示倍率のボタン（FR-VISUAL-018, #500）: 幅 640px 未満（スマホの縦持ち）では、スタイルバーに横スクロールなしで収まらないため隠す。
-   この幅では、Fit はページの幅で止まり、1:n と同じ大きさになる */
+/* 幅が狭いとき（640px 未満）は、スタイルバーに誌面・比率・倍率の 3 つのボタンが横スクロールなしで収まらないため、
+   3 つを 1 つのボタン（#btn-view-menu）にまとめる（FR-VISUAL-018, DD-VISUAL-113, #502）。それ以上の幅では、まとめたボタンは出さない */
+#btn-view-menu {
+  display: none;
+}
 @media (max-width: 639.98px) {
+  #btn-layout-menu,
+  #btn-ratio-menu,
   #btn-scale-menu {
     display: none;
   }
+  #btn-view-menu {
+    display: inline-flex;
+  }
+}
+/* まとめたメニューの節の見出し */
+.tone-menu-heading {
+  padding: 0.35rem 0.7rem 0.15rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
 }
 .tone-trigger-btn:hover {
   border-color: var(--accent);

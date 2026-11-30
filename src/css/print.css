@@ -54,7 +54,28 @@
     content: none;
   }
 }
+/* PDF のフッター右端のロゴ（FR-VISUAL-016, DD-VISUAL-114, #504）。画面には出さない */
+.print-brand-link {
+  display: none;
+}
 @media print {
+  /* Visualモードの印刷だけ、各ページの版面の右下隅（柱・ノンブルの行の真上）に、トップページへのリンク付きのロゴを置く。
+     position: fixed の要素は全ページに繰り返され、リンクは PDF のリンクになる。@page の余白ボックスにはリンクを置けず、
+     固定の要素を版面の外（余白）に置くと次のページへ分割されるため、版面の内側に置く */
+  body:has(#visual-stage-container:not(.hidden)) .print-brand-link {
+    display: block;
+    position: fixed;
+    right: 1.5mm;
+    bottom: 1.5mm;
+    width: 18mm;
+    height: 5mm;
+    z-index: 5;
+  }
+  .print-brand-link img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
   *,
   *::before,
   *::after {
@@ -75,7 +96,7 @@
     overflow: visible !important;
   }
   /* 刷らないもの: ヘッダー・スタイルバー・モーダル・トースト・発表の操作部（body 直下）、エディタ、操作ボタン、光の層（DD-VISUAL-081） */
-  body > :not(main),
+  body > :not(main):not(.print-brand-link),
   #folder-pane,
   #btn-folder-show,
   #pane-editor,

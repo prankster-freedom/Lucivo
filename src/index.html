@@ -293,6 +293,13 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
         </svg>
       </button>
+      <!-- 幅が狭いとき（640px 未満）だけ、誌面・比率・倍率の 3 つのボタンの代わりに出す、1 つにまとめたメニュー（FR-VISUAL-018, #502） -->
+      <button id="btn-view-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="view-menu" class="tone-trigger-btn" data-i18n-title="styleBar.viewTitle" title="ページの表示（誌面・比率・倍率）を切り替える">
+        <span id="active-view-icon" class="inline-flex items-center shrink-0" aria-hidden="true"></span>
+        <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </button>
     </div>
   </div>
   <div id="mobile-style-menu" role="menu" class="tone-menu hidden" data-i18n-aria-label="styleBar.styleMenuAria" aria-label="デザインスタイルを選択">
@@ -305,6 +312,7 @@
   <div id="layout-menu" role="menu" class="tone-menu hidden" data-i18n-aria-label="styleBar.layoutMenuAria" aria-label="誌面レイアウトを選択"></div>
   <div id="ratio-menu" role="menu" class="tone-menu hidden" data-i18n-aria-label="styleBar.ratioMenuAria" aria-label="ページの比率を選択"></div>
   <div id="scale-menu" role="menu" class="tone-menu hidden" data-i18n-aria-label="styleBar.scaleMenuAria" aria-label="表示倍率を選択"></div>
+  <div id="view-menu" role="menu" class="tone-menu hidden" data-i18n-aria-label="styleBar.viewMenuAria" aria-label="ページの表示を選択"></div>
 
   <!-- ==================== メインワークスペース ==================== -->
   <main id="workspace-main" class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden relative">
@@ -567,6 +575,11 @@
   </div>
 
   <script src="./js/app.js"></script>
+  <!-- PDF のフッター右端のロゴ（FR-VISUAL-016, DD-VISUAL-114, #504）。画面では出さず、Visualモードの印刷だけで各ページに繰り返す。
+       @page の余白ボックスにはリンクを置けないため、position: fixed の要素（印刷では全ページに繰り返される）で置く。リンク先は公開用のトップページ -->
+  <a id="print-brand-link" class="print-brand-link" href="https://prankster-freedom.github.io/Lucivo/" target="_blank" rel="noopener" aria-label="Lucivo" tabindex="-1">
+    <img src="./assets/logos/light/logo_capsule.svg" alt="" width="66" height="18" />
+  </a>
 </body>
 </html>
 

@@ -98,6 +98,10 @@ import {
   selectPageRatio,
   syncRatioUi,
   buildScaleMenuItems,
+  buildViewMenuItems,
+  setViewMenuOpen,
+  selectFromViewMenu,
+  syncViewMenuUi,
   setScaleMenuOpen,
   selectPageScale,
   syncScaleUi,
@@ -349,7 +353,32 @@ function setupEventListeners() {
       return true;
     });
   }
+  // 幅が狭いときの、誌面・比率・倍率をまとめたメニュー（FR-VISUAL-018, #502）
+  const viewBtn = document.getElementById('btn-view-menu');
+  const viewMenu = document.getElementById('view-menu');
+  if (viewBtn && viewMenu) {
+    viewMenu.innerHTML = buildViewMenuItems();
+    viewMenu.querySelectorAll('.tone-menu-item').forEach((item: any) => {
+      item.onclick = () => selectFromViewMenu(item.getAttribute('data-view-kind'), item.getAttribute('data-view-id'));
+    });
+    viewBtn.onclick = e => {
+      e.stopPropagation();
+      setViewMenuOpen(viewMenu.classList.contains('hidden'));
+    };
+    document.addEventListener('click', e => {
+      if (!viewMenu.classList.contains('hidden') && !viewMenu.contains(e.target as Node) && !viewBtn.contains(e.target as Node)) {
+        setViewMenuOpen(false);
+      }
+    });
+    registerEscapeHandler('view-menu', 86, () => {
+      if (viewMenu.classList.contains('hidden')) return false;
+      setViewMenuOpen(false);
+      viewBtn.focus();
+      return true;
+    });
+  }
   syncScaleUi();
+  syncViewMenuUi();
 
   const btnTheme = document.getElementById('btn-theme-toggle');
   const iconSun = document.getElementById('icon-sun');
