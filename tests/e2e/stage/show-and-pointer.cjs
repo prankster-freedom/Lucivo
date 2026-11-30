@@ -592,10 +592,11 @@ async function testStageOverviewPointer(browser) {
   // スタイルの切り替えで描き直したページ割り（DD-VISUAL-106）が終わってから確かめる（終わる前は章の位置が動く）
   await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   await page.evaluate(() => { document.getElementById('preview-scroll').scrollTop = 0; lastNavTargetTop = null; });
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(1000);
   const scrollBefore = await page.evaluate(() => document.getElementById('preview-scroll').scrollTop);
   // キーを押したあと、決まった時間ではなく、スクロールが落ち着くまで待つ（なめらかなスクロールは、遅い環境では 600ms を超えることがある）。
-  // 落ち着いたとは、300ms の間 scrollTop が変わらないこと（最大 3 秒）。失敗したときに、キーが無視されたのか、遅いだけなのかを見分けられるよう、経過を残す
+  // 落ち着いたとは、1 秒の間 scrollTop が変わらないこと（最大 5 秒）。機能の確認のため、待ち時間はけちらない（短いと、動き始める前に
+  // 「落ち着いた」とみなされ、次のキーの結果と順序が入れ替わって、遅い環境の揺れと機能のデグレを見分けられない）。失敗したときに、キーが無視されたのか、遅いだけなのかを見分けられるよう、経過を残す
   const navTimeline = [];
   const pressAndSettle = async key => {
     await page.keyboard.press(key);
@@ -609,7 +610,7 @@ async function testStageOverviewPointer(browser) {
         const now = performance.now();
         const top = el.scrollTop;
         if (top !== last) { last = top; stableSince = now; list.push([Math.round(now - t0), Math.round(top), Math.round(el.scrollHeight)]); }
-        if ((now - stableSince >= 300 && now - t0 >= 400) || now - t0 >= 3000) {
+        if ((now - stableSince >= 1000 && now - t0 >= 1000) || now - t0 >= 5000) {
           list.push([Math.round(now - t0), Math.round(top), Math.round(el.scrollHeight), document.documentElement.dataset.pageFit || '']);
           resolve(list);
           return;

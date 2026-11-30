@@ -178,7 +178,8 @@ async function testDiagramRendering(browser) {
     await page.setViewportSize(desktopViewport);
     await setMode(page, mode);
     await page.setViewportSize({ width: 390, height: desktopViewport.height });
-    await page.waitForTimeout(300);
+    // 機能の確認のため、待ち時間はけちらない（短いと、遅い環境の揺れと機能のデグレを見分けられない）
+    await page.waitForTimeout(1000);
     await waitRendered(page);
     phoneResults.push({ tag: `${mode.style}-${mode.appearance}`, ...await page.evaluate(() => {
       const root = document.getElementById(state.isVisualMode ? 'visual-stage-container' : 'standard-doc-container');
