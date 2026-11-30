@@ -31,7 +31,9 @@ const {
 } = require('../helpers.cjs');
 
 async function testDiagramRendering(browser) {
-  const page = await openApp(browser);
+  // 比率は自動（縦長の画面は 10:16）で確かめる。表示枠より広い図があること（TC-MERMAID-040 の前提）と、
+  // スマホの幅の組み（TC-MERMAID-041）を、スマホの組みのページで確かめるため（#503）
+  const page = await openApp(browser, { ratio: 'auto' });
   await loadSample(page);
   const expected = await page.evaluate(() => document.querySelectorAll('#standard-doc-container [data-stage-index]').length);
 
