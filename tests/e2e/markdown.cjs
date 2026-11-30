@@ -625,7 +625,58 @@ async function testLocalImages(browser) {
   await page.context().close();
 }
 
+// TC-MARKDOWN-061 / 062 プレビューの幅の設定（FR-MARKDOWN-010, #498）。横幅の広い画面（2000px）の Canvas で、選択ごとにカードの幅を測る
+async function testPreviewWidth(browser) {
+  const page = await openStagePage(browser, { viewport: { width: 2000, height: 1000 } });
+  await page.click('[data-view-mode="canvas"]');
+  await waitRendered(page);
+  const measure = () => page.evaluate(() => {
+    const card = document.getElementById('standard-doc-container').getBoundingClientRect().width;
+    const scroll = document.getElementById('preview-scroll').clientWidth;
+    return {
+      card: Math.round(card),
+      scroll,
+      ratio: card / scroll,
+      attr: document.documentElement.getAttribute('data-preview-width'),
+      overflowX: document.getElementById('preview-scroll').scrollWidth > document.getElementById('preview-scroll').clientWidth
+    };
+  });
+  const choose = async value => {
+    await page.click('#btn-open-settings');
+    await page.selectOption('#setting-preview-width', value);
+    await page.click('#btn-close-settings');
+    await page.waitForTimeout(200);
+  };
+  const standard = await measure();
+  await choose('wide');
+  const wide = await measure();
+  await choose('max');
+  const max = await measure();
+  record('TC-MARKDOWN-061',
+    standard.attr === null && standard.card <= 864 && standard.card > 800
+      && wide.attr === 'wide' && wide.card > 1200 && wide.card <= 1280
+      && max.attr === 'max' && max.ratio >= 0.88 && max.ratio <= 0.91 && !max.overflowX
+      && page.consoleErrors.length === 0,
+    JSON.stringify({ standard, wide, max, errors: page.consoleErrors }));
+  // 保存と復元、および標準へ戻すと属性を外す
+  await page.reload();
+  await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
+  await page.click('[data-view-mode="canvas"]');
+  await waitRendered(page);
+  const restored = await measure();
+  const selectValue = await page.evaluate(() => document.getElementById('setting-preview-width').value);
+  await choose('standard');
+  const back = await measure();
+  const stored = await page.evaluate(() => localStorage.getItem('lucivo-preview-width'));
+  record('TC-MARKDOWN-062',
+    restored.attr === 'max' && restored.ratio >= 0.88 && selectValue === 'max'
+      && back.attr === null && back.card <= 864 && stored === null,
+    JSON.stringify({ restored, selectValue, back, stored }));
+  await page.close();
+}
+
 module.exports = {
+  testPreviewWidth,
   testMarkdownTypography,
   testMathRendering,
   testFrontMatter,

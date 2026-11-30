@@ -429,6 +429,17 @@
         </label>
       </div>
 
+      <!-- 通常モードのプレビューの幅（FR-MARKDOWN-010, DD-MARKDOWN-072, #498） -->
+      <div class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
+        <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" for="setting-preview-width" data-i18n="settings.previewWidthSection">プレビューの幅（Split / Canvas）</label>
+        <select id="setting-preview-width" class="settings-select">
+          <option value="standard" data-i18n="settings.previewWidthStandard">標準</option>
+          <option value="wide" data-i18n="settings.previewWidthWide">広め</option>
+          <option value="max" data-i18n="settings.previewWidthMax">最大（画面の 90%）</option>
+        </select>
+        <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="settings.previewWidthDesc">横幅の広い画面で、プレビューの左右の余白を減らします。Visualモード・印刷・発表モードは変わりません。</p>
+      </div>
+
       <!-- Visualモードの背景・前景演出（FR-VISUAL-013, DTP-VTPL-096, #202） -->
       <div class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
         <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.ambientSection">Visualモードの背景・前景演出</label>

@@ -15,6 +15,13 @@
   line-height: 1.75;
   color: var(--text-secondary);
 }
+/* プレビューの幅の設定（FR-MARKDOWN-010, DD-MARKDOWN-072, #498）。data-preview-width は preview-width-setting.ts が付ける。
+   画面の表示だけに効かせ、印刷は変えない。max は、枠の左右に 5% ずつ残し、カードを枠の 90% にする */
+@media screen {
+  html[data-preview-width="wide"] .prose-doc { max-width: 80rem; }
+  html[data-preview-width="max"] #standard-doc-wrapper { padding-inline: 5%; }
+  html[data-preview-width="max"] .prose-doc { max-width: none; }
+}
 /* 長い文書（200 ブロック以上）で初期ビューポート外のブロックのレイアウトと描画を省く（#238, NFR-006）。
    先頭 24 ブロックは初期表示のため除外し、仮の高さ（auto 付きで実高さを記憶）でスクロールの飛びを防ぐ */
 .prose-doc.has-content-visibility > :nth-child(n+25) {

@@ -31,6 +31,7 @@ const {
   testTree,
   testFootnotes,
   testEmojiShortcodes,
+  testPreviewWidth,
   testLocalImages
 } = require('./e2e/markdown.cjs');
 
@@ -90,6 +91,7 @@ const SUITES = [
   { name: 'testEncoding', tcPrefix: ['TC-FILEIO-030', 'TC-FILEIO-031', 'TC-FILEIO-032'], fn: testEncoding },
   { name: 'testFootnotes', tcPrefix: ['TC-MARKDOWN-027'], fn: testFootnotes },
   { name: 'testEmojiShortcodes', tcPrefix: ['TC-MARKDOWN-028'], fn: testEmojiShortcodes },
+  { name: 'testPreviewWidth', tcPrefix: ['TC-MARKDOWN-061', 'TC-MARKDOWN-062'], fn: testPreviewWidth },
   { name: 'testFormatter', tcPrefix: ['TC-FILEIO-033', 'TC-FILEIO-034', 'TC-FILEIO-035', 'TC-FILEIO-036', 'TC-FILEIO-037'], fn: testFormatter },
   ...MODE_SUITES,
   ...GATE_SUITES,
