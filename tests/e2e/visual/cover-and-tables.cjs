@@ -159,8 +159,12 @@ async function testCoverAndTables(browser) {
     // 版面の比率のページで詰めた章は、本文に zoom が掛かり、画面上の幅と線の太さが縮む（DD-VISUAL-102）。
     // 線の太さは画面の画素に丸められる（2px × 0.75 → 1 画素）ため、詰めていないときは 2px、詰めたときは 1 画素以上で見る
     const k = wide.offsetWidth ? wide.getBoundingClientRect().width / wide.offsetWidth : 1;
+    // ページの拡縮（transform。#503, DD-VISUAL-115）は線の太さの計算値を変えないため、zoom の分（z）だけで見る
+    const host = wide.closest('.exhibition-slab');
+    const pageK = host && host.offsetWidth ? host.getBoundingClientRect().width / host.offsetWidth : 1;
+    const z = k / pageK;
     const headWidth = cs(wide.querySelector('th')).borderBottomWidth;
-    const headRuleOk = Math.abs(k - 1) < 0.01 ? headWidth === '2px' : parseFloat(headWidth) * k >= 0.99;
+    const headRuleOk = Math.abs(z - 1) < 0.01 ? headWidth === '2px' : parseFloat(headWidth) * z >= 0.99;
     return {
       minCellWidth: Math.round(Math.min(...cells.map(c => c.getBoundingClientRect().width / k))),
       noVertical: cells.every(c => parseFloat(cs(c).borderLeftWidth) === 0 && parseFloat(cs(c).borderRightWidth) === 0),

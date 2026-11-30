@@ -157,14 +157,17 @@ async function testDiagramPanZoom(browser) {
     const vp = document.querySelector(sel);
     const svg = vp.querySelector(':scope > svg');
     const frame = vp.closest('[id^="diagram-frame-"]');
+    // ページ単位のページは transform で拡縮して表示する（#503, DD-VISUAL-115）。幅は組みの px で測る
+    const k = vp.offsetWidth ? vp.getBoundingClientRect().width / vp.offsetWidth : 1;
     return {
+      k,
       scrollLeft: Math.round(vp.scrollLeft),
       scrollable: vp.scrollWidth > vp.clientWidth + 1,
       pannable: vp.classList.contains('is-pannable'),
       panning: vp.classList.contains('is-panning'),
       cursor: getComputedStyle(vp).cursor,
       zoomed: vp.classList.contains('is-zoomed'),
-      width: Math.round(svg.getBoundingClientRect().width),
+      width: Math.round(svg.getBoundingClientRect().width / k),
       vbWidth: Math.round(svg.viewBox.baseVal.width),
       activeScale: Array.from(frame.querySelectorAll('.scale-btn.is-active')).map(b => b.dataset.action)
     };
@@ -202,7 +205,7 @@ async function testDiagramPanZoom(browser) {
     // 後のテスト（TC-MERMAID-047 など）のため、Fit に戻す
     await page.click(`#preview-scroll [data-action="scale-fit"][data-index="0"]`);
     rows.push({ mode, before, during, after, smallState, pass: before.scrollable && before.pannable && before.cursor === 'grab'
-      && during.panning && during.cursor === 'grabbing' && Math.abs(after.scrollLeft - before.scrollLeft - 300) <= 3
+      && during.panning && during.cursor === 'grabbing' && Math.abs(after.scrollLeft - before.scrollLeft - 300 / before.k) <= 3
       && !after.panning && !smallState.scrollable && !smallState.pannable && smallState.cursor !== 'grab' });
   }
   record('TC-MERMAID-046', rows.every(r => r.pass), JSON.stringify(rows));
@@ -728,7 +731,9 @@ async function testDiagramScaleModes(browser) {
       w: round(r.width), h: round(r.height), vbW: round(svg.viewBox.baseVal.width),
       cw: round((vp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * k),
       areaH: round(pageArea ? pageArea * k : Math.max(16 * rem, window.innerHeight - 12 * rem)),
-      fitMax: parseFloat(svg.style.getPropertyValue('--fit-max-width')) || 1e9,
+      // ページは transform で拡縮して表示する（#503）。組みの px の値は、画面の px にそろえる
+      k: +k.toFixed(4),
+      fitMax: (parseFloat(svg.style.getPropertyValue('--fit-max-width')) || 1e9) * k,
       scrolls: vp.scrollWidth > vp.clientWidth + 1,
       fit: vp.classList.contains('is-scale-fit'),
       active: Array.from(picker.querySelectorAll('.scale-btn.is-active')).map(b => b.dataset.action),
@@ -760,7 +765,7 @@ async function testDiagramScaleModes(browser) {
     tallWidth: tallWidth.active.join() === 'scale-width' && near(tallWidth.w, Math.min(tallWidth.cw, tallWidth.fitMax)) && tallWidth.h > tallFit.h,
     menu: menuOpened.menuOpen && menuOpened.expanded === 'true' && !menuClosed.menuOpen && menuClosed.expanded === 'false',
     wideHeight: near(wideHeight.h, wideHeight.areaH) && wideHeight.scrolls && wideHeight.toggle === 'n:1 ▾' && wideHeight.toggleActive && !wideHeight.menuOpen,
-    wideActual: near(wideActual.w, wideActual.vbW) && wideActual.toggle === '100% ▾' && wideActual.active.join() === 'scale-actual',
+    wideActual: near(wideActual.w, wideActual.vbW * wideActual.k) && wideActual.toggle === '100% ▾' && wideActual.active.join() === 'scale-actual',
     wideFit: wideFit.w <= wideFit.cw + 1 && wideFit.h <= wideFit.areaH + 2 && !wideFit.scrolls && wideFit.toggle === '▾' && !wideFit.toggleActive
   };
   record('TC-MERMAID-044', Object.values(inline).every(Boolean) && page.consoleErrors.length === 0,

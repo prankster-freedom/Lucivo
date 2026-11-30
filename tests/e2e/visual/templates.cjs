@@ -253,9 +253,15 @@ async function testVisualTemplates(browser) {
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await page.waitForTimeout(300);
   const canvas = await page.evaluate(inspectTemplateLayout);
+  // 狭い画面（スマホの縦持ち）は、比率を自動（縦長は 10:16。スマホの組み。DD-VISUAL-115）に戻して確かめる。
+  // openApp() の既定は横 16:10 で、16:10 のまま狭めると、下限の倍率で広く組むため、スマホの組みにならない（#503）
+  const chooseRatio = id => page.evaluate(ratioId => document.querySelector(`#ratio-menu [data-ratio-id="${ratioId}"]`).click(), id);
   await page.setViewportSize({ width: 480, height: 16000 });
-  await page.waitForTimeout(300);
+  await chooseRatio('auto');
+  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   const narrow = await page.evaluate(inspectTemplateLayout);
+  await chooseRatio('16:10');
   await page.setViewportSize({ width: 1300, height: 16000 });
   await page.click('.view-mode-btn[data-view-mode="split"]');
   await page.waitForTimeout(300);
@@ -470,7 +476,13 @@ async function testVisualTemplates(browser) {
       && tableWrap.getBoundingClientRect().right <= slab12.getBoundingClientRect().right + 1);
     const specPills = Array.from(root.querySelectorAll('.vs-cover-spec-pill')).map(el => el.getAttribute('data-spec-label'));
     const hasMetrics = slabs[4] ? slabs[4].querySelectorAll('.vs-metric-item .vs-metric-value').length === 4 : false;
-    const hasCodeShowcase = slabs[13] ? !!slabs[13].querySelector('pre.vs-code-block .vs-code-copy-btn') : false;
+    // 章を続きのページに分けたとき（DD-VISUAL-105）、コードは続きのページにあることがある
+    const withConts = s => {
+      const list = [s];
+      for (let n = s.nextElementSibling; n && n.classList.contains('is-continuation'); n = n.nextElementSibling) list.push(n);
+      return list;
+    };
+    const hasCodeShowcase = slabs[13] ? withConts(slabs[13]).some(p => !!p.querySelector('pre.vs-code-block .vs-code-copy-btn')) : false;
     const hasTimeline = slabs[14] ? !!slabs[14].querySelector('ul.vs-points-timeline .vs-timeline-badge') : false;
     const hasCompare = slabs[15] ? !!(slabs[15].querySelector('.vs-compare-before') && slabs[15].querySelector('.vs-compare-after')) : false;
     // 16 章: 用語集（FR-VISUAL-011）、17 章: コールアウト（FR-MARKDOWN-005）
@@ -492,18 +504,21 @@ async function testVisualTemplates(browser) {
       calloutTypes
     };
   });
-  // STAGE 10（横に広い図）で Fit より 1:1（実寸）の方が大きく表示されること
-  const wideFitWidth = await page.evaluate(() => {
+  // STAGE 10（横に広い図）で、1:1 は実寸（viewBox の幅）で表示され、Fit と大きさが変わること。
+  // 幅は組みの px で測る（ページは transform で拡縮して表示する。#503）。Fit と 1:1 のどちらが大きいかは、
+  // ページの組みの幅（下限の倍率では表示より広く組む）で変わるため、大小は問わない
+  const svgLayoutWidth = () => page.evaluate(() => {
     const svg = document.querySelector('#visual-stage-container [data-stage-index="1"] > svg');
-    return svg ? svg.getBoundingClientRect().width : 0;
+    if (!svg) return { width: 0, vb: 0 };
+    const vp = svg.parentElement;
+    const k = vp.offsetWidth ? vp.getBoundingClientRect().width / vp.offsetWidth : 1;
+    return { width: svg.getBoundingClientRect().width / k, vb: svg.viewBox.baseVal.width };
   });
+  const wideFitWidth = (await svgLayoutWidth()).width;
   await selectScale(page, '#visual-stage-container [data-action="scale-actual"][data-index="1"]');
-  const wideActual = await page.evaluate(() => {
-    const svg = document.querySelector('#visual-stage-container [data-stage-index="1"] > svg');
-    return svg ? { width: svg.getBoundingClientRect().width, vb: svg.viewBox.baseVal.width } : { width: 0, vb: 0 };
-  });
+  const wideActual = await svgLayoutWidth();
   await page.click('#visual-stage-container [data-action="scale-fit"][data-index="1"]');
-  const scaleWideOk = wideActual.width > wideFitWidth + 10 && Math.abs(wideActual.width - wideActual.vb) <= 2;
+  const scaleWideOk = Math.abs(wideActual.width - wideFitWidth) > 10 && Math.abs(wideActual.width - wideActual.vb) <= 2;
 
   // Canvas 表示（全幅プレビュー）で STAGE 12 の 7 列テーブルが横スクロールなしでスラブ内に 100% 収まることも確認する
   await page.click('.view-mode-btn[data-view-mode="canvas"]');

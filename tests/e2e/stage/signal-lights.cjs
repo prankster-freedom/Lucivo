@@ -109,7 +109,10 @@ async function testSignalLight(browser) {
   await seekLight(page, 1.0);
   aligned.canvas = headAlpha;
   await page.click('.view-mode-btn[data-view-mode="split"]');
-  await page.waitForTimeout(500);
+  // 組みの幅が変わると、ページの詰め方・分け方を決め直し、光の Canvas も置き直す（#503）。決め直しが終わるまで待つ
+  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
+  await seekLight(page, 1.0);
   aligned.split = await page.evaluate(inspectLightHead, { flowIndex: 0, edgeIndex: 2, t: 1.0 });
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await page.waitForTimeout(400);

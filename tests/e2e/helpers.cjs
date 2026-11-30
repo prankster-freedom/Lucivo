@@ -53,7 +53,10 @@ async function openApp(browser, opts = {}) {
   page.consoleErrors = [];
   page.on('console', m => { if (m.type() === 'error') page.consoleErrors.push(m.text().slice(0, 200)); });
   page.on('pageerror', e => page.consoleErrors.push('pageerror: ' + e.message));
-  await page.goto(opts.url || APP_URL);
+  // 既定の画面（1300 × 16000）は縦長のため、比率が自動で縦 10:16（スマホの組み。DD-VISUAL-115）になる。
+  // PC の組みを確かめるテストのため、既定の画面のときは横 16:10 にする（画面を指定したとき・opts.ratio: 'auto' は自動のまま。#503）
+  const ratio = opts.ratio || (opts.viewport ? 'auto' : '16:10');
+  await page.goto(opts.url || (ratio === 'auto' ? APP_URL : `${APP_URL}?ratio=${ratio}`));
   // Mermaid は図が現れるまで読み込まれないため、アプリの準備だけを待つ
   await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
   return page;
