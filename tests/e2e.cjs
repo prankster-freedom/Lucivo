@@ -23,6 +23,7 @@ const {
 } = require('./e2e/file-io/loading-and-save.cjs');
 const { testFolder, testSampleLinks } = require('./e2e/file-io/folder-and-search.cjs');
 const { testUrlLoading, testFormatter } = require('./e2e/file-io/url-and-formatter.cjs');
+const { testUrlHistory } = require('./e2e/file-io/url-history.cjs');
 
 const {
   testMarkdownTypography,
@@ -88,6 +89,7 @@ const SUITES = [
   // Web 版の言語別のページ（/ja/・/en/）と、ルート・?lang= の転送（FR-I18N-001, ARC-DELIVERY-009）
   { name: 'testLangPages', tcPrefix: ['TC-I18N-005', 'TC-I18N-006', 'TC-I18N-007', 'TC-I18N-008', 'TC-I18N-009'], fn: testLangPages },
   { name: 'testTitleAndDrop', tcPrefix: ['TC-WORKSPACE-025', 'TC-FILEIO-025', 'TC-FILEIO-026', 'TC-FILEIO-028', 'TC-FILEIO-029'], fn: testTitleAndDrop },
+  { name: 'testUrlHistory', tcPrefix: ['TC-FILEIO-057'], fn: testUrlHistory },
   { name: 'testSampleLinks', tcPrefix: ['TC-FILEIO-046'], fn: testSampleLinks },
   { name: 'testEncoding', tcPrefix: ['TC-FILEIO-030', 'TC-FILEIO-031', 'TC-FILEIO-032'], fn: testEncoding },
   { name: 'testFootnotes', tcPrefix: ['TC-MARKDOWN-027'], fn: testFootnotes },

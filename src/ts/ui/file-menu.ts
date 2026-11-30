@@ -458,7 +458,7 @@ export function setupFileMenu() {
     }
     if (submitBtn?.disabled) return;
     if (submitBtn) submitBtn.disabled = true;
-    void loadMarkdownFromPublicUrl(rawUrl).finally(() => {
+    void loadMarkdownFromPublicUrl(rawUrl, { pushHistory: true }).finally(() => {
       if (submitBtn) submitBtn.disabled = false;
     });
   });
@@ -577,7 +577,7 @@ export async function handleDroppedDataTransfer(dt: DataTransfer) {
     if (droppedFiles.length === 0 && items.length === 0) {
       const droppedUrl = extractDroppedUrl(droppedUriList, droppedPlain);
       if (droppedUrl) {
-        await loadMarkdownFromPublicUrl(droppedUrl);
+        await loadMarkdownFromPublicUrl(droppedUrl, { pushHistory: true });
         return;
       }
       showToast(t('drop.invalidWithUrlToast'));

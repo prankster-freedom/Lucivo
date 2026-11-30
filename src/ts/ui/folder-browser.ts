@@ -235,7 +235,7 @@ export function clearFolderImageUrls() {
   folderImageUrls.clear();
 }
 
-export function setOpenedFolder(folder) {
+export function setOpenedFolder(folder, pushHistory = false) {
   clearFolderImageUrls();
   resetFolderSearchUi();
   runtime.openedFolder = folder;
@@ -243,7 +243,7 @@ export function setOpenedFolder(folder) {
   runtime.currentFolderPath = null;
   runtime.currentRemoteUrl = folder.isRemote ? folder.remoteTreeUrl : null;
   runtime.currentRemoteFetchUrl = null;
-  runtime.syncUrlFromState();
+  runtime.syncUrlFromState(pushHistory);
   setFolderPaneCollapsed(false);
   renderFolderList();
   runtime.renderApp();
@@ -413,7 +413,7 @@ export function setupDocumentLinks() {
         const baseUrl = runtime.currentRemoteUrl || runtime.currentRemoteFetchUrl;
         const targetUrl = new URL(pathPart, baseUrl);
         if (targetUrl.protocol === 'http:' || targetUrl.protocol === 'https:') {
-          loadMarkdownFromPublicUrl(targetUrl.toString()).then(opened => {
+          loadMarkdownFromPublicUrl(targetUrl.toString(), { pushHistory: true }).then(opened => {
             if (opened && anchor && !scrollToHeadingAnchor(anchor)) showToast(t('folder.anchorNotFoundToast'));
           });
           return;
@@ -725,7 +725,7 @@ function makeRemoteFolder(name, treeSpec, remoteTreeUrl, rawFiles, truncated) {
   };
 }
 
-async function loadGitHubTreeFolder(validUrl, initialSpec) {
+async function loadGitHubTreeFolder(validUrl, initialSpec, pushHistory = false) {
   showToast(t('url.loadingGitHubFolder'));
   try {
     const treeSpec = (await resolveGitHubTreeSpec(validUrl)) || initialSpec;
@@ -741,7 +741,7 @@ async function loadGitHubTreeFolder(validUrl, initialSpec) {
     }
     const folderName = treeSpec.basePath ? treeSpec.basePath.split('/').pop() : treeSpec.repo;
     const folder = makeRemoteFolder(folderName, treeSpec, validUrl.toString(), files, truncated);
-    setOpenedFolder(folder);
+    setOpenedFolder(folder, pushHistory);
     const readme = folder.files.find(f => f.dir === '' && f.name.toLowerCase() === 'readme.md');
     const initial = readme || folder.files[0];
     if (initial) {
@@ -760,15 +760,19 @@ async function loadGitHubTreeFolder(validUrl, initialSpec) {
 }
 
 // 公開 URL（起動時パラメータまたはドラッグ&ドロップ）から Markdown を読み込む（FR-FILEIO-013, #78, #267, #268, #269, #280, #281）
-export async function loadMarkdownFromPublicUrl(rawUrl): Promise<boolean> {
+// pushHistory: 利用者の操作（リンク・URL の入力・ドロップ）で別の URL を開くときに true にする。ブラウザの「戻る」「進む」で
+// 元の URL と文書に戻れるよう、履歴に積む（FR-FILEIO-015, DD-FILEIO-053、#505）。起動時の ?url= と、「戻る」「進む」による読み込みは積まない。
+// 今と同じ URL を開き直すときは積まない
+export async function loadMarkdownFromPublicUrl(rawUrl, opts: { pushHistory?: boolean } = {}): Promise<boolean> {
   const validUrl = validatePublicMarkdownUrl(rawUrl);
   if (!validUrl) {
     showToast(t('url.invalidUrl'), 4000);
     return false;
   }
+  const push = Boolean(opts.pushHistory) && validUrl.toString() !== runtime.currentRemoteUrl;
   const treeSpec = parseGitHubTreeUrl(validUrl);
   if (treeSpec) {
-    return await loadGitHubTreeFolder(validUrl, treeSpec);
+    return await loadGitHubTreeFolder(validUrl, treeSpec, push);
   }
   const { fetchUrl } = rewriteGitHubBlobUrl(validUrl);
   showToast(t('url.loadingUrl'));
@@ -776,7 +780,7 @@ export async function loadMarkdownFromPublicUrl(rawUrl): Promise<boolean> {
     const { buffer, fileName } = await fetchMarkdownFromUrl(fetchUrl);
     const decoded = decodeMarkdown(buffer);
     const prepared = await prepareLoadedText(decoded.text);
-    applyLoadedMarkdown(prepared.text, fileName, null, false, decoded.encoding, prepared.formatted, validUrl.toString(), fetchUrl.toString());
+    applyLoadedMarkdown(prepared.text, fileName, null, false, decoded.encoding, prepared.formatted, validUrl.toString(), fetchUrl.toString(), { pushHistory: push });
     return true;
   } catch (err) {
     console.error('Failed to fetch markdown from URL:', err);
