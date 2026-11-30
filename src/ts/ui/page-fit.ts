@@ -693,17 +693,47 @@ function ratioValue(): number {
   return w && h ? w / h : 1.6;
 }
 
-// 1 ページの全体（上下）が表示枠に収まるよう、ページの幅の上限を表示枠の高さから決め、--page-max-width に書く。
-// 表示枠の高さは CSS から参照できないため、ここで測る。発表と印刷の間は、画面で決めたページの幅を保つため書き換えない
-function updatePageMaxWidth() {
+// 表示倍率（FR-VISUAL-018, DD-VISUAL-113, #500）。図の倍率（Fit / 1:n / n:1、FR-MERMAID-004）と同じ考え方で、
+// ページ単位のページの幅を、Canvas エリア（#preview-scroll）の大きさとページの比率から決める。
+//   fit   : ページの全体が表示枠に収まる最大の幅（枠の幅と、枠の高さに比率を掛けた幅の小さいほう）。枠の余白を残す
+//   width : ページの幅が Canvas エリアの幅にちょうど合う（コンテナの余白は CSS で 0 にする）
+//   height: ページの高さが Canvas エリアの高さにちょうど合う幅。エリアより広いときは横にスクロールする
+export type PageScale = 'fit' | 'width' | 'height';
+export const PAGE_SCALE_IDS: readonly PageScale[] = ['fit', 'width', 'height'];
+export const PAGE_SCALE_KEY = 'lucivo-page-scale';
+
+export function normalizePageScale(value: unknown): PageScale {
+  return (PAGE_SCALE_IDS as readonly unknown[]).includes(value) ? value as PageScale : 'fit';
+}
+
+// ページの幅（px）を、選んだ倍率と枠の大きさから求める。枠の大きさが測れないときは 0
+export function computePageWidth(scale: PageScale, ratio: number, areaW: number, areaH: number, padX: number): number {
+  if (!areaW || !areaH) return 0;
+  const w = scale === 'width'
+    ? areaW
+    : scale === 'height'
+      ? areaH * ratio
+      : Math.min(areaW - padX, (areaH - PAGE_VIEW_MARGIN * 2) * ratio);
+  return Math.max(PAGE_MIN_WIDTH, Math.floor(w));
+}
+
+// 1 ページの幅を --page-target-width に書き、<html data-page-scale> を今の倍率に合わせる。
+// 表示枠の大きさは CSS から参照できないため、ここで測る。発表と印刷の間は、画面で決めたページの幅を保つため書き換えない
+export function updatePageMaxWidth() {
   if (document.documentElement.classList.contains('is-stage-show') || isPrinting()) return;
+  const scale = normalizePageScale(state.pageScale);
+  if (document.documentElement.dataset.pageScale !== scale) document.documentElement.dataset.pageScale = scale;
   const scroller = document.getElementById('preview-scroll');
   const host = document.getElementById('visual-stage-container');
   if (!scroller || !host) return;
-  const h = scroller.clientHeight;
-  if (!h) return;
-  const max = `${Math.max(PAGE_MIN_WIDTH, Math.floor((h - PAGE_VIEW_MARGIN * 2) * ratioValue()))}px`;
-  if (host.style.getPropertyValue('--page-max-width') !== max) host.style.setProperty('--page-max-width', max);
+  // 高さは、横スクロールバーを含む外側の高さで測る（横にはみ出すとバーが出て内側の高さが縮み、幅が揺れるのを避ける）
+  const areaH = scroller.getBoundingClientRect().height;
+  const style = getComputedStyle(host);
+  const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  const width = computePageWidth(scale, ratioValue(), scroller.clientWidth, areaH, padX);
+  if (!width) return;
+  const next = `${width}px`;
+  if (host.style.getPropertyValue('--page-target-width') !== next) host.style.setProperty('--page-target-width', next);
 }
 
 function observeScroller() {

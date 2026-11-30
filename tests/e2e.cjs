@@ -31,7 +31,6 @@ const {
   testTree,
   testFootnotes,
   testEmojiShortcodes,
-  testPreviewWidth,
   testLocalImages
 } = require('./e2e/markdown.cjs');
 
@@ -56,6 +55,7 @@ const { testCoverAndTables } = require('./e2e/visual/cover-and-tables.cjs');
 const { testCalloutsGlossaryPrint, testVisualBaseline } = require('./e2e/visual/print-and-callouts.cjs');
 const { testPageRatio } = require('./e2e/visual/page-ratio.cjs');
 const { testPageRatioPortrait } = require('./e2e/visual/page-ratio-portrait.cjs');
+const { testPageScale, testFitWidthAlways } = require('./e2e/visual/page-scale.cjs');
 
 const { testSignalLight } = require('./e2e/stage/signal-lights.cjs');
 const { testStageShow, testStageOverviewPointer } = require('./e2e/stage/show-and-pointer.cjs');
@@ -91,7 +91,8 @@ const SUITES = [
   { name: 'testEncoding', tcPrefix: ['TC-FILEIO-030', 'TC-FILEIO-031', 'TC-FILEIO-032'], fn: testEncoding },
   { name: 'testFootnotes', tcPrefix: ['TC-MARKDOWN-027'], fn: testFootnotes },
   { name: 'testEmojiShortcodes', tcPrefix: ['TC-MARKDOWN-028'], fn: testEmojiShortcodes },
-  { name: 'testPreviewWidth', tcPrefix: ['TC-MARKDOWN-061', 'TC-MARKDOWN-062', 'TC-MARKDOWN-063'], fn: testPreviewWidth },
+  { name: 'testFitWidthAlways', tcPrefix: ['TC-MARKDOWN-061', 'TC-MARKDOWN-062'], fn: testFitWidthAlways },
+  { name: 'testPageScale', tcPrefix: ['TC-VISUAL-069', 'TC-VISUAL-070', 'TC-VISUAL-071'], fn: testPageScale },
   { name: 'testFormatter', tcPrefix: ['TC-FILEIO-033', 'TC-FILEIO-034', 'TC-FILEIO-035', 'TC-FILEIO-036', 'TC-FILEIO-037'], fn: testFormatter },
   ...MODE_SUITES,
   ...GATE_SUITES,

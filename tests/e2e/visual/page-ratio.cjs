@@ -270,7 +270,7 @@ async function testPageRatio(browser) {
   record('TC-VISUAL-056', pdfPages === printPages, JSON.stringify({ pdfPages, printPages }));
 
   // TC-VISUAL-058 ページの大きさ（#455）: 縦の短い横長の画面（スマホの横向き）でも、1 ページの全体が表示枠に収まり、左右の中央に置かれる。
-  // 高さが足りる画面では、ページの幅は今までどおり（上限 62rem）
+  // 高さが足りる画面でも、ページの幅は 62rem で頭打ちにせず、1 ページの全体が収まる最大の幅にする（#500）
   const inspectFit = () => {
     const scroller = document.getElementById('preview-scroll');
     const sr = scroller.getBoundingClientRect();
@@ -307,7 +307,9 @@ async function testPageRatio(browser) {
   const wideFit = await page.evaluate(inspectFit);
   const sizeOk = phoneFit.attr === '16:10' && phoneFit.pages > 0 && phoneFit.tooTall === 0 && phoneFit.offCenter === 0 && phoneFit.badRatio === 0 && phoneFit.overPages.length === 0
     && phoneFit.width <= (phoneFit.viewH - 32) * 1.6 + 2
-    && wideFit.tooTall === 0 && wideFit.overPages.length === 0 && wideFit.width === 992;
+    && wideFit.tooTall === 0 && wideFit.overPages.length === 0
+    // 幅の上限（62rem）は設けない。1 ページの全体が収まる最大の幅（枠の高さ − 余白）× 1.6（FR-VISUAL-018 の Fit）
+    && Math.abs(wideFit.width - Math.floor((wideFit.viewH - 32) * 1.6)) <= 1;
   record('TC-VISUAL-058', sizeOk, JSON.stringify({ phoneFit, wideFit }));
 
   // TC-VISUAL-057 版面のゲラ（目視）

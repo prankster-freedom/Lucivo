@@ -10,12 +10,28 @@ html[data-page-ratio="10:16"] {
   --page-aspect-ratio: 10 / 16;
 }
 
-/* ページの大きさ（#455, DD-VISUAL-101）: 1 ページの全体が表示枠に収まるよう、ページの幅（.exhibition-wrap の幅）の上限を、
-   表示枠の高さから決める（--page-max-width は page-fit.ts が測る）。縦の短い画面では、余る幅が左右の余白になる。
+/* ページの大きさ（#455, DD-VISUAL-101, #500, FR-VISUAL-018, DD-VISUAL-113）: ページの幅（.exhibition-wrap の幅）を、選んだ表示倍率
+   （data-page-scale。fit / width / height）から決める（--page-target-width は page-fit.ts が測る）。幅の上限（--visual-page-width）は設けない。
+   fit は、1 ページの全体が表示枠に収まる幅。縦の短い画面では、余る幅が左右の余白になる。
+   width・height は、ページが Canvas エリアの幅・高さにちょうど合うよう、コンテナの余白をなくす。height はエリアより広くなると、横にスクロールする。
    ステージ発表と印刷は、画面で決めたページの幅（--page-width）を使うため、画面の表示だけに効かせる */
 @media screen {
   html[data-page-ratio]:not(.is-stage-show) .exhibition-wrap:not(.is-single-page) {
-    max-width: min(var(--visual-page-width, 62rem), var(--page-max-width, 100%));
+    width: var(--page-target-width, 100%);
+    max-width: none;
+  }
+  html[data-page-ratio][data-page-scale="width"]:not(.is-stage-show) #visual-stage-container,
+  html[data-page-ratio][data-page-scale="height"]:not(.is-stage-show) #visual-stage-container {
+    padding: 0;
+  }
+  /* height でエリアより広くなるとき、コンテナの背景もページの幅まで広げる */
+  html[data-page-ratio][data-page-scale="height"]:not(.is-stage-show) #visual-stage-container {
+    width: max-content;
+    min-width: 100%;
+  }
+  /* シングルページ（ページの箱を使わない表示）は、常に Canvas エリアの横幅に合わせる（FR-MARKDOWN-010）。コンテナの余白は残す */
+  html:not([data-page-ratio]):not(.is-stage-show) .exhibition-wrap {
+    max-width: none;
   }
 }
 

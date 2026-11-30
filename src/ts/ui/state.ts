@@ -693,6 +693,8 @@ export const state = {
   visualLayout: 'page' as 'page' | 'single',
   // 版面の比率（ARC-VISUAL-005）。'auto' は画面の向きで決める。手で選ぶ UI と URL の ratio は #438 の 7c
   pageRatio: 'auto' as 'auto' | '16:10' | '10:16',
+  // ページ単位の表示倍率（FR-VISUAL-018, #500）。fit は全体が収まる、width は幅が枠に合う、height は高さが枠に合う
+  pageScale: 'fit' as 'fit' | 'width' | 'height',
   showFrontMatter: false,
   signalLightsEnabled: true,
   ambientEffectsEnabled: false,

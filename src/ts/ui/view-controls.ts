@@ -8,7 +8,7 @@ import { ensureStyleFont } from './style-fonts';
 import { assetUrl } from './asset-url';
 import { setupMermaid } from '../diagram/mermaid-config';
 import { updateAllSlabSplits } from '../diagram/svg-postprocess';
-import { requestPageFit, resolvedPageRatio } from './page-fit';
+import { requestPageFit, resolvedPageRatio, normalizePageScale, PAGE_SCALE_IDS, PAGE_SCALE_KEY, type PageScale } from './page-fit';
 import {
   VISUAL_STYLE_KEYS,
   COLOR_TONES,
@@ -32,6 +32,7 @@ export function syncStageModeUi(isVisual: boolean) {
     setStyleMenuOpen(false);
     setToneMenuOpen(false);
     setLayoutMenuOpen(false);
+    setScaleMenuOpen(false);
   }
 }
 
@@ -105,6 +106,7 @@ export function setToneMenuOpen(open: boolean) {
     setStyleMenuOpen(false);
     setLayoutMenuOpen(false);
     setRatioMenuOpen(false);
+    setScaleMenuOpen(false);
     const rect = btn.getBoundingClientRect();
     const top = Math.round(rect.bottom + 6);
     menu.style.top = `${top}px`;
@@ -190,6 +192,7 @@ export function syncRatioUi() {
     const lbl = item.querySelector('.tone-menu-label');
     if (lbl) lbl.textContent = id === 'auto' ? t('ratio.autoNow', { label: getRatioLabel(now) }) : getRatioLabel(id);
   });
+  syncScaleUi();
 }
 
 export function buildRatioMenuItems(): string {
@@ -208,6 +211,7 @@ export function setRatioMenuOpen(open: boolean) {
     setStyleMenuOpen(false);
     setToneMenuOpen(false);
     setLayoutMenuOpen(false);
+    setScaleMenuOpen(false);
     syncRatioUi();
     const rect = btn.getBoundingClientRect();
     menu.style.top = `${Math.round(rect.bottom + 6)}px`;
@@ -227,6 +231,91 @@ export function selectPageRatio(id: string) {
   showToast(t('toast.ratioApplied', { label: next === 'auto' ? t('ratio.autoNow', { label: getRatioLabel(resolvedPageRatio()) }) : getRatioLabel(next) }));
 }
 
+// ページ単位の表示倍率（FR-VISUAL-018, DD-VISUAL-113, #500）。誌面の比率の切り替えと同じ形式のボタンとメニュー。ページ単位のときだけ出す
+const SCALE_ICONS: Record<PageScale, string> = {
+  fit: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="5" y="5.5" width="6" height="5" rx="0.8" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.1"/></svg>',
+  width: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.8 3v10M14.2 3v10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M4.4 8h7.2M6 6.2L4.2 8L6 9.8M10 6.2L11.8 8L10 9.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  height: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 1.8h10M3 14.2h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M8 4.4v7.2M6.2 6L8 4.2L9.8 6M6.2 10L8 11.8L9.8 10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const SCALE_NAME_KEYS: Record<PageScale, string> = { fit: 'scale.nameFit', width: 'scale.nameWidth', height: 'scale.nameHeight' };
+
+export function getScaleLabel(id: string): string {
+  return t(`scale.${normalizePageScale(id)}`);
+}
+
+// 倍率の切り替え: ページ単位のときだけ出す
+export function syncScaleUi() {
+  const btn = document.getElementById('btn-scale-menu');
+  if (!btn) return;
+  btn.classList.toggle('hidden', state.visualLayout === 'single');
+  const choice = normalizePageScale(state.pageScale);
+  const nameEl = document.getElementById('active-scale-name');
+  if (nameEl) nameEl.textContent = t(SCALE_NAME_KEYS[choice]);
+  const iconEl = document.getElementById('active-scale-icon');
+  if (iconEl) iconEl.innerHTML = SCALE_ICONS[choice];
+  btn.setAttribute('aria-label', `${t('styleBar.scaleTitle')}: ${getScaleLabel(choice)}`);
+  btn.dataset.scale = choice;
+  document.querySelectorAll('#scale-menu .tone-menu-item').forEach(item => {
+    const id = normalizePageScale(item.getAttribute('data-scale-id'));
+    const active = id === choice;
+    item.classList.toggle('is-active', active);
+    item.setAttribute('aria-checked', active ? 'true' : 'false');
+    const lbl = item.querySelector('.tone-menu-label');
+    if (lbl) lbl.textContent = getScaleLabel(id);
+  });
+}
+
+export function buildScaleMenuItems(): string {
+  return PAGE_SCALE_IDS.map(id =>
+    `<button type="button" role="menuitemradio" aria-checked="false" data-scale-id="${id}" class="tone-menu-item">`
+    + `${SCALE_ICONS[id]}<span class="tone-menu-label">${getScaleLabel(id)}</span>`
+    + `</button>`
+  ).join('');
+}
+
+export function setScaleMenuOpen(open: boolean) {
+  const btn = document.getElementById('btn-scale-menu');
+  const menu = document.getElementById('scale-menu');
+  if (!btn || !menu) return;
+  if (open) {
+    setStyleMenuOpen(false);
+    setToneMenuOpen(false);
+    setLayoutMenuOpen(false);
+    setRatioMenuOpen(false);
+    syncScaleUi();
+    const rect = btn.getBoundingClientRect();
+    menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+    menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - 236)))}px`;
+  }
+  menu.classList.toggle('hidden', !open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+// 選んだ倍率を保存し、ページの幅を決め直す
+export function selectPageScale(id: string) {
+  const next = normalizePageScale(id);
+  state.pageScale = next;
+  try {
+    if (next === 'fit') localStorage.removeItem(PAGE_SCALE_KEY);
+    else localStorage.setItem(PAGE_SCALE_KEY, next);
+  } catch {
+    // 保存できない環境では、保存を省略する
+  }
+  setScaleMenuOpen(false);
+  syncScaleUi();
+  requestPageFit('all');
+  showToast(t('toast.scaleApplied', { label: getScaleLabel(next) }));
+}
+
+// 起動時に、保存した倍率を読む。未保存・不正な値・保存できない環境は Fit
+export function loadPageScale() {
+  try {
+    state.pageScale = normalizePageScale(localStorage.getItem(PAGE_SCALE_KEY));
+  } catch {
+    state.pageScale = 'fit';
+  }
+}
+
 export function setLayoutMenuOpen(open: boolean) {
   const btn = document.getElementById('btn-layout-menu');
   const menu = document.getElementById('layout-menu');
@@ -235,6 +324,7 @@ export function setLayoutMenuOpen(open: boolean) {
     setStyleMenuOpen(false);
     setToneMenuOpen(false);
     setRatioMenuOpen(false);
+    setScaleMenuOpen(false);
     const rect = btn.getBoundingClientRect();
     menu.style.top = `${Math.round(rect.bottom + 6)}px`;
     menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - 236)))}px`;

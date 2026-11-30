@@ -1,0 +1,205 @@
+// ページ単位の表示倍率（FR-VISUAL-018, DD-VISUAL-113、#500）と、それ以外の常に横幅に合わせる表示（FR-MARKDOWN-010, DD-MARKDOWN-072）
+// TC-VISUAL-069〜071、TC-MARKDOWN-061・062
+const { openStagePage, setDocument, waitRendered, record } = require('../helpers.cjs');
+
+const MD = [
+  '# 表示倍率の試験', '',
+  '## 章 1', '', '本文の段落です。表示倍率の試験に使います。', '',
+  '## 章 2', '', '- 項目 A', '- 項目 B', '- 項目 C', '',
+  '## 章 3', '', '短い本文です。', ''
+].join('\n');
+
+const waitPageFit = page => page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
+const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
+
+async function openVisual(page) {
+  await setDocument(page, MD);
+  if (!(await page.evaluate(() => state.isVisualMode))) {
+    await page.click('#btn-visual-mode');
+    await waitRendered(page);
+  }
+  // Canvas エリア = プレビューの全幅（Split では枠が画面の半分になるため、Canvas で測る）
+  await page.click('[data-view-mode="canvas"]');
+  await page.waitForTimeout(500);
+  await waitPageFit(page);
+}
+
+async function chooseRatio(page, id) {
+  await page.evaluate(ratioId => document.querySelector(`#ratio-menu [data-ratio-id="${ratioId}"]`).click(), id);
+  await page.waitForTimeout(500);
+  await waitPageFit(page);
+}
+
+async function chooseScale(page, id) {
+  await page.click('#btn-scale-menu');
+  await page.click(`#scale-menu [data-scale-id="${id}"]`);
+  await page.waitForTimeout(400);
+  await waitPageFit(page);
+}
+
+// ページ単位の寸法と、Canvas エリア（#preview-scroll）・コンテナの余白
+const measureVisual = page => page.evaluate(() => {
+  const scroller = document.getElementById('preview-scroll');
+  const host = document.getElementById('visual-stage-container');
+  const wrap = host.querySelector('.exhibition-wrap');
+  const first = wrap.querySelector(':scope > :is(.exhibition-hero, .exhibition-slab)');
+  const hs = getComputedStyle(host);
+  const fr = first.getBoundingClientRect();
+  return {
+    scale: document.documentElement.dataset.pageScale || null,
+    wrapW: Math.round(wrap.getBoundingClientRect().width),
+    pageW: Math.round(fr.width),
+    pageH: Math.round(fr.height),
+    ratio: fr.width / fr.height,
+    areaW: scroller.clientWidth,
+    areaH: Math.round(scroller.getBoundingClientRect().height),
+    padX: (parseFloat(hs.paddingLeft) || 0) + (parseFloat(hs.paddingRight) || 0),
+    padY: (parseFloat(hs.paddingTop) || 0) + (parseFloat(hs.paddingBottom) || 0),
+    overflowX: scroller.scrollWidth > scroller.clientWidth
+  };
+});
+
+async function testPageScale(browser) {
+  // 横長の画面（2000 x 900）
+  const page = await openStagePage(browser, { viewport: { width: 2000, height: 900 } });
+  await openVisual(page);
+
+  // TC-VISUAL-069 ボタンの並びと出る条件
+  const ui = await page.evaluate(() => {
+    const ratio = document.getElementById('btn-ratio-menu');
+    const scale = document.getElementById('btn-scale-menu');
+    const visible = el => Boolean(el) && !el.classList.contains('hidden') && el.getBoundingClientRect().width > 0;
+    return {
+      adjacent: ratio.nextElementSibling === scale,
+      sameClass: ratio.className === scale.className,
+      visibleOnPage: visible(scale),
+      choice: scale.dataset.scale,
+      items: Array.from(document.querySelectorAll('#scale-menu .tone-menu-item')).map(i => i.getAttribute('data-scale-id'))
+    };
+  });
+  await page.evaluate(() => document.querySelector('[data-layout-id="single"]').click());
+  await page.waitForTimeout(500);
+  const visibleOnSingle = await page.evaluate(() => {
+    const el = document.getElementById('btn-scale-menu');
+    return !el.classList.contains('hidden') && el.getBoundingClientRect().width > 0;
+  });
+  await page.evaluate(() => document.querySelector('[data-layout-id="page"]').click());
+  await page.waitForTimeout(500);
+  await waitPageFit(page);
+  record('TC-VISUAL-069',
+    ui.adjacent && ui.sameClass && ui.visibleOnPage && ui.choice === 'fit'
+      && JSON.stringify(ui.items) === JSON.stringify(['fit', 'width', 'height']) && !visibleOnSingle,
+    JSON.stringify({ ui, visibleOnSingle }));
+
+  // TC-VISUAL-070 Fit・1:n・n:1 の寸法（横長のエリア）
+  const fit = await measureVisual(page);
+  await chooseScale(page, 'width');
+  const width = await measureVisual(page);
+  await chooseScale(page, 'height');
+  const height = await measureVisual(page);
+  const fitExpect = Math.min(fit.areaW - fit.padX, (fit.areaH - 32) * 1.6);
+  const wideOk = fit.scale === 'fit' && near(fit.wrapW, fitExpect, 2) && near(fit.ratio, 1.6, 0.02) && fit.pageH <= fit.areaH && fit.wrapW > 992
+    && width.scale === 'width' && near(width.wrapW, width.areaW) && width.padX === 0 && near(width.ratio, 1.6, 0.02) && !width.overflowX
+    && height.scale === 'height' && near(height.wrapW, height.areaH * 1.6, 2) && near(height.pageH, height.areaH, 2) && height.padX === 0 && !height.overflowX;
+  // 縦に長い（16:10 より縦長の）エリア: Fit は幅で止まり、n:1 は横にスクロールする
+  await page.setViewportSize({ width: 1300, height: 1400 });
+  await page.waitForTimeout(500);
+  await waitPageFit(page);
+  // 縦長の画面は、比率が自動で縦 10:16 になるため、横 16:10 を選んで確かめる
+  await chooseRatio(page, '16:10');
+  const tallHeight = await measureVisual(page);
+  await chooseScale(page, 'fit');
+  const tallFit = await measureVisual(page);
+  const tallOk = near(tallFit.wrapW, tallFit.areaW - tallFit.padX, 2) && tallFit.wrapW < (tallFit.areaH - 32) * 1.6 && !tallFit.overflowX
+    && near(tallHeight.wrapW, tallHeight.areaH * 1.6, 2) && tallHeight.wrapW > tallHeight.areaW && tallHeight.overflowX;
+  record('TC-VISUAL-070', wideOk && tallOk && page.consoleErrors.length === 0,
+    JSON.stringify({ fit, width, height, tallHeight, tallFit, errors: page.consoleErrors }));
+
+  // TC-VISUAL-071 保存と復元、縦 10:16 でも同じ考え方で合う
+  await page.setViewportSize({ width: 2000, height: 900 });
+  await chooseScale(page, 'width');
+  const stored = await page.evaluate(() => localStorage.getItem('lucivo-page-scale'));
+  await page.reload();
+  await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
+  await openVisual(page);
+  const restored = await measureVisual(page);
+  const label = await page.evaluate(() => document.getElementById('btn-scale-menu').dataset.scale);
+  await chooseRatio(page, '10:16');
+  const portraitWidth = await measureVisual(page);
+  await chooseScale(page, 'height');
+  const portraitHeight = await measureVisual(page);
+  await chooseScale(page, 'fit');
+  const storedAfterFit = await page.evaluate(() => localStorage.getItem('lucivo-page-scale'));
+  record('TC-VISUAL-071',
+    stored === 'width' && restored.scale === 'width' && label === 'width' && near(restored.wrapW, restored.areaW)
+      && near(portraitWidth.wrapW, portraitWidth.areaW) && near(portraitWidth.ratio, 0.625, 0.02)
+      && near(portraitHeight.wrapW, portraitHeight.areaH * 0.625, 2) && near(portraitHeight.pageH, portraitHeight.areaH, 2)
+      && storedAfterFit === null,
+    JSON.stringify({ stored, restored, label, portraitWidth, portraitHeight, storedAfterFit }));
+  await page.close();
+}
+
+// TC-MARKDOWN-061 高速モード・TC-MARKDOWN-062 Visualモードのシングルページは、常に Canvas エリアの横幅に合わせる
+async function testFitWidthAlways(browser) {
+  const page = await openStagePage(browser, { viewport: { width: 2000, height: 900 } });
+  await setDocument(page, MD);
+  await page.click('[data-view-mode="canvas"]');
+  await waitRendered(page);
+  const measureFast = () => page.evaluate(() => {
+    const scroller = document.getElementById('preview-scroll');
+    const wrapper = document.getElementById('standard-doc-wrapper');
+    const ws = getComputedStyle(wrapper);
+    const card = document.getElementById('standard-doc-container');
+    return {
+      card: Math.round(card.getBoundingClientRect().width),
+      areaW: scroller.clientWidth,
+      gutter: (parseFloat(ws.paddingLeft) || 0) + (parseFloat(ws.paddingRight) || 0),
+      maxWidth: getComputedStyle(card).maxWidth,
+      hasSetting: Boolean(document.getElementById('setting-preview-width')),
+      overflowX: scroller.scrollWidth > scroller.clientWidth
+    };
+  });
+  const fast = await measureFast();
+  // Split: プレビュー枠の幅に合う
+  await page.click('[data-view-mode="split"]');
+  await page.waitForTimeout(500);
+  const split = await measureFast();
+  // 画面を狭めても、横にはみ出さず枠に合う
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.waitForTimeout(400);
+  const narrow = await measureFast();
+  record('TC-MARKDOWN-061',
+    near(fast.card, fast.areaW - fast.gutter) && fast.card > 1500 && fast.maxWidth === 'none' && !fast.hasSetting && !fast.overflowX
+      && near(split.card, split.areaW - split.gutter) && split.areaW < 1200 && !split.overflowX
+      && near(narrow.card, narrow.areaW - narrow.gutter) && !narrow.overflowX
+      && page.consoleErrors.length === 0,
+    JSON.stringify({ fast, split, narrow, errors: page.consoleErrors }));
+
+  await page.setViewportSize({ width: 2000, height: 900 });
+  await page.click('[data-view-mode="canvas"]');
+  await page.click('#btn-visual-mode');
+  await waitRendered(page);
+  await page.evaluate(() => document.querySelector('[data-layout-id="single"]').click());
+  await page.waitForTimeout(600);
+  const single = await page.evaluate(() => {
+    const scroller = document.getElementById('preview-scroll');
+    const host = document.getElementById('visual-stage-container');
+    const wrap = host.querySelector('.exhibition-wrap');
+    const hs = getComputedStyle(host);
+    return {
+      wrapW: Math.round(wrap.getBoundingClientRect().width),
+      areaW: scroller.clientWidth,
+      padX: (parseFloat(hs.paddingLeft) || 0) + (parseFloat(hs.paddingRight) || 0),
+      isSingle: wrap.classList.contains('is-single-page'),
+      pageRatioAttr: document.documentElement.dataset.pageRatio || null,
+      overflowX: scroller.scrollWidth > scroller.clientWidth
+    };
+  });
+  record('TC-MARKDOWN-062',
+    single.isSingle && single.pageRatioAttr === null && near(single.wrapW, single.areaW - single.padX) && single.wrapW > 992 && !single.overflowX
+      && page.consoleErrors.length === 0,
+    JSON.stringify({ single, errors: page.consoleErrors }));
+  await page.close();
+}
+
+module.exports = { testPageScale, testFitWidthAlways };

@@ -70,7 +70,6 @@ import {
 } from './ui/folder-browser';
 import { takePresentFromUrl, startPendingPresent } from './ui/present-modes';
 import { setupMuseumLightSetting } from './ui/museum-light-setting';
-import { setupPreviewWidthSetting } from './ui/preview-width-setting';
 import { hasBundledSamples, sampleFileNameFromRawUrl } from './ui/sample-source';
 import {
   PREVIEW_SCROLL_MARGIN,
@@ -98,6 +97,11 @@ import {
   setRatioMenuOpen,
   selectPageRatio,
   syncRatioUi,
+  buildScaleMenuItems,
+  setScaleMenuOpen,
+  selectPageScale,
+  syncScaleUi,
+  loadPageScale,
   setStageMode,
   selectInfographicStyle,
   setupViewModeControls,
@@ -320,6 +324,33 @@ function setupEventListeners() {
   }
   syncRatioUi();
 
+  // ページ単位の表示倍率（FR-VISUAL-018, DD-VISUAL-113, #500）。保存した倍率を読んでから、ボタンとメニューを組む
+  loadPageScale();
+  const scaleBtn = document.getElementById('btn-scale-menu');
+  const scaleMenu = document.getElementById('scale-menu');
+  if (scaleBtn && scaleMenu) {
+    scaleMenu.innerHTML = buildScaleMenuItems();
+    scaleMenu.querySelectorAll('.tone-menu-item').forEach((item: any) => {
+      item.onclick = () => selectPageScale(item.getAttribute('data-scale-id'));
+    });
+    scaleBtn.onclick = e => {
+      e.stopPropagation();
+      setScaleMenuOpen(scaleMenu.classList.contains('hidden'));
+    };
+    document.addEventListener('click', e => {
+      if (!scaleMenu.classList.contains('hidden') && !scaleMenu.contains(e.target as Node) && !scaleBtn.contains(e.target as Node)) {
+        setScaleMenuOpen(false);
+      }
+    });
+    registerEscapeHandler('scale-menu', 87, () => {
+      if (scaleMenu.classList.contains('hidden')) return false;
+      setScaleMenuOpen(false);
+      scaleBtn.focus();
+      return true;
+    });
+  }
+  syncScaleUi();
+
   const btnTheme = document.getElementById('btn-theme-toggle');
   const iconSun = document.getElementById('icon-sun');
   const iconMoon = document.getElementById('icon-moon');
@@ -402,7 +433,6 @@ window.addEventListener('DOMContentLoaded', () => {
   setupAnimationToggle();
   setupAmbientEffectsToggle();
   setupMuseumLightSetting();
-  setupPreviewWidthSetting();
   setupFormatter();
   setupDocumentLinks();
   syncCssTokens();

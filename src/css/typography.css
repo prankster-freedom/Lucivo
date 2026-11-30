@@ -9,31 +9,10 @@
   --icon-task-check: url("data:image/svg+xml,%3Csvg id='task-check.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.5 8.2L6.6 11.3L12.5 4.8' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .prose-doc {
-  max-width: 54rem;
   margin: 0 auto;
   font-size: 0.9375rem;
   line-height: 1.75;
   color: var(--text-secondary);
-}
-/* プレビューの幅の設定（FR-MARKDOWN-010, DD-MARKDOWN-072, #498）。data-preview-width と --preview-area-w / -h は
-   preview-width-setting.ts が付ける。図の倍率（Fit / 1:n / n:1）と同じ考え方で、カードの幅を Canvas エリアの大きさから決める。
-   紙面の比率は 16:10。余白（ラッパーの padding）を 0 にして、カードがエリアにちょうど合うようにする。画面の表示だけに効かせ、印刷は変えない */
-@media screen {
-  html[data-preview-width="fit"],
-  html[data-preview-width="width"],
-  html[data-preview-width="height"] { --preview-page-ratio: 1.6; }
-  html[data-preview-width="fit"] #standard-doc-wrapper,
-  html[data-preview-width="width"] #standard-doc-wrapper,
-  html[data-preview-width="height"] #standard-doc-wrapper { padding: 0; }
-  html[data-preview-width="fit"] .prose-doc,
-  html[data-preview-width="width"] .prose-doc,
-  html[data-preview-width="height"] .prose-doc { max-width: none; border-radius: 0; }
-  /* Fit: 16:10 の紙面の全体がエリアに収まる（横にも縦にもはみ出さない大きさのうち最大） */
-  html[data-preview-width="fit"] .prose-doc { width: min(var(--preview-area-w), calc(var(--preview-area-h) * var(--preview-page-ratio))); }
-  /* 1:n: 横幅がエリアの幅にちょうど合う */
-  html[data-preview-width="width"] .prose-doc { width: var(--preview-area-w); }
-  /* n:1: 16:10 の紙面の高さがエリアの高さにちょうど合う。エリアより横に広くなるときは、横にスクロールする */
-  html[data-preview-width="height"] .prose-doc { width: calc(var(--preview-area-h) * var(--preview-page-ratio)); }
 }
 /* 長い文書（200 ブロック以上）で初期ビューポート外のブロックのレイアウトと描画を省く（#238, NFR-006）。
    先頭 24 ブロックは初期表示のため除外し、仮の高さ（auto 付きで実高さを記憶）でスクロールの飛びを防ぐ */
