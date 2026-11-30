@@ -132,6 +132,7 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 | `DD-VISUAL-111` | 比率を選ぶ UI                      | [版面の比率とページ割り](visual/page-fit.md)            |
 | `DD-VISUAL-112` | URL の `ratio`                     | [版面の比率とページ割り](visual/page-fit.md)            |
 | `DD-VISUAL-113` | 表示倍率                           | [版面の比率とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-114` | PDF のロゴのリンク | [印刷・PDF](visual/export-and-print.md) |
 
 ## 実装上の注意
 
