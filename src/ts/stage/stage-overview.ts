@@ -37,6 +37,12 @@ export function createStageOverview(ctx) {
 
   function pageSize() {
     if (!document.documentElement.dataset.pageRatio) return null;
+    // 画面で測って入れ物に書いたページの大きさ（page-fit.ts の updatePageSize）を使う。先頭のシーンは、別のシーンを出している間は
+    // 隠れていて offsetWidth が 0 になり、縮小率が既定値に落ちて升目が画面からはみ出す（ページの幅の上限をなくした #500 で表に出た）
+    const host = ctx.stageContainer();
+    const w = parseFloat(host.style.getPropertyValue('--page-width'));
+    const h = parseFloat(host.style.getPropertyValue('--page-height'));
+    if (w > 0 && h > 0) return { w, h };
     const scene = ctx.show.scenes[0];
     return scene && scene.offsetWidth ? { w: scene.offsetWidth, h: scene.offsetHeight } : null;
   }

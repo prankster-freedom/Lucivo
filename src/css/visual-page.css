@@ -16,8 +16,16 @@ html[data-page-ratio="10:16"] {
    width・height は、ページが Canvas エリアの幅・高さにちょうど合うよう、コンテナの余白をなくす。height はエリアより広くなると、横にスクロールする。
    ステージ発表と印刷は、画面で決めたページの幅（--page-width）を使うため、画面の表示だけに効かせる */
 @media screen {
+  /* fit: 高さから決めた幅（--page-target-width）を、コンテナの幅（余白を除く）に抑える。余りは左右の余白になる */
   html[data-page-ratio]:not(.is-stage-show) .exhibition-wrap:not(.is-single-page) {
     width: var(--page-target-width, 100%);
+    max-width: 100%;
+  }
+  /* width: コンテナの幅（余白 0）にちょうど合う。height: 高さから決めた幅で、エリアより広くてもよい */
+  html[data-page-ratio][data-page-scale="width"]:not(.is-stage-show) .exhibition-wrap:not(.is-single-page) {
+    width: 100%;
+  }
+  html[data-page-ratio][data-page-scale="height"]:not(.is-stage-show) .exhibition-wrap:not(.is-single-page) {
     max-width: none;
   }
   html[data-page-ratio][data-page-scale="width"]:not(.is-stage-show) #visual-stage-container,

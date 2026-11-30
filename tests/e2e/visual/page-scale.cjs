@@ -86,10 +86,17 @@ async function testPageScale(browser) {
   await page.evaluate(() => document.querySelector('[data-layout-id="page"]').click());
   await page.waitForTimeout(500);
   await waitPageFit(page);
+  // 幅 640px 未満（スマホの縦持ち）では、スタイルバーに収まらないため隠す
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  const visibleOnPhone = await page.evaluate(() => getComputedStyle(document.getElementById('btn-scale-menu')).display !== 'none');
+  await page.setViewportSize({ width: 2000, height: 900 });
+  await page.waitForTimeout(400);
+  await waitPageFit(page);
   record('TC-VISUAL-069',
     ui.adjacent && ui.sameClass && ui.visibleOnPage && ui.choice === 'fit'
-      && JSON.stringify(ui.items) === JSON.stringify(['fit', 'width', 'height']) && !visibleOnSingle,
-    JSON.stringify({ ui, visibleOnSingle }));
+      && JSON.stringify(ui.items) === JSON.stringify(['fit', 'width', 'height']) && !visibleOnSingle && !visibleOnPhone,
+    JSON.stringify({ ui, visibleOnSingle, visibleOnPhone }));
 
   // TC-VISUAL-070 Fit・1:n・n:1 の寸法（横長のエリア）
   const fit = await measureVisual(page);

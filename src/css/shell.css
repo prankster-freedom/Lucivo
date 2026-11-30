@@ -1157,6 +1157,13 @@ body.is-split-dragging {
   white-space: nowrap;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
+/* 表示倍率のボタン（FR-VISUAL-018, #500）: 幅 640px 未満（スマホの縦持ち）では、スタイルバーに横スクロールなしで収まらないため隠す。
+   この幅では、Fit はページの幅で止まり、1:n と同じ大きさになる */
+@media (max-width: 639.98px) {
+  #btn-scale-menu {
+    display: none;
+  }
+}
 .tone-trigger-btn:hover {
   border-color: var(--accent);
 }

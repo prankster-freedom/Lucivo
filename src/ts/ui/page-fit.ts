@@ -706,14 +706,12 @@ export function normalizePageScale(value: unknown): PageScale {
   return (PAGE_SCALE_IDS as readonly unknown[]).includes(value) ? value as PageScale : 'fit';
 }
 
-// ページの幅（px）を、選んだ倍率と枠の大きさから求める。枠の大きさが測れないときは 0
-export function computePageWidth(scale: PageScale, ratio: number, areaW: number, areaH: number, padX: number): number {
-  if (!areaW || !areaH) return 0;
-  const w = scale === 'width'
-    ? areaW
-    : scale === 'height'
-      ? areaH * ratio
-      : Math.min(areaW - padX, (areaH - PAGE_VIEW_MARGIN * 2) * ratio);
+// ページの幅（px）を、選んだ倍率と枠の大きさから求める。枠の大きさが測れないときは 0。
+// width は CSS だけで決める（コンテナの幅 100%）ため、ここでは求めない。fit は、高さから決めた幅を CSS の max-width: 100% が
+// コンテナの幅（余白を除く）に抑える。コンテナの余白を読むための getComputedStyle は使わない（NFR-006, ARC-PERFORMANCE）
+export function computePageWidth(scale: PageScale, ratio: number, areaH: number): number {
+  if (!areaH) return 0;
+  const w = scale === 'height' ? areaH * ratio : (areaH - PAGE_VIEW_MARGIN * 2) * ratio;
   return Math.max(PAGE_MIN_WIDTH, Math.floor(w));
 }
 
@@ -728,9 +726,7 @@ export function updatePageMaxWidth() {
   if (!scroller || !host) return;
   // 高さは、横スクロールバーを含む外側の高さで測る（横にはみ出すとバーが出て内側の高さが縮み、幅が揺れるのを避ける）
   const areaH = scroller.getBoundingClientRect().height;
-  const style = getComputedStyle(host);
-  const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-  const width = computePageWidth(scale, ratioValue(), scroller.clientWidth, areaH, padX);
+  const width = computePageWidth(scale, ratioValue(), areaH);
   if (!width) return;
   const next = `${width}px`;
   if (host.style.getPropertyValue('--page-target-width') !== next) host.style.setProperty('--page-target-width', next);
