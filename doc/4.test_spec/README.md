@@ -58,7 +58,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 - **スタイルの選択**: スタイルバーは Visualモードのときだけ表示されるため、テストでスタイルを選ぶときは `selectVisualStyle()`（先に Visualモードにしてからスタイルのボタンを押す）を使う。高速モードからモードとスタイルを同時に切り替える操作は、キーボードの `1`〜`4` で確かめる（`TC-WORKSPACE-011`, `020`）。
 - **色の明るさ**: ページの中では色の文字列だけを集め、明るさはテスト側の `luminance()` で計算する。関数をページへ文字列で渡して `eval` する書き方はしない。
 - **後片付けの確認**: 構文エラーの図（`TC-MERMAID-015`）は、プレビューの表示だけでなく、`body` の直下に Mermaid の一時的な要素が残らないことまで確かめる。
-- **ページ単位の寸法**: ページ単位のページは基準の幅で組み、`transform` で拡縮して表示する（`DD-VISUAL-115`）。本文のあふれ・余白など、ページの中の寸法は、画面の座標（`getBoundingClientRect()`）の差を倍率（見た目の幅 ÷ `offsetWidth`）で割り、組みの px で比べる。画面の px のまま組みの余白（`--page-pad-y` など）と比べると、倍率の分だけ判定がずれる。
+- **ページ単位の寸法**: ページ単位のページは基準の幅で組み、`transform` で拡縮して表示する（`DD-VISUAL-115`）。本文のあふれ・余白など、ページの中の寸法は、画面の座標（`getBoundingClientRect()`）の差を倍率（見た目の幅 ÷ `offsetWidth`）で割り、組みの px で比べる。画面の px のまま組みの余白（`--page-pad-y` など）と比べると、倍率の分だけ判定がずれる。`openApp()` の既定の画面（1300 × 16000）は縦長で、比率が自動で 10:16（スマホの組み。基準の幅 390px）になるため、画面を指定しないときは URL に `ratio=16:10` を付けて PC の組みで開く（`opts.ratio: 'auto'` で自動のまま）。スマホの組みを確かめるときは、比率を自動に戻すか、`openStagePage()` でスマホの画面を指定する。
 - **光の確認**: 時刻で変わる光は `LucivoStage.seekLights()` で止めてから調べる。止めずに撮影すると、画像が実行のたびに変わる。
 - **出力の上書き**: 実行すると `work/test/` を上書きする。前回の出力を残す場合は、実行前に別のフォルダへ移す（`test` スキル）。
 - **タイムアウトと部分実行**: 各スイートには既定 90 秒の上限（`SUITE_TIMEOUT_MS`）を設け、重いスイートは `SUITES` の `timeoutMs` で個別に延ばす（`testDiagramRendering`: 360 秒、`testPageRatio`: 240 秒、`testStageShow`・`testPageRatioPortrait`・`testPageLayoutConstant`: 180 秒、`testVisualTemplates`・`testVisualBaseline`・`testCoverAndTables`: 150 秒、`testPerfBudget`: 120 秒）。1 つのスイートが例外・タイムアウトで止まっても残りのスイートは実行し、`RUNTIME <スイート名>` を失敗として記録する。
