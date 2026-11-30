@@ -754,14 +754,41 @@ function applyPageLayout(wrap: HTMLElement | null) {
   if (!visible) return;
   const { width, scale } = computePageLayout(visible, baseWidth());
   const host = (wrap.parentElement || wrap) as HTMLElement;
+  const nextScale = scale.toFixed(5);
+  const prevScale = host.style.getPropertyValue('--page-view-scale');
+  // 倍率が変わると、ページの見た目の高さが変わる。transform はブラウザのスクロールの位置の補正（scroll anchoring）の
+  // 対象にならないため、表示枠の上端にあるページの中の位置（組みの px）を保つようスクロールを直す
+  const anchor = prevScale && prevScale !== nextScale ? captureScrollAnchor(wrap) : null;
   const values: [string, string][] = [
     ['--page-layout-width', `${width}px`],
     ['--page-layout-height', `${(width / ratioValue()).toFixed(2)}px`],
-    ['--page-view-scale', scale.toFixed(5)]
+    ['--page-view-scale', nextScale]
   ];
   values.forEach(([name, value]) => {
     if (host.style.getPropertyValue(name) !== value) host.style.setProperty(name, value);
   });
+  if (anchor) restoreScrollAnchor(anchor);
+}
+
+type ScrollAnchor = { scroller: HTMLElement; page: HTMLElement; offset: number; top: number };
+
+// 表示枠の上端に重なる（または上端より下の最初の）ページと、上端からページの上端までの距離（組みの px）
+function captureScrollAnchor(wrap: HTMLElement): ScrollAnchor | null {
+  const scroller = document.getElementById('preview-scroll');
+  if (!scroller || !scroller.scrollTop) return null;
+  const top = scroller.getBoundingClientRect().top;
+  const page = Array.from(wrap.children).find(el => isPage(el) && el.getBoundingClientRect().bottom > top) as HTMLElement | undefined;
+  if (!page) return null;
+  const rect = page.getBoundingClientRect();
+  const k = pageScale(page) || 1;
+  return { scroller, page, offset: (top - rect.top) / k, top };
+}
+
+function restoreScrollAnchor(anchor: ScrollAnchor) {
+  if (!anchor.page.isConnected) return;
+  const rect = anchor.page.getBoundingClientRect();
+  const delta = rect.top + anchor.offset * pageScale(anchor.page) - anchor.top;
+  if (Math.abs(delta) >= 1) anchor.scroller.scrollTop += delta;
 }
 
 // 1 ページの幅を --page-target-width に書き、<html data-page-scale> を今の倍率に合わせる。
