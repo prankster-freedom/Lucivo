@@ -28,6 +28,14 @@ export function updatePannable(vp: HTMLElement | null): void {
   if (vp) vp.classList.toggle('is-pannable', isScrollable(vp));
 }
 
+// 画面の px から、表示枠の中の px への倍率の逆数。ページ単位のページは基準の幅で組み、transform で拡縮して表示する（#503, DD-VISUAL-115）。
+// ポインタの移動量（画面の px）を表示枠のスクロール量（組みの px）に直すときに使う
+export function visualScaleOf(el: HTMLElement): number {
+  const w = el.offsetWidth;
+  const k = w ? el.getBoundingClientRect().width / w : 1;
+  return k > 0 ? k : 1;
+}
+
 export function clearDiagramZoom(vp: HTMLElement): void {
   if (!vp.classList.contains('is-zoomed')) return;
   vp.classList.remove('is-zoomed');
@@ -56,7 +64,8 @@ export function zoomDiagram(vp: HTMLElement, event: WheelEvent, onUpdateSplit?: 
   if (!viewBox || !viewBox.width) return;
   const before = svg.getBoundingClientRect();
   if (!before.width) return;
-  const current = vp.classList.contains('is-zoomed') ? parseFloat(vp.dataset.zoom || '1') : before.width / viewBox.width;
+  const k = visualScaleOf(vp);
+  const current = vp.classList.contains('is-zoomed') ? parseFloat(vp.dataset.zoom || '1') : before.width / k / viewBox.width;
   const deltaPx = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
   const next = Math.min(DIAGRAM_ZOOM_MAX, Math.max(DIAGRAM_ZOOM_MIN, current * Math.exp(-deltaPx * DIAGRAM_ZOOM_SENSITIVITY)));
   if (Math.abs(next - current) < 0.001) return;
@@ -82,7 +91,7 @@ export function zoomDiagram(vp: HTMLElement, event: WheelEvent, onUpdateSplit?: 
 
   // 拡大・縮小の後も、同じ図の点がカーソルの下に来るようにスクロールする
   const after = svg.getBoundingClientRect();
-  vp.scrollLeft += after.left + fx * after.width - event.clientX;
+  vp.scrollLeft += (after.left + fx * after.width - event.clientX) / k;
   const scroller = findScrollParent(vp);
   if (scroller) scroller.scrollTop += after.top + fy * after.height - event.clientY;
   updatePannable(vp);
@@ -111,13 +120,14 @@ export function bindDiagramPanZoom(scope: ParentNode, onUpdateSplit?: (split: El
 }
 
 export function setupDiagramPanZoom(_onUpdateSplit?: (split: Element | null) => void): void {
-  const pan: { vp: HTMLElement | null; pointerId: number | null; x: number; y: number; left: number; top: number; moved: boolean } = {
+  const pan: { vp: HTMLElement | null; pointerId: number | null; x: number; y: number; left: number; top: number; k: number; moved: boolean } = {
     vp: null,
     pointerId: null,
     x: 0,
     y: 0,
     left: 0,
     top: 0,
+    k: 1,
     moved: false
   };
 
@@ -127,8 +137,8 @@ export function setupDiagramPanZoom(_onUpdateSplit?: (split: Element | null) => 
     const dx = event.clientX - pan.x;
     const dy = event.clientY - pan.y;
     if (Math.hypot(dx, dy) > PAN_CLICK_TOLERANCE_PX) pan.moved = true;
-    pan.vp.scrollLeft = pan.left - dx;
-    pan.vp.scrollTop = pan.top - dy;
+    pan.vp.scrollLeft = pan.left - dx / pan.k;
+    pan.vp.scrollTop = pan.top - dy / pan.k;
   };
   const endPan = (event: PointerEvent) => {
     if (!pan.vp || event.pointerId !== pan.pointerId) return;
@@ -154,7 +164,7 @@ export function setupDiagramPanZoom(_onUpdateSplit?: (split: Element | null) => 
     const vp = findDiagramViewport(event.target);
     if (!vp || (event.target as Element)?.closest('a, button') || !isScrollable(vp)) return;
     event.preventDefault();
-    Object.assign(pan, { vp, pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: vp.scrollLeft, top: vp.scrollTop, moved: false });
+    Object.assign(pan, { vp, pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: vp.scrollLeft, top: vp.scrollTop, k: visualScaleOf(vp), moved: false });
     vp.setPointerCapture(event.pointerId);
     vp.classList.add('is-panning');
     document.addEventListener('pointermove', onPointerMove);

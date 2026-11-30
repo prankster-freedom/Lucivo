@@ -194,7 +194,8 @@ function setFigureAreas(page: HTMLElement) {
 
 function fits(page: HTMLElement): boolean {
   setFigureAreas(page);
-  return overflowOf(page) <= TOLERANCE;
+  // 許容差は組みの px で持ち、画面の拡縮（#503）で判定が変わらないよう、画面の px に直して比べる
+  return overflowOf(page) <= TOLERANCE * pageScale(page);
 }
 
 /* ==========================================================================
@@ -715,6 +716,54 @@ export function computePageWidth(scale: PageScale, ratio: number, areaH: number)
   return Math.max(PAGE_MIN_WIDTH, Math.floor(w));
 }
 
+/* ==========================================================================
+   画面の大きさによらない組み（#503, FR-VISUAL-019, DD-VISUAL-115）
+   ========================================================================== */
+// ページは基準の幅で組み、表示の幅まで transform で一様に拡大・縮小する。1 ページに入る文字数・詰め方・分け方が、
+// 画面の解像度によらずそろう。基準の幅は、16:10 がこれまでの幅の上限（62rem）、10:16 がスマホの縦持ちの幅
+export const PAGE_BASE_WIDTH: Readonly<Record<string, number>> = { '16:10': 992, '10:16': 390 };
+// 縮小の下限（16px の文字が 12.8px）。これより狭い表示では、倍率を下限に保ち、組みの幅を表示の幅に合わせて狭める。上限は設けない
+export const PAGE_VIEW_SCALE_MIN = 0.8;
+
+// 表示の幅（px）から、組みの幅（px）と倍率を求める。組みの幅 × 倍率 = 表示の幅
+export function computePageLayout(visible: number, base: number): { width: number; scale: number } {
+  if (!visible || !base) return { width: base, scale: 1 };
+  if (visible >= base * PAGE_VIEW_SCALE_MIN) return { width: base, scale: visible / base };
+  const width = Math.max(1, Math.round(visible / PAGE_VIEW_SCALE_MIN));
+  return { width, scale: visible / width };
+}
+
+function baseWidth(): number {
+  return PAGE_BASE_WIDTH[document.documentElement.dataset.pageRatio || '16:10'] || PAGE_BASE_WIDTH['16:10'];
+}
+
+function usesPageLayout(wrap: HTMLElement): boolean {
+  return isPageBoxActive() && !wrap.classList.contains('is-single-page');
+}
+
+// 章を組む幅。ページの箱では組みの幅、シングルページでは .exhibition-wrap の幅。これが変わったときだけ、詰め方と分け方を決め直す
+function fitWidthOf(wrap: HTMLElement): number {
+  const w = wrap.clientWidth;
+  return usesPageLayout(wrap) ? computePageLayout(w, baseWidth()).width : w;
+}
+
+// 組みの幅・高さと倍率を、外側の入れ物（#visual-stage-container）に書く。発表と印刷の間は、画面で決めた組みを保つため書き換えない
+function applyPageLayout(wrap: HTMLElement | null) {
+  if (!wrap || !usesPageLayout(wrap) || document.documentElement.classList.contains('is-stage-show') || isPrinting()) return;
+  const visible = wrap.clientWidth;
+  if (!visible) return;
+  const { width, scale } = computePageLayout(visible, baseWidth());
+  const host = (wrap.parentElement || wrap) as HTMLElement;
+  const values: [string, string][] = [
+    ['--page-layout-width', `${width}px`],
+    ['--page-layout-height', `${(width / ratioValue()).toFixed(2)}px`],
+    ['--page-view-scale', scale.toFixed(5)]
+  ];
+  values.forEach(([name, value]) => {
+    if (host.style.getPropertyValue(name) !== value) host.style.setProperty(name, value);
+  });
+}
+
 // 1 ページの幅を --page-target-width に書き、<html data-page-scale> を今の倍率に合わせる。
 // 表示枠の大きさは CSS から参照できないため、ここで測る。発表と印刷の間は、画面で決めたページの幅を保つため書き換えない
 export function updatePageMaxWidth() {
@@ -730,6 +779,7 @@ export function updatePageMaxWidth() {
   if (!width) return;
   const next = `${width}px`;
   if (host.style.getPropertyValue('--page-target-width') !== next) host.style.setProperty('--page-target-width', next);
+  applyPageLayout(getWrap());
 }
 
 function observeScroller() {
@@ -751,14 +801,16 @@ function observeWrap(wrap: HTMLElement | null) {
   if (wrap === observedWrap) return;
   if (resizeObserver && observedWrap) resizeObserver.unobserve(observedWrap);
   observedWrap = wrap;
-  lastWrapWidth = wrap ? wrap.clientWidth : 0;
+  lastWrapWidth = wrap ? fitWidthOf(wrap) : 0;
   if (!wrap || typeof ResizeObserver !== 'function') return;
   if (!resizeObserver) {
     resizeObserver = new ResizeObserver(() => {
       // ステージ発表の間は、ページの幅を --page-width で保つ。俯瞰の格子で .exhibition-wrap の幅が変わっても、決め直さない。
       // 印刷の間も、印刷の版面で組んだ幅で決め直さない（画面で決めたページを 1 対 1 で刷る。DD-VISUAL-108）
       if (document.documentElement.classList.contains('is-stage-show') || isPrinting()) return;
-      const w = observedWrap ? observedWrap.clientWidth : 0;
+      // 表示の幅だけが変わり、組みの幅が変わらないときは、倍率を書き換えるだけで、決め直さない（#503）
+      applyPageLayout(observedWrap);
+      const w = observedWrap && observedWrap.clientWidth ? fitWidthOf(observedWrap) : 0;
       if (!w || Math.abs(w - lastWrapWidth) < 1) return;
       lastWrapWidth = w;
       clearTimeout(resizeTimer);
@@ -794,6 +846,7 @@ function refreshSplitsIfNeeded(wrap: HTMLElement | null) {
 function processQueue(budget: number) {
   const wrap = getWrap();
   refreshSplitsIfNeeded(wrap);
+  applyPageLayout(wrap);
   if (wrap) updatePageSize(wrap);
   // ステージ発表の間は、今のシーン以外のページが隠れていて測れないため、測る間だけ見えない形で組む
   const measuringHidden = Boolean(wrap && document.documentElement.classList.contains('is-stage-show'));
@@ -806,7 +859,7 @@ function processQueue(budget: number) {
   if (wrap) {
     updatePageSize(wrap);
     // 今の幅で決めたので、同じ幅の変化の知らせ（ResizeObserver）では決め直さない
-    if (!measuringHidden && !isPrinting()) lastWrapWidth = wrap.clientWidth;
+    if (!measuringHidden && !isPrinting()) lastWrapWidth = fitWidthOf(wrap);
   }
 }
 
@@ -872,8 +925,8 @@ export function flushPageFit() {
     resizePending = false;
     requestPageFit('all');
   }
-  if (wrap && !document.documentElement.classList.contains('is-stage-show') && !isPrinting() && Math.abs(wrap.clientWidth - lastWrapWidth) >= 1) {
-    lastWrapWidth = wrap.clientWidth;
+  if (wrap && !document.documentElement.classList.contains('is-stage-show') && !isPrinting() && Math.abs(fitWidthOf(wrap) - lastWrapWidth) >= 1) {
+    lastWrapWidth = fitWidthOf(wrap);
     requestPageFit('all');
   }
   if (!queue.size) return;
