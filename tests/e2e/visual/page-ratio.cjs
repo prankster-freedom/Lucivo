@@ -18,7 +18,7 @@ function buildFixture() {
   lines.push('```', '', '## 長い段落', '');
   lines.push(Array.from({ length: 70 }, (_, i) => `これは長い段落の第 ${i + 1} 文で、行の途中で続きのページへ分けられることを確かめます。`).join(''));
   lines.push('', '## 脚注のある長い章', '', '脚注を参照する本文です[^1]。', '');
-  for (let i = 1; i <= 14; i++) lines.push(`段落 ${i}。脚注のある章も、本文が多ければ続きのページに分かれ、脚注は最後のページに置かれることを確かめるための文です。`, '');
+  for (let i = 1; i <= 22; i++) lines.push(`段落 ${i}。脚注のある章も、本文が多ければ続きのページに分かれ、脚注は最後のページに置かれることを確かめるための文です。`, '');
   lines.push('[^1]: 脚注の本文です。', '');
   return lines.join('\n');
 }
@@ -45,7 +45,8 @@ async function setLayout(page, id) {
   await waitPageFit(page);
 }
 
-// 各ページの縦横比・あふれ・段階・印（ページの箱の外側の余白は visual-page.css の --page-pad-y と同じ）
+// 各ページの縦横比・あふれ・段階・印（ページの箱の外側の余白は visual-page.css の --page-pad-y と同じ）。
+// ページは基準の幅で組み、transform で拡縮して表示する（#503）ため、あふれは画面の px を倍率で割り、組みの px で測る
 const inspectPages = () => {
   const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
   const pages = Array.from(wrap.querySelectorAll(':scope > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)'));
@@ -61,7 +62,7 @@ const inspectPages = () => {
       return {
         title: (p.querySelector(':scope > h2 > span:last-of-type')?.textContent || '').trim(),
         ratio: r.width / r.height,
-        over: last ? last.getBoundingClientRect().bottom - (r.bottom - pad) : 0,
+        over: last ? (last.getBoundingClientRect().bottom - r.bottom) / (r.width / p.offsetWidth) + pad : 0,
         step: p.dataset.fitStep || null,
         no: p.dataset.pageNo || null,
         count: p.dataset.pageCount || null,
@@ -291,7 +292,9 @@ async function testPageRatio(browser) {
         const r = p.getBoundingClientRect();
         const kids = Array.from(p.children).filter(c => c.tagName !== 'H2' && !c.matches('.front-matter, .slab-actions, .page-continued, .vs-cover-texture'));
         const last = kids[kids.length - 1];
-        const over = last ? Math.round(last.getBoundingClientRect().bottom - (r.bottom - (p.dataset.fitStep && p.dataset.fitStep !== '0' ? 22 : 32))) : 0;
+        // 組みの px で測る（#503。ページは transform で拡縮して表示する）
+        const k = r.width / p.offsetWidth;
+        const over = last ? Math.round((last.getBoundingClientRect().bottom - r.bottom) / k + (p.dataset.fitStep && p.dataset.fitStep !== '0' ? 22 : 32)) : 0;
         return { i, over, title: (p.querySelector(':scope > h2 > span:last-of-type')?.textContent || '').trim().slice(0, 20), pill: p.querySelector('.page-no-pill')?.textContent || '', zoom: p.style.getPropertyValue('--page-zoom') };
       }).filter(x => x.over > 1)
     };
