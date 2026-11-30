@@ -6,7 +6,7 @@ tags: ["Lucivo", "詳細設計", "MARKDOWN"]
 
 # MARKDOWN（Markdown 記法と文書の表示）の詳細設計
 
-要求: [markdown.md](../../1.SRS/features/markdown.md)（`FR-MARKDOWN-001`〜`009`）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.3（`ARC-MARKDOWN-001`〜`007`）／主なソース: `src/ts/markdown/*`, `src/ts/emoji/index.ts`, `src/ts/ui/fragment-renderer.ts`
+要求: [markdown.md](../../1.SRS/features/markdown.md)（`FR-MARKDOWN-001`〜`010`）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.3（`ARC-MARKDOWN-001`〜`007`）／主なソース: `src/ts/markdown/*`, `src/ts/emoji/index.ts`, `src/ts/ui/fragment-renderer.ts`
 
 ## 設計の 5 要素
 
@@ -135,6 +135,16 @@ Generic（揮発性: 低。ただし Marked / KaTeX などの版更新の影響�
 
 - **背景（DD-MARKDOWN-069、数字だけの名前を除く理由）**: 文書には時刻（`10:30:15`）が多い。数字だけの `:30:` を対象にすると、絵文字を使わない文書でも表の読み込みが起きる。
 - **背景（DD-MARKDOWN-071、遅延読み込みにした理由）**: 表は約 52KB あり、絵文字を使わない文書の起動に乗せる必要がない（`NFR-006`）。整形（`formatter.js`）と同じ、必要なときだけ読む部品の構成に合わせる。
+
+## プレビューの幅の設定（`DD-MARKDOWN-072`〜`073`）
+
+| ID              | 項目                   | 設計                                                                                                                                                                                                                                                                                                            | 対応する要求      |
+| :-------------- | :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------- |
+| DD-MARKDOWN-072 | 幅の値と適用           | 幅の値は CSS（`src/css/typography.css`）が持つ。`<html>` の `data-preview-width`（`wide`・`max`。標準は属性なし）で切り替える。`wide` は `.prose-doc` の `max-width: 80rem`。`max` は `#standard-doc-wrapper` の左右の余白を 5% にし、`.prose-doc` の `max-width` を外す（枠の 90%）。`@media screen` の中に書き、印刷は変えない | `FR-MARKDOWN-010` |
+| DD-MARKDOWN-073 | 選択の保存と画面の設定 | `src/ts/ui/preview-width-setting.ts` が、「その他（アプリ設定）」の選択（`#setting-preview-width`）を、localStorage の `lucivo-preview-width` に保存し、起動時に読んで属性を付ける。標準は保存を消す。保存・読み出しの失敗は標準に戻す。変更時は `resize` を送り、図の収まり（Fit）に枠の幅の変化を測り直させる | `FR-MARKDOWN-010` |
+
+- **背景（DD-MARKDOWN-072、`max` を枠の割合にした理由）**: Split 表示ではプレビュー枠が画面の半分になる。`vw` で幅を決めると、Split で枠からはみ出す。枠の左右の余白を割合にすれば、Split でも Canvas でも枠の 90% になる。
+- **背景（DD-MARKDOWN-072、Visualモードなどを変えない理由）**: Visualモードは誌面の幅（`--visual-page-width`）、発表モードと印刷はページの幅（`--page-width`）で、版面の比率を保つ設計のため。
 
 ## YAML フロントマター：処理の流れ
 

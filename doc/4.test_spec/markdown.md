@@ -6,7 +6,7 @@ tags: ["Lucivo", "テスト仕様", "MARKDOWN"]
 
 # テスト仕様: 文書モデル・記法・数式・フロントマター（`MARKDOWN`）
 
-要求: [markdown.md](../1.SRS/features/markdown.md)（`FR-MARKDOWN-001`〜`009`）／詳細設計: [markdown.md](../3.sw_design_notes/features/markdown.md)（`DD-MARKDOWN-*`）／自動テスト: [tests/e2e/markdown.cjs](../../tests/e2e/markdown.cjs)・[tests/document-model.test.cjs](../../tests/document-model.test.cjs)（横断収録: `TC-MARKDOWN-021` → [visual/print-and-callouts.cjs](../../tests/e2e/visual/print-and-callouts.cjs)）
+要求: [markdown.md](../1.SRS/features/markdown.md)（`FR-MARKDOWN-001`〜`010`）／詳細設計: [markdown.md](../3.sw_design_notes/features/markdown.md)（`DD-MARKDOWN-*`）／自動テスト: [tests/e2e/markdown.cjs](../../tests/e2e/markdown.cjs)・[tests/document-model.test.cjs](../../tests/document-model.test.cjs)（横断収録: `TC-MARKDOWN-021` → [visual/print-and-callouts.cjs](../../tests/e2e/visual/print-and-callouts.cjs)）
 
 E2E TC は、特記のない限り `dist/index.html` を `file://` で開き、`notation_sample.md` 等を読み込んで実施する。
 
@@ -65,6 +65,15 @@ E2E TC は、特記のない限り `dist/index.html` を `file://` で開き、`
 | `TC-MARKDOWN-053` | フロントマターでない `---` | Boundary | ON の状態で、閉じの行がない先頭の `---`、文書の途中の `---`、空のフロントマターを含む文書を描画する | 閉じの行がない場合と文書の途中の `---` は水平線のまま。空のフロントマターは枠になり、水平線にならない | 自動     | FR-MARKDOWN-003, DD-MARKDOWN-080, DD-MARKDOWN-081 |
 | `TC-MARKDOWN-054` | 安全性                     | Boundary | ON の状態で、フロントマターに `<img src=x onerror=…>` と `<script>` を含む文書を描画する            | 文字として表示され、`img`・`script` 要素は作られず、スクリプトは実行されない                          | 自動     | NFR-003, DD-MARKDOWN-085, DD-MARKDOWN-086         |
 | `TC-MARKDOWN-055` | 見た目                     | Behavior | 本文モードごとの枠の画像（`work/test/shots/fm-*.png`）を確認する                                    | 枠・ラベル・色分けが判読でき、本文の表示と調和している                                                | 目視     | FR-MARKDOWN-003, DD-MARKDOWN-087                  |
+
+## 4.2 プレビューの幅の設定（`FR-MARKDOWN-010`）
+
+画面の幅を 2000px にして、Canvas で「その他（アプリ設定）」の選択を切り替えて実施する。
+
+| ID                | 観点               | 分類     | 手順                                                                                 | 期待結果                                                                                       | 確認方法 | 対応 ID                              |
+| :---------------- | :----------------- | :------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :------- | :----------------------------------- |
+| `TC-MARKDOWN-061` | 3 段階の幅（#498） | Boundary | 初期状態、「広め」、「最大」の順に選び、本文カードの幅とプレビュー枠の幅を測る       | 標準は 864px 以下（属性なし）。広めは 1200px 超 1280px 以下（`data-preview-width="wide"`）。最大はカードが枠の 88〜91%（`max`）で、横スクロールがない。コンソールのエラーがない | 自動 | `FR-MARKDOWN-010`, `DD-MARKDOWN-072` |
+| `TC-MARKDOWN-062` | 保存と復元（#498） | Behavior | 「最大」を選んで再読み込みし、選択と幅を調べる。「標準」に戻して、属性と保存を調べる | 再読み込み後も「最大」が保たれ、設定画面の選択も「最大」。標準に戻すと属性が外れ、保存が消える | 自動     | `FR-MARKDOWN-010`, `DD-MARKDOWN-073` |
 
 ## 5. 文書モデル・増分字句解析（単体テスト）
 
