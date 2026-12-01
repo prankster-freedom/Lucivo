@@ -142,9 +142,13 @@ export function applyStaticI18n(root: ParentNode = document): void {
     const key = el.getAttribute('data-i18n') as I18nKey | null;
     if (key) el.textContent = t(key);
   });
+  const htmlDict = DICTS[getLang()] || ja;
   root.querySelectorAll<HTMLElement>('[data-i18n-html]').forEach(el => {
-    const key = el.getAttribute('data-i18n-html') as I18nKey | null;
-    if (key) el.innerHTML = t(key);
+    const key = el.getAttribute('data-i18n-html');
+    if (key && Object.prototype.hasOwnProperty.call(ja, key)) {
+      const safeKey = key as I18nKey;
+      el.innerHTML = htmlDict[safeKey] ?? ja[safeKey];
+    }
   });
   root.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach(el => {
     const key = el.getAttribute('data-i18n-title') as I18nKey | null;

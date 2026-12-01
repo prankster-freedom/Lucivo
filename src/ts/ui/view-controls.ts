@@ -580,7 +580,7 @@ export function applyInitialDisplayStateFromUrl() {
     state.appearance = params.appearance;
     document.body.setAttribute('data-appearance', state.appearance);
     const appFavicon = document.getElementById('app-favicon');
-    if (appFavicon) appFavicon.setAttribute('href', assetUrl(`assets/logos/${state.appearance}/favicon.svg`));
+    if (appFavicon) appFavicon.setAttribute('href', assetUrl(state.appearance === 'dark' ? 'assets/logos/dark/favicon.svg' : 'assets/logos/light/favicon.svg'));
     document.getElementById('icon-sun')?.classList.toggle('hidden', state.appearance === 'dark');
     document.getElementById('icon-moon')?.classList.toggle('hidden', state.appearance !== 'dark');
   }

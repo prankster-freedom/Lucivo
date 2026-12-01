@@ -348,7 +348,7 @@ function setupEventListeners() {
   btnTheme.onclick = () => {
     state.appearance = state.appearance === 'light' ? 'dark' : 'light';
     document.body.setAttribute('data-appearance', state.appearance);
-    if (appFavicon) appFavicon.setAttribute('href', assetUrl(`assets/logos/${state.appearance}/favicon.svg`));
+    if (appFavicon) appFavicon.setAttribute('href', assetUrl(state.appearance === 'dark' ? 'assets/logos/dark/favicon.svg' : 'assets/logos/light/favicon.svg'));
     iconSun.classList.toggle('hidden', state.appearance === 'dark');
     iconMoon.classList.toggle('hidden', state.appearance !== 'dark');
     syncToneUi();
