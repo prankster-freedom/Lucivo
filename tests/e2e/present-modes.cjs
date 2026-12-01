@@ -77,8 +77,53 @@ async function checkNarrow(page, mode) {
     return m && m.info && m.info().active;
   }, mode.id, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(500);
-  const overflow = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
-  const ok = overflow.scrollWidth <= overflow.innerWidth;
+  const overflow = await page.evaluate(id => {
+    const innerWidth = window.innerWidth;
+    const scrollWidth = document.documentElement.scrollWidth;
+    const root = document.getElementById(id) || document.body;
+    const clipped = new Set(['hidden', 'clip', 'auto', 'scroll']);
+    const offending = [];
+    const inspectAncestors = el => {
+      let in3d = false;
+      let invisible = false;
+      let clippedInside = false;
+      for (let cur = el; cur && cur !== document.documentElement; cur = cur.parentElement) {
+        const curCs = getComputedStyle(cur);
+        if (curCs.display === 'none' || curCs.visibility === 'hidden' || parseFloat(curCs.opacity) === 0) {
+          invisible = true;
+          break;
+        }
+        if (curCs.transformStyle === 'preserve-3d') {
+          in3d = true;
+          break;
+        }
+        if (cur !== el && cur !== root && root.contains(cur) && clipped.has(curCs.overflowX)) {
+          const cr = cur.getBoundingClientRect();
+          if (cr.left >= -1 && cr.right <= innerWidth + 1) {
+            clippedInside = true;
+            break;
+          }
+        }
+      }
+      return { skip: in3d || invisible || clippedInside };
+    };
+    const targets = [root, ...root.querySelectorAll('*')];
+    for (const el of targets) {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (r.right <= innerWidth + 1 && r.left >= -1) continue;
+      if (inspectAncestors(el).skip) continue;
+      offending.push({
+        tag: el.tagName.toLowerCase(),
+        cls: typeof el.className === 'string' ? el.className.slice(0, 60) : '',
+        left: Math.round(r.left),
+        right: Math.round(r.right)
+      });
+      if (offending.length >= 10) break;
+    }
+    return { scrollWidth, innerWidth, offending };
+  }, mode.id);
+  const ok = overflow.scrollWidth <= overflow.innerWidth && overflow.offending.length === 0;
   const skip = (mode.gateSkip || {}).narrow;
   return !ok && skip ? { ok: true, detail: `skipped（gateSkip: ${skip}）: ${JSON.stringify(overflow)}` } : { ok, detail: JSON.stringify(overflow) };
 }
