@@ -12,16 +12,16 @@
 
 プロジェクトのルートはリポジトリ直下（`<プロジェクト>/` = `./`）。作業の流れに沿った番号付きの構成を正とする。
 
-| 種類             | doc スキルの既定                                | 本リポジトリ                                |
-| :--------------- | :---------------------------------------------- | :------------------------------------------ |
-| DTP デザイン仕様 | `doc/DTP/`                                      | `doc/0.DTP/`（本番素材は `public/assets/`） |
-| 要求仕様書       | `doc/SRS.md`, `doc/SRS/features/<feature名>.md` | `doc/1.SRS.md`, `doc/1.SRS/features/<feature名>.md` |
-| アーキテクチャ設計書 | `doc/ADS.md`                                | `doc/2.ARCHITECTURE.md`                     |
-| 詳細設計書       | `doc/DesignNotes/<対象>.md`（必要な場合のみ）   | `doc/3.sw_design_notes/features/`（目次は `README.md`） |
-| 実装ドキュメント | ソースコード（および Design Notes）             | 詳細設計ノートの「実装上の注意」（`doc/3.sw_design_notes/features/`）および [doc/4.test_spec/README.md](doc/4.test_spec/README.md)（テスト実装上の注意） |
-| テスト仕様書     | `doc/5.test_spec/`                              | `doc/4.test_spec/`                          |
-| 変更要求         | `doc/6.change_request/<サービス>/`              | GitHub Issue で管理する（cr スキルの「管理先」）。既存の CR 票（`doc/6.change_request/CR-*.md`）は履歴として残す |
-| README の画像    | （定めなし）                                    | `doc/images/readme/`（配布物の `public/` に入れない） |
+| 種類                 | doc スキルの既定                                | 本リポジトリ                                |
+| :------------------- | :---------------------------------------------- | :------------------------------------------ |
+| DTP デザイン仕様     | `doc/DTP/`                                      | `doc/0.DTP/`（本番素材は `public/assets/`） |
+| 要求仕様書           | `doc/SRS.md`, `doc/SRS/features/<feature名>.md` | `doc/1.SRS.md`, `doc/1.SRS/features/<feature名>.md` |
+| アーキテクチャ設計書 | `doc/ADS.md`                                    | `doc/2.ARCHITECTURE.md`                     |
+| 詳細設計書           | `doc/DesignNotes/<対象>.md`（必要な場合のみ）   | `doc/3.sw_design_notes/features/`（目次は `README.md`） |
+| 実装ドキュメント     | ソースコード（および Design Notes）             | 詳細設計ノートの「実装上の注意」（`doc/3.sw_design_notes/features/`）および [doc/4.test_spec/README.md](doc/4.test_spec/README.md)（テスト実装上の注意） |
+| テスト仕様書         | `doc/5.test_spec/`                              | `doc/4.test_spec/`                          |
+| 変更要求             | `doc/6.change_request/<サービス>/`              | GitHub Issue で管理する（cr スキルの「管理先」）。既存の CR 票（`doc/6.change_request/CR-*.md`）は履歴として残す |
+| README の画像        | （定めなし）                                    | `doc/images/readme/`（配布物の `public/` に入れない） |
 
 dtp スキルの本番素材の置き場所 `<プロジェクト>/assets/` は、本リポジトリでは `public/assets/` と読み替える。
 
@@ -72,22 +72,23 @@ dtp スキルの本番素材の置き場所 `<プロジェクト>/assets/` は�
 
 ## 6. `main` への反映
 
-`main` への反映は branch-strategy スキルに従う。`.github/workflows/self-approve.yml` は同スキルのひな形から導入している。
+`main` への反映とブランチ運用は branch-strategy スキルに従う。`.github/workflows/self-approve.yml` は同スキルのひな形から導入している。
 
-- **Canary 反映（通常の開発 PR）**: 開発中の feature ブランチ（`release/*` 以外、非 Draft、最新の `main` にリベース済み）は、`lint` および `test` の CI が通過すると `.github/workflows/canary-auto-merge.yml` により `/self-approve` を経ずに自動で `main` へ fast-forward マージされる。マージ後は `.github/workflows/deploy.yml` がテスト用 URL（`https://prankster-freedom.github.io/Lucivo/preview/`）へ Canary 版（`X.Y.Z-canary (build id: <run_id>)`）をデプロイする。公開用 URL（`/`）は最新リリースタグのまま維持される
-- **正式リリース（`release/*` ブランチ PR）**: 正式リリース時は `release/vX.Y.Z` ブランチから `main` 向け PR を発行し、ユーザーによる `/self-approve` を経て `main` へマージする（`GITHUB_TOKEN` によるマージ後は `workflow_run` で `.github/workflows/release.yml` と `deploy.yml` が連鎖実行される）
+- **Canary 検証とデプロイ（`canary/vX.Y.Z` ブランチ）**: 次期バージョンの機能開発・検証は、最新の `main` から作成した `canary/vX.Y.Z` ブランチ上で行う。`canary/v*` への Push で `.github/workflows/deploy.yml` が自動起動し、テスト用 URL（`https://prankster-freedom.github.io/Lucivo/preview/`）へ Canary 版（`X.Y.Z-canary (build id: <run_id>)`）をデプロイする。公開用 URL（`/`）は最新リリースタグのまま維持される
+- **Canary 履歴整理と `main` への Fast-Forward 統合**: カナリー検証が完了したら、`canary/vX.Y.Z` 上でボツ機能＋`Revert` の削除や細かな修正の集約を行い、`git diff "$ORIG_TREE" canary/vX.Y.Z --exit-code` でツリー完全一致を検証してから `main` へ Fast-Forward 統合する。`main` 向け PR（`release/*` 以外、非 Draft、最新の `main` にリベース済み）は、`lint` および `test` の CI が通過すると `.github/workflows/canary-auto-merge.yml` により `/self-approve` を経ずに自動で `main` へ fast-forward マージされ、マージ後に `canary/vX.Y.Z` ブランチを削除する
+- **正式リリース（`release/vX.Y.Z` ブランチ PR）**: 正式リリース時は、カナリー統合後の `main` から `release/vX.Y.Z` ブランチを作成して `main` 向け PR を発行し、ユーザーによる `/self-approve` を経て `main` へ fast-forward マージする（`GITHUB_TOKEN` によるマージ後は `workflow_run` で `.github/workflows/release.yml` と `deploy.yml` が連鎖実行され、Official URL `/` と GitHub Release が更新される）
 
-### 6.1 リリース前の統合ブランチ（`feature/pre-test`）
+### 6.1 個別開発ブランチとカナリー統合（`canary/vX.Y.Z`）
 
-- リリース前に複数の変更をまとめて試すときは、各 feature ブランチの PR を `feature/pre-test` に向けて出す。E2E テスト（`.github/workflows/e2e.yml`）は、`main` と `feature/pre-test` への PR で実行する
-- 試し終えたら、`feature/pre-test` から `main` への PR を出して反映する
-- Claude Code が行う作業のブランチは、`feature/Claude-Code-<変更内容>`（ケバブケース。例: `feature/Claude-Code-devtools-update`）とする。`main` と同じ位置の `feature/pre-test`（なければ `origin/main` から作成する）から作り、作業が終わったら `feature/pre-test` 向けの PR で取り込む。他のツール（Antigravity など）の作業と、ブランチ名で見分けるため
-- Antigravity（Gemini）が行う作業のブランチは、`feature/Gemini-<変更内容>`（ケバブケース）とする。`main` と同じ位置の `feature/pre-test`（なければ `origin/main` から作成する）から作り、作業が終わったら `feature/pre-test` 向けの PR で取り込む。他のツール（Claude Code など）の作業と、ブランチ名で見分けるため
-- 背景: `main` の履歴を書き換えずに、きれいに保つため。不具合の見つかった変更を `main` に入れてしまうと、直すために `main` の履歴を書き換えるか、修正のコミットを重ねることになる。`main` の手前の `feature/pre-test` で受け止め、`main` には確かめ終えた変更だけを入れる
+- 複数の変更や個別機能開発をまとめて試すときは、`canary/vX.Y.Z` ブランチを統合先とし、各 `feature/*` / `fix/*` ブランチから `canary/vX.Y.Z` 向けの PR で取り込む。E2E テスト（`.github/workflows/e2e.yml`）は、`main` と `canary/v*` への PR で実行する
+- Claude Code が行う個別作業のブランチは、`feature/Claude-Code-<変更内容>`（ケバブケース。例: `feature/Claude-Code-devtools-update`）とする。進行中の `canary/vX.Y.Z`（なければ `origin/main` から作成する）から分岐し、作業が終わったら `canary/vX.Y.Z` へ統合する。他のツール（Antigravity など）の作業と、ブランチ名で見分けるため
+- Antigravity（Gemini）が行う個別作業のブランチは、`feature/Gemini-<変更内容>`（ケバブケース）とする。進行中の `canary/vX.Y.Z`（なければ `origin/main` から作成する）から分岐し、作業が終わったら `canary/vX.Y.Z` へ統合する。他のツール（Claude Code など）の作業と、ブランチ名で見分けるため
+- 背景: `main` の履歴を書き換えずに一直線かつ綺麗に保つため。検証中の試行錯誤やボツ機能の Revert は使い捨ての `canary/vX.Y.Z` で受け止め、昇格前の履歴整理とツリー完全一致検証を経てから `main` へ反映する
 
-### 6.2 feature ブランチの履歴整理
+### 6.2 `canary/vX.Y.Z`・feature ブランチの履歴整理
 
-当面はリポジトリの関係者がユーザー本人のみであるため、ユーザーとの整合が取れていれば feature ブランチの履歴を書き換えてよい。Pull Request の発行時には、main に取り込まれる履歴として第三者から見て見通しが良くなるよう、細かな修正や試行錯誤のコミットを整理・集約してから PR を発行する。
+当面はリポジトリの関係者がユーザー本人のみであるため、ユーザーとの整合が取れていれば `canary/vX.Y.Z` や feature ブランチの履歴を書き換えてよい。`main` へ統合する PR の発行前には、branch-strategy スキルの Phase 2 に従い、細かな修正やボツ機能＋Revert の往復履歴を整理・集約し、`ORIG_TREE` との差分ゼロ検証（`--exit-code` が `0`）を通してから PR を発行する。
+
 
 ## 7. Dependabot security updates（branch-strategy スキルの例外）
 
@@ -142,9 +143,9 @@ Dependabot security updates はオフにする。自動の PR は `package.json`
 - 背景: 発表モードは追加と廃止が定期的に起きる。廃止するかもしれない段階で、正式な機能と同じ量の文書とテストを書くと、廃止のたびに費用が無駄になる。一方で、共通の品質（スマホの幅ではみ出さない、`Esc` で元に戻るなど）が欠けると、試してもらう前に評価が下がる。そのため、関門だけはどの段階でも外さない
 - 廃止は、登録表の 1 行と、モードのファイルを消すだけで済ませる。消し忘れは `npm run lint`（`ARC-PRESENTMODE-009`）で止める
 
-## 11. PR 作成後の CI・Canary 自動マージ監視
+## 11. PR 作成・Push 後の CI・自動マージ・デプロイ監視
 
-本リポジトリでは `main` 向け PR を作成・更新すると、`E2E Tests`（約 8〜10 分、文書のみの変更は約 20 秒）→ `Canary Auto Merge` → `Deploy`（Canary 環境 `/preview/` への反映）が自動で実行される。
+本リポジトリでは `main` や `canary/v*` 向け PR を作成・更新すると `E2E Tests`（約 8〜10 分、文書のみの変更は約 20 秒）が実行され、`main` 向け PR（`release/*` 以外）は通過後に `Canary Auto Merge` → `Deploy` が自動で実行される。また、`canary/v*` への Push では `Deploy`（Canary 環境 `/preview/` への反映）が自動で実行される。
 
 - ユーザーから「PR 作成まで」と明示的に限定されていない限り、**PR を作成しただけで作業完了とみなさず、CI の通過・自動マージ（または `/self-approve` によるマージ後の `Release` 実行）・`Deploy` 完了・ローカル `main` の同期までを見届ける**。
 - PR 作成後や push 後に待機が必要な場合は、「CI 通過後に自動マージされます」といった報告だけでターンを終了せず、**必ず `schedule` 等のタイマー（Markdown のみの場合は 1 分、E2E を含む場合は 6〜10 分程度）を起動してからターンを終了する**。
