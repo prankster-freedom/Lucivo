@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4モデル"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `0.19.0`
+- **Version**: `0.20.0`
 - **Language**: 日本語 | [English](README.en.md)
 
 Lucivo（ルシーヴォ）は、Markdown 文書・Mermaid ダイアグラム・Structurizr DSL による C4 モデル図をブラウザ単体で表示するビューアーです。ローカルの Markdown ファイルをそのまま開くだけで、「読むための軽快な仕様書」と「見せるための展示・講演品質」の 2 つの表示モードを瞬時に切り替えられます。
@@ -235,15 +235,13 @@ Visualモードでは、上部のスタイルバーから 4 種類のデザイ�
 
 直近の 2 版を載せています。過去のすべての版は [release-notes.md](release-notes.md) をご覧ください。
 
+### 0.20.0（2026-12-02）
+
+- feat!(visual): Visualモードの誌面メニューを用途別の 5 選択肢（`スライド（16:10）`・`縦スクロール`・`A4縦 冊子（1段）`・`A4縦 冊子（2段）`・`A4横 冊子（2段）`）へ刷新しました。ページ区切りの 4 用途では PC・タブレット・スマートフォン・印刷で同じページ割り・段組みを保ち、冊子 2 段組みやステージ発表時のスライド自動連動にも対応しました。あわせて URL パラメータの `ratio` および旧 `layout=page` / `layout=single` を廃止し、`layout=slide|scroll|a4-portrait-1col|a4-portrait-2col|a4-landscape-2col` に統一しました（互換性のない変更）
+
 ### 0.19.0（2026-12-01）
 
 - feat(diagram): Web 版の Structurizr DSL で、階層識別子（`!identifiers hierarchical`）、定数・変数の展開（`!const` / `!constant` / `!var`）、内蔵の `default` テーマ、`filtered` ビューおよび式フィルタに対応し、サンプルを追加しました
 - feat(visual): ページ単位表示に表示倍率（`Fit`・`1:n`・`n:1`）を追加し、画面の解像度によらず 1 ページの文字数や組版をそろえて表示できるようにしました。狭い画面向けのコンパクトなメニューにも対応し、高速モードと Visual モードのシングルページは常に表示幅に合わせて広がります
 - feat(visual): Visual モードの印刷・PDF 出力で、各ページの右下隅にトップページへのリンク付き Lucivo ロゴを表示するようにしました
 - fix(file-io): 公開 URL の文書から別の URL の文書を開いたあと、ブラウザの「戻る」「進む」で元の文書と往復できるようにしました
-
-### 0.18.0（2026-11-28）
-
-- feat(stage): ステージ発表中にカーソル位置を円形で拡大表示できる「拡大鏡」を追加しました。境界に向かって倍率が滑らかに 1 倍へつながり、直径（20% / 30% / 40%）と拡大率（1.3x / 2.0x / 2.7x）のプリセットも選べます
-- feat(ui): アプリ内のロゴやヘルプボタンから公開 README を開く際に、シングルページ表示（`layout=single`）と Spring Mist トーン（`tone=spring-mist`）で開くようにしました
-- fix(editor): エディターとプレビューの同期スクロールにおいて、フォント設定を個別に反映して行位置の計測精度を改善しました

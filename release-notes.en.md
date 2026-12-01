@@ -2,6 +2,10 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 0.20.0 (2026-12-02)
+
+- feat!(visual): Redesigned the Visual Mode layout menu into five purpose-built options (`Slide (16:10)`, `Vertical Scroll`, `A4 Portrait (1 col)`, `A4 Portrait (2 col)`, and `A4 Landscape (2 col)`). Paginated layouts now keep identical page breaks and column flow across desktop, tablet, smartphone, and print, with magazine-style 2-column booklet typography and automatic slide layout switching during Stage Show. Removed the `ratio` URL parameter and legacy `layout=page` / `layout=single` values in favor of `layout=slide|scroll|a4-portrait-1col|a4-portrait-2col|a4-landscape-2col` (breaking change)
+
 ## 0.19.0 (2026-12-01)
 
 - feat(diagram): Added Web Edition support in Structurizr DSL for hierarchical identifiers (`!identifiers hierarchical`), constants and variables (`!const` / `!constant` / `!var`), the built-in `default` theme, `filtered` views, and expression filters, along with updated samples

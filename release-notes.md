@@ -2,6 +2,10 @@
 
 Lucivo の全版のリリースノートです。最新の 2 版は [README.md](README.md#リリースノート) にも載せています。（[English](release-notes.en.md)）
 
+## 0.20.0（2026-12-02）
+
+- feat!(visual): Visualモードの誌面メニューを用途別の 5 選択肢（`スライド（16:10）`・`縦スクロール`・`A4縦 冊子（1段）`・`A4縦 冊子（2段）`・`A4横 冊子（2段）`）へ刷新しました。ページ区切りの 4 用途では PC・タブレット・スマートフォン・印刷で同じページ割り・段組みを保ち、冊子 2 段組みやステージ発表時のスライド自動連動にも対応しました。あわせて URL パラメータの `ratio` および旧 `layout=page` / `layout=single` を廃止し、`layout=slide|scroll|a4-portrait-1col|a4-portrait-2col|a4-landscape-2col` に統一しました（互換性のない変更）
+
 ## 0.19.0（2026-12-01）
 
 - feat(diagram): Web 版の Structurizr DSL で、階層識別子（`!identifiers hierarchical`）、定数・変数の展開（`!const` / `!constant` / `!var`）、内蔵の `default` テーマ、`filtered` ビューおよび式フィルタに対応し、サンプルを追加しました

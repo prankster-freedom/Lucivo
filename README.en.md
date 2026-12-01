@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4 model"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `0.19.0`
+- **Version**: `0.20.0`
 - **Language**: [日本語](README.md) | English
 
 Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diagrams, and C4 model diagrams written in Structurizr DSL. Simply open a local Markdown file to switch instantaneously between two viewing modes: a **lightweight specification layout for reading** and an **exhibition- and presentation-grade layout for showcasing**.
@@ -235,15 +235,13 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 0.20.0 (2026-12-02)
+
+- feat!(visual): Redesigned the Visual Mode layout menu into five purpose-built options (`Slide (16:10)`, `Vertical Scroll`, `A4 Portrait (1 col)`, `A4 Portrait (2 col)`, and `A4 Landscape (2 col)`). Paginated layouts now keep identical page breaks and column flow across desktop, tablet, smartphone, and print, with magazine-style 2-column booklet typography and automatic slide layout switching during Stage Show. Removed the `ratio` URL parameter and legacy `layout=page` / `layout=single` values in favor of `layout=slide|scroll|a4-portrait-1col|a4-portrait-2col|a4-landscape-2col` (breaking change)
+
 ### 0.19.0 (2026-12-01)
 
 - feat(diagram): Added Web Edition support in Structurizr DSL for hierarchical identifiers (`!identifiers hierarchical`), constants and variables (`!const` / `!constant` / `!var`), the built-in `default` theme, `filtered` views, and expression filters, along with updated samples
 - feat(visual): Added page-view zoom presets (`Fit`, `1:n`, `n:1`) and resolution-independent page scaling so line lengths and layout stay consistent across screens, with a compact style-bar menu on narrow viewports; High-Speed mode and Visual single-page layout now always fill the available preview width
 - feat(visual): Added a clickable Lucivo logo linking to the home page in the bottom-right corner of each page when printing or exporting PDF from Visual mode
 - fix(file-io): Fixed browser Back/Forward navigation when opening another public URL document from an already open URL document
-
-### 0.18.0 (2026-11-28)
-
-- feat(stage): Added a circular magnifier to Stage Show that smoothly tapers magnification back to 1x toward the edge, with selectable diameter (20% / 30% / 40%) and zoom (1.3x / 2.0x / 2.7x) presets
-- feat(ui): Updated the in-app logo and Help button links to open the public README in single-page layout (`layout=single`) with the Spring Mist tone (`tone=spring-mist`)
-- fix(editor): Improved editor line-top measurement accuracy for scroll synchronization by copying individual font properties
