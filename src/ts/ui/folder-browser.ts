@@ -10,12 +10,10 @@ import {
   fetchGitHubTreeFiles,
   fetchMarkdownFromUrl
 } from './url-loader';
-import { findScrollParent } from '../diagram/pan-zoom';
-import { showToast, updateStatus } from './toast';
-import { onLangChange, t } from '../i18n';
+import { showToast } from './toast';
+import { t } from '../i18n';
 import { watchFile } from './file-watch';
-import { clearMathPlotCache } from '../math/plot';
-import { state, DROPPABLE_FILE_PATTERN, runtime } from './state';
+import { DROPPABLE_FILE_PATTERN, runtime } from './state';
 import { isRelativeSrc } from '../markdown/local-images';
 import { scrollBehavior, previewScrollTopOf } from './editor-follow';
 import {
@@ -25,215 +23,30 @@ import {
   type FolderSearchMatch
 } from './folder-search';
 import {
-  closeHeaderMenus,
+  FOLDER_FILE_LIMIT,
+  FOLDER_DEPTH_LIMIT,
+  BUNDLED_SAMPLES,
+  folderDirOf,
+  resolveFolderPath,
+  sortFolderFiles,
+  scanDirectoryHandle,
+  makeHandleFolder,
+  makeInputFolder,
+  clearFolderImageUrls
+} from './folder-store';
+import {
   confirmDiscardEdits,
   prepareLoadedText,
   applyLoadedMarkdown,
   loadBundledSample
-} from './file-menu';
+} from './document-session';
 
-export const FOLDER_FILE_LIMIT = 2000;
-export const FOLDER_DEPTH_LIMIT = 12;
 // 一覧を隠したかどうか（利用者ごとの見た目の好み）を覚えておくキー（DD-FILEIO-044）
 export const FOLDER_COLLAPSED_KEY = 'lucivo.folderPaneCollapsed';
 // 前回のフォルダのハンドルを保存する IndexedDB（DD-FILEIO-043）
 export const RECENT_FOLDER_DB = 'lucivo';
 export const RECENT_FOLDER_STORE = 'handles';
 export const RECENT_FOLDER_KEY = 'recentFolder';
-
-// 開いているフォルダ: { name, files: [{ path, name, dir }], getFile(path) → Promise<File|null> }
-// フォルダから開いた文書の、フォルダの中のパス（フォルダから開いていなければ null）
-// 同梱サンプルとして開いた文書のファイル名（同梱サンプルでなければ null）（DD-FILEIO-053）
-// 同梱サンプルのフォルダ（index.html からの相対パス）と、サンプルのファイル名
-export const SAMPLES_DIR = 'samples';
-export const BUNDLED_SAMPLES = [
-  'visual-sample.md',
-  'notation_sample.md',
-  'notation_sample_extra1.md',
-  'museum-walk-sample.md',
-  'color-museum-sample.md',
-  'print-sample.md',
-  'sample-Structurizr.md',
-  'visual-sample.en.md',
-  'notation_sample.en.md',
-  'notation_sample_extra1.en.md',
-  'museum-walk-sample.en.md',
-  'color-museum-sample.en.md',
-  'print-sample.en.md',
-  'sample-Structurizr.en.md'
-];
-// フォルダの画像のパス → blob URL（読み込み中は Promise）（DD-FILEIO-050）
-export const folderImageUrls = new Map();
-// File System Access API が使えなかったとき、次からはフォルダの選択の入力欄を使う（DD-FILEIO-041）
-
-// 隠しフォルダ（. で始まる）と、依存パッケージの置き場は、たどらない
-export function isSkippedFolderName(name) {
-  return name.startsWith('.') || name === 'node_modules';
-}
-
-export function folderDirOf(path) {
-  const i = path.lastIndexOf('/');
-  return i < 0 ? '' : path.slice(0, i);
-}
-
-// base（フォルダの中のフォルダのパス）から見た相対パスを、フォルダの中のパスにする。フォルダの外へ出るときは null（DD-FILEIO-050）
-export function resolveFolderPath(base, src) {
-  let rel = String(src).split(/[?#]/)[0].replace(/\\/g, '/');
-  try {
-    rel = decodeURIComponent(rel);
-  } catch (_) {
-    // % の並びが壊れているときは、書いたままのパスで探す
-  }
-  const parts = base ? base.split('/') : [];
-  for (const seg of rel.split('/')) {
-    if (seg === '' || seg === '.') continue;
-    if (seg === '..') {
-      if (!parts.length) return null;
-      parts.pop();
-    } else {
-      parts.push(seg);
-    }
-  }
-  return parts.length ? parts.join('/') : null;
-}
-
-export function sortFolderFiles(files) {
-  const collator = new Intl.Collator('ja', { numeric: true, sensitivity: 'base' });
-  // フォルダの直下のファイルを先に、その後はサブフォルダのパスの順、同じフォルダの中は名前の順
-  return files.sort((a, b) => (a.dir === '' ? 0 : 1) - (b.dir === '' ? 0 : 1)
-    || collator.compare(a.dir, b.dir) || collator.compare(a.name, b.name));
-}
-
-// File System Access API のハンドルから、Markdown ファイルを集める（DD-FILEIO-042）
-export async function scanDirectoryHandle(root) {
-  const files = [];
-  let truncated = false;
-  const walk = async (dir, prefix, depth) => {
-    for await (const [name, handle] of dir.entries()) {
-      if (files.length >= FOLDER_FILE_LIMIT) {
-        truncated = true;
-        return;
-      }
-      const path = prefix ? `${prefix}/${name}` : name;
-      if (handle.kind === 'directory') {
-        if (!isSkippedFolderName(name) && depth < FOLDER_DEPTH_LIMIT) await walk(handle, path, depth + 1);
-      } else if (DROPPABLE_FILE_PATTERN.test(name)) {
-        files.push({ path, name, dir: prefix });
-      }
-    }
-  };
-  await walk(root, '', 0);
-  return { files: sortFolderFiles(files), truncated };
-}
-
-export function makeHandleFolder(root, scan) {
-  return {
-    name: root.name,
-    hasLiveHandle: true,
-    files: scan.files,
-    truncated: scan.truncated,
-    async getFile(path) {
-      try {
-        const segs = path.split('/');
-        let dir = root;
-        for (const seg of segs.slice(0, -1)) dir = await dir.getDirectoryHandle(seg);
-        return await (await dir.getFileHandle(segs[segs.length - 1])).getFile();
-      } catch (_) {
-        return null;
-      }
-    }
-  };
-}
-
-// <input webkitdirectory> で選んだファイルの一覧から作る。webkitRelativePath の先頭はフォルダの名前（DD-FILEIO-041）
-export function makeInputFolder(fileList) {
-  const all = new Map();
-  let name = '';
-  for (const file of fileList) {
-    const segs = (file.webkitRelativePath || file.name).split('/');
-    if (!name) name = segs.length > 1 ? segs[0] : '';
-    const inner = segs.length > 1 ? segs.slice(1) : segs;
-    if (inner.slice(0, -1).some(isSkippedFolderName)) continue;
-    all.set(inner.join('/'), file);
-  }
-  const files = [];
-  for (const [path, file] of all) {
-    if (DROPPABLE_FILE_PATTERN.test(file.name)) files.push({ path, name: file.name, dir: folderDirOf(path) });
-  }
-  const truncated = files.length > FOLDER_FILE_LIMIT;
-  return {
-    name: name || t('folder.defaultName'),
-    files: sortFolderFiles(files).slice(0, FOLDER_FILE_LIMIT),
-    truncated,
-    async getFile(path) {
-      return all.get(path) || null;
-    }
-  };
-}
-
-// webkitGetAsEntry() のエントリ（フォルダ）からファイルを再帰的に集める（DD-FILEIO-030）
-export async function scanEntryDirectory(rootEntry) {
-  const files = [];
-  const walk = async (dirEntry, prefix, depth) => {
-    const reader = dirEntry.createReader();
-    const readBatch = () => new Promise((resolve, reject) => reader.readEntries(resolve, reject));
-    while (true) {
-      if (files.length >= FOLDER_FILE_LIMIT) break;
-      const entries = await readBatch();
-      if (!entries || !entries.length) break;
-      for (const ent of entries) {
-        if (files.length >= FOLDER_FILE_LIMIT) break;
-        const path = prefix ? `${prefix}/${ent.name}` : ent.name;
-        if (ent.isDirectory) {
-          if (!isSkippedFolderName(ent.name) && depth < FOLDER_DEPTH_LIMIT) {
-            await walk(ent, path, depth + 1);
-          }
-        } else if (ent.isFile) {
-          const file = await new Promise((resolve, reject) => ent.file(resolve, reject));
-          try {
-            Object.defineProperty(file, 'webkitRelativePath', {
-              value: `${rootEntry.name}/${path}`,
-              configurable: true
-            });
-          } catch (_) {
-            file.webkitRelativePath = `${rootEntry.name}/${path}`;
-          }
-          files.push(file);
-        }
-      }
-    }
-  };
-  await walk(rootEntry, '', 0);
-  return files;
-}
-
-export function getFolderImageUrl(folder, path) {
-  if (!folderImageUrls.has(path)) {
-    if (typeof folder.getImageUrl === 'function') {
-      const url = folder.getImageUrl(path);
-      folderImageUrls.set(path, url);
-      return Promise.resolve(url);
-    }
-    folderImageUrls.set(path, folder.getFile(path).then(file => {
-      const url = file ? URL.createObjectURL(file) : null;
-      // 読み込み中に別のフォルダに替わったら、作った URL を捨てる
-      if (folder !== runtime.openedFolder) {
-        if (url) URL.revokeObjectURL(url);
-        return null;
-      }
-      folderImageUrls.set(path, url);
-      return url;
-    }));
-  }
-  return Promise.resolve(folderImageUrls.get(path));
-}
-
-export function clearFolderImageUrls() {
-  folderImageUrls.forEach(url => {
-    if (typeof url === 'string') URL.revokeObjectURL(url);
-  });
-  folderImageUrls.clear();
-}
 
 export function setOpenedFolder(folder, pushHistory = false) {
   clearFolderImageUrls();
@@ -622,85 +435,6 @@ export function setupFolder() {
 
   setupDocumentLinks();
   loadRecentFolderHandle();
-}
-
-// フロントマターの表示 ON / OFF。モードにかかわらず効き、モードを切り替えても状態を保つ（DD-MARKDOWN-083）
-export function setupFrontMatterToggle() {
-  const btn = document.getElementById('btn-front-matter');
-  if (!btn) return;
-  btn.addEventListener('click', () => {
-    state.showFrontMatter = !state.showFrontMatter;
-    btn.setAttribute('aria-pressed', String(state.showFrontMatter));
-    btn.classList.toggle('is-active', state.showFrontMatter);
-    runtime.renderApp();
-  });
-}
-
-// フローのアニメーション（シグナル・ライト）の表示 ON / OFF（FR-STAGE-001, DD-STAGE-014, #79）
-export function setupAnimationToggle() {
-  const btn = document.getElementById('btn-toggle-animation');
-  if (!btn) return;
-  const syncAnimationToggleUi = () => {
-    const enabled = state.signalLightsEnabled;
-    document.documentElement.classList.toggle('is-animation-off', !enabled);
-    btn.setAttribute('aria-pressed', String(enabled));
-    btn.classList.toggle('is-active', enabled);
-    btn.title = enabled
-      ? t('tools.animationOnTitle')
-      : t('tools.animationOffTitle');
-    const icon = btn.querySelector('svg');
-    if (icon) {
-      icon.classList.toggle('text-amber-500', enabled);
-      icon.classList.toggle('opacity-40', !enabled);
-    }
-  };
-  syncAnimationToggleUi();
-  onLangChange(syncAnimationToggleUi);
-  btn.addEventListener('click', () => {
-    state.signalLightsEnabled = !state.signalLightsEnabled;
-    syncAnimationToggleUi();
-    if ((window as any).LucivoStage?.toggleLights) {
-      (window as any).LucivoStage.toggleLights(state.signalLightsEnabled);
-    }
-    showToast(state.signalLightsEnabled ? t('tools.animationOnToast') : t('tools.animationOffToast'));
-  });
-}
-
-const AMBIENT_EFFECTS_KEY = 'lucivo:ambient-effects';
-
-export function isAmbientEffectsEnabled() {
-  try {
-    return localStorage.getItem(AMBIENT_EFFECTS_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function setAmbientEffectsEnabled(enabled: boolean) {
-  state.ambientEffectsEnabled = Boolean(enabled);
-  try {
-    localStorage.setItem(AMBIENT_EFFECTS_KEY, state.ambientEffectsEnabled ? '1' : '0');
-  } catch {
-    // ignore storage errors
-  }
-  document.documentElement.classList.toggle('has-ambient-effects', state.ambientEffectsEnabled);
-  document.querySelectorAll('#visual-stage-container .exhibition-wrap').forEach(el => {
-    el.classList.toggle('has-ambient-effects', state.ambientEffectsEnabled);
-  });
-}
-
-// Visualモードの背景・前景演出（半透明・すりガラス・水・光・炎・日光のグラデーション＆有機的揺らぎ）ON / OFF（FR-VISUAL-013, DTP-VTPL-096, #202）
-export function setupAmbientEffectsToggle() {
-  const initial = isAmbientEffectsEnabled();
-  state.ambientEffectsEnabled = initial;
-  document.documentElement.classList.toggle('has-ambient-effects', initial);
-  const toggle = document.getElementById('setting-ambient-effects') as HTMLInputElement | null;
-  if (!toggle) return;
-  toggle.checked = initial;
-  toggle.addEventListener('change', () => {
-    setAmbientEffectsEnabled(toggle.checked);
-    showToast(toggle.checked ? t('settings.ambientOnToast') : t('settings.ambientOffToast'));
-  });
 }
 
 function makeRemoteFolder(name, treeSpec, remoteTreeUrl, rawFiles, truncated) {

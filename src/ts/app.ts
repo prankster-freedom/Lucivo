@@ -51,22 +51,34 @@ import {
   closeFileMenu,
   loadBundledSample,
   setupFormatter,
+  resetToEmptyGuide,
+  setFolderListRenderer
+} from './ui/document-session';
+import {
   setupFileMenu,
-  setupFileDrop,
-  resetToEmptyGuide
+  setupFileDrop
 } from './ui/file-menu';
 import { extractMarkdownUrlFromLocation } from './ui/url-loader';
 import { setupFileWatch } from './ui/file-watch';
+import {
+  SAMPLES_DIR,
+  folderImageUrls,
+  folderDirOf,
+  resolveFolderPath,
+  getFolderImageUrl
+} from './ui/folder-store';
 import {
   renderFolderList,
   updateRecentFolderMenu,
   setupDocumentLinks,
   setupFolder,
-  setupFrontMatterToggle,
-  setupAnimationToggle,
-  setupAmbientEffectsToggle,
   loadMarkdownFromUrlParam
 } from './ui/folder-browser';
+import {
+  setupFrontMatterToggle,
+  setupAnimationToggle,
+  setupAmbientEffectsToggle
+} from './ui/display-settings';
 import { takePresentFromUrl, startPendingPresent } from './ui/present-modes';
 import { setupMuseumLightSetting } from './ui/museum-light-setting';
 import { hasBundledSamples, sampleFileNameFromRawUrl } from './ui/sample-source';
@@ -411,6 +423,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setupVisualStageInteractions();
   setupSplitTermLinks();
   setupKeyboardShortcuts();
+  setFolderListRenderer(renderFolderList);
   setupFileMenu();
   setupFileDrop();
   setupFileWatch();
@@ -418,7 +431,21 @@ window.addEventListener('DOMContentLoaded', () => {
   setupUpdateCheck();
   setupDiagramPanZoom();
   ensureSlabVisibilityTracking(document.getElementById('visual-stage-container'));
-  setupLocalImages();
+  setupLocalImages({
+    samplesDir: SAMPLES_DIR,
+    getOpenedFolder: () => runtime.openedFolder,
+    getCurrentFolderPath: () => runtime.currentFolderPath,
+    getCurrentSampleFile: () => runtime.currentSampleFile,
+    getCurrentRemoteFetchUrl: () => runtime.currentRemoteFetchUrl,
+    hasRawHtmlBlocks: () => runtime.rawHtmlBlocks,
+    getCachedImageUrl: (folderPath) => {
+      const cached = folderImageUrls.get(folderPath);
+      return typeof cached === 'string' ? cached : null;
+    },
+    getFolderImageUrl: (folder, folderPath) => getFolderImageUrl(folder as any, folderPath),
+    folderDirOf,
+    resolveFolderPath
+  });
   setupFrontMatterToggle();
   setupAnimationToggle();
   setupAmbientEffectsToggle();

@@ -1,0 +1,221 @@
+import { DROPPABLE_FILE_PATTERN, runtime } from './state';
+import { t } from '../i18n';
+
+export const FOLDER_FILE_LIMIT = 2000;
+export const FOLDER_DEPTH_LIMIT = 12;
+
+// 同梱サンプルのフォルダ（index.html からの相対パス）と、サンプルのファイル名（DD-FILEIO-053）
+export const SAMPLES_DIR = 'samples';
+export const BUNDLED_SAMPLES = [
+  'visual-sample.md',
+  'notation_sample.md',
+  'notation_sample_extra1.md',
+  'museum-walk-sample.md',
+  'color-museum-sample.md',
+  'print-sample.md',
+  'sample-Structurizr.md',
+  'visual-sample.en.md',
+  'notation_sample.en.md',
+  'notation_sample_extra1.en.md',
+  'museum-walk-sample.en.md',
+  'color-museum-sample.en.md',
+  'print-sample.en.md',
+  'sample-Structurizr.en.md'
+];
+
+export interface FolderFileEntry {
+  path: string;
+  name: string;
+  dir: string;
+}
+
+export interface OpenedFolder {
+  name: string;
+  files: FolderFileEntry[];
+  truncated: boolean;
+  hasLiveHandle?: boolean;
+  isRemote?: boolean;
+  remoteTreeUrl?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  getFile: (path: string) => Promise<any>;
+  getImageUrl?: (path: string) => string;
+}
+
+// フォルダの画像のパス → blob URL（読み込み中は Promise）（DD-FILEIO-050）
+export const folderImageUrls = new Map<string, string | null | Promise<string | null>>();
+
+// 隠しフォルダ（. で始まる）と、依存パッケージの置き場は、たどらない
+export function isSkippedFolderName(name: string): boolean {
+  return name.startsWith('.') || name === 'node_modules';
+}
+
+export function folderDirOf(path: string): string {
+  const i = path.lastIndexOf('/');
+  return i < 0 ? '' : path.slice(0, i);
+}
+
+// base（フォルダの中のフォルダのパス）から見た相対パスを、フォルダの中のパスにする。フォルダの外へ出るときは null（DD-FILEIO-050）
+export function resolveFolderPath(base: string, src: string): string | null {
+  let rel = String(src).split(/[?#]/)[0].replace(/\\/g, '/');
+  try {
+    rel = decodeURIComponent(rel);
+  } catch (_) {
+    // % の並びが壊れているときは、書いたままのパスで探す
+  }
+  const parts = base ? base.split('/') : [];
+  for (const seg of rel.split('/')) {
+    if (seg === '' || seg === '.') continue;
+    if (seg === '..') {
+      if (!parts.length) return null;
+      parts.pop();
+    } else {
+      parts.push(seg);
+    }
+  }
+  return parts.length ? parts.join('/') : null;
+}
+
+export function sortFolderFiles<T extends FolderFileEntry>(files: T[]): T[] {
+  const collator = new Intl.Collator('ja', { numeric: true, sensitivity: 'base' });
+  // フォルダの直下のファイルを先に、その後はサブフォルダのパスの順、同じフォルダの中は名前の順
+  return files.sort((a, b) => (a.dir === '' ? 0 : 1) - (b.dir === '' ? 0 : 1)
+    || collator.compare(a.dir, b.dir) || collator.compare(a.name, b.name));
+}
+
+// File System Access API のハンドルから、Markdown ファイルを集める（DD-FILEIO-042）
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function scanDirectoryHandle(root: any): Promise<{ files: FolderFileEntry[]; truncated: boolean }> {
+  const files: FolderFileEntry[] = [];
+  let truncated = false;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const walk = async (dir: any, prefix: string, depth: number) => {
+    for await (const [name, handle] of dir.entries()) {
+      if (files.length >= FOLDER_FILE_LIMIT) {
+        truncated = true;
+        return;
+      }
+      const path = prefix ? `${prefix}/${name}` : name;
+      if (handle.kind === 'directory') {
+        if (!isSkippedFolderName(name) && depth < FOLDER_DEPTH_LIMIT) await walk(handle, path, depth + 1);
+      } else if (DROPPABLE_FILE_PATTERN.test(name)) {
+        files.push({ path, name, dir: prefix });
+      }
+    }
+  };
+  await walk(root, '', 0);
+  return { files: sortFolderFiles(files), truncated };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function makeHandleFolder(root: any, scan: { files: FolderFileEntry[]; truncated: boolean }): OpenedFolder {
+  return {
+    name: root.name,
+    hasLiveHandle: true,
+    files: scan.files,
+    truncated: scan.truncated,
+    async getFile(path: string) {
+      try {
+        const segs = path.split('/');
+        let dir = root;
+        for (const seg of segs.slice(0, -1)) dir = await dir.getDirectoryHandle(seg);
+        return await (await dir.getFileHandle(segs[segs.length - 1])).getFile();
+      } catch (_) {
+        return null;
+      }
+    }
+  };
+}
+
+// <input webkitdirectory> で選んだファイルの一覧から作る。webkitRelativePath の先頭はフォルダの名前（DD-FILEIO-041）
+export function makeInputFolder(fileList: Iterable<File>): OpenedFolder {
+  const all = new Map<string, File>();
+  let name = '';
+  for (const file of fileList) {
+    const segs = (file.webkitRelativePath || file.name).split('/');
+    if (!name) name = segs.length > 1 ? segs[0] : '';
+    const inner = segs.length > 1 ? segs.slice(1) : segs;
+    if (inner.slice(0, -1).some(isSkippedFolderName)) continue;
+    all.set(inner.join('/'), file);
+  }
+  const files: FolderFileEntry[] = [];
+  for (const [path, file] of all) {
+    if (DROPPABLE_FILE_PATTERN.test(file.name)) files.push({ path, name: file.name, dir: folderDirOf(path) });
+  }
+  const truncated = files.length > FOLDER_FILE_LIMIT;
+  return {
+    name: name || t('folder.defaultName'),
+    files: sortFolderFiles(files).slice(0, FOLDER_FILE_LIMIT),
+    truncated,
+    async getFile(path: string) {
+      return all.get(path) || null;
+    }
+  };
+}
+
+// webkitGetAsEntry() のエントリ（フォルダ）からファイルを再帰的に集める（DD-FILEIO-030）
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function scanEntryDirectory(rootEntry: any): Promise<File[]> {
+  const files: File[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const walk = async (dirEntry: any, prefix: string, depth: number) => {
+    const reader = dirEntry.createReader();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const readBatch = () => new Promise<any[]>((resolve, reject) => reader.readEntries(resolve, reject));
+    while (true) {
+      if (files.length >= FOLDER_FILE_LIMIT) break;
+      const entries = await readBatch();
+      if (!entries || !entries.length) break;
+      for (const ent of entries) {
+        if (files.length >= FOLDER_FILE_LIMIT) break;
+        const path = prefix ? `${prefix}/${ent.name}` : ent.name;
+        if (ent.isDirectory) {
+          if (!isSkippedFolderName(ent.name) && depth < FOLDER_DEPTH_LIMIT) {
+            await walk(ent, path, depth + 1);
+          }
+        } else if (ent.isFile) {
+          const file = await new Promise<File>((resolve, reject) => ent.file(resolve, reject));
+          try {
+            Object.defineProperty(file, 'webkitRelativePath', {
+              value: `${rootEntry.name}/${path}`,
+              configurable: true
+            });
+          } catch (_) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (file as any).webkitRelativePath = `${rootEntry.name}/${path}`;
+          }
+          files.push(file);
+        }
+      }
+    }
+  };
+  await walk(rootEntry, '', 0);
+  return files;
+}
+
+export function getFolderImageUrl(folder: OpenedFolder, path: string): Promise<string | null> {
+  if (!folderImageUrls.has(path)) {
+    if (typeof folder.getImageUrl === 'function') {
+      const url = folder.getImageUrl(path);
+      folderImageUrls.set(path, url);
+      return Promise.resolve(url);
+    }
+    folderImageUrls.set(path, folder.getFile(path).then((file: Blob | null) => {
+      const url = file ? URL.createObjectURL(file) : null;
+      // 読み込み中に別のフォルダに替わったら、作った URL を捨てる
+      if (folder !== runtime.openedFolder) {
+        if (url) URL.revokeObjectURL(url);
+        return null;
+      }
+      folderImageUrls.set(path, url);
+      return url;
+    }));
+  }
+  return Promise.resolve(folderImageUrls.get(path) ?? null);
+}
+
+export function clearFolderImageUrls(): void {
+  folderImageUrls.forEach(url => {
+    if (typeof url === 'string') URL.revokeObjectURL(url);
+  });
+  folderImageUrls.clear();
+}
