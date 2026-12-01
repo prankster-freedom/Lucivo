@@ -11,7 +11,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_TONES_DIR = path.join(ROOT, 'doc', '0.DTP', 'assets', 'color-tones');
 const DEFAULT_RETIRED_PATH = path.join(DEFAULT_TONES_DIR, 'retired.json');
-const DEFAULT_STATE_PATH = path.join(ROOT, 'src', 'ts', 'ui', 'state.ts');
+const DEFAULT_STATE_PATH = path.join(ROOT, 'src', 'ts', 'ui', 'themes.ts');
 
 function formatAnalyticsId(num, id) {
   return `${String(num).padStart(3, '0')}-${id}`;
@@ -20,7 +20,7 @@ function formatAnalyticsId(num, id) {
 function parseColorTonesFromState(stateSource) {
   const blockMatch = stateSource.match(/export const COLOR_TONES:\s*ColorToneSpec\[\]\s*=\s*\[([\s\S]*?)\n\];/);
   if (!blockMatch) {
-    throw new Error('src/ts/ui/state.ts から COLOR_TONES の定義が見つかりません。');
+    throw new Error('src/ts/ui/themes.ts から COLOR_TONES の定義が見つかりません。');
   }
   const entries = [];
   const itemRe = /\{\s*id:\s*'([^']+)',\s*analyticsId:\s*'([^']+)'/g;

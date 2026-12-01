@@ -1,0 +1,544 @@
+import { mixHex } from '../utils/color';
+import { t, type I18nKey } from '../i18n';
+
+export const THEMES = {
+  light: {
+    cobalt: {
+      name: 'Cobalt',
+      canvasBg: '#FFFFFF',
+      clusterBg: '#F8FAFC',
+      clusterBorder: '#94A3B8',
+      nodeBg: '#FFFFFF',
+      nodeStroke: '#2563EB',
+      nodeText: '#0F172A',
+      edgeStroke: '#475569',
+      edgeLabelBg: '#FFFFFF',
+      edgeLabelBorder: '#CBD5E1',
+      edgeLabelText: '#1E3A8A'
+    },
+    emerald: {
+      name: 'Emerald',
+      canvasBg: '#FFFFFF',
+      clusterBg: '#F8FAFC',
+      clusterBorder: '#94A3B8',
+      nodeBg: '#FFFFFF',
+      nodeStroke: '#059669',
+      nodeText: '#0F172A',
+      edgeStroke: '#475569',
+      edgeLabelBg: '#FFFFFF',
+      edgeLabelBorder: '#CBD5E1',
+      edgeLabelText: '#064E3B'
+    },
+    amber: {
+      name: 'Amber',
+      canvasBg: '#FFFFFF',
+      clusterBg: '#F8FAFC',
+      clusterBorder: '#94A3B8',
+      nodeBg: '#FFFFFF',
+      nodeStroke: '#D97706',
+      nodeText: '#0F172A',
+      edgeStroke: '#57534E',
+      edgeLabelBg: '#FFFFFF',
+      edgeLabelBorder: '#CBD5E1',
+      edgeLabelText: '#78350F'
+    },
+    slate: {
+      name: 'Royal',
+      canvasBg: '#FFFFFF',
+      clusterBg: '#F8FAFC',
+      clusterBorder: '#94A3B8',
+      nodeBg: '#FFFFFF',
+      nodeStroke: '#7C3AED',
+      nodeText: '#0F172A',
+      edgeStroke: '#475569',
+      edgeLabelBg: '#FFFFFF',
+      edgeLabelBorder: '#CBD5E1',
+      edgeLabelText: '#4C1D95'
+    }
+  },
+  dark: {
+    cobalt: {
+      name: 'Cobalt',
+      canvasBg: '#0F172A',
+      clusterBg: '#0B1120',
+      clusterBorder: '#334155',
+      nodeBg: '#1E293B',
+      nodeStroke: '#38BDF8',
+      nodeText: '#F8FAFC',
+      edgeStroke: '#94A3B8',
+      edgeLabelBg: '#1E293B',
+      edgeLabelBorder: '#475569',
+      edgeLabelText: '#E0F2FE'
+    },
+    emerald: {
+      name: 'Emerald',
+      canvasBg: '#06120E',
+      clusterBg: '#091914',
+      clusterBorder: '#1E4638',
+      nodeBg: '#0F2920',
+      nodeStroke: '#34D399',
+      nodeText: '#F8FAFC',
+      edgeStroke: '#6EE7B7',
+      edgeLabelBg: '#0F2920',
+      edgeLabelBorder: '#1E4638',
+      edgeLabelText: '#D1FAE5'
+    },
+    amber: {
+      name: 'Amber',
+      canvasBg: '#120E07',
+      clusterBg: '#1C150B',
+      clusterBorder: '#452A0B',
+      nodeBg: '#291D0E',
+      nodeStroke: '#FBBF24',
+      nodeText: '#F8FAFC',
+      edgeStroke: '#FCD34D',
+      edgeLabelBg: '#291D0E',
+      edgeLabelBorder: '#452A0B',
+      edgeLabelText: '#FEF3C7'
+    },
+    slate: {
+      name: 'Royal',
+      canvasBg: '#0D0917',
+      clusterBg: '#150F26',
+      clusterBorder: '#3B2366',
+      nodeBg: '#21173B',
+      nodeStroke: '#C084FC',
+      nodeText: '#F8FAFC',
+      edgeStroke: '#D8B4FE',
+      edgeLabelBg: '#21173B',
+      edgeLabelBorder: '#3B2366',
+      edgeLabelText: '#F3E8FF'
+    }
+  }
+} as const;
+
+export interface VisualThemeSpec {
+  clusterBg: string;
+  clusterBorder: string;
+  nodeBg: string;
+  nodeStroke: string;
+  nodeText: string;
+  edgeStroke: string;
+  edgeLabelBg: string;
+  edgeLabelBorder: string;
+  edgeLabelText: string;
+  secondary: string;
+  tertiary: string;
+  lifeline: string;
+  activationBg: string;
+  activationBorder: string;
+  canvasBg?: string;
+}
+
+// Visual Stage のカード背景はどのスタイルも明るい色のため、Light / Dark によらずこの配色で描画する
+export const VISUAL_THEMES: Record<string, VisualThemeSpec> = {
+  shapes: {
+    clusterBg: '#F5FBFA',
+    clusterBorder: '#94A3B8',
+    nodeBg: '#FBE3B0',
+    nodeStroke: '#D9902A',
+    nodeText: '#1E293B',
+    edgeStroke: '#475569',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#CBD5E1',
+    edgeLabelText: '#1E293B',
+    secondary: '#C9F1F6',
+    tertiary: '#F8D9D3',
+    lifeline: '#475569',
+    activationBg: '#C9F1F6',
+    activationBorder: '#0E7490'
+  },
+  cards: {
+    clusterBg: '#FFFFFF',
+    clusterBorder: '#CBD5E1',
+    nodeBg: '#FFFFFF',
+    nodeStroke: '#E29578',
+    nodeText: '#0F172A',
+    edgeStroke: '#64748B',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#E2E8F0',
+    edgeLabelText: '#0F172A',
+    secondary: '#DCE3F6',
+    tertiary: '#D3EBEC',
+    lifeline: '#7C8BA1',
+    activationBg: '#FBE7B5',
+    activationBorder: '#C98A12'
+  },
+  circles: {
+    clusterBg: '#F8FAFC',
+    clusterBorder: '#7EA6BF',
+    nodeBg: '#D7E6EF',
+    nodeStroke: '#7EA6BF',
+    nodeText: '#2B2D42',
+    edgeStroke: '#3D464D',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#7EA6BF',
+    edgeLabelText: '#2B2D42',
+    secondary: '#F3CFCB',
+    tertiary: '#F6E3C8',
+    lifeline: '#6D597A',
+    activationBg: '#F3CFCB',
+    activationBorder: '#D45D53'
+  },
+  editorial: {
+    clusterBg: '#FFFDF7',
+    clusterBorder: '#C9BFA5',
+    nodeBg: '#FFFFFF',
+    nodeStroke: '#D68C8C',
+    nodeText: '#2B2D42',
+    edgeStroke: '#6F8A55',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#C9BFA5',
+    edgeLabelText: '#2B2D42',
+    secondary: '#E4ECD9',
+    tertiary: '#F3E1E1',
+    lifeline: '#8FA876',
+    activationBg: '#E4ECD9',
+    activationBorder: '#6F8A55'
+  }
+};
+
+// Dark の Visual Stage の配色（DD-MERMAID-044）。カード背景が暗くなるため、背景の上に直接描く線・文字を明るくする。
+export const VISUAL_DARK_BASE = {
+  clusterBg: '#1B2433',
+  clusterBorder: '#64748B',
+  nodeBg: '#1E293B',
+  nodeText: '#F1F5F9',
+  edgeStroke: '#CBD5E1',
+  edgeLabelBg: '#1E293B',
+  edgeLabelBorder: '#475569',
+  edgeLabelText: '#F1F5F9',
+  lifeline: '#94A3B8',
+  canvasBg: '#111827'
+};
+
+export const VISUAL_DARK_ACCENTS: Record<string, Partial<VisualThemeSpec>> = {
+  shapes: { clusterBg: '#16302F', secondary: '#155E75', tertiary: '#7C3A2E', activationBg: '#164E63' },
+  cards: { secondary: '#3B4A75', tertiary: '#1F5254', activationBg: '#4A3A1A' },
+  circles: { secondary: '#2F5266', tertiary: '#6B2E2A', activationBg: '#5A2B27' },
+  editorial: { clusterBg: '#2A251C', secondary: '#3F4D33', tertiary: '#5A3535', activationBg: '#3F4D33' }
+};
+
+export const VISUAL_THEMES_DARK: Record<string, VisualThemeSpec> = Object.fromEntries(
+  Object.entries(VISUAL_THEMES).map(([style, spec]) => [style, { ...spec, ...VISUAL_DARK_BASE, ...(VISUAL_DARK_ACCENTS[style] || {}) }])
+);
+export const VISUAL_STYLE_KEYS = Object.keys(VISUAL_THEMES);
+
+// Visual Stage のノード装飾（g.node の形・塗りの置き換え）を適用する図種（FR-MERMAID-003）
+export const NODE_DECORATED_TYPES = ['flowchart-v2', 'flowchart', 'stateDiagram'];
+
+// 図種ごとの矢印の既定の形状（FR-MERMAID-005）。フローチャートは業務フロー図で一般的な直角にする
+export const DEFAULT_CURVES: Record<string, string> = { flowchart: 'step', state: 'smooth', class: 'step' };
+export const CURVE_LABELS: Record<string, string> = { smooth: '曲線', step: '直角', straight: '直線' };
+
+// 図の中の文字が判読できる表示上の最小サイズと、小さな図の拡大の上限
+export const MIN_FIT_FONT_PX = 10;
+export const MAX_FIT_SCALE = 1.5;
+// 図の周りの広い余白を詰める図種（DD-MERMAID-048）
+export const TIGHT_VIEWBOX_TYPES = ['timeline', 'journey'];
+
+// マインドマップなどの枝ごとの色（cScale）と円グラフの色（pie）（DD-MERMAID-045）
+export const DARK_SECTION_HUES = [215, 172, 262, 32, 145, 330, 195, 12, 95, 285, 50, 240];
+
+// スタイルごとの 4 色（CSS の --vs-c1〜c4 と同じ値。DTP-VTPL-070）
+export const VISUAL_STYLE_PALETTES: Record<string, string[]> = {
+  shapes: ['#E29578', '#EBB453', '#6CC4C9', '#9CCB86'],
+  cards: ['#E29578', '#E6B34B', '#A3B4E4', '#6DB1B4'],
+  circles: ['#D45D53', '#7EA6BF', '#ECB674', '#7D9763'],
+  editorial: ['#D68C8C', '#8FA876', '#C9A66B', '#8FA3B8']
+};
+
+// 採用カラートーン（AST-145 より選定、#221）。'default' はスタイル準拠
+export interface ToneModeSpec {
+  c1: string;
+  c2: string;
+  c3: string;
+  c4: string;
+  canvasBg: string;
+  cardBg: string;
+  edge: string;
+  text: string;
+  glow: string;
+}
+export interface ColorToneSpec {
+  id: string;
+  analyticsId: string;
+  label: string;
+  light: ToneModeSpec;
+  dark: ToneModeSpec;
+}
+export const COLOR_TONES: ColorToneSpec[] = [
+  {
+    id: 'default',
+    analyticsId: '000-default',
+    label: 'スタイル準拠',
+    light: { c1: '#2563EB', c2: '#0EA5E9', c3: '#10B981', c4: '#F59E0B', canvasBg: '#FFFFFF', cardBg: '#F8FAFC', edge: '#475569', text: '#0F172A', glow: '#38BDF8' },
+    dark: { c1: '#38BDF8', c2: '#818CF8', c3: '#34D399', c4: '#FBBF24', canvasBg: '#0B101B', cardBg: '#161F30', edge: '#94A3B8', text: '#F8FAFC', glow: '#7DD3FC' }
+  },
+  // 1. パステル・フェミニン・ニュアンス（綿菓子＋新選定 3 種）
+  {
+    id: 'cotton-candy',
+    analyticsId: '171-cotton-candy',
+    label: '綿菓子',
+    light: { c1: '#BDB5DA', c2: '#FCDBC3', c3: '#CEEAF5', c4: '#FDF0F7', canvasBg: '#FDF0F7', cardBg: '#F8EBF5', edge: '#878299', text: '#855070', glow: '#FCDBC3' },
+    dark: { c1: '#B6A9E3', c2: '#F5C9A8', c3: '#C5EDFD', c4: '#EBD1DF', canvasBg: '#3D3948', cardBg: '#534E62', edge: '#ACA6BE', text: '#DACFF7', glow: '#F1CCB1' }
+  },
+  {
+    id: 'spring-mist',
+    analyticsId: '002-spring-mist',
+    label: '春霞のさくら',
+    light: { c1: '#F2D7DA', c2: '#F4ECD2', c3: '#D9EADC', c4: '#D8E2F0', canvasBg: '#FBF0F2', cardBg: '#FFF8F9', edge: '#997E81', text: '#8B4F5D', glow: '#F4B8C4' },
+    dark: { c1: '#E8BCC2', c2: '#E6DBB5', c3: '#BCE0C3', c4: '#BCCCE6', canvasBg: '#42363D', cardBg: '#5D4D56', edge: '#93787B', text: '#EFC7DE', glow: '#F9D5DC' }
+  },
+  {
+    id: 'lavender-apricot',
+    analyticsId: '054-lavender-apricot',
+    label: 'ラベンダーと杏',
+    light: { c1: '#FAC294', c2: '#DBB5C9', c3: '#DEDCE4', c4: '#FDEADF', canvasBg: '#FDEADF', cardBg: '#FDE7D9', edge: '#928379', text: '#765744', glow: '#FAC294' },
+    dark: { c1: '#FFBB82', c2: '#DDA0C1', c3: '#D3CDE2', c4: '#FFE3D2', canvasBg: '#383029', cardBg: '#52473D', edge: '#8B7D72', text: '#D8C3AF', glow: '#FFC79A' }
+  },
+  {
+    id: 'dried-rose',
+    analyticsId: '106-dried-rose',
+    label: 'ドライローズ',
+    light: { c1: '#D68942', c2: '#7B3341', c3: '#CA9790', c4: '#F7E3E1', canvasBg: '#F7E3E1', cardBg: '#F4DCD4', edge: '#918378', text: '#5B3B38', glow: '#D68942' },
+    dark: { c1: '#EEA669', c2: '#D57F8C', c3: '#E3ABA4', c4: '#F2D4D1', canvasBg: '#211A14', cardBg: '#3F342C', edge: '#8B7D72', text: '#D8C4B2', glow: '#E29857' }
+  },
+  {
+    id: 'peach-blossom',
+    analyticsId: '052-peach-blossom',
+    label: '桃の花',
+    light: { c1: '#F8C1B8', c2: '#FEECD9', c3: '#FCE0DE', c4: '#FEECD9', canvasBg: '#FFFCF9', cardBg: '#FFF8F2', edge: '#9A7F7A', text: '#875E2F', glow: '#F8C1B8' },
+    dark: { c1: '#F4A295', c2: '#FEE5C9', c3: '#F4C9C6', c4: '#FEE5C9', canvasBg: '#483734', cardBg: '#644E4A', edge: '#947974', text: '#F9CAC1', glow: '#FFC4BA' }
+  },
+  {
+    id: 'lime-aqua-dune',
+    analyticsId: '066-lime-aqua-dune',
+    label: 'ライムとアクアの砂丘',
+    light: { c1: '#F4ED87', c2: '#D9C6A4', c3: '#CDE8EC', c4: '#FDEADF', canvasBg: '#FDEADF', cardBg: '#FCEAD8', edge: '#8F8476', text: '#765744', glow: '#F4ED87' },
+    dark: { c1: '#E5DA4A', c2: '#D2B379', c3: '#B0DCE2', c4: '#FFE3D2', canvasBg: '#3D3C32', cardBg: '#535244', edge: '#828171', text: '#D9D7BC', glow: '#E0D978' }
+  },
+  {
+    id: 'lemon-meringue',
+    analyticsId: '093-lemon-meringue',
+    label: 'レモンメレンゲ',
+    light: { c1: '#E5E460', c2: '#F8F09B', c3: '#D4DCEF', c4: '#F7F8F6', canvasBg: '#F7F8F6', cardBg: '#F6F6EA', edge: '#878871', text: '#555519', glow: '#E5E460' },
+    dark: { c1: '#DCD900', c2: '#E6DA68', c3: '#C3D0EF', c4: '#D6DDCF', canvasBg: '#3D3D2E', cardBg: '#53533F', edge: '#82836B', text: '#E6E6BD', glow: '#DFDC33' }
+  },
+  {
+    id: 'lilac-snow',
+    analyticsId: '160-lilac-snow',
+    label: 'ライラックと雪',
+    light: { c1: '#ECDDEE', c2: '#FFFAFB', c3: '#ECDDEE', c4: '#FFFAFB', canvasBg: '#FFFAFB', cardBg: '#FDF8FA', edge: '#908093', text: '#905463', glow: '#ECDDEE' },
+    dark: { c1: '#E2C9E5', c2: '#E9D5D9', c3: '#E2C9E5', c4: '#E9D5D9', canvasBg: '#423844', cardBg: '#5A4D5D', edge: '#8A7A8C', text: '#E8CCED', glow: '#DFCEE1' }
+  },
+  // 2. 明快・ビジネス・ポップ
+  {
+    id: 'cobalt-workshop',
+    analyticsId: '010-cobalt-workshop',
+    label: '晴天の工作舎',
+    light: { c1: '#D42A44', c2: '#E0B414', c3: '#22A046', c4: '#2266CC', canvasBg: '#ECF3FB', cardBg: '#F7FAFE', edge: '#9A7E7E', text: '#173B5F', glow: '#38BDF8' },
+    dark: { c1: '#EB576D', c2: '#ECC63E', c3: '#45BD68', c4: '#4D8AE6', canvasBg: '#101B30', cardBg: '#2A3854', edge: '#877B8F', text: '#C3D6F7', glow: '#7DD3FC' }
+  },
+  {
+    id: 'morning-window',
+    analyticsId: '001-morning-window',
+    label: '朝の窓辺',
+    light: { c1: '#F3A7B0', c2: '#F6E08E', c3: '#A8DBB0', c4: '#A9C4EC', canvasBg: '#EEF5FB', cardBg: '#F9FCFE', edge: '#997E81', text: '#25577B', glow: '#7DD3FC' },
+    dark: { c1: '#F5B7BF', c2: '#F8E7A6', c3: '#B8E3BF', c4: '#B9CFF0', canvasBg: '#263345', cardBg: '#3C4D64', edge: '#9BB0CC', text: '#BCD4F5', glow: '#BAE6FD' }
+  },
+  // 3. ペール・淡色
+  {
+    id: 'blush-chambray',
+    analyticsId: '023-blush-chambray',
+    label: '頬紅とシャンブレー',
+    light: { c1: '#D4B6A4', c2: '#FBD3C5', c3: '#D5D6D9', c4: '#FBEFE1', canvasBg: '#FBEFE1', cardBg: '#F8E8DD', edge: '#928379', text: '#725C40', glow: '#FBD3C5' },
+    dark: { c1: '#DBA787', c2: '#FFD9CC', c3: '#C9CEDD', c4: '#E9D4BC', canvasBg: '#382F2A', cardBg: '#52463F', edge: '#A8988E', text: '#DBC0B2', glow: '#F6C9B9' }
+  },
+  {
+    id: 'butterfly-sketch',
+    analyticsId: '107-butterfly-sketch',
+    label: '蝶のスケッチ',
+    light: { c1: '#94376B', c2: '#642430', c3: '#FDD59C', c4: '#F2BCD7', canvasBg: '#FFF9F0', cardBg: '#FEF0DC', edge: '#977E89', text: '#62440D', glow: '#FDD59C' },
+    dark: { c1: '#E478B1', c2: '#CF717E', c3: '#FDCF8D', c4: '#FBBCDC', canvasBg: '#1A0F14', cardBg: '#3C2C33', edge: '#917883', text: '#E0B7C9', glow: '#FACC8A' }
+  },
+  // 4. ナチュラル・和・アース・ミニマル
+  {
+    id: 'matcha-wagashi',
+    analyticsId: '017-matcha-wagashi',
+    label: '抹茶と和三盆',
+    light: { c1: '#7D9763', c2: '#DFC69E', c3: '#C78A8B', c4: '#5E5448', canvasBg: '#F3EFE2', cardBg: '#FAF8F0', edge: '#81897A', text: '#685E3E', glow: '#9CCB86' },
+    dark: { c1: '#99B37F', c2: '#EAD6B5', c3: '#DAA3A4', c4: '#9F9383', canvasBg: '#22281F', cardBg: '#3B4336', edge: '#7B8374', text: '#B9C8B1', glow: '#B8E0A4' }
+  },
+  {
+    id: 'terracotta-courtyard',
+    analyticsId: '019-terracotta-courtyard',
+    label: 'テラコッタの中庭',
+    light: { c1: '#D46A52', c2: '#D69F4E', c3: '#839760', c4: '#B89F8D', canvasBg: '#F5ECE2', cardBg: '#FCF7F1', edge: '#94817D', text: '#705A3F', glow: '#EA6A47' },
+    dark: { c1: '#E48670', c2: '#E6B56A', c3: '#9EB37B', c4: '#CBB5A6', canvasBg: '#271E19', cardBg: '#463932', edge: '#8E7B77', text: '#D1B7A9', glow: '#FF9D80' }
+  },
+  // 5. クール・マリン・レトロ・夕暮れ
+  {
+    id: 'nordic-frost',
+    analyticsId: '018-nordic-frost',
+    label: '北欧の霜柱',
+    light: { c1: '#7EA6BF', c2: '#A5C7D9', c3: '#B2B8D6', c4: '#CBD5E1', canvasBg: '#EBF3F8', cardBg: '#F6FAFC', edge: '#798993', text: '#436478', glow: '#A5F3FC' },
+    dark: { c1: '#9EC1D6', c2: '#BDD9E8', c3: '#C8CDE6', c4: '#9EAEC3', canvasBg: '#2F3B4B', cardBg: '#445368', edge: '#9EB0C6', text: '#C4D5EB', glow: '#CFFAFE' }
+  },
+  {
+    id: 'sea-glass-shore',
+    analyticsId: '013-sea-glass-shore',
+    label: 'シーグラスの浜辺',
+    light: { c1: '#3A4A9A', c2: '#2A6A7A', c3: '#2A9A6A', c4: '#A8C84A', canvasBg: '#E8F5F7', cardBg: '#F4FBFC', edge: '#818695', text: '#38636A', glow: '#0EA5B7' },
+    dark: { c1: '#8297FD', c2: '#52A9BE', c3: '#49C48F', c4: '#BFE063', canvasBg: '#1B313A', cardBg: '#2E4B57', edge: '#75828E', text: '#B8D5E2', glow: '#4FD8E8' }
+  },
+  {
+    id: 'amber-sunset',
+    analyticsId: '014-amber-sunset',
+    label: '琥珀の夕暮れ',
+    light: { c1: '#E89B3C', c2: '#E06A5A', c3: '#B84D6F', c4: '#6D597A', canvasBg: '#F9EFE4', cardBg: '#FFF8F1', edge: '#908477', text: '#735B41', glow: '#F59E0B' },
+    dark: { c1: '#F2AF5C', c2: '#EB8678', c3: '#D16F8E', c4: '#9983A9', canvasBg: '#231921', cardBg: '#433540', edge: '#8A7E71', text: '#C9B1C4', glow: '#FCD34D' }
+  },
+  // 6. 重厚・シック・サイバー
+  {
+    id: 'midnight-library',
+    analyticsId: '007-midnight-library',
+    label: '夜を編む図書館',
+    light: { c1: '#6E2A35', c2: '#6E5C1F', c3: '#265A35', c4: '#26406A', canvasBg: '#ECE7DC', cardBg: '#F6F3EC', edge: '#9A7E80', text: '#4C3800', glow: '#D4AF37' },
+    dark: { c1: '#CC6B79', c2: '#C2A64B', c3: '#549E6A', c4: '#6389C6', canvasBg: '#121826', cardBg: '#2D3548', edge: '#877B8F', text: '#BBCBEE', glow: '#F3D56B' }
+  },
+  {
+    id: 'black-blossom',
+    analyticsId: '113-black-blossom',
+    label: '黒と白い花',
+    light: { c1: '#F3AE93', c2: '#3A4F59', c3: '#353439', c4: '#D5D6D9', canvasBg: '#F9F9F9', cardBg: '#F0F1F2', edge: '#93827B', text: '#56392E', glow: '#F3AE93' },
+    dark: { c1: '#FFB99E', c2: '#7C9AA9', c3: '#918BA6', c4: '#D1D5E0', canvasBg: '#19100D', cardBg: '#3A2D29', edge: '#8D7C75', text: '#DFC4BC', glow: '#FFBCA1' }
+  },
+  {
+    id: 'cyber-prism',
+    analyticsId: '020-cyber-prism',
+    label: '分光プリズムと黒曜石',
+    light: { c1: '#0284C7', c2: '#DB2777', c3: '#7C3AED', c4: '#059669', canvasBg: '#EBF2F8', cardBg: '#F6FAFD', edge: '#728797', text: '#00314F', glow: '#00F0FF' },
+    dark: { c1: '#38BDF8', c2: '#F472B6', c3: '#A78BFA', c4: '#34D399', canvasBg: '#0E1422', cardBg: '#2C3548', edge: '#738295', text: '#C8D8F9', glow: '#67E8F9' }
+  }
+];
+
+export const VISUAL_STYLE_PALETTES_DARK: Record<string, string[]> = {
+  shapes: ['#FF8C6B', '#FFC44D', '#4ADCEB', '#7FE07E'],
+  cards: ['#FF9472', '#FFC857', '#96B0FF', '#56DDD0'],
+  circles: ['#FF7D70', '#7AC4F5', '#FFC166', '#9CD868'],
+  editorial: ['#F09B9B', '#A9CF87', '#E6BE6E', '#9CC0E6']
+};
+
+export function findToneEntry(toneId = 'default'): ColorToneSpec {
+  return COLOR_TONES.find(entry => entry.id === toneId) || COLOR_TONES[0];
+}
+
+export function resolveVisualPalette(style: string, appearance = 'light', toneId = 'default'): string[] {
+  if (toneId && toneId !== 'default') {
+    const mode = appearance === 'dark' ? findToneEntry(toneId).dark : findToneEntry(toneId).light;
+    return [mode.c1, mode.c2, mode.c3, mode.c4];
+  }
+  if (appearance === 'dark') {
+    return VISUAL_STYLE_PALETTES_DARK[style] || VISUAL_STYLE_PALETTES_DARK.shapes;
+  }
+  return VISUAL_STYLE_PALETTES[style] || VISUAL_STYLE_PALETTES.shapes;
+}
+
+export function buildDarkSectionScale(toneId = 'default'): Record<string, string> {
+  const vars: Record<string, string> = {};
+  if (toneId && toneId !== 'default') {
+    const entry = findToneEntry(toneId);
+    const palette = [entry.dark.c1, entry.dark.c2, entry.dark.c3, entry.dark.c4];
+    const fillWeights = [0.46, 0.58, 0.34];
+    const pieWeights = [0.22, 0.42, 0.58];
+    for (let i = 0; i < 12; i++) {
+      const base = palette[i % 4];
+      const band = Math.floor(i / 4);
+      vars[`cScale${i}`] = mixHex(base, entry.dark.canvasBg, fillWeights[band]);
+      vars[`cScalePeer${i}`] = base;
+      vars[`cScaleLabel${i}`] = entry.dark.text;
+      vars[`pie${i + 1}`] = mixHex(base, entry.dark.canvasBg, pieWeights[band]);
+    }
+    return vars;
+  }
+  DARK_SECTION_HUES.forEach((hue, i) => {
+    vars[`cScale${i}`] = `hsl(${hue}, 45%, 38%)`;
+    vars[`cScalePeer${i}`] = `hsl(${hue}, 50%, 58%)`;
+    vars[`cScaleLabel${i}`] = '#F1F5F9';
+    vars[`pie${i + 1}`] = `hsl(${hue}, 45%, 42%)`;
+  });
+  return vars;
+}
+
+const LIGHT_SECTION_TINTS = [0.42, 0.62, 0.28];
+export const LIGHT_SECTION_TEXT = '#1E293B';
+
+export function buildLightSectionScale(style: string, toneId = 'default'): Record<string, string> {
+  const palette = resolveVisualPalette(style, 'light', toneId);
+  const vars: Record<string, string> = {};
+  for (let i = 0; i < 12; i++) {
+    const base = palette[i % 4];
+    vars[`cScale${i}`] = mixHex(base, '#FFFFFF', LIGHT_SECTION_TINTS[Math.floor(i / 4)]);
+    vars[`cScalePeer${i}`] = mixHex(base, LIGHT_SECTION_TEXT, 0.18);
+    vars[`cScaleInv${i}`] = mixHex(base, LIGHT_SECTION_TEXT, 0.3);
+    vars[`cScaleLabel${i}`] = LIGHT_SECTION_TEXT;
+  }
+  return vars;
+}
+
+export function buildLightPieScale(style: string, toneId = 'default'): Record<string, string> {
+  const palette = resolveVisualPalette(style, 'light', toneId);
+  const vars: Record<string, string> = { pieOpacity: '1' };
+  for (let i = 0; i < 12; i++) {
+    const base = palette[i % 4];
+    const band = Math.floor(i / 4);
+    vars[`pie${i + 1}`] = band === 0 ? base : band === 1 ? mixHex(base, '#FFFFFF', 0.42) : mixHex(base, LIGHT_SECTION_TEXT, 0.22);
+  }
+  return vars;
+}
+
+export function buildLightQuadrantScale(style: string, toneId = 'default'): Record<string, string> {
+  const palette = resolveVisualPalette(style, 'light', toneId);
+  const vars: Record<string, string> = {
+    quadrantPointFill: LIGHT_SECTION_TEXT,
+    quadrantPointTextFill: LIGHT_SECTION_TEXT,
+    quadrantTitleFill: LIGHT_SECTION_TEXT
+  };
+  [1, 2, 3, 4].forEach((n, i) => {
+    vars[`quadrant${n}Fill`] = mixHex(palette[i], '#FFFFFF', 0.5);
+    vars[`quadrant${n}TextFill`] = LIGHT_SECTION_TEXT;
+  });
+  return vars;
+}
+
+// Vibrant Circles で、白文字では読みにくい明るい塗り
+export const CIRCLE_DARK_TEXT_FILLS = ['#ECB674'];
+// シーケンス図のメッセージの数式を、メッセージ線から離す量（SVG の座標単位）
+export const SEQUENCE_MATH_LIFT = 6;
+
+export function resolveToneLabel(toneId = 'default'): string {
+  const key = `tone.${toneId}` as I18nKey;
+  const translated = t(key);
+  if (translated !== key) return translated;
+  return findToneEntry(toneId).label;
+}
+
+export const VISUAL_LAYOUT_IDS = ['slide', 'scroll', 'a4-portrait-1col', 'a4-portrait-2col', 'a4-landscape-2col'] as const;
+export type VisualLayoutId = typeof VISUAL_LAYOUT_IDS[number];
+
+export function normalizeVisualLayout(value: unknown): VisualLayoutId {
+  return (VISUAL_LAYOUT_IDS as readonly unknown[]).includes(value) ? value as VisualLayoutId : 'slide';
+}
+
+export function resolveLayoutLabel(layoutId = 'slide'): string {
+  return t(`layout.${normalizeVisualLayout(layoutId)}` as I18nKey);
+}
+
+export const VISUAL_LAYOUTS = [
+  { id: 'slide', label: 'スライド（16:10）', desc: 'ステージ発表相当の大きな文字と 16:10 の章ページ' },
+  { id: 'scroll', label: '縦スクロール', desc: 'ページ区切りなしの連続した誌面（PC・スマホに自動最適化）' },
+  { id: 'a4-portrait-1col', label: 'A4縦 冊子（1段）', desc: 'A4 縦相当（10:16）の 1 段組みページ区切り資料' },
+  { id: 'a4-portrait-2col', label: 'A4縦 冊子（2段）', desc: 'A4 縦相当（10:16）の 2 段組みページ区切り資料' },
+  { id: 'a4-landscape-2col', label: 'A4横 冊子（2段）', desc: 'A4 横相当（16:10）の 2 段組みページ区切り資料' }
+] as const;
