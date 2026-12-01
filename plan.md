@@ -1,7 +1,7 @@
 # Lucivo v1.0.0 作業計画書（進捗管理）
 
-- **最終更新**: 2026-12-02 02:30 JST
-- **ベース版**: `0.20.0`（`main` 先頭: `5dc71e9`）
+- **最終更新**: 2026-12-02 02:36 JST
+- **ベース版**: `0.20.0`（`main` 先頭: PR `#534` マージ後）
 - **リリース刻み方**: 案 A（段階的昇格: フェーズ・小単位で `main` へ順次自動 FF マージ。`release/*` は全条件達成後に実施）
 
 ## 確定方針（条件付き Issue）
@@ -11,18 +11,18 @@
 - `cross-spawn`（`npm audit` Critical・開発依存のみ）: Phase 1a に含めて `npm audit fix`（`--force` なし）の影響を確認し解消を試みる。
 
 ## バッチ 1（2026-12-02 02:30〜06:15 JST カットオフ / 07:00 JST 中間報告）
-- **現在の状態**: Step 1（`agent-notes/v1.0.0` 初期作成）完了、Step 2（Phase 0: `#513`, `#515`）着手前。
-- **関連 PR / ブランチ**: なし
+- **現在の状態**: Phase 0（`#513`, `#515`）完了。Phase 1a（`#532`, `#531` + `cross-spawn`）着手。
+- **関連 PR / ブランチ**: 進行中 `feature/Gemini-codeql-tools-workflows`
 
 ## 全 22 件ステータス表
 
 | Phase | Issue | タイトル | 状態 | 担当・備考 |
 | :--- | :--- | :--- | :--- | :--- |
-| 0 | `#513` | `test` スキルへ機能 NG / 性能 NG 区別を反映 | 未着手（次手） | `.claude/skills/test/SKILL.md` 独立コミット |
-| 0 | `#515` | 日本語・JST 違反防止 Stop フック追加 | 未着手（次手） | `.claude/settings.json` / `hooks/` 独立コミット |
-| 1a | `#532` | `tools/`・`tests/` CodeQL High 4 件解消 | 未着手 | Alert #22, #23, #25, #26 |
-| 1a | `#531` | Actions ワークフロー CodeQL 3 件解消 | 未着手 | Alert #2, #3, #24 (`e2e.yml`, `self-approve.yml`) |
-| 1a | (衛生) | `npm audit` `cross-spawn` Critical 確認 | 未着手 | `eslint` 依存。`npm audit fix` 確認 |
+| 0 | `#513` | `test` スキルへ機能 NG / 性能 NG 区別を反映 | **完了** | PR `#534` (02:35 JST マージ) |
+| 0 | `#515` | 日本語・JST 違反防止 Stop フック追加 | **完了** | PR `#534` (02:35 JST マージ) |
+| 1a | `#532` | `tools/`・`tests/` CodeQL High 4 件解消 | 進行中 | Alert #22, #23, #25, #26 |
+| 1a | `#531` | Actions ワークフロー CodeQL 3 件解消 | 進行中 | Alert #2, #3, #24 (`e2e.yml`, `self-approve.yml`) |
+| 1a | (衛生) | `npm audit` `cross-spawn` Critical 確認 | 進行中 | `eslint` 依存。`npm audit fix` 確認 |
 | 1b | `#530` | `src/ts/` 正規表現・乱数 CodeQL High 5 件解消 | 未着手 | Alert #5, #18〜#21 |
 | 1b | `#529` | `assetUrl`・`applyStaticI18n` DOM XSS High 10 件解消 | 未着手 | Alert #6〜#15 |
 | 1b | `#528` | `fetchMarkdownFromUrl` SSRF Critical 1 件対応 | 未着手 | Alert #4 (`credentials: 'omit'` + 設計根拠) |
@@ -44,7 +44,7 @@
 
 ## PR 実行ログ
 
-（まだなし）
+- **PR `#534`** (`#513`, `#515`): `feature/Gemini-test-skill-and-stop-hook` → `main` 自動 FF マージ完了（2026-12-02 02:35 JST）
 
 ## 先行スパイク結果メモ
 
