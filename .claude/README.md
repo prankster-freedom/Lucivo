@@ -21,6 +21,7 @@ AI エージェント向け設定の構成と各スキルの役割を説明す�
 └── .claude/
     ├── README.md             # 本ファイル
     ├── settings.json         # チーム共有の Claude Code 設定
+    ├── hooks/                # Claude Code フックスクリプト
     └── skills/
         ├── branch-strategy/              # /branch-strategy
         ├── color-image/                  # /color-image
