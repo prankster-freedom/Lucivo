@@ -2,6 +2,13 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 0.19.0 (2026-12-01)
+
+- feat(diagram): Added Web Edition support in Structurizr DSL for hierarchical identifiers (`!identifiers hierarchical`), constants and variables (`!const` / `!constant` / `!var`), the built-in `default` theme, `filtered` views, and expression filters, along with updated samples
+- feat(visual): Added page-view zoom presets (`Fit`, `1:n`, `n:1`) and resolution-independent page scaling so line lengths and layout stay consistent across screens, with a compact style-bar menu on narrow viewports; High-Speed mode and Visual single-page layout now always fill the available preview width
+- feat(visual): Added a clickable Lucivo logo linking to the home page in the bottom-right corner of each page when printing or exporting PDF from Visual mode
+- fix(file-io): Fixed browser Back/Forward navigation when opening another public URL document from an already open URL document
+
 ## 0.18.0 (2026-11-28)
 
 - feat(stage): Added a circular magnifier to Stage Show that smoothly tapers magnification back to 1x toward the edge, with selectable diameter (20% / 30% / 40%) and zoom (1.3x / 2.0x / 2.7x) presets

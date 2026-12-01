@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4 model"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `0.18.0`
+- **Version**: `0.19.0`
 - **Language**: [日本語](README.md) | English
 
 Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diagrams, and C4 model diagrams written in Structurizr DSL. Simply open a local Markdown file to switch instantaneously between two viewing modes: a **lightweight specification layout for reading** and an **exhibition- and presentation-grade layout for showcasing**.
@@ -235,18 +235,15 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 0.19.0 (2026-12-01)
+
+- feat(diagram): Added Web Edition support in Structurizr DSL for hierarchical identifiers (`!identifiers hierarchical`), constants and variables (`!const` / `!constant` / `!var`), the built-in `default` theme, `filtered` views, and expression filters, along with updated samples
+- feat(visual): Added page-view zoom presets (`Fit`, `1:n`, `n:1`) and resolution-independent page scaling so line lengths and layout stay consistent across screens, with a compact style-bar menu on narrow viewports; High-Speed mode and Visual single-page layout now always fill the available preview width
+- feat(visual): Added a clickable Lucivo logo linking to the home page in the bottom-right corner of each page when printing or exporting PDF from Visual mode
+- fix(file-io): Fixed browser Back/Forward navigation when opening another public URL document from an already open URL document
+
 ### 0.18.0 (2026-11-28)
 
 - feat(stage): Added a circular magnifier to Stage Show that smoothly tapers magnification back to 1x toward the edge, with selectable diameter (20% / 30% / 40%) and zoom (1.3x / 2.0x / 2.7x) presets
 - feat(ui): Updated the in-app logo and Help button links to open the public README in single-page layout (`layout=single`) with the Spring Mist tone (`tone=spring-mist`)
 - fix(editor): Improved editor line-top measurement accuracy for scroll synchronization by copying individual font properties
-
-### 0.17.0 (2026-11-28)
-
-- feat(visual): Unified paged view, Stage Show, and print layouts to 16:10 (with selectable 10:16 portrait and `ratio` URL parameter), automatically compacting or splitting overflowing chapters and fitting the full page even on short landscape mobile screens
-- feat(diagram): Added Web Edition support for rendering C4 model diagrams in Structurizr DSL with multi-view navigation (including drill-down and view switching in Stage Show) and bundled sample workspaces
-- feat(i18n): Split Web Edition pages into dedicated `/ja/` and `/en/` language directories with localized metadata, OGP tags, and target-language switcher labels
-- feat(diagram): Removed the minimum font-size limit in diagram Fit mode so large diagrams always fit completely within the viewport
-- feat(museum-walk): Added two-finger pinch zoom on smartphones and a subtle downward camera tilt when crossing slopes
-- feat(ui): Added "Color Museum" and "Print & PDF Check" samples to the mobile "Open" menu
-- fix(museum-walk): Increased swipe look-around range and tuned walking speed on smartphones
