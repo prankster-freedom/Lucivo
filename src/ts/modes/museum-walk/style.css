@@ -101,10 +101,12 @@ html.is-museum-walk body { overflow: hidden; }
 #museum-walk .mw-h3 {
   font: 600 164px/1.22 "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
   letter-spacing: .03em; color: #fff;
+  line-break: strict; word-break: auto-phrase; text-wrap: balance;
 }
 #museum-walk .mw-h3shadow {
   font: 600 164px/1.22 "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
   letter-spacing: .03em; color: transparent; text-shadow: 0 24px 56px rgba(0, 0, 0, .9);
+  line-break: strict; word-break: auto-phrase; text-wrap: balance;
 }
 #museum-walk .mw-h3shadow * { color: transparent !important; }
 #museum-walk .mw-body { font-size: 68px; line-height: 1.78; line-break: strict; }

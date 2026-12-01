@@ -719,6 +719,68 @@ async function testMuseumWalk(browser) {
       && startedWith === 2
       && standaloneState.present && standaloneState.hidden === true;
     record('TC-PRESENTMODE-114', mw14Ok, JSON.stringify({ initial, chose4, toast, choseAuto, afterReload, startedWith, standaloneState }));
+
+    // TC-PRESENTMODE-118: 壁の小見出しの文節・均等折り返し（#389）
+    const h3Page = await openWebPageWithSample(browser, server);
+    await setDocument(h3Page, [
+      '# 小見出し折り返し',
+      '',
+      '導入の文。',
+      '',
+      '## 章',
+      '',
+      '### 同じ型紙に、ちがう色を',
+      '',
+      '本文。',
+      '',
+      '### 配色は、順番に組み立てる',
+      '',
+      '本文。'
+    ].join('\n'));
+    await start(h3Page);
+    const h3Info = await info(h3Page);
+    const firstH3 = h3Info.parts.find(p => p.kind === 'h3');
+    if (firstH3) await walkTo(h3Page, firstH3.z + 500);
+    const h3Checks = await h3Page.evaluate(() => {
+      const measureEl = el => {
+        const cs = getComputedStyle(el);
+        const copy = document.createElement('div');
+        copy.textContent = el.textContent;
+        const w = el.offsetWidth || parseFloat(cs.width) || 1720;
+        copy.style.cssText = `position:fixed;left:0;top:0;visibility:hidden;width:${w}px;font:${cs.font};letter-spacing:${cs.letterSpacing};overflow-wrap:${cs.overflowWrap};line-break:${cs.lineBreak};word-break:${cs.wordBreak};text-wrap:${cs.textWrap}`;
+        document.body.appendChild(copy);
+        const node = copy.firstChild;
+        const text = node ? node.textContent : '';
+        const range = document.createRange();
+        const lineCounts = new Map();
+        for (let k = 0; k < text.length; k++) {
+          range.setStart(node, k);
+          range.setEnd(node, k + 1);
+          const r = range.getClientRects()[0];
+          const top = r ? Math.round(r.top) : -1;
+          lineCounts.set(top, (lineCounts.get(top) || 0) + 1);
+        }
+        copy.remove();
+        return {
+          text,
+          wordBreak: cs.wordBreak,
+          textWrap: cs.textWrap,
+          lineBreak: cs.lineBreak,
+          lines: [...lineCounts.values()]
+        };
+      };
+      const heads = [...document.querySelectorAll('#museum-walk .mw-h3')].map(measureEl);
+      const shadows = [...document.querySelectorAll('#museum-walk .mw-h3shadow')].map(measureEl);
+      return { heads, shadows };
+    });
+    const h3Errors = h3Page.consoleErrors.slice();
+    await h3Page.context().close();
+    const mw18Ok = h3Checks.heads.length === 2
+      && h3Checks.shadows.length === 2
+      && h3Checks.heads.every(h => h.wordBreak === 'auto-phrase' && h.textWrap === 'balance' && h.lines.length >= 2 && h.lines.every(c => c >= 3))
+      && h3Checks.shadows.every((s, idx) => s.wordBreak === 'auto-phrase' && s.textWrap === 'balance' && JSON.stringify(s.lines) === JSON.stringify(h3Checks.heads[idx].lines))
+      && h3Errors.length === 0;
+    record('TC-PRESENTMODE-118', mw18Ok, JSON.stringify({ h3Checks, h3Errors }));
   } finally {
     await server.close();
   }
@@ -994,7 +1056,7 @@ module.exports = {
     // 歩いて向きが変わるのを、コマの進みで待つ。並列で他の重いスイートと重なるとコマが遅くなり、互いに時間切れになるため、直列で流す
     { name: 'testMuseumWalkRamp', tcPrefix: ['TC-PRESENTMODE-117'], fn: testMuseumWalkRamp, timeoutMs: 300000, serial: true },
     { name: 'testMuseumWalkPinch', tcPrefix: ['TC-PRESENTMODE-116'], fn: testMuseumWalkPinch, timeoutMs: 180000 },
-    { name: 'testMuseumWalk', tcPrefix: ['TC-PRESENTMODE-101', 'TC-PRESENTMODE-102', 'TC-PRESENTMODE-103', 'TC-PRESENTMODE-104', 'TC-PRESENTMODE-105', 'TC-PRESENTMODE-106', 'TC-PRESENTMODE-107', 'TC-PRESENTMODE-108', 'TC-PRESENTMODE-109', 'TC-PRESENTMODE-110', 'TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114'], fn: testMuseumWalk, timeoutMs: 420000 },
+    { name: 'testMuseumWalk', tcPrefix: ['TC-PRESENTMODE-101', 'TC-PRESENTMODE-102', 'TC-PRESENTMODE-103', 'TC-PRESENTMODE-104', 'TC-PRESENTMODE-105', 'TC-PRESENTMODE-106', 'TC-PRESENTMODE-107', 'TC-PRESENTMODE-108', 'TC-PRESENTMODE-109', 'TC-PRESENTMODE-110', 'TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114', 'TC-PRESENTMODE-118'], fn: testMuseumWalk, timeoutMs: 420000 },
     { name: 'testMuseumWalkLook', tcPrefix: ['TC-PRESENTMODE-115'], fn: testMuseumWalkLook, timeoutMs: 300000 }
   ]
 };
