@@ -557,15 +557,18 @@ async function testStageOverviewPointer(browser) {
   record('TC-STAGE-041', pointerOk, JSON.stringify({ follow, lightPointer, showModalOpen, showModalClosedStillActive, inOverview, afterExit }));
 
   // TC-WORKSPACE-035 キーボードナビゲーション（通常閲覧時の操作・ヘルプ開閉・エディタ優先）
-  // 1. ? キーでショートカットヘルプモーダルを開閉
+  // 1. ? キーでショートカットヘルプモーダルを開閉（短い固定待ちに頼らず状態遷移を待つ）
   await page.keyboard.press('?');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => {
+    const m = document.getElementById('shortcut-modal');
+    return Boolean(m && !m.classList.contains('hidden') && m.classList.contains('flex'));
+  }, null, { timeout: 5000 }).catch(() => {});
   const modalOpen = await page.evaluate(() => {
     const m = document.getElementById('shortcut-modal');
     return m && !m.classList.contains('hidden') && m.classList.contains('flex');
   });
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => Boolean(document.getElementById('shortcut-modal')?.classList.contains('hidden')), null, { timeout: 5000 }).catch(() => {});
   const modalClosed = await page.evaluate(() => {
     const m = document.getElementById('shortcut-modal');
     return m && m.classList.contains('hidden');
@@ -574,60 +577,76 @@ async function testStageOverviewPointer(browser) {
   // 2. M キーでモード切替（高速モード ⇔ Visualモード）
   const initMode = await page.evaluate(() => state.isVisualMode);
   await page.keyboard.press('m');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(expected => state.isVisualMode === expected, !initMode, { timeout: 5000 }).catch(() => {});
   const toggledMode = await page.evaluate(() => state.isVisualMode);
   await page.keyboard.press('m');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(expected => state.isVisualMode === expected, initMode, { timeout: 5000 }).catch(() => {});
   const revertedMode = await page.evaluate(() => state.isVisualMode);
 
   // 3. 数字キー 1〜4 で Visual スタイル切替
   await page.keyboard.press('3');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'circles', { timeout: 5000 }).catch(() => {});
   const style3 = await page.evaluate(() => ({ isVis: state.isVisualMode, style: state.infographicStyle }));
   await page.keyboard.press('1');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'shapes', { timeout: 5000 }).catch(() => {});
   const style1 = await page.evaluate(() => ({ isVis: state.isVisualMode, style: state.infographicStyle }));
 
   // 4. J / K キーで #preview-scroll が確実に次章・前章へスクロールすること
   // スタイルの切り替えで描き直したページ割り（DD-VISUAL-106）が終わってから確かめる（終わる前は章の位置が動く）
   await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
-  await page.evaluate(() => { document.getElementById('preview-scroll').scrollTop = 0; lastNavTargetTop = null; });
-  await page.waitForTimeout(1000);
+  await page.evaluate(() => { document.getElementById('preview-scroll').scrollTop = 0; });
+  // 本体側の連続押下引き継ぎウィンドウ（runtime.lastNavTime の 500ms）を確実に失効させるための待機
+  await page.waitForTimeout(650);
   const scrollBefore = await page.evaluate(() => document.getElementById('preview-scroll').scrollTop);
-  // キーを押したあと、決まった時間ではなく、スクロールが落ち着くまで待つ（なめらかなスクロールは、遅い環境では 600ms を超えることがある）。
-  // 落ち着いたとは、1 秒の間 scrollTop が変わらないこと（最大 5 秒）。機能の確認のため、待ち時間はけちらない（短いと、動き始める前に
-  // 「落ち着いた」とみなされ、次のキーの結果と順序が入れ替わって、遅い環境の揺れと機能のデグレを見分けられない）。失敗したときに、キーが無視されたのか、遅いだけなのかを見分けられるよう、経過を残す
+  // 2 段階待機: (1) 期待方向への動き出しを最大 10 秒待ち、(2) 動き出し後に 800ms 連続安定（かつ pageFit 完了）するまで待つ（全体上限 15 秒）。
+  // 1 度も動かないまま 1 秒で打ち切ると、高負荷時の rAF 遅延と後続キーが交差するため、動き出し前の早期終了を防ぐ（#513）。
   const navTimeline = [];
-  const pressAndSettle = async key => {
+  const pressAndSettle = async (key, expectedDir) => {
+    const startTop = await page.evaluate(() => document.getElementById('preview-scroll').scrollTop);
     await page.keyboard.press(key);
-    const samples = await page.evaluate(() => new Promise(resolve => {
+    const res = await page.evaluate(({ startTop, expectedDir }) => new Promise(resolve => {
       const el = document.getElementById('preview-scroll');
       const t0 = performance.now();
       const list = [[0, Math.round(el.scrollTop), Math.round(el.scrollHeight)]];
       let last = el.scrollTop;
       let stableSince = t0;
+      let moved = false;
+      const MOVE_TIMEOUT_MS = 10000;
+      const SETTLE_MS = 800;
+      const TOTAL_TIMEOUT_MS = 15000;
       const tick = () => {
         const now = performance.now();
         const top = el.scrollTop;
-        if (top !== last) { last = top; stableSince = now; list.push([Math.round(now - t0), Math.round(top), Math.round(el.scrollHeight)]); }
-        if ((now - stableSince >= 1000 && now - t0 >= 1000) || now - t0 >= 5000) {
+        if (!moved && (expectedDir > 0 ? top > startTop + 1 : top < startTop - 1)) {
+          moved = true;
+          stableSince = now;
+        }
+        if (top !== last) {
+          last = top;
+          stableSince = now;
+          list.push([Math.round(now - t0), Math.round(top), Math.round(el.scrollHeight)]);
+        }
+        const fitBusy = Boolean(document.documentElement.dataset.pageFit);
+        if ((!moved && now - t0 >= MOVE_TIMEOUT_MS)
+          || (moved && now - stableSince >= SETTLE_MS && !fitBusy)
+          || now - t0 >= TOTAL_TIMEOUT_MS) {
           list.push([Math.round(now - t0), Math.round(top), Math.round(el.scrollHeight), document.documentElement.dataset.pageFit || '']);
-          resolve(list);
+          resolve({ finalTop: Math.round(top), moved, samples: list });
           return;
         }
         setTimeout(tick, 30);
       };
       setTimeout(tick, 30);
-    }));
-    navTimeline.push({ key, samples });
-    return samples[samples.length - 1][1];
+    }), { startTop, expectedDir });
+    navTimeline.push({ key, expectedDir, startTop, moved: res.moved, samples: res.samples });
+    return res.finalTop;
   };
-  const scrollAfterJ1 = await pressAndSettle('j');
-  const scrollAfterJ2 = await pressAndSettle('j');
-  const scrollAfterK = await pressAndSettle('k');
+  const scrollAfterJ1 = await pressAndSettle('j', 1);
+  const scrollAfterJ2 = await pressAndSettle('j', 1);
+  const scrollAfterK = await pressAndSettle('k', -1);
   // ] / [ も J / K と同じく次章・前章へ移り、ショートカット一覧に載っていること（FR-STAGE-008, DD-WORKSPACE-091）
-  const scrollAfterBracketR = await pressAndSettle(']');
-  const scrollAfterBracketL = await pressAndSettle('[');
+  const scrollAfterBracketR = await pressAndSettle(']', 1);
+  const scrollAfterBracketL = await pressAndSettle('[', -1);
   const modalListsBrackets = await page.evaluate(() => {
     const keys = Array.from(document.querySelectorAll('#shortcut-modal kbd')).map(k => k.textContent.trim());
     return keys.includes('[') && keys.includes(']');
@@ -644,7 +663,7 @@ async function testStageOverviewPointer(browser) {
   // 5. エディタフォーカス時はキーボードショートカットが発火しないこと（文字入力優先）
   await page.focus('#markdown-editor');
   await page.keyboard.type('m1234');
-  await page.waitForTimeout(100);
+  await page.waitForFunction(() => document.getElementById('markdown-editor')?.value.includes('m1234'), null, { timeout: 5000 }).catch(() => {});
   const editorValAfter = await page.evaluate(() => document.getElementById('markdown-editor').value);
   const editorStyle = await page.evaluate(() => state.infographicStyle);
 
