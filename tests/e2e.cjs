@@ -60,7 +60,7 @@ const { testPageScale, testFitWidthAlways } = require('./e2e/visual/page-scale.c
 const { testPageLayoutConstant } = require('./e2e/visual/page-layout.cjs');
 const { testPrintBrandLink } = require('./e2e/visual/print-brand.cjs');
 
-const { testSignalLight } = require('./e2e/stage/signal-lights.cjs');
+const { testSignalLight, testSignalLightDpr } = require('./e2e/stage/signal-lights.cjs');
 const { testStageShow, testStageOverviewPointer } = require('./e2e/stage/show-and-pointer.cjs');
 
 const { testI18n, testLangPages } = require('./e2e/i18n.cjs');
@@ -117,6 +117,7 @@ const SUITES = [
   { name: 'testVisualBaseline', tcPrefix: ['TC-VISUAL-026'], fn: testVisualBaseline, timeoutMs: 150000 },
   { name: 'testCoverAndTables', tcPrefix: ['TC-VISUAL-024', 'TC-VISUAL-025', 'TC-VISUAL-030', 'TC-VISUAL-031', 'TC-VISUAL-032', 'TC-VISUAL-033', 'TC-VISUAL-034', 'TC-VISUAL-036', 'TC-VISUAL-037', 'TC-VISUAL-038', 'TC-VISUAL-039', 'TC-VISUAL-040', 'TC-VISUAL-041', 'TC-VISUAL-042', 'TC-VISUAL-043', 'TC-VISUAL-044', 'TC-VISUAL-045', 'TC-VISUAL-047', 'TC-VISUAL-050', 'TC-WORKSPACE-036'], fn: testCoverAndTables, timeoutMs: 150000 },
   { name: 'testSignalLight', tcPrefix: ['TC-STAGE-01', 'TC-STAGE-020', 'TC-STAGE-021'], fn: testSignalLight, serial: true },
+  { name: 'testSignalLightDpr', tcPrefix: ['TC-STAGE-022'], fn: testSignalLightDpr },
   { name: 'testStageShow', tcPrefix: ['TC-STAGE-030', 'TC-STAGE-031', 'TC-STAGE-032', 'TC-STAGE-033', 'TC-STAGE-034', 'TC-STAGE-035', 'TC-STAGE-036', 'TC-STAGE-037', 'TC-STAGE-038', 'TC-STAGE-044', 'TC-STAGE-045'], fn: testStageShow, timeoutMs: 180000, serial: true },
   { name: 'testStageOverviewPointer', tcPrefix: ['TC-STAGE-039', 'TC-STAGE-040', 'TC-STAGE-041', 'TC-STAGE-042', 'TC-STAGE-043', 'TC-STAGE-046', 'TC-STAGE-047', 'TC-WORKSPACE-035'], fn: testStageOverviewPointer },
   // 誌面用途（スライド・縦スクロール・A4 冊子）とページ割り（FR-VISUAL-015, #438, #519）。同梱サンプル 6 本の全ページのゲラを撮るため、既定より長くする

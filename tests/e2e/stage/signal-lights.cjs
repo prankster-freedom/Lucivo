@@ -291,8 +291,80 @@ async function testSignalLight(browser) {
   await calm.context().close();
 }
 
+async function testSignalLightDpr(browser) {
+  // TC-STAGE-022 高 DPI での devicePixelRatio 上限 2 と 1 枚 800 万画素制限（DD-STAGE-032）
+  const hiDpiCtx = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 3 });
+  const hiDpiPage = await hiDpiCtx.newPage();
+  await hiDpiPage.goto(`${APP_URL}?layout=scroll`);
+  await hiDpiPage.waitForFunction(() => typeof renderApp === 'function');
+  await selectVisualStyle(hiDpiPage, 'shapes');
+  await setDocument(hiDpiPage, '## Flow\n\n```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```\n');
+  await hiDpiPage.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.lightPlans().length >= 1 && LucivoStage.lightPlans()[0].plan && LucivoStage.lightPlans()[0].back.width > 0);
+  const dprNormal = await hiDpiPage.evaluate(() => {
+    const flow = LucivoStage.lightPlans()[0];
+    const rect = flow.svg.getBoundingClientRect();
+    const w = Math.ceil(rect.width);
+    const h = Math.ceil(rect.height);
+    return {
+      rawDpr: window.devicePixelRatio,
+      w,
+      h,
+      backW: flow.back.width,
+      backH: flow.back.height,
+      frontW: flow.front.width,
+      frontH: flow.front.height,
+      expectedW: Math.round(w * 2),
+      expectedH: Math.round(h * 2)
+    };
+  });
+  const dprOversized = await hiDpiPage.evaluate(async () => {
+    const flow = LucivoStage.lightPlans()[0];
+    flow.svg.style.setProperty('flex-shrink', '0', 'important');
+    flow.svg.style.setProperty('max-width', 'none', 'important');
+    flow.svg.style.setProperty('max-height', 'none', 'important');
+    flow.svg.style.setProperty('width', '3200px', 'important');
+    flow.svg.style.setProperty('height', '2800px', 'important');
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50))));
+    const rect = flow.svg.getBoundingClientRect();
+    const w = Math.ceil(rect.width);
+    const h = Math.ceil(rect.height);
+    const limit = Math.sqrt(8000000 / Math.max(1, w * h));
+    return {
+      w,
+      h,
+      limit,
+      backW: flow.back.width,
+      backH: flow.back.height,
+      frontW: flow.front.width,
+      frontH: flow.front.height,
+      expectedW: Math.round(w * limit),
+      expectedH: Math.round(h * limit),
+      pixels: flow.back.width * flow.back.height
+    };
+  });
+  await hiDpiCtx.close();
+  record(
+    'TC-STAGE-022',
+    dprNormal.rawDpr === 3
+      && dprNormal.backW === dprNormal.expectedW
+      && dprNormal.backH === dprNormal.expectedH
+      && dprNormal.frontW === dprNormal.expectedW
+      && dprNormal.frontH === dprNormal.expectedH
+      && dprOversized.w === 3200
+      && dprOversized.h === 2800
+      && dprOversized.limit < 1
+      && Math.abs(dprOversized.backW - dprOversized.expectedW) <= 1
+      && Math.abs(dprOversized.backH - dprOversized.expectedH) <= 1
+      && dprOversized.frontW === dprOversized.backW
+      && dprOversized.frontH === dprOversized.backH
+      && dprOversized.pixels <= 8010000,
+    JSON.stringify({ dprNormal, dprOversized })
+  );
+}
+
 
 module.exports = {
   testSignalLight,
+  testSignalLightDpr,
   inspectLightHead
 };

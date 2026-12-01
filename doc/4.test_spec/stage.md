@@ -26,6 +26,7 @@ tags: ["Lucivo", "テスト仕様", "STAGE"]
 | `TC-STAGE-019` | 表示中の滑らかさ   | Behavior | 光が走っている図を表示し、150 フレームの間隔を測る         | 間隔の中央値が 20ms 以下                                                                                             | 自動     | NFR-007                                   |
 | `TC-STAGE-020` | 見た目             | Behavior | 4 スタイル × Light / Dark の画像（`work/test/shots/light-<スタイル>-<外観>-<flow / arrival / steps>.png`）を確認する | デザイン仕様（`DTP-LIGHT-010`〜`060`）のとおりで、光として見え、ノードの文字が読みやすい。デザインの校正（dtp スキル）のゲラとして使う | 目視 | FR-STAGE-001, NFR-007 |
 | `TC-STAGE-021` | アニメーション ON/OFF トグル | Boundary | Visualモードで `#btn-toggle-animation` を押して OFF にし、ステージ発表へ切り替えた後、再び押して ON に戻す | OFF で `aria-pressed="false"`・`html.is-animation-off` が付き、Canvas 非表示かつ `.vs-steps` / `.vs-step-chevron` のアニメーションが完全停止し、発表切替後も維持される。再押下で ON に復帰する | 自動 | FR-STAGE-001, DD-STAGE-014 |
+| `TC-STAGE-022` | シグナル・ライト Canvas の解像度上限と 800 万画素制限 | Boundary | `deviceScaleFactor: 3` の高 DPI 環境で通常寸法の図を表示し、続いて 800 万画素を超える巨大な図寸法（`3200×2800`）へ変更して 2 枚の Canvas の実画素寸法を調べる | 通常寸法では `devicePixelRatio` が上限 `2` に抑えられて `Math.round(width * 2) × Math.round(height * 2)` と一致し、巨大寸法では `sqrt(8000000 / (width * height))` の縮小倍率が適用されて 1 枚あたり 800 万画素前後に抑えられる | 自動 | NFR-007, DD-STAGE-032 |
 
 ## 2. ステージ発表・俯瞰・光ポインター・幕間・拡大鏡・URL 起動
 

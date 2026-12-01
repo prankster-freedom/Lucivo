@@ -46,14 +46,14 @@ Generic（揮発性: 低。ただし Marked / KaTeX などの版更新の影響�
 
 ## 適用範囲と色の決め方
 
-| ID              | 項目       | 設計                                                                                                                                                     | 対応する要求      |
-| :-------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------- |
-| DD-MARKDOWN-010 | 適用範囲   | `style.css` の「Markdown 要素」の節で、`:is(.prose-doc, .exhibition-slab)` の子孫の要素に適用する。高速モードと Visualモードの本文で同じ定義を使う       | `FR-MARKDOWN-002` |
-| DD-MARKDOWN-011 | 色         | 色は Light / Dark のデザイントークン（`--text-primary`, `--text-secondary`, `--text-muted`, `--panel-sub`, `--border-strong`, `--accent`）から取る。リンクの色はパレット（`--accent`）に連動する | `FR-MARKDOWN-002` |
-| DD-MARKDOWN-012 | 線の色     | 引用の左線・水平線・コードの枠など、背景と見分ける必要がある線は `--border-strong` を使う。`--border-subtle` は使わない                                  | `FR-MARKDOWN-002` |
-| DD-MARKDOWN-013 | 既存の定義 | 既存の `.prose-doc h1`, `.prose-doc h2`, `.exhibition-slab h2`, 表（`th`, `td`）の定義は変えない。`p` の下余白は、Visualモードの本文にも同じ値を適用する | `FR-MARKDOWN-001` |
+| ID              | 項目     | 設計                                                                                                                                               | 対応する要求      |
+| :-------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------- |
+| DD-MARKDOWN-010 | 適用範囲 | `style.css` の「Markdown 要素」の節で、`:is(.prose-doc, .exhibition-slab)` の子孫の要素に適用する。高速モードと Visualモードの本文で同じ定義を使う | `FR-MARKDOWN-002` |
+| DD-MARKDOWN-011 | 色       | 色は Light / Dark のデザイントークン（`--text-primary`, `--text-secondary`, `--text-muted`, `--panel-sub`, `--border-strong`, `--accent`）から取る。リンクの色はパレット（`--accent`）に連動する | `FR-MARKDOWN-002` |
+| DD-MARKDOWN-012 | 線の色   | 引用の左線・水平線・コードの枠など、背景と見分ける必要がある線は `--border-strong` を使う。`--border-subtle` は使わない                            | `FR-MARKDOWN-002` |
 
 - **背景（DD-MARKDOWN-012）**: Dark の Visualモードでは、本文のスラブの背景（`#1E293B`）と `--border-subtle`（`#1E293B`）が同じ色になり、線が見えなくなるため。
+- **設計規約（既存の定義の維持と段落余白の共通化）**: 既存の `.prose-doc h1`, `.prose-doc h2`, `.exhibition-slab h2`, 表（`th`, `td`）の定義は変えない。`p` の下余白は、Visualモードの本文にも同じ値を適用する。
 
 ## 要素ごとの表示
 

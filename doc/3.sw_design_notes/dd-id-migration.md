@@ -74,7 +74,7 @@ tags: ["Lucivo", "詳細設計", "ID", "移行"]
 | `DD-MD-001`    | `DD-MARKDOWN-010`    | `MARKDOWN`    | 適用範囲                                                   |
 | `DD-MD-002`    | `DD-MARKDOWN-011`    | `MARKDOWN`    | 色                                                         |
 | `DD-MD-003`    | `DD-MARKDOWN-012`    | `MARKDOWN`    | 線の色                                                     |
-| `DD-MD-004`    | `DD-MARKDOWN-013`    | `MARKDOWN`    | 既存の定義                                                 |
+| `DD-MD-004`    | （廃止：設計規約へ分離） | `MARKDOWN` | 既存の定義                                                |
 | `DD-MD-010`    | `DD-MARKDOWN-020`    | `MARKDOWN`    | 見出し `h3` / `h4` / `h5`, `h6`                            |
 | `DD-MD-011`    | `DD-MARKDOWN-021`    | `MARKDOWN`    | 箇条書き・番号付きリスト                                   |
 | `DD-MD-012`    | `DD-MARKDOWN-022`    | `MARKDOWN`    | タスクリスト                                               |

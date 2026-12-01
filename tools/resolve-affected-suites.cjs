@@ -57,7 +57,7 @@ const DIRECT_SUITE_MAP = [
   },
   {
     match: /^src\/ts\/stage\/|^src\/css\/visual-stage\.css$/,
-    suites: () => ['testSignalLight', 'testStageShow', 'testStageOverviewPointer']
+    suites: () => ['testSignalLight', 'testSignalLightDpr', 'testStageShow', 'testStageOverviewPointer']
   },
   {
     match: /^src\/ts\/formatter\//,
