@@ -1,7 +1,7 @@
 # Lucivo v1.0.0 作業計画書（進捗管理）
 
-- **最終更新**: 2026-12-02 05:10 JST
-- **ベース版**: `0.20.0`（`main` 先頭: PR `#541` マージ後）
+- **最終更新**: 2026-12-02 06:01 JST
+- **ベース版**: `0.20.0`（`main` 先頭: PR `#543` マージ後 `fedb053`）
 - **リリース刻み方**: 案 A（段階的昇格: フェーズ・小単位で `main` へ順次自動 FF マージ。`release/*` は全条件達成後に実施）
 
 ## 確定方針（条件付き Issue）
@@ -10,9 +10,9 @@
 - `#474`（OneDrive 共有リンク対応検討）: `1.0.0` スコープ外（`1.1.0` 以降）。
 - `cross-spawn`（`npm audit` Critical・開発依存のみ）: Phase 1a に含めて `npm audit fix` で解消（`7.0.6` → `7.1.2`）。
 
-## バッチ 1〜2（2026-12-02 02:30〜06:15 JST カットオフ / 07:00 JST 中間報告）
-- **現在の状態**: Phase 0（PR `#534`）・Phase 1a（PR `#535`）・`TC-WORKSPACE-035`（PR `#536`）・Phase 1b（PR `#537`）・`#495`（PR `#538`）・`#527`（PR `#539`）・`#385`（PR `#540`）・Batch 2-A（PR `#541`: `#389`/`#387`/`#130`/`Ref #513`）が `main` マージ完了。CodeQL オープンアラートは 23 → **1 件**（Alert `#27`: `src/ts/ui/url-loader.ts:489` `js/request-forgery`、クライアント `fetch()` のため未 Dismiss 報告対象）。現在 `#489`（`feature/Gemini-refactor-ui-state`、ローカル検証済み）のリベース・PR 発行に着手する。
-- **待機ブランチ**: `feature/Gemini-refactor-ui-state` (`#489`)
+## バッチ 1〜2 完了状況（06:15 JST カットオフ / 07:00 JST 中間報告）
+- **現在の状態**: PR `#534`〜`#543` の **10 PR** がすべて `main` へ自動 FF マージ完了（オープン中 PR 0 件、ローカル `main` 同期済み・クリーン）。CodeQL オープンアラートは 23 → **1 件**（Alert `#27`: `src/ts/ui/url-loader.ts:489` `js/request-forgery`、クライアント `fetch()` のため未 Dismiss 報告対象）。
+- **残りオープン Issue（`version 1.0.0` マイルストーン 8 件）**: `#488`, `#522`, `#523`, `#421`（実機確認必須）, `#495`（残り 5 件と `--strict=no-tc` 判断待ち）, `#240`（スパイク済・採否待ち）, `#395`（スパイク済・CI/非互換仕様判断待ち）, `#163`（保留・1.0.1 送り可）
 
 ## 全 22 件ステータス表
 
@@ -27,8 +27,8 @@
 | 1b | `#530` | `src/ts/` 正規表現・乱数 CodeQL High 5 件解消 | **完了** | PR `#537` (04:16 JST マージ、5/5 解消) |
 | 1b | `#529` | `assetUrl`・`applyStaticI18n` DOM XSS High 10 件解消 | **完了** | PR `#537` (04:16 JST マージ、10/10 解消) |
 | 1b | `#528` | `fetchMarkdownFromUrl` SSRF Critical 1 件対応 | **完了（アラート1件確認待ち）** | PR `#537` (04:16 JST マージ)。`credentials: 'omit'` + `DD-FILEIO-070` 根拠追記。Open Alert `#27`（旧 `#4`、`url-loader.ts:489`）のみユーザー確認後 Dismiss 判断 |
-| 2 | `#489` | `ui/state.ts` 責務分離・`runtime` 型付け | **ローカル完了** | `feature/Gemini-refactor-ui-state` (`themes.ts`/`empty-guide.ts`/`library-loader.ts` 分離、`@ts-nocheck` 削除、中核 E2E 26/26 PASS・`lint` 0 エラー) |
-| 2 | `#490` | `file-menu.ts`/`folder-browser.ts` 循環依存解消 | 未着手 | `#489` マージ後・時刻 < 05:45 JST なら着手可 |
+| 2 | `#489` | `ui/state.ts` 責務分離・`runtime` 型付け | **完了** | PR `#542` (05:33 JST マージ) |
+| 2 | `#490` | `file-menu.ts`/`folder-browser.ts` 循環依存解消 | **完了** | PR `#543` (05:59 JST マージ) |
 | 2 | `#488` | `stage.js` を `StageHost` 契約へ分離 | 未着手 | `swe2`→`swe3`→`test` |
 | 3 | `#527` | 数式補足グラフ: `cases`・初等関数拡充 | **完了** | PR `#539` (04:42 JST マージ) |
 | 3 | `#522` | Structurizr: `dynamic` ビュー対応 | 未着手 | 上位モデル・大型 |
@@ -53,6 +53,8 @@
 - **PR `#539`** (`#527`): `feature/Gemini-math-plot-expansion` → `main` 自動 FF マージ完了（2026-12-02 04:42 JST）
 - **PR `#540`** (`#385`): `feature/Gemini-mw-image-measure` → `main` 自動 FF マージ完了（2026-12-02 04:54 JST）
 - **PR `#541`** (`#389`, `#387`, `#130`, `Ref #513`): `feature/Gemini-mw-polish-and-gate` → `main` 自動 FF マージ完了（2026-12-02 05:09 JST）
+- **PR `#542`** (`#489`): `feature/Gemini-refactor-ui-state` → `main` 自動 FF マージ完了（2026-12-02 05:33 JST）
+- **PR `#543`** (`#490`): `feature/Gemini-refactor-fileio-deps` → `main` 自動 FF マージ完了（2026-12-02 05:59 JST）
 
 ## `#495` トレーサビリティ仕分け結果メモ（残 5 件）
 38 件は既存 TC の手順・期待結果により検証済みであることを確認し `doc/4.test_spec/*.md` へ追記。以下 5 件は既存 TC がないため未参照のまま残し、今後の扱い（TC 追加／検査除外／設計規約整理）および `npm run lint` への `--strict=no-tc` 追加可否をユーザー判断とする:
