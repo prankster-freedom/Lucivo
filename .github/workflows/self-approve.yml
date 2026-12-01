@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   fast-forward:
-    if: ${{ github.event.issue.pull_request && github.event.comment.body == '/self-approve' }}
+    if: ${{ github.event.issue.pull_request && github.event.comment.body == '/self-approve' && github.event.comment.user.login == github.repository_owner }}
     timeout-minutes: 5
     runs-on: ubuntu-latest
     permissions:
@@ -22,10 +22,6 @@ jobs:
       issues: write
       checks: read
     steps:
-    - uses: actions/checkout@v7.0.1
-      with:
-        ref: main
-        fetch-depth: 0
     - name: Fast-forward main
       env:
         GH_TOKEN: ${{ github.token }}
@@ -56,15 +52,16 @@ jobs:
           *) reject "$head の test が完了していないか、失敗しています（$result）。" ;;
         esac
 
-        git fetch origin "pull/$PR/head"
-        [ "$(git rev-parse FETCH_HEAD)" = "$head" ] || reject "PR の先頭コミットが変わりました。もう一度コメントしてください。"
-        git merge-base --is-ancestor origin/main "$head" || reject "PR が最新の main の上にありません。リベースしてください。"
+        current_head=$(gh api "$api/pulls/$PR" --jq '.head.sha')
+        [ "$current_head" = "$head" ] || reject "PR の先頭コミットが変わりました。もう一度コメントしてください。"
+        compare_status=$(gh api "$api/compare/main...$head" --jq '.status')
+        [ "$compare_status" = "ahead" ] || reject "PR が最新の main の上にないか、進められる変更がありません（status=$compare_status）。リベースしてください。"
 
-        git push origin "$head:refs/heads/main" || reject "main への push が拒否されました。Actions のログを確認してください。"
+        gh api -X PATCH "$api/git/refs/heads/main" -f sha="$head" -F force=false > /dev/null || reject "main への push が拒否されました。Actions のログを確認してください。"
 
         # fast-forward の反映では、マージ後のブランチの自動削除が働かない
         branch=$(gh api "$api/pulls/$PR" --jq '.head.ref')
-        git push origin --delete "$branch"
+        gh api -X DELETE "$api/git/refs/heads/$branch" > /dev/null || echo "::warning::ブランチ $branch を削除できませんでした"
 
         # fast-forward の反映では、PR の本文の Closes #n などで Issue が閉じる GitHub の仕組みも働かないため、ここで閉じる（#45）。
         # PR の本文は信頼できない入力のため、シェルに埋め込まず、jq で閉じるキーワードの後の番号（数字だけ）を取り出す
