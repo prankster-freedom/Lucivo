@@ -246,6 +246,41 @@ async function run() {
     '既定の slide のときは layout を消し、クエリとハッシュから旧 ratio も取り除くこと'
   );
 
+  // fetchMarkdownFromUrl: credentials: 'omit' 明示とプロトコル再検証（#528）
+  const { fetchMarkdownFromUrl } = loadUrlLoader();
+  const origFetch = globalThis.fetch;
+  try {
+    let seenUrl = '';
+    let seenInit = null;
+    globalThis.fetch = async (u, init) => {
+      seenUrl = u;
+      seenInit = init;
+      return {
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => new TextEncoder().encode('# Hello').buffer
+      };
+    };
+    const fetched = await fetchMarkdownFromUrl(new URL('https://example.com/docs/readme.md'));
+    assert.strictEqual(seenUrl, 'https://example.com/docs/readme.md');
+    assert.strictEqual(seenInit.credentials, 'omit', 'fetchMarkdownFromUrl が credentials: omit を指定すること');
+    assert.strictEqual(seenInit.cache, 'no-store');
+    assert.strictEqual(fetched.fileName, 'readme.md');
+
+    await assert.rejects(
+      () => fetchMarkdownFromUrl(new URL('javascript:alert(1)')),
+      /Unsupported URL protocol/,
+      'http/https 以外のプロトコルは fetch 前に拒否すること'
+    );
+    await assert.rejects(
+      () => fetchMarkdownFromUrl(new URL('file:///etc/passwd')),
+      /Unsupported URL protocol/,
+      'file: プロトコルは fetch 前に拒否すること'
+    );
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
   console.log('url-loader.test.cjs: all assertions passed');
 }
 

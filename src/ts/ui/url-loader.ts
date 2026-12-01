@@ -480,11 +480,15 @@ export async function fetchMarkdownFromUrl(
   url: URL,
   timeoutMs = FETCH_TIMEOUT_MS
 ): Promise<{ buffer: ArrayBuffer; fileName: string }> {
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('Unsupported URL protocol');
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(url.toString(), {
+    const res = await fetch(url.href, {
       cache: 'no-store',
+      credentials: 'omit',
       signal: controller.signal
     });
     if (!res.ok) {
