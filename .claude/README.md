@@ -75,7 +75,7 @@ tags: ["Claude Code", "Cursor", "GitHub Copilot", "AGENTS.md", "CLAUDE.md", "ski
 
 | スキル          | 自動呼び出し | 説明                                                                               |
 | :-------------- | :----------- | :--------------------------------------------------------------------------------- |
-| branch-strategy | 可           | ブランチ戦略の考え方と、それに沿った Git ホスティングサービスの設定（GitHub の main の保護、main への反映、CI の必須チェック、Actions の権限、セキュリティ）。`/self-approve` のワークフローのひな形付き（v1.0.0） |
+| branch-strategy | 可           | Canary / Official 2段階リリース対応のブランチ戦略（完全な直線履歴、`canary/vX.Y.Z` での検証と履歴整理・ツリー完全一致検証、`main` への Fast-Forward 統合、`release/vX.Y.Z` による Official リリース）と Git ホスティングサービスの設定（GitHub の main 保護、CI 必須チェック、Actions 権限、セキュリティ）。`/self-approve` のワークフローひな形付き（v1.0.0） |
 | commit          | 可           | git commit の実施（ブランチ・PR の確認、変更確認、Conventional Commits 準拠のコミット、セルフレビュー。承認工程なし、push は指示時のみ。main への反映は PR の承認を経る）（v2.0.0） |
 | cr              | 可           | 変更要求（CR）の分析・GitHub Issue への適切な Type とラベル（Bug/Feature/Task、bug/enhancement/UI等）での起票・登録、現在の仕様に照らした分類・影響範囲の整理・影響する工程からの対応と追跡。ひな形付き（v1.1.0） |
 | devenv          | 不可         | ローカルの開発環境（npm の開発サーバー）の起動・再起動・停止。承認工程なし（v2.0.0） |
