@@ -93,12 +93,12 @@ The Web Edition loads these samples directly from GitHub, while the Standalone E
   <img src="doc/images/readme/thumb-color-museum.en.png" alt="Color Museum (Museum Walk, Dark)" width="24%">
 </p>
 
-| Sample                                                        | Description |
-| :------------------------------------------------------------ | :---------- |
-| [visual-sample.en.md](public/samples/visual-sample.en.md)     | Visual Mode cover page, editorial templates, tables, Luminous Flow effects, and Stage Presentation |
-| [notation_sample.en.md](public/samples/notation_sample.en.md) | Comprehensive Markdown & Mermaid reference (all diagram types, math, callouts, footnotes, emoji, etc.) |
+| Sample                                                                | Description |
+| :-------------------------------------------------------------------- | :---------- |
+| [visual-sample.en.md](public/samples/visual-sample.en.md)             | Visual Mode cover page, editorial templates, tables, Luminous Flow effects, and Stage Presentation |
+| [notation_sample.en.md](public/samples/notation_sample.en.md)         | Comprehensive Markdown & Mermaid reference (all diagram types, math, callouts, footnotes, emoji, etc.) |
 | [notation_sample_extra1.en.md](public/samples/notation_sample_extra1.en.md) | Extended syntax (CommonMark & GFM), images, cross-document links, directory trees, and supplementary math plots |
-| [sample-Structurizr.en.md](public/samples/sample-Structurizr.en.md) | C4 model diagrams in Structurizr DSL (multi-view switching, hierarchical zoom-in, official tutorial & unsupported-syntax safe-skip examples; Web Edition only) |
+| [sample-Structurizr.en.md](public/samples/sample-Structurizr.en.md)   | C4 model diagrams in Structurizr DSL (multi-view switching, hierarchical zoom-in, official tutorial & unsupported-syntax safe-skip examples; Web Edition only) |
 | [color-museum-sample.en.md](public/samples/color-museum-sample.en.md) | Color Museum (a gallery of the moments color moves us: posters, windows, landscapes, color fields, and diagrams; made for Dark Museum Walk) |
 
 ## Capabilities
@@ -134,7 +134,7 @@ Each diagram card includes a top-right toolbar for granular inspection and expor
 
 ### Visual Mode
 
-In Visual Mode, choose among four curated visual themes from the top style bar (`Pastel Shapes` / `2-Tier Cards` / `Vibrant Circles` / `Editorial Cream`):
+In Visual Mode, choose among four curated visual themes (`Pastel Shapes` / `2-Tier Cards` / `Vibrant Circles` / `Editorial Cream`) and five purpose-built layouts (`Slide (16:10)` / `Vertical Scroll` / `A4 Portrait (1 col)` / `A4 Portrait (2 col)` / `A4 Landscape (2 col)`) from the top style bar. All four paginated layouts preserve identical page breaks and column structures across desktop, tablet, mobile, and print.
 
 - **Cover Page & Interactive Table of Contents**: Automatically generates an exhibition-grade cover from front matter metadata. Documents with 3–15 chapters automatically receive an interactive Table of Contents slab that jumps to any chapter on click.
 - **Automatic Promotion to Editorial Templates**: Analyzes each chapter's (`h2`) structure and volume to apply the best-suited layout:
@@ -165,7 +165,7 @@ Click **Present** in the header (or press `P`) to enter a full-screen, one-chapt
 
 Press `Ctrl+P` / `Cmd+P` (or use Print / Save as PDF) to export clean handouts with UI buttons and chrome automatically stripped out.
 
-- **Visual Mode**: Optimized for A4 landscape (`16:10` aspect ratio), placing the cover and each chapter cleanly centered on individual pages.
+- **Visual Mode**: Adapts to the selected layout—exporting A4 landscape for `Slide (16:10)`, `A4 Landscape (2 col)`, and `Vertical Scroll`, or A4 portrait for `A4 Portrait (1 col / 2 col)`. Paginated layouts match the on-screen page breaks 1-to-1.
 - **Fast Mode**: Outputs continuous A4 portrait specification pages suited for long-form documentation.
 - **Widow & Orphan Protection**: Prevents isolated headings at the bottom of pages, keeping headings paired with their opening paragraphs.
 

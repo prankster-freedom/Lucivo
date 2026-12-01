@@ -88,16 +88,15 @@ tags: ["Lucivo", "SRS", "workspace"]
   - `style`: `shapes`（既定）/ `cards` / `circles` / `editorial`（`style` が指定されて `mode` が省略された場合は `visual` として開く）
   - `tone`: `default`（既定）および製品メニュー登録の 20 トーン（`cotton-candy` / `spring-mist` / `lavender-apricot` / `dried-rose` / `peach-blossom` / `lime-aqua-dune` / `lemon-meringue` / `lilac-snow` / `cobalt-workshop` / `morning-window` / `blush-chambray` / `butterfly-sketch` / `matcha-wagashi` / `terracotta-courtyard` / `nordic-frost` / `sea-glass-shore` / `amber-sunset` / `midnight-library` / `black-blossom` / `cyber-prism`）
   - `view`: `split` / `canvas` / `code`（`editor` も同義として受け付ける。省略時は画面幅に応じた既定値）
-  - `layout`: `page`（既定・ページ単位。比率は `ratio`）/ `single`（ページ区切りなしのシングルページ表示。`layout=single` が指定されて `mode` が省略された場合は `visual` として開く、#308）
+  - `layout`: `slide`（既定・16:10 スライド）/ `scroll`（ページ区切りなしの縦スクロール表示）/ `a4-portrait-1col`（A4縦 冊子 1段）/ `a4-portrait-2col`（A4縦 冊子 2段）/ `a4-landscape-2col`（A4横 冊子 2段）。`layout` に既定以外の有効な識別名が指定されて `mode` が省略された場合は `visual` として開く（#308, #519）。旧 `page` / `single` および旧 `ratio` パラメータは後方互換を持たず無視する
   - `present`: 発表モードの識別名（`FR-STAGE-009`。現在は `museum-walk`）。表示状態ではなく、文書を開いた直後にモードを開始する合図であり、アドレスバーには反映しない
-  - `ratio`: 版面の比率（`FR-VISUAL-015`）。`16:10` / `10:16`（省略は自動。画面の向きで決める）
 - 不正な値や存在しない識別名が指定されたパラメータは無視し、既定値（または他の有効な状態）で起動を継続すること。
 - 利用者が上記の表示状態を切り替えたときは、履歴を増やさずにアドレスバーのクエリ（`?`）を更新すること（`history.replaceState`）。既定値と一致するパラメータは省略して URL を簡潔に保ち（`view` は画面幅によらず `split` を既定値として比較し、`canvas`・`code` は常に URL に残す、#307）、発表モード中の一時的な状態切り替えでは更新しないこと。`file://` 環境等で書き換えが拒否された場合は無視して動作を継続すること。
-- **背景・根拠**: ブックマークやリンク共有で「どの文書を、どの見た目で開くか」を 1 つの URL で再現できるようにする。図表の個別倍率（Fit / 1:1）や試験提供中の発表モード（`stage: "web"`）は対象外とする。
+- **背景・根拠**: ブックマークやリンク共有で「どの文書を、どの見た目・用途で開くか」を 1 つの URL で再現できるようにする。比率や段組みが `layout` の用途識別名に包含されるため、`ratio` パラメータは廃止して URL を簡潔にする（#519）。図表の個別倍率（Fit / 1:1）や試験提供中の発表モード（`stage: "web"`）は対象外とする。
 
 ### FR-WORKSPACE-008: 公開リポジトリと README への導線
 
-- メインヘッダー左端のロゴと、起動時の案内（`FR-FILEIO-001`）のロゴを、Lucivo の公開 URL で README を開くリンク（`https://prankster-freedom.github.io/Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md&view=canvas&layout=single&tone=spring-mist&mode=visual`。英語表示では、`/preview/en/` で `README.en.md` を開く。`FR-I18N-001`）にする（#298）。
+- メインヘッダー左端のロゴと、起動時の案内（`FR-FILEIO-001`）のロゴを、Lucivo の公開 URL で README を開くリンク（`https://prankster-freedom.github.io/Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md&view=canvas&layout=scroll&tone=spring-mist&mode=visual`。英語表示では、`/preview/en/` で `README.en.md` を開く。`FR-I18N-001`）にする（#298, #519）。
 - 起動時の案内の最後に「最新版はこちら」の一文と、公開リポジトリ（`https://github.com/prankster-freedom/Lucivo`）へのリンクを表示する。
 - リンクは新しいタブで開き、開いたページから Lucivo の画面を操作できないようにする（`rel="noopener noreferrer"`）。
 - **背景・根拠**: Lucivo はダウンロードしてローカルで開く配布形態のため、利用者が手元の版が最新かを確かめる手段がない。配布元への導線を起動時の案内に置きつつ、ロゴやヘルプからは README 自体を Lucivo の Visualモードで直接読めるようにする（#298）。インターネットに接続していない環境では、リンク先を開けないだけで、Lucivo の動作には影響しない（`NFR-008`）。

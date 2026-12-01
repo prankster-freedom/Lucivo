@@ -6,7 +6,7 @@ tags: ["Lucivo", "詳細設計", "VISUAL"]
 
 # VISUAL（Visualモードの誌面）の詳細設計
 
-要求: [visual.md](../../1.SRS/features/visual.md)（`FR-VISUAL-001`〜`017`）／デザイン仕様の正本: [0.DTP/features/visual.md](../../0.DTP/features/visual.md)／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.6（`ARC-VISUAL-001`〜`013`）／主なソース: `src/ts/ui/{visual-stage,page-fit,slab-export,style-fonts}.ts`, `src/ts/math/plot*.ts`, `src/css/`
+要求: [visual.md](../../1.SRS/features/visual.md)（`FR-VISUAL-001`〜`019`）／デザイン仕様の正本: [0.DTP/features/visual.md](../../0.DTP/features/visual.md)／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.6（`ARC-VISUAL-001`〜`013`）／主なソース: `src/ts/ui/{visual-stage,page-fit,slab-export,style-fonts}.ts`, `src/ts/math/plot*.ts`, `src/css/`
 
 ## 設計の 5 要素
 
@@ -57,83 +57,84 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 
 ## DD 索引
 
-| ID              | 項目                               | トピック                                                |
-| :-------------- | :--------------------------------- | :------------------------------------------------------ |
-| `DD-VISUAL-010` | 雛形の判定                         | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-011` | 判定の呼び出し                     | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-012` | スタイルの配色                     | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-013` | リード型の組み替え                 | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-014` | 要点カード型の組み替え             | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-015` | 手順型の組み替え                   | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-016` | ステートメント型の組み替え         | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-017` | ベクター装飾素材の要素付与         | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-018` | 動的スポットライトの制御           | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-019` | ダイアグラム結線の光               | [判定・組み替え・インタラクション](visual/templates.md) |
+| ID              | 項目                                     | トピック                                                |
+| :-------------- | :--------------------------------------- | :------------------------------------------------------ |
+| `DD-VISUAL-010` | 雛形の判定                               | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-011` | 判定の呼び出し                           | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-012` | スタイルの配色                           | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-013` | リード型の組み替え                       | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-014` | 要点カード型の組み替え                   | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-015` | 手順型の組み替え                         | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-016` | ステートメント型の組み替え               | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-017` | ベクター装飾素材の要素付与               | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-018` | 動的スポットライトの制御                 | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-019` | ダイアグラム結線の光                     | [判定・組み替え・インタラクション](visual/templates.md) |
 | `DD-VISUAL-020` | 要点カードの派生判定（KPI・タイムライン・比較） | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-021` | コード・ショーケースの装飾とコピー | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-022` | 定義リスト型の判定と組み替え       | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-023` | 要点カード型の主役カード修飾       | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-024` | アンビエント演出のオプション制御   | [判定・組み替え・インタラクション](visual/templates.md) |
-| `DD-VISUAL-030` | 雛形の要素スタイル                 | [表示](visual/templates.md)                             |
-| `DD-VISUAL-031` | 項目ごとの色                       | [表示](visual/templates.md)                             |
-| `DD-VISUAL-032` | 版面の幅での切替                   | [表示](visual/templates.md)                             |
-| `DD-VISUAL-033` | 文節での折り返し                   | [表示](visual/templates.md)                             |
-| `DD-VISUAL-034` | ベクター装飾素材の描画             | [表示](visual/templates.md)                             |
-| `DD-VISUAL-035` | スポットライトとホバー             | [表示](visual/templates.md)                             |
-| `DD-VISUAL-036` | 手順の光                           | [表示](visual/templates.md)                             |
-| `DD-VISUAL-037` | スタイル別の配色                   | [表示](visual/templates.md)                             |
-| `DD-VISUAL-038` | Dark の外観                        | [表示](visual/templates.md)                             |
-| `DD-VISUAL-039` | 定義リスト型の表示                 | [表示](visual/templates.md)                             |
-| `DD-VISUAL-040` | Visualモードのコールアウト         | [表示](visual/templates.md)                             |
-| `DD-VISUAL-041` | アンビエント・グラデーション＆有機的揺らぎの描画 | [表示](visual/templates.md)               |
-| `DD-VISUAL-042` | スタイル別見出し書体の遅延読み込みと配布先出し分け | [表示](visual/templates.md)             |
-| `DD-VISUAL-050` | 表紙の値の読み取り                 | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-051` | 表の列の判定                       | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-052` | 目次の組み立てと移動               | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-053` | 表紙の表示                         | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-054` | 表の表示                           | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-055` | 表紙のスペックバッジと透かし       | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-056` | 章番号の透かしあしらい             | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-057` | 表の評価記号バッジ化               | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-058` | ステージ発表のエンドカード         | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-059` | 長い標準章の 2 段組み              | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-060` | 解説＋図版型の語とノードの光連動   | [表紙と誌面の表](visual/cover-and-tables.md)            |
-| `DD-VISUAL-070` | スラブ操作ツールバー               | [スラブ画像エクスポート](visual/export-and-print.md)    |
-| `DD-VISUAL-071` | スラブ画像レンダリング             | [スラブ画像エクスポート](visual/export-and-print.md)    |
-| `DD-VISUAL-072` | クリップボード書き込み             | [スラブ画像エクスポート](visual/export-and-print.md)    |
-| `DD-VISUAL-073` | PNG ファイル保存                   | [スラブ画像エクスポート](visual/export-and-print.md)    |
-| `DD-VISUAL-074` | 0.2.0 での操作部の停止             | [スラブ画像エクスポート](visual/export-and-print.md)    |
-| `DD-VISUAL-080` | 用紙と流し方                       | [印刷・PDF の配布資料](visual/export-and-print.md)      |
-| `DD-VISUAL-081` | 刷らないもの                       | [印刷・PDF の配布資料](visual/export-and-print.md)      |
-| `DD-VISUAL-082` | 図の大きさ                         | [印刷・PDF の配布資料](visual/export-and-print.md)      |
-| `DD-VISUAL-083` | 印刷の入口                         | [印刷・PDF の配布資料](visual/export-and-print.md)      |
-| `DD-VISUAL-084` | 16:10 の版面                       | [印刷・PDF の配布資料](visual/export-and-print.md)      |
-| `DD-VISUAL-085` | 見出しを本文と離さない             | [印刷・PDF の配布資料](visual/export-and-print.md)      |
-| `DD-VISUAL-086` | 表・表紙・白紙のページ             | [印刷・PDF の配布資料](visual/export-and-print.md)      |
-| `DD-VISUAL-087` | 上下中央に置く                     | [印刷・PDF の配布資料](visual/export-and-print.md)      |
-| `DD-VISUAL-088` | ノンブルと柱                       | [印刷・PDF の配布資料](visual/export-and-print.md)      |
+| `DD-VISUAL-021` | コード・ショーケースの装飾とコピー       | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-022` | 定義リスト型の判定と組み替え             | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-023` | 要点カード型の主役カード修飾             | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-024` | アンビエント演出のオプション制御         | [判定・組み替え・インタラクション](visual/templates.md) |
+| `DD-VISUAL-030` | 雛形の要素スタイル                       | [表示](visual/templates.md)                             |
+| `DD-VISUAL-031` | 項目ごとの色                             | [表示](visual/templates.md)                             |
+| `DD-VISUAL-032` | 版面の幅での切替                         | [表示](visual/templates.md)                             |
+| `DD-VISUAL-033` | 文節での折り返し                         | [表示](visual/templates.md)                             |
+| `DD-VISUAL-034` | ベクター装飾素材の描画                   | [表示](visual/templates.md)                             |
+| `DD-VISUAL-035` | スポットライトとホバー                   | [表示](visual/templates.md)                             |
+| `DD-VISUAL-036` | 手順の光                                 | [表示](visual/templates.md)                             |
+| `DD-VISUAL-037` | スタイル別の配色                         | [表示](visual/templates.md)                             |
+| `DD-VISUAL-038` | Dark の外観                              | [表示](visual/templates.md)                             |
+| `DD-VISUAL-039` | 定義リスト型の表示                       | [表示](visual/templates.md)                             |
+| `DD-VISUAL-040` | Visualモードのコールアウト               | [表示](visual/templates.md)                             |
+| `DD-VISUAL-041` | アンビエント・グラデーション＆有機的揺らぎの描画 | [表示](visual/templates.md)                     |
+| `DD-VISUAL-042` | スタイル別見出し書体の遅延読み込みと配布先出し分け | [表示](visual/templates.md)                   |
+| `DD-VISUAL-050` | 表紙の値の読み取り                       | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-051` | 表の列の判定                             | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-052` | 目次の組み立てと移動                     | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-053` | 表紙の表示                               | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-054` | 表の表示                                 | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-055` | 表紙のスペックバッジと透かし             | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-056` | 章番号の透かしあしらい                   | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-057` | 表の評価記号バッジ化                     | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-058` | ステージ発表のエンドカード               | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-059` | 長い標準章の 2 段組み                    | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-060` | 解説＋図版型の語とノードの光連動         | [表紙と誌面の表](visual/cover-and-tables.md)            |
+| `DD-VISUAL-070` | スラブ操作ツールバー                     | [スラブ画像エクスポート](visual/export-and-print.md)    |
+| `DD-VISUAL-071` | スラブ画像レンダリング                   | [スラブ画像エクスポート](visual/export-and-print.md)    |
+| `DD-VISUAL-072` | クリップボード書き込み                   | [スラブ画像エクスポート](visual/export-and-print.md)    |
+| `DD-VISUAL-073` | PNG ファイル保存                         | [スラブ画像エクスポート](visual/export-and-print.md)    |
+| `DD-VISUAL-074` | 0.2.0 での操作部の停止                   | [スラブ画像エクスポート](visual/export-and-print.md)    |
+| `DD-VISUAL-080` | 用紙と流し方                             | [印刷・PDF の配布資料](visual/export-and-print.md)      |
+| `DD-VISUAL-081` | 刷らないもの                             | [印刷・PDF の配布資料](visual/export-and-print.md)      |
+| `DD-VISUAL-082` | 図の大きさ                               | [印刷・PDF の配布資料](visual/export-and-print.md)      |
+| `DD-VISUAL-083` | 印刷の入口                               | [印刷・PDF の配布資料](visual/export-and-print.md)      |
+| `DD-VISUAL-084` | 16:10 の版面                             | [印刷・PDF の配布資料](visual/export-and-print.md)      |
+| `DD-VISUAL-085` | 見出しを本文と離さない                   | [印刷・PDF の配布資料](visual/export-and-print.md)      |
+| `DD-VISUAL-086` | 表・表紙・白紙のページ                   | [印刷・PDF の配布資料](visual/export-and-print.md)      |
+| `DD-VISUAL-087` | 上下中央に置く                           | [印刷・PDF の配布資料](visual/export-and-print.md)      |
+| `DD-VISUAL-088` | ノンブルと柱                             | [印刷・PDF の配布資料](visual/export-and-print.md)      |
 | `DD-VISUAL-089` | 印刷の 1 ページ収容（2 段組み保持・段階的コンパクト化） | [印刷・PDF の配布資料](visual/export-and-print.md) |
-| `DD-VISUAL-090` | TeX 数式の正規化と抽出             | [数式の補足グラフ](visual/math-plot.md)                 |
-| `DD-VISUAL-091` | 安全な再帰下降構文解析器           | [数式の補足グラフ](visual/math-plot.md)                 |
-| `DD-VISUAL-092` | 定義域と値域の自動決定             | [数式の補足グラフ](visual/math-plot.md)                 |
+| `DD-VISUAL-090` | TeX 数式の正規化と抽出                   | [数式の補足グラフ](visual/math-plot.md)                 |
+| `DD-VISUAL-091` | 安全な再帰下降構文解析器                 | [数式の補足グラフ](visual/math-plot.md)                 |
+| `DD-VISUAL-092` | 定義域と値域の自動決定                   | [数式の補足グラフ](visual/math-plot.md)                 |
 | `DD-VISUAL-093` | オフスクリーン Canvas による PNG ラスター生成とキャッシュ | [数式の補足グラフ](visual/math-plot.md) |
-| `DD-VISUAL-094` | 数式と補足グラフの併記             | [数式の補足グラフ](visual/math-plot.md)                 |
-| `DD-VISUAL-100` | 比率を当てる条件                   | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-101` | ページの箱                         | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-102` | 詰める段階                         | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-103` | 収まりの測り方                     | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-104` | 分け方の手順                       | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-105` | 分けた章の印と戻し方               | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-106` | 決め直す時機と軽さ                 | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-107` | ステージ発表                       | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-108` | 印刷                               | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-109` | 他の処理                           | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-110` | 縦 10:16 の組み                    | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-111` | 比率を選ぶ UI                      | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-112` | URL の `ratio`                     | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-113` | 表示倍率                           | [版面の比率とページ割り](visual/page-fit.md)            |
-| `DD-VISUAL-114` | PDF のロゴのリンク                 | [印刷・PDF](visual/export-and-print.md)                 |
-| `DD-VISUAL-115` | 画面の大きさによらない組み         | [版面の比率とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-094` | 数式と補足グラフの併記                   | [数式の補足グラフ](visual/math-plot.md)                 |
+| `DD-VISUAL-100` | 用途と比率を当てる条件                   | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-101` | ページの箱と縦配置                       | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-102` | 詰める段階                               | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-103` | 収まりの測り方                           | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-104` | 分け方の手順                             | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-105` | 分けた章の印と戻し方                     | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-106` | 決め直す時機と軽さ                       | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-107` | ステージ発表の `slide` 組版              | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-108` | 印刷と `scroll` の出力                   | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-109` | 他の処理                                 | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-110` | スライド・冊子・スマホ縦スクロールの組み | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-111` | 誌面用途を選ぶ UI                        | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-112` | URL の `layout`                          | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-113` | 表示倍率                                 | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-114` | PDF のロゴのリンク                       | [印刷・PDF](visual/export-and-print.md)                 |
+| `DD-VISUAL-115` | 画面の大きさによらない組み               | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-116` | 冊子 2 段組みの順次組版とバランス        | [用途別誌面とページ割り](visual/page-fit.md)            |
 
 ## 実装上の注意
 

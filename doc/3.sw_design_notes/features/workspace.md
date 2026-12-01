@@ -20,7 +20,7 @@ tags: ["Lucivo", "詳細設計", "WORKSPACE"]
 ### Encapsulated Knowledge
 
 - 表示状態 `state` と実行時共有状態 `runtime` の構造、図ごとの描画世代とキャッシュのキー
-- `mode` / `theme` / `style` / `tone` / `view` / `layout` / `ratio` の URL パラメータの仕様
+- `mode` / `theme` / `style` / `tone` / `view` / `layout` の URL パラメータの仕様
 - キー割り当て表と `Escape` の優先順位、配布種別（Web / スタンドアロン）の判定
 
 ### Subdomain Classification
@@ -111,8 +111,8 @@ flowchart TD
 
 - `ts/ui/url-loader.ts` に `parseDisplayStateParams(search, hash, validStyles, validTones)` と `syncBrowserUrl(displayState, remoteUrl, defaultViewMode)` を置く。
 - 起動時（`app.ts` の `DOMContentLoaded`）は、`setupEventListeners()` と `setupViewModeControls()` の完了後、`setupMermaid()`・`renderApp()` の前に `applyInitialDisplayStateFromUrl()` を実行し、`state.isVisualMode` / `state.appearance` / `state.infographicStyle` / `state.tone` / `state.viewMode` と各 UI（`data-appearance`・Favicon・モードボタン・スタイルボタン・トーンメニュー・ビューモード）を初期化する。
-- 版面の比率 `ratio`（`FR-VISUAL-015`）の読み書きは、`DD-VISUAL-112` による。
-- 表示状態の変更ハンドラ（`setStageMode`、`selectInfographicStyle`、`selectTone`、`setViewMode`、`selectVisualLayout`、`selectPageRatio`、`btnTheme.onclick`）は、状態変更後に `syncUrlFromState()` を呼ぶ（発表モード中 `is-stage-show` は一時変更のためスキップする）。
+- 誌面用途 `layout`（`FR-VISUAL-015`）の読み書きは、`DD-VISUAL-112` による（旧 `ratio` パラメータは廃止）。
+- 表示状態の変更ハンドラ（`setStageMode`、`selectInfographicStyle`、`selectTone`、`setViewMode`、`selectVisualLayout`、`btnTheme.onclick`）は、状態変更後に `syncUrlFromState()` を呼ぶ（発表モード中 `is-stage-show` は一時変更のためスキップする）。
 - `syncBrowserUrl()` は `URL` オブジェクトの `searchParams` を構築し、既定値（`mode=fast`, `theme=light`, `style=shapes`, `tone=default`, `view=defaultViewMode`）と一致するキーは削除し、`hash` の旧パラメータ（`#url=` 等）は整理して `window.history.replaceState(null, '', nextUrl)` で更新する。`file://` 等で `replaceState` が例外を投げた場合は `try/catch` で無視して処理を継続する。
 
 ## Web 版の利用状況計測
