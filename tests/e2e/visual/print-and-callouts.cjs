@@ -111,6 +111,7 @@ async function testCalloutsGlossaryPrint(browser) {
       rowCols: dl ? cs(dl.querySelector('.vs-gloss-row')).gridTemplateColumns.split(' ').length : 0
     };
   };
+  await page.evaluate(() => document.querySelector('[data-layout-id="scroll"]').click());
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await page.waitForTimeout(300);
   const glossaryWide = await page.evaluate(inspectGlossary);
@@ -124,6 +125,9 @@ async function testCalloutsGlossaryPrint(browser) {
   await page.waitForTimeout(300);
   const glossaryPhone = await page.evaluate(inspectGlossary);
   await page.setViewportSize({ width: 1600, height: 900 });
+  await page.evaluate(() => document.querySelector('[data-layout-id="slide"]').click());
+  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   const glossaryOk = JSON.stringify(glossaryWide.tpls) === JSON.stringify(['glossary', 'points', 'glossary', 'standard'])
     && JSON.stringify(glossaryWide.terms) === JSON.stringify(['Slab', 'Scene', 'Signal Light'])
     && JSON.stringify(glossaryWide.defs) === JSON.stringify(['1 章を載せる面', '発表で 1 度に映す単位', '図の構造に沿って伝わる光'])
@@ -192,9 +196,9 @@ async function testCalloutsGlossaryPrint(browser) {
   });
   await page.emulateMedia({ media: null });
   await setMode(page, { style: 'shapes', appearance: 'light' });
-  // TC-VISUAL-066〜068 は、ページの箱を使わないとき（シングルページ表示。#308）の印刷の詰め方（DD-VISUAL-082〜089）を確かめる。
-  // ページ単位（版面の比率のページ）の印刷は、画面のページを 1 対 1 で刷る（DD-VISUAL-108）ため、TC-VISUAL-056 で確かめる
-  await page.evaluate(() => document.querySelector('[data-layout-id="single"]').click());
+  // TC-VISUAL-066〜068 は、ページの箱を使わないとき（縦スクロール scroll。#308）の印刷の詰め方（DD-VISUAL-082〜089）を確かめる。
+  // ページ区切り用途の印刷は、画面のページを 1 対 1 で刷る（DD-VISUAL-108）ため、TC-VISUAL-056 / 062 / 074 で確かめる
+  await page.evaluate(() => document.querySelector('[data-layout-id="scroll"]').click());
   await waitRendered(page);
   const slabCount = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .exhibition-slab').length);
   for (let i = 0; i < slabCount; i++) await scrollToSlab(page, i);
@@ -327,7 +331,7 @@ async function testCalloutsGlossaryPrint(browser) {
     && vsPdfCanvas.pages === 25 && vsPdfCanvas.landscape === true;
   record('TC-VISUAL-068', vtpl37Ok, JSON.stringify({ splitScreenState, printFitMetrics, vsPdfSplit, vsPdfCanvas }));
 
-  await page.evaluate(() => document.querySelector('[data-layout-id="page"]').click());
+  await page.evaluate(() => document.querySelector('[data-layout-id="slide"]').click());
   await page.context().close();
 }
 

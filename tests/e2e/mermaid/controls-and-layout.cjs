@@ -442,6 +442,12 @@ async function testVisualStageQuality(browser) {
 
   // TC-MERMAID-049 Visual Stage の自動 2 段組みレイアウトと 1 段組みへの自動フォールバック（FR-MERMAID-006, DD-MERMAID-060〜062）
   await setMode(page, { style: 'shapes', appearance: 'light' });
+  const setLayout038 = async id => {
+    await page.evaluate(layoutId => document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`).click(), id);
+    await page.waitForTimeout(400);
+    await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
+  };
+  await setLayout038('scroll');
   const splitCheck = await page.evaluate(() => {
     const root = document.getElementById('visual-stage-container');
     const slabs = Array.from(root.querySelectorAll('.exhibition-slab'));
@@ -489,14 +495,8 @@ async function testVisualStageQuality(browser) {
   record('TC-MERMAID-050', tag.lines === 1 && tag.whiteSpace === 'nowrap' && tag.height <= tag.fontSize * 2, JSON.stringify(tag));
 
   // TC-MERMAID-051 2 段組みの解説の置き方と、図の拡大の上限（DTP-VTPL-060, DD-MERMAID-063, #146）
-  // 章の高さが中身で決まる表示（シングルページ表示）で確かめる。ページ単位では、章が版面の比率の箱になり、
+  // 章の高さが中身で決まる表示（縦スクロール scroll）で確かめる。ページ区切り用途では、章が版面の比率の箱になり、
   // 図の高さは版面の残りで決まるため（DD-VISUAL-103）、画面より長い図の上限は働かない
-  const setLayout038 = async id => {
-    await page.evaluate(layoutId => document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`).click(), id);
-    await page.waitForTimeout(400);
-    await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
-  };
-  await setLayout038('single');
   const proseFit = await page.evaluate(() => {
     const root = document.getElementById('visual-stage-container');
     const slabs = Array.from(root.querySelectorAll('.exhibition-slab'));
@@ -527,7 +527,7 @@ async function testVisualStageQuality(browser) {
   proseFit.bigState24 = await page.evaluate(() => window.__measureSplitProse('大きな状態遷移図'));
   await page.click('[data-view-mode="split"]');
   await waitRendered(page);
-  await setLayout038('page');
+  await setLayout038('slide');
   const offsetCap = 18 * proseFit.rem;
   const heightCap = 30 * proseFit.rem;
   // 上の空きは下の空きと同じ（中央）か、上限（--split-prose-offset）で止まる
@@ -552,7 +552,8 @@ async function testVisualStageQuality(browser) {
   });
   await page.click('#visual-stage-container [data-action="scale-fit"][data-index="0"]');
 
-  // 画面幅 767px 以下では 1 段組み（上下配置）になる
+  // 縦スクロール（scroll）では画面幅 767px 以下で 1 段組み（上下配置）になる
+  await setLayout038('scroll');
   await page.setViewportSize({ width: 640, height: 16000 });
   const narrowStacked = await page.evaluate(() => {
     const s = document.querySelector('#visual-stage-container #diagram-frame-0').closest('.exhibition-slab');
@@ -561,6 +562,7 @@ async function testVisualStageQuality(browser) {
     return fr.top >= pr.bottom - 2;
   });
   await page.setViewportSize({ width: 1300, height: 16000 });
+  await setLayout038('slide');
 
   const splitOk = splitCheck.flow9.isSplit && !splitCheck.flow9.isStacked && splitCheck.flow9.sideBySide && !splitCheck.flow9.overflow
     && splitCheck.state12.isSplit && !splitCheck.state12.isStacked && splitCheck.state12.sideBySide && !splitCheck.state12.overflow

@@ -1073,9 +1073,8 @@ async function testCoverAndTables(browser) {
     '| 間隔 | 広め |'
   ].join('\n');
   await setMode(page, { style: 'shapes', appearance: 'light' });
-  // 長文の 2 段組みは、ページの箱を使わない表示（シングルページ表示）で使う。版面の比率のページでは 1 段にし、
-  // 収まらない分は続きのページに分ける（DD-VISUAL-101）
-  await page.evaluate(() => document.querySelector('[data-layout-id="single"]').click());
+  // 長文の CSS 2 段組み（.vs-two-col-body）は、縦スクロール（scroll）の広画面で使う。ページ区切り用途では解除する（DD-VISUAL-059, DD-VISUAL-109）
+  await page.evaluate(() => document.querySelector('[data-layout-id="scroll"]').click());
   await setDocument(page, twoColMd);
   await page.waitForFunction(() => !!document.querySelector('#visual-stage-container .lucivo-math .katex'), null, { timeout: 10000 });
   const readTwoCol = () => page.evaluate(() => {
@@ -1121,6 +1120,10 @@ async function testCoverAndTables(browser) {
   await page.emulateMedia({ media: 'print' });
   const twoColPrint = await readTwoCol();
   await page.emulateMedia({ media: null });
+  await page.evaluate(() => document.querySelector('[data-layout-id="slide"]').click());
+  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
+  const twoColPaged = await readTwoCol();
   await setMode(page, { style: 'std', appearance: 'light' });
   const twoColFastCount = await page.evaluate(() => document.querySelectorAll('#standard-doc-container .vs-two-col-body').length);
   const twoColOk = twoColWideCanvas.longHasClass && !twoColWideCanvas.shortHasClass && twoColWideCanvas.hasBody
@@ -1133,9 +1136,9 @@ async function testCoverAndTables(browser) {
     && !twoColNarrowCanvas.wideTableHasClass
     && twoColWideSplit.columnCount === 'auto'
     && twoColPrint.columnCount === 'auto'
+    && twoColPaged.columnCount === 'auto'
     && twoColFastCount === 0;
-  record('TC-VISUAL-043', twoColOk, JSON.stringify({ twoColWideCanvas, twoColNarrowCanvas, twoColWideSplit, twoColPrint, twoColFastCount }));
-  await page.evaluate(() => document.querySelector('[data-layout-id="page"]').click());
+  record('TC-VISUAL-043', twoColOk, JSON.stringify({ twoColWideCanvas, twoColNarrowCanvas, twoColWideSplit, twoColPrint, twoColPaged, twoColFastCount }));
 
   // TC-VISUAL-024 全トーン × Light / Dark の手順型視認性（#258）と Dark 背景・トーン調和（#260）
   const TONE_CHECK_MD = [
@@ -1316,10 +1319,10 @@ async function testCoverAndTables(browser) {
       JSON.stringify({ defLight, cobaltLight, defDark, cobaltDark, errors: page.consoleErrors }));
   }
 
-  // TC-VISUAL-050 Visualモードのページ単位（16:10）とシングルページ表示の切替・URL 連携・印刷保護（#308）
+  // TC-VISUAL-050 Visualモードのスライド（16:10）と縦スクロール（scroll）の切替・スマホ狭幅文字サイズ・URL 連携・印刷保護（#308, #519）
   {
     await setMode(page, { style: 'shapes', appearance: 'light' });
-    await setDocument(page, TONE_CHECK_MD);
+    await setDocument(page, TONE_CHECK_MD + '\n\n## 3. 標準段落\n\nスマートフォンと PC での縦スクロール本文サイズを確かめるための段落です。\n\n本文の 2 つ目の段落です。\n\n本文の 3 つ目の段落です。\n');
     const beforeLayout = await page.evaluate(() => {
       const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
       return {
@@ -1329,27 +1332,38 @@ async function testCoverAndTables(browser) {
       };
     });
     await page.click('#btn-layout-menu');
-    await page.click('#layout-menu .tone-menu-item[data-layout-id="single"]');
+    await page.click('#layout-menu .tone-menu-item[data-layout-id="scroll"]');
     await waitRendered(page);
-    const singleLight = await page.evaluate(() => {
+    const scrollLight = await page.evaluate(() => {
       const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
       const slab = wrap?.querySelector('.exhibition-slab');
+      const proseP = wrap?.querySelector('.vs-tpl-standard p');
       const wcs = wrap ? getComputedStyle(wrap) : null;
       const scs = slab ? getComputedStyle(slab) : null;
       return {
         stateLayout: state.visualLayout,
+        layoutAttr: document.documentElement.dataset.visualLayout || null,
         hasSingleClass: wrap?.classList.contains('is-single-page') ?? false,
         btnLabel: document.getElementById('active-layout-name')?.textContent?.trim() || '',
+        pcFontPx: proseP ? parseFloat(getComputedStyle(proseP).fontSize) : 0,
         wrapGap: wcs ? wcs.rowGap || wcs.gap : null,
         wrapRadius: wcs ? wcs.borderTopLeftRadius : null,
         slabRadius: scs ? scs.borderTopLeftRadius : null,
         localStorageHasLayout: Object.keys(localStorage).some(k => /layout/i.test(k))
       };
     });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
+    const mobileScrollFontPx = await page.evaluate(() => {
+      const proseP = document.querySelector('#visual-stage-container .vs-tpl-standard p');
+      return proseP ? parseFloat(getComputedStyle(proseP).fontSize) : 0;
+    });
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.waitForTimeout(200);
     await page.locator('#visual-stage-container .exhibition-wrap').screenshot({ path: path.join(SHOT_DIR, 'vtpl-single-page-light.png') });
     await setMode(page, { style: 'shapes', appearance: 'dark' });
     await page.locator('#visual-stage-container .exhibition-wrap').screenshot({ path: path.join(SHOT_DIR, 'vtpl-single-page-dark.png') });
-    // 印刷メディアではページ単位を維持（wrap の border/overflow がリセットされる）
+    // 印刷メディアではページ出力向けに wrap の border/overflow がリセットされる
     await page.emulateMedia({ media: 'print' });
     const printSingle = await page.evaluate(() => {
       const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
@@ -1357,36 +1371,45 @@ async function testCoverAndTables(browser) {
       return { overflow: wcs ? wcs.overflow : null, radius: wcs ? wcs.borderTopLeftRadius : null };
     });
     await page.emulateMedia({ media: 'screen' });
-    // 既定（page）へ戻す
+    // 既定（slide）へ戻す
     await page.click('#btn-layout-menu');
-    await page.click('#layout-menu .tone-menu-item[data-layout-id="page"]');
+    await page.click('#layout-menu .tone-menu-item[data-layout-id="slide"]');
     await setMode(page, { style: 'shapes', appearance: 'light' });
-    // URL パラメータ ?layout=single の復元確認（Web サーバー経由）
+    // URL パラメータ ?layout=scroll の復元と、廃止された旧 ?layout=single の無視確認（Web サーバー経由）
     const layoutServer = await startWebServer();
     let urlLayoutCheck = null;
+    let legacyIgnoredCheck = null;
     try {
       const lCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const lPage = await lCtx.newPage();
-      await lPage.goto(`${layoutServer.url}?layout=single`);
-      await lPage.waitForFunction(() => typeof renderApp === 'function' && state.visualLayout === 'single', null, { timeout: 10000 });
+      await lPage.goto(`${layoutServer.url}?layout=scroll`);
+      await lPage.waitForFunction(() => typeof renderApp === 'function' && state.visualLayout === 'scroll', null, { timeout: 10000 });
       urlLayoutCheck = await lPage.evaluate(() => ({
         isVisualMode: state.isVisualMode,
         visualLayout: state.visualLayout,
         search: window.location.search
+      }));
+      await lPage.goto(`${layoutServer.url}?layout=single`);
+      await lPage.waitForFunction(() => typeof renderApp === 'function', null, { timeout: 10000 });
+      legacyIgnoredCheck = await lPage.evaluate(() => ({
+        isVisualMode: state.isVisualMode,
+        visualLayout: state.visualLayout
       }));
       await lCtx.close();
     } finally {
       await layoutServer.close();
     }
     record('TC-VISUAL-050',
-      beforeLayout.stateLayout === 'page' && !beforeLayout.hasSingleClass
-      && singleLight.stateLayout === 'single' && singleLight.hasSingleClass && singleLight.btnLabel === 'シングルページ'
-      && (singleLight.wrapGap === '0px' || singleLight.wrapGap === 'normal')
-      && singleLight.slabRadius === '0px' && !singleLight.localStorageHasLayout
+      beforeLayout.stateLayout === 'slide' && !beforeLayout.hasSingleClass && beforeLayout.btnLabel === 'スライド（16:10）'
+      && scrollLight.stateLayout === 'scroll' && scrollLight.layoutAttr === 'scroll' && scrollLight.hasSingleClass && scrollLight.btnLabel === '縦スクロール'
+      && Math.abs(scrollLight.pcFontPx - 16) <= 0.5 && Math.abs(mobileScrollFontPx - 15) <= 0.5
+      && (scrollLight.wrapGap === '0px' || scrollLight.wrapGap === 'normal')
+      && scrollLight.slabRadius === '0px' && !scrollLight.localStorageHasLayout
       && printSingle.overflow === 'visible' && printSingle.radius === '0px'
-      && urlLayoutCheck && urlLayoutCheck.isVisualMode && urlLayoutCheck.visualLayout === 'single'
+      && urlLayoutCheck && urlLayoutCheck.isVisualMode && urlLayoutCheck.visualLayout === 'scroll'
+      && legacyIgnoredCheck && legacyIgnoredCheck.visualLayout === 'slide' && !legacyIgnoredCheck.isVisualMode
       && page.consoleErrors.length === 0,
-      JSON.stringify({ beforeLayout, singleLight, printSingle, urlLayoutCheck, errors: page.consoleErrors }));
+      JSON.stringify({ beforeLayout, scrollLight, mobileScrollFontPx, printSingle, urlLayoutCheck, legacyIgnoredCheck, errors: page.consoleErrors }));
   }
 
   // TC-WORKSPACE-036 一元化キーマップ（#288）: ヘルプ自動生成・IME変換中ガード・Esc優先順位

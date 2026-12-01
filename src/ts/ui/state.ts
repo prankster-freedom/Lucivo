@@ -566,8 +566,15 @@ export function getToneLabel(toneId = state.tone): string {
   return getToneEntry(toneId).label;
 }
 
-export function getLayoutLabel(layoutId = state.visualLayout): string {
-  return layoutId === 'single' ? t('layout.single') : t('layout.page');
+export const VISUAL_LAYOUT_IDS = ['slide', 'scroll', 'a4-portrait-1col', 'a4-portrait-2col', 'a4-landscape-2col'] as const;
+export type VisualLayoutId = typeof VISUAL_LAYOUT_IDS[number];
+
+export function normalizeVisualLayout(value: unknown): VisualLayoutId {
+  return (VISUAL_LAYOUT_IDS as readonly unknown[]).includes(value) ? value as VisualLayoutId : 'slide';
+}
+
+export function getLayoutLabel(layoutId: string = state.visualLayout): string {
+  return t(`layout.${normalizeVisualLayout(layoutId)}` as I18nKey);
 }
 
 // 起動画面のサンプルのカード（FR-FILEIO-001, ARC-DELIVERY-008）。サムネイルは assets/thumbs/ に同梱し、表示言語に合わせる（起動時に外部通信しない）
@@ -679,8 +686,11 @@ ${getSampleCardsHtml()}
 export const EMPTY_GUIDE_HTML = getEmptyGuideHtml();
 
 export const VISUAL_LAYOUTS = [
-  { id: 'page', label: 'ページ単位', shortLabel: 'ページ単位', desc: '16:10 相当の章パネルで区切って表示' },
-  { id: 'single', label: 'シングルページ', shortLabel: 'シングルページ', desc: 'ページ区切りなしの連続した 1 枚の誌面で表示' }
+  { id: 'slide', label: 'スライド（16:10）', desc: 'ステージ発表相当の大きな文字と 16:10 の章ページ' },
+  { id: 'scroll', label: '縦スクロール', desc: 'ページ区切りなしの連続した誌面（PC・スマホに自動最適化）' },
+  { id: 'a4-portrait-1col', label: 'A4縦 冊子（1段）', desc: 'A4 縦相当（10:16）の 1 段組みページ区切り資料' },
+  { id: 'a4-portrait-2col', label: 'A4縦 冊子（2段）', desc: 'A4 縦相当（10:16）の 2 段組みページ区切り資料' },
+  { id: 'a4-landscape-2col', label: 'A4横 冊子（2段）', desc: 'A4 横相当（16:10）の 2 段組みページ区切り資料' }
 ] as const;
 
 export const state = {
@@ -690,10 +700,8 @@ export const state = {
   viewMode: 'split',
   isVisualMode: false,
   infographicStyle: 'shapes',
-  visualLayout: 'page' as 'page' | 'single',
-  // 版面の比率（ARC-VISUAL-005）。'auto' は画面の向きで決める。手で選ぶ UI と URL の ratio は #438 の 7c
-  pageRatio: 'auto' as 'auto' | '16:10' | '10:16',
-  // ページ単位の表示倍率（FR-VISUAL-018, #500）。fit は全体が収まる、width は幅が枠に合う、height は高さが枠に合う
+  visualLayout: 'slide' as VisualLayoutId,
+  // ページ区切り 4 用途の表示倍率（FR-VISUAL-018, #500）。fit は全体が収まる、width は幅が枠に合う、height は高さが枠に合う
   pageScale: 'fit' as 'fit' | 'width' | 'height',
   showFrontMatter: false,
   signalLightsEnabled: true,

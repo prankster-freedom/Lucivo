@@ -202,20 +202,48 @@ async function run() {
     'スタンドアロン版は従来どおり lang=en を書くこと'
   );
 
-  // 版面の比率（FR-VISUAL-015）: ratio=16:10 / 10:16 / auto を受け付け、それ以外は無視する。自動は URL に書かず、コロンはエスケープしない
-  assert.strictEqual(parseDisplayStateParams('?ratio=10:16', '', ['shapes'], ['default']).pageRatio, '10:16', 'ratio=10:16 を読むこと');
-  assert.strictEqual(parseDisplayStateParams('?ratio=10%3A16', '', ['shapes'], ['default']).pageRatio, '10:16', 'エスケープした ratio も読むこと');
-  assert.strictEqual(parseDisplayStateParams('', '#ratio=16:10', ['shapes'], ['default']).pageRatio, '16:10', 'ハッシュの ratio も読むこと');
-  assert.strictEqual(parseDisplayStateParams('?ratio=4:3', '', ['shapes'], ['default']).pageRatio, undefined, '未定義の比率は無視すること');
-  assert.strictEqual(
-    buildAppUrlWithState('https://example.com/ja/?mode=visual', { ...baseState, pageRatio: '10:16', lang: 'ja', pageLang: 'ja' }, null, 'split'),
-    'https://example.com/ja/?mode=visual&ratio=10:16',
-    '手で選んだ比率を ratio=10:16 と書くこと'
+  // 誌面用途（FR-VISUAL-014, FR-VISUAL-015, FR-WORKSPACE-007）:
+  // layout=slide / scroll / a4-portrait-1col / a4-portrait-2col / a4-landscape-2col を受け付け、
+  // 旧 layout=single / page および ratio パラメータは無視・除去する。既定 slide は URL に書かない
+  assert.deepStrictEqual(
+    parseDisplayStateParams('?layout=scroll', '', ['shapes'], ['default']),
+    { visualLayout: 'scroll', isVisualMode: true },
+    'layout=scroll を読み、mode 未指定時は isVisualMode=true にすること'
+  );
+  assert.deepStrictEqual(
+    parseDisplayStateParams('?layout=A4-PORTRAIT-2COL', '', ['shapes'], ['default']),
+    { visualLayout: 'a4-portrait-2col', isVisualMode: true },
+    '大文字小文字を問わず layout=a4-portrait-2col を読むこと'
+  );
+  assert.deepStrictEqual(
+    parseDisplayStateParams('?mode=fast&layout=a4-landscape-2col', '', ['shapes'], ['default']),
+    { visualLayout: 'a4-landscape-2col', isVisualMode: false },
+    'mode=fast 明示時は isVisualMode=false を優先すること'
+  );
+  assert.deepStrictEqual(
+    parseDisplayStateParams('', '#layout=a4-portrait-1col', ['shapes'], ['default']),
+    { visualLayout: 'a4-portrait-1col', isVisualMode: true },
+    'ハッシュの layout も読むこと'
+  );
+  assert.deepStrictEqual(
+    parseDisplayStateParams('?layout=slide', '', ['shapes'], ['default']),
+    { visualLayout: 'slide' },
+    '既定の layout=slide 指定時は mode 未指定なら isVisualMode を強制しないこと'
+  );
+  assert.deepStrictEqual(
+    parseDisplayStateParams('?layout=single&ratio=10:16', '#layout=page&ratio=16:10', ['shapes'], ['default']),
+    {},
+    '廃止された layout=single / page および ratio パラメータは無視すること'
   );
   assert.strictEqual(
-    buildAppUrlWithState('https://example.com/ja/?mode=visual&ratio=10:16', { ...baseState, pageRatio: 'auto', lang: 'ja', pageLang: 'ja' }, null, 'split'),
+    buildAppUrlWithState('https://example.com/ja/?mode=visual', { ...baseState, visualLayout: 'a4-portrait-2col', lang: 'ja', pageLang: 'ja' }, null, 'split'),
+    'https://example.com/ja/?mode=visual&layout=a4-portrait-2col',
+    'slide 以外の誌面用途は layout パラメータとして書くこと'
+  );
+  assert.strictEqual(
+    buildAppUrlWithState('https://example.com/ja/?mode=visual&layout=scroll&ratio=10:16#ratio=16:10', { ...baseState, visualLayout: 'slide', lang: 'ja', pageLang: 'ja' }, null, 'split'),
     'https://example.com/ja/?mode=visual',
-    '自動のときは ratio を消すこと'
+    '既定の slide のときは layout を消し、クエリとハッシュから旧 ratio も取り除くこと'
   );
 
   console.log('url-loader.test.cjs: all assertions passed');

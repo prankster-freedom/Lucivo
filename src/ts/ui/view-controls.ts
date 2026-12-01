@@ -8,11 +8,13 @@ import { ensureStyleFont } from './style-fonts';
 import { assetUrl } from './asset-url';
 import { setupMermaid } from '../diagram/mermaid-config';
 import { updateAllSlabSplits } from '../diagram/svg-postprocess';
-import { requestPageFit, resolvedPageRatio, normalizePageScale, PAGE_SCALE_IDS, PAGE_SCALE_KEY, type PageScale } from './page-fit';
+import { effectiveLayout, requestPageFit, normalizePageScale, PAGE_SCALE_IDS, PAGE_SCALE_KEY, type PageScale } from './page-fit';
 import {
   VISUAL_STYLE_KEYS,
   COLOR_TONES,
-  VISUAL_LAYOUTS,
+  VISUAL_LAYOUT_IDS,
+  normalizeVisualLayout,
+  type VisualLayoutId,
   getToneEntry,
   getToneLabel,
   getLayoutLabel,
@@ -33,6 +35,7 @@ export function syncStageModeUi(isVisual: boolean) {
     setToneMenuOpen(false);
     setLayoutMenuOpen(false);
     setScaleMenuOpen(false);
+    setViewMenuOpen(false);
   }
 }
 
@@ -40,7 +43,8 @@ export function applyToneToVisualStage(visContainer: Element | null) {
   const containerEl = visContainer as HTMLElement | null;
   const wrap = visContainer?.querySelector('.exhibition-wrap') as HTMLElement | null;
   if (!wrap || !containerEl) return;
-  wrap.classList.toggle('is-single-page', state.visualLayout === 'single');
+  const activeLayout = effectiveLayout() ?? normalizeVisualLayout(state.visualLayout);
+  wrap.classList.toggle('is-single-page', activeLayout === 'scroll');
   const hasCustomTone = Boolean(state.tone && state.tone !== 'default');
   wrap.classList.toggle('has-custom-tone', hasCustomTone);
   const palette = getEffectiveVisualPalette(state.infographicStyle, state.appearance);
@@ -105,7 +109,6 @@ export function setToneMenuOpen(open: boolean) {
   if (open) {
     setStyleMenuOpen(false);
     setLayoutMenuOpen(false);
-    setRatioMenuOpen(false);
     setScaleMenuOpen(false);
     setViewMenuOpen(false);
     const rect = btn.getBoundingClientRect();
@@ -134,105 +137,47 @@ export function selectTone(toneId: string) {
   showToast(t('toast.toneApplied', { label: getToneLabel(toneEntry.id) }));
 }
 
-const LAYOUT_ICONS: Record<'page' | 'single', string> = {
-  page: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.8" y="3" width="5.4" height="10" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="8.8" y="3" width="5.4" height="10" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.14"/></svg>',
-  single: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.8" y="2.2" width="10.4" height="11.6" rx="1.4" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.14"/><path d="M5.2 5.5h5.6M5.2 8h5.6M5.2 10.5h3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>'
+// 5 つの誌面用途アイコン（FR-VISUAL-015, DTP-VTPL-150, DD-VISUAL-111）
+const LAYOUT_ICONS: Record<VisualLayoutId, string> = {
+  slide: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.6" y="3.5" width="12.8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.14"/><path d="M4.2 6.2h5.2M4.2 8.6h7.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  scroll: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.8" y="2.2" width="10.4" height="11.6" rx="1.4" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.14"/><path d="M5.2 5.4h5.6M5.2 8h5.6M5.2 10.6h3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
+  'a4-portrait-1col': '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.8" y="1.6" width="8.4" height="12.8" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.14"/><path d="M5.7 4.8h4.6M5.7 7.2h4.6M5.7 9.6h4.6M5.7 12h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg>',
+  'a4-portrait-2col': '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.4" y="1.6" width="9.2" height="12.8" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.14"/><path d="M5.1 4.8h2.2M5.1 7.2h2.2M5.1 9.6h2.2M5.1 12h2.2M8.7 4.8h2.2M8.7 7.2h2.2M8.7 9.6h2.2M8.7 12h2.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg>',
+  'a4-landscape-2col': '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="3.3" width="13" height="8.4" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.14"/><path d="M3.6 5.9h3.4M3.6 7.8h3.4M3.6 9.7h3.4M9 5.9h3.4M9 7.8h3.4M9 9.7h3.4" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg>'
 };
 
-export function syncLayoutUi() {
-  const layoutLabel = getLayoutLabel(state.visualLayout);
-  const labelEl = document.getElementById('active-layout-name');
-  if (labelEl) labelEl.textContent = layoutLabel;
-  const iconEl = document.getElementById('active-layout-icon');
-  if (iconEl) iconEl.innerHTML = LAYOUT_ICONS[state.visualLayout === 'single' ? 'single' : 'page'];
-  document.getElementById('btn-layout-menu')?.setAttribute('aria-label', `${t('styleBar.layoutTitle')}: ${layoutLabel}`);
-  document.querySelectorAll('#layout-menu .tone-menu-item').forEach(btn => {
-    const layoutId = btn.getAttribute('data-layout-id') || 'page';
-    const active = layoutId === state.visualLayout;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-checked', active ? 'true' : 'false');
-    const lbl = btn.querySelector('.tone-menu-label');
-    if (lbl) lbl.textContent = getLayoutLabel(layoutId);
-  });
-  syncRatioUi();
-}
-
-// ページの比率（FR-VISUAL-015, DTP-VTPL-150, DD-VISUAL-111）: 小さな横長・縦長の版面のアイコン。自動は 2 つを重ねる
-export const PAGE_RATIO_IDS = ['auto', '16:10', '10:16'] as const;
-type PageRatioId = typeof PAGE_RATIO_IDS[number];
-const RATIO_ICONS: Record<PageRatioId, string> = {
-  auto: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="5.2" width="9.6" height="6" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8.6" y="2.2" width="5.9" height="9.4" rx="1" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.16"/><path d="M3.2 14h9.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1.2 1.8"/></svg>',
-  '16:10': '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.6" y="3.5" width="12.8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.14"/></svg>',
-  '10:16': '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="4" y="1.6" width="8" height="12.8" rx="1.2" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.14"/></svg>'
-};
-
-export function getRatioLabel(id: string): string {
-  if (id === '16:10' || id === '10:16') return t(`ratio.${id}`);
-  return t('ratio.auto');
-}
-
-// 比率の切り替え: ページ単位のときだけ出す。自動のときは、今の実際の比率をアイコンと読み上げで示す
-export function syncRatioUi() {
-  const btn = document.getElementById('btn-ratio-menu');
-  if (!btn) return;
-  btn.classList.toggle('hidden', state.visualLayout === 'single');
-  const choice = (PAGE_RATIO_IDS as readonly string[]).includes(state.pageRatio) ? state.pageRatio as PageRatioId : 'auto';
-  const now = resolvedPageRatio();
-  const label = choice === 'auto' ? t('ratio.autoNow', { label: getRatioLabel(now) }) : getRatioLabel(choice);
-  const nameEl = document.getElementById('active-ratio-name');
-  if (nameEl) nameEl.textContent = choice === 'auto' ? getRatioLabel('auto') : getRatioLabel(choice);
-  const iconEl = document.getElementById('active-ratio-icon');
-  if (iconEl) iconEl.innerHTML = RATIO_ICONS[now];
-  btn.setAttribute('aria-label', `${t('styleBar.ratioTitle')}: ${label}`);
-  btn.dataset.ratio = choice;
-  document.querySelectorAll('#ratio-menu .tone-menu-item').forEach(item => {
-    const id = item.getAttribute('data-ratio-id') || 'auto';
-    const active = id === choice;
-    item.classList.toggle('is-active', active);
-    item.setAttribute('aria-checked', active ? 'true' : 'false');
-    const lbl = item.querySelector('.tone-menu-label');
-    if (lbl) lbl.textContent = id === 'auto' ? t('ratio.autoNow', { label: getRatioLabel(now) }) : getRatioLabel(id);
-  });
-  syncScaleUi();
-}
-
-export function buildRatioMenuItems(): string {
-  return PAGE_RATIO_IDS.map(id =>
-    `<button type="button" role="menuitemradio" aria-checked="false" data-ratio-id="${id}" class="tone-menu-item">`
-    + `${RATIO_ICONS[id]}<span class="tone-menu-label">${getRatioLabel(id)}</span>`
+export function buildLayoutMenuItems(): string {
+  return VISUAL_LAYOUT_IDS.map(id =>
+    `<button type="button" role="menuitemradio" aria-checked="false" data-layout-id="${id}" class="tone-menu-item">`
+    + `${LAYOUT_ICONS[id]}<span class="tone-menu-label">${getLayoutLabel(id)}</span>`
     + `</button>`
   ).join('');
 }
 
-export function setRatioMenuOpen(open: boolean) {
-  const btn = document.getElementById('btn-ratio-menu');
-  const menu = document.getElementById('ratio-menu');
-  if (!btn || !menu) return;
-  if (open) {
-    setStyleMenuOpen(false);
-    setToneMenuOpen(false);
-    setLayoutMenuOpen(false);
-    setScaleMenuOpen(false);
-    syncRatioUi();
-    const rect = btn.getBoundingClientRect();
-    menu.style.top = `${Math.round(rect.bottom + 6)}px`;
-    menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - 236)))}px`;
+export function syncLayoutUi() {
+  const cur = normalizeVisualLayout(state.visualLayout);
+  const layoutLabel = getLayoutLabel(cur);
+  const labelEl = document.getElementById('active-layout-name');
+  if (labelEl) labelEl.textContent = layoutLabel;
+  const iconEl = document.getElementById('active-layout-icon');
+  if (iconEl) iconEl.innerHTML = LAYOUT_ICONS[cur];
+  const btn = document.getElementById('btn-layout-menu');
+  if (btn) {
+    btn.setAttribute('aria-label', `${t('styleBar.layoutTitle')}: ${layoutLabel}`);
+    btn.dataset.layout = cur;
   }
-  menu.classList.toggle('hidden', !open);
-  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  document.querySelectorAll('#layout-menu .tone-menu-item').forEach(item => {
+    const layoutId = normalizeVisualLayout(item.getAttribute('data-layout-id'));
+    const active = layoutId === cur;
+    item.classList.toggle('is-active', active);
+    item.setAttribute('aria-checked', active ? 'true' : 'false');
+    const lbl = item.querySelector('.tone-menu-label');
+    if (lbl) lbl.textContent = getLayoutLabel(layoutId);
+  });
+  syncScaleUi();
 }
 
-export function selectPageRatio(id: string) {
-  const next = (PAGE_RATIO_IDS as readonly string[]).includes(id) ? id as PageRatioId : 'auto';
-  state.pageRatio = next;
-  setRatioMenuOpen(false);
-  syncRatioUi();
-  requestPageFit('all');
-  syncUrlFromState();
-  showToast(t('toast.ratioApplied', { label: next === 'auto' ? t('ratio.autoNow', { label: getRatioLabel(resolvedPageRatio()) }) : getRatioLabel(next) }));
-}
-
-// ページ単位の表示倍率（FR-VISUAL-018, DD-VISUAL-113, #500）。誌面の比率の切り替えと同じ形式のボタンとメニュー。ページ単位のときだけ出す
+// ページ区切り 4 用途の表示倍率（FR-VISUAL-018, DD-VISUAL-113, #500）。縦スクロール以外のときだけ出す
 const SCALE_ICONS: Record<PageScale, string> = {
   fit: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="5" y="5.5" width="6" height="5" rx="0.8" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.1"/></svg>',
   width: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.8 3v10M14.2 3v10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M4.4 8h7.2M6 6.2L4.2 8L6 9.8M10 6.2L11.8 8L10 9.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -244,12 +189,13 @@ export function getScaleLabel(id: string): string {
   return t(`scale.${normalizePageScale(id)}`);
 }
 
-// 倍率の切り替え: ページ単位のときだけ出す
+// 倍率の切り替え: ページ区切り 4 用途のときだけ出す
 export function syncScaleUi() {
   syncViewMenuUi();
   const btn = document.getElementById('btn-scale-menu');
   if (!btn) return;
-  btn.classList.toggle('hidden', state.visualLayout === 'single');
+  const isScroll = normalizeVisualLayout(state.visualLayout) === 'scroll';
+  btn.classList.toggle('hidden', isScroll);
   const choice = normalizePageScale(state.pageScale);
   const nameEl = document.getElementById('active-scale-name');
   if (nameEl) nameEl.textContent = t(SCALE_NAME_KEYS[choice]);
@@ -283,7 +229,7 @@ export function setScaleMenuOpen(open: boolean) {
     setStyleMenuOpen(false);
     setToneMenuOpen(false);
     setLayoutMenuOpen(false);
-    setRatioMenuOpen(false);
+    setViewMenuOpen(false);
     syncScaleUi();
     const rect = btn.getBoundingClientRect();
     menu.style.top = `${Math.round(rect.bottom + 6)}px`;
@@ -318,54 +264,53 @@ export function loadPageScale() {
   }
 }
 
-// 幅が狭いとき（640px 未満）の、誌面・ページの比率・表示倍率を 1 つにまとめたメニュー（FR-VISUAL-018, DD-VISUAL-113, #502）。
-// スタイルバーに 3 つのボタンが横スクロールなしで収まらないため、幅が狭いときだけ、3 つを 1 つのボタンにまとめる（ボタンの出し分けは shell.css）。
+// 幅が狭いとき（640px 未満）の、誌面・表示倍率を 1 つにまとめたメニュー（FR-VISUAL-018, DD-VISUAL-113, #502）。
+// スタイルバーに 2 つのボタンが横スクロールなしで収まらないため、幅が狭いときだけ 1 つのボタンにまとめる（出し分けは shell.css）。
 const VIEW_MENU_ICON = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="5.5" cy="4.5" r="1.4" fill="var(--panel-bg)" stroke="currentColor" stroke-width="1.2"/><circle cx="10.5" cy="8" r="1.4" fill="var(--panel-bg)" stroke="currentColor" stroke-width="1.2"/><circle cx="6.5" cy="11.5" r="1.4" fill="var(--panel-bg)" stroke="currentColor" stroke-width="1.2"/></svg>';
 
-function viewMenuItem(kind: 'layout' | 'ratio' | 'scale', id: string, label: string): string {
-  return `<button type="button" role="menuitemradio" aria-checked="false" data-view-kind="${kind}" data-view-id="${id}" class="tone-menu-item"><span class="tone-menu-label">${label}</span></button>`;
+function viewMenuItem(kind: 'layout' | 'scale', id: string, icon: string, label: string): string {
+  return `<button type="button" role="menuitemradio" aria-checked="false" data-view-kind="${kind}" data-view-id="${id}" class="tone-menu-item">${icon}<span class="tone-menu-label">${label}</span></button>`;
 }
 
 export function buildViewMenuItems(): string {
   const heading = (key: string, kind: string) => `<div class="tone-menu-heading" data-view-section="${kind}" data-i18n="${key}">${t(key)}</div>`;
   return [
     heading('view.sectionLayout', 'layout'),
-    ...['page', 'single'].map(id => viewMenuItem('layout', id, getLayoutLabel(id))),
-    heading('view.sectionRatio', 'ratio'),
-    ...PAGE_RATIO_IDS.map(id => viewMenuItem('ratio', id, getRatioLabel(id))),
+    ...VISUAL_LAYOUT_IDS.map(id => viewMenuItem('layout', id, LAYOUT_ICONS[id], getLayoutLabel(id))),
     heading('view.sectionScale', 'scale'),
-    ...PAGE_SCALE_IDS.map(id => viewMenuItem('scale', id, getScaleLabel(id)))
+    ...PAGE_SCALE_IDS.map(id => viewMenuItem('scale', id, SCALE_ICONS[id], getScaleLabel(id)))
   ].join('');
 }
 
-// ボタンとメニューの表示を、今の状態に合わせる。シングルページでは、比率と倍率の節を隠す
+// ボタンとメニューの表示を今の状態に合わせる。縦スクロールでは表示倍率の節を隠す
 export function syncViewMenuUi() {
   const btn = document.getElementById('btn-view-menu');
   const menu = document.getElementById('view-menu');
   if (!btn || !menu) return;
-  const single = state.visualLayout === 'single';
+  const curLayout = normalizeVisualLayout(state.visualLayout);
+  const isScroll = curLayout === 'scroll';
   const iconEl = document.getElementById('active-view-icon');
   if (iconEl && !iconEl.innerHTML) iconEl.innerHTML = VIEW_MENU_ICON;
-  const current = [getLayoutLabel(state.visualLayout)];
-  if (!single) current.push(getRatioLabel(state.pageRatio), getScaleLabel(state.pageScale));
+  const current = [getLayoutLabel(curLayout)];
+  if (!isScroll) current.push(getScaleLabel(state.pageScale));
   btn.setAttribute('aria-label', `${t('styleBar.viewTitle')}: ${current.join(' / ')}`);
   menu.querySelectorAll('[data-view-section]').forEach(el => {
     const kind = el.getAttribute('data-view-section');
-    el.classList.toggle('hidden', single && kind !== 'layout');
-    const label = t(`view.section${kind === 'layout' ? 'Layout' : kind === 'ratio' ? 'Ratio' : 'Scale'}`);
+    el.classList.toggle('hidden', isScroll && kind !== 'layout');
+    const label = t(kind === 'layout' ? 'view.sectionLayout' : 'view.sectionScale');
     el.textContent = label;
   });
   menu.querySelectorAll('.tone-menu-item').forEach(item => {
     const kind = item.getAttribute('data-view-kind');
     const id = item.getAttribute('data-view-id') || '';
-    const active = kind === 'layout' ? id === state.visualLayout
-      : kind === 'ratio' ? id === ((PAGE_RATIO_IDS as readonly string[]).includes(state.pageRatio) ? state.pageRatio : 'auto')
-        : id === normalizePageScale(state.pageScale);
+    const active = kind === 'layout'
+      ? id === curLayout
+      : id === normalizePageScale(state.pageScale);
     item.classList.toggle('is-active', active);
     item.setAttribute('aria-checked', active ? 'true' : 'false');
-    item.classList.toggle('hidden', single && kind !== 'layout');
+    item.classList.toggle('hidden', isScroll && kind !== 'layout');
     const lbl = item.querySelector('.tone-menu-label');
-    if (lbl) lbl.textContent = kind === 'layout' ? getLayoutLabel(id) : kind === 'ratio' ? getRatioLabel(id) : getScaleLabel(id);
+    if (lbl) lbl.textContent = kind === 'layout' ? getLayoutLabel(id) : getScaleLabel(id);
   });
 }
 
@@ -377,7 +322,6 @@ export function setViewMenuOpen(open: boolean) {
     setStyleMenuOpen(false);
     setToneMenuOpen(false);
     setLayoutMenuOpen(false);
-    setRatioMenuOpen(false);
     setScaleMenuOpen(false);
     syncViewMenuUi();
     const rect = btn.getBoundingClientRect();
@@ -393,7 +337,6 @@ export function setViewMenuOpen(open: boolean) {
 export function selectFromViewMenu(kind: string, id: string) {
   setViewMenuOpen(false);
   if (kind === 'layout') selectVisualLayout(id);
-  else if (kind === 'ratio') selectPageRatio(id);
   else if (kind === 'scale') selectPageScale(id);
 }
 
@@ -404,11 +347,12 @@ export function setLayoutMenuOpen(open: boolean) {
   if (open) {
     setStyleMenuOpen(false);
     setToneMenuOpen(false);
-    setRatioMenuOpen(false);
     setScaleMenuOpen(false);
+    setViewMenuOpen(false);
+    syncLayoutUi();
     const rect = btn.getBoundingClientRect();
     menu.style.top = `${Math.round(rect.bottom + 6)}px`;
-    menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - 236)))}px`;
+    menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - 244)))}px`;
   }
   menu.classList.toggle('hidden', !open);
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -444,7 +388,8 @@ export function setStyleMenuOpen(open: boolean) {
   if (open) {
     setToneMenuOpen(false);
     setLayoutMenuOpen(false);
-    setRatioMenuOpen(false);
+    setScaleMenuOpen(false);
+    setViewMenuOpen(false);
     const rect = btn.getBoundingClientRect();
     menu.style.top = `${Math.round(rect.bottom + 6)}px`;
     menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - 236)))}px`;
@@ -454,14 +399,11 @@ export function setStyleMenuOpen(open: boolean) {
 }
 
 export function selectVisualLayout(layoutId: string) {
-  const next = layoutId === 'single' ? 'single' : 'page';
+  const next = normalizeVisualLayout(layoutId);
   state.visualLayout = next;
   setLayoutMenuOpen(false);
   syncLayoutUi();
   applyToneToVisualStage(document.getElementById('visual-stage-container'));
-  if (state.isVisualMode) {
-    updateAllSlabSplits(document.getElementById('visual-stage-container'));
-  }
   requestPageFit('all');
   syncUrlFromState();
   showToast(t('toast.layoutApplied', { label: getLayoutLabel(next) }));
@@ -654,14 +596,8 @@ export function applyInitialDisplayStateFromUrl() {
   if (params.tone) {
     state.tone = params.tone;
   }
-  if (params.visualLayout) {
-    state.visualLayout = params.visualLayout;
-    syncLayoutUi();
-  }
-  if (params.pageRatio) {
-    state.pageRatio = params.pageRatio;
-    syncRatioUi();
-  }
+  state.visualLayout = params.visualLayout || 'slide';
+  syncLayoutUi();
   if (params.appearance || params.infographicStyle || params.tone) {
     syncToneUi();
   }

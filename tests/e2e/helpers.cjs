@@ -13,7 +13,8 @@ if (!fs.existsSync(path.join(APP_DIR, 'index.html'))) {
   console.error('dist/index.html がありません。先に npm run build:standalone を実行してください。');
   process.exit(1);
 }
-const APP_URL = 'file:///' + path.join(APP_DIR, 'index.html').replace(/\\/g, '/');
+const { pathToFileURL } = require('url');
+const APP_URL = pathToFileURL(path.join(APP_DIR, 'index.html')).href;
 const SAMPLE = path.join(APP_DIR, 'samples', 'notation_sample.md');
 const OUT_DIR = path.join(ROOT_DIR, 'work', 'test');
 const SHOT_DIR = path.join(OUT_DIR, 'shots');
@@ -39,26 +40,44 @@ function record(id, ok, detail) {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${id} ${detail || ''}${suite ? ` [${suite}]` : ''}`);
 }
 
+async function gotoWithCrashRetry(context, createPageFn, targetUrl) {
+  let lastErr;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const page = await createPageFn();
+    try {
+      await page.goto(targetUrl);
+      await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
+      await page.evaluate(() => (document.fonts ? document.fonts.ready.then(() => true) : true));
+      await page.waitForTimeout(300);
+      await page.waitForFunction(() => Boolean(document.getElementById('telemetry-status')));
+      return page;
+    } catch (err) {
+      lastErr = err;
+      await page.close().catch(() => {});
+      if (!/crashed/i.test(String(err && err.message))) throw err;
+    }
+  }
+  throw lastErr;
+}
+
 async function openApp(browser, opts = {}) {
   const context = await browser.newContext({
     viewport: opts.viewport || { width: 1300, height: 16000 },
     locale: opts.locale || 'ja-JP'
   });
-  const page = await context.newPage();
+  const makePage = async () => {
+    const p = await context.newPage();
+    p.consoleErrors = [];
+    p.on('console', m => { if (m.type() === 'error') p.consoleErrors.push(m.text().slice(0, 200)); });
+    p.on('pageerror', e => p.consoleErrors.push('pageerror: ' + e.message));
+    return p;
+  };
+  const page = await gotoWithCrashRetry(context, makePage, opts.url || APP_URL);
   const origClose = page.close.bind(page);
   page.close = async () => {
     await origClose().catch(() => {});
     await context.close().catch(() => {});
   };
-  page.consoleErrors = [];
-  page.on('console', m => { if (m.type() === 'error') page.consoleErrors.push(m.text().slice(0, 200)); });
-  page.on('pageerror', e => page.consoleErrors.push('pageerror: ' + e.message));
-  // 既定の画面（1300 × 16000）は縦長のため、比率が自動で縦 10:16（スマホの組み。DD-VISUAL-115）になる。
-  // PC の組みを確かめるテストのため、既定の画面のときは横 16:10 にする（画面を指定したとき・opts.ratio: 'auto' は自動のまま。#503）
-  const ratio = opts.ratio || (opts.viewport ? 'auto' : '16:10');
-  await page.goto(opts.url || (ratio === 'auto' ? APP_URL : `${APP_URL}?ratio=${ratio}`));
-  // Mermaid は図が現れるまで読み込まれないため、アプリの準備だけを待つ
-  await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
   return page;
 }
 
@@ -104,17 +123,17 @@ async function setMode(page, { style, appearance }) {
   await waitRendered(page);
 }
 
-
-
-async function openStagePage(browser, contextOptions = {}) {
+async function openStagePage(browser, opts = {}) {
+  const { url, ...contextOptions } = opts;
   const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...contextOptions });
-  const page = await context.newPage();
-  page.consoleErrors = [];
-  page.on('console', m => { if (m.type() === 'error') page.consoleErrors.push(m.text().slice(0, 200)); });
-  page.on('pageerror', e => page.consoleErrors.push('pageerror: ' + e.message));
-  await page.goto(APP_URL);
-  await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
-  return page;
+  const makePage = async () => {
+    const p = await context.newPage();
+    p.consoleErrors = [];
+    p.on('console', m => { if (m.type() === 'error') p.consoleErrors.push(m.text().slice(0, 200)); });
+    p.on('pageerror', e => p.consoleErrors.push('pageerror: ' + e.message));
+    return p;
+  };
+  return gotoWithCrashRetry(context, makePage, url || APP_URL);
 }
 
 async function setDocument(page, md) {
@@ -252,6 +271,7 @@ async function waitForSettled(page, { selector = '#preview-scroll', frames = 3, 
 }
 
 module.exports = {
+  gotoWithCrashRetry,
   selectScale,
   waitForSettled,
   ENCODING_FIXTURE,

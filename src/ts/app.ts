@@ -15,7 +15,6 @@ import {
   setModalOpen,
   VISUAL_STYLE_KEYS,
   COLOR_TONES,
-  VISUAL_LAYOUTS,
   getEffectiveVisualPalette,
   EMPTY_GUIDE_HTML,
   EXPORT_URLS,
@@ -88,15 +87,12 @@ import {
   syncToneUi,
   setToneMenuOpen,
   selectTone,
+  buildLayoutMenuItems,
   syncLayoutUi,
   setLayoutMenuOpen,
   syncStyleUi,
   setStyleMenuOpen,
   selectVisualLayout,
-  buildRatioMenuItems,
-  setRatioMenuOpen,
-  selectPageRatio,
-  syncRatioUi,
   buildScaleMenuItems,
   buildViewMenuItems,
   setViewMenuOpen,
@@ -268,11 +264,7 @@ function setupEventListeners() {
   const layoutBtn = document.getElementById('btn-layout-menu');
   const layoutMenu = document.getElementById('layout-menu');
   if (layoutMenu) {
-    layoutMenu.innerHTML = VISUAL_LAYOUTS.map(l =>
-      `<button type="button" role="menuitemradio" aria-checked="false" data-layout-id="${l.id}" class="tone-menu-item">`
-      + `<span class="tone-menu-label">${l.label}</span>`
-      + `</button>`
-    ).join('');
+    layoutMenu.innerHTML = buildLayoutMenuItems();
     layoutMenu.querySelectorAll('.tone-menu-item').forEach((item: any) => {
       item.onclick = () => selectVisualLayout(item.getAttribute('data-layout-id'));
     });
@@ -297,38 +289,7 @@ function setupEventListeners() {
   }
   syncLayoutUi();
 
-  // ページの比率（FR-VISUAL-015, DD-VISUAL-111）
-  const ratioBtn = document.getElementById('btn-ratio-menu');
-  const ratioMenu = document.getElementById('ratio-menu');
-  if (ratioBtn && ratioMenu) {
-    ratioMenu.innerHTML = buildRatioMenuItems();
-    ratioMenu.querySelectorAll('.tone-menu-item').forEach((item: any) => {
-      item.onclick = () => selectPageRatio(item.getAttribute('data-ratio-id'));
-    });
-    ratioBtn.onclick = e => {
-      e.stopPropagation();
-      setRatioMenuOpen(ratioMenu.classList.contains('hidden'));
-    };
-    document.addEventListener('click', e => {
-      if (!ratioMenu.classList.contains('hidden') && !ratioMenu.contains(e.target as Node) && !ratioBtn.contains(e.target as Node)) {
-        setRatioMenuOpen(false);
-      }
-    });
-    registerEscapeHandler('ratio-menu', 88, () => {
-      if (ratioMenu.classList.contains('hidden')) return false;
-      setRatioMenuOpen(false);
-      ratioBtn.focus();
-      return true;
-    });
-    // 自動のときは、画面の向きが変わると比率が変わるため、アイコンと文言を合わせる
-    if (typeof matchMedia === 'function') {
-      const portrait = matchMedia('(orientation: portrait)');
-      if (portrait.addEventListener) portrait.addEventListener('change', () => syncRatioUi());
-    }
-  }
-  syncRatioUi();
-
-  // ページ単位の表示倍率（FR-VISUAL-018, DD-VISUAL-113, #500）。保存した倍率を読んでから、ボタンとメニューを組む
+  // ページ区切り 4 用途の表示倍率（FR-VISUAL-018, DD-VISUAL-113, #500）。保存した倍率を読んでから、ボタンとメニューを組む
   loadPageScale();
   const scaleBtn = document.getElementById('btn-scale-menu');
   const scaleMenu = document.getElementById('scale-menu');

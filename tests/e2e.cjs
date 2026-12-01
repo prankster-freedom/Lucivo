@@ -117,12 +117,12 @@ const SUITES = [
   { name: 'testVisualBaseline', tcPrefix: ['TC-VISUAL-026'], fn: testVisualBaseline, timeoutMs: 150000 },
   { name: 'testCoverAndTables', tcPrefix: ['TC-VISUAL-024', 'TC-VISUAL-025', 'TC-VISUAL-030', 'TC-VISUAL-031', 'TC-VISUAL-032', 'TC-VISUAL-033', 'TC-VISUAL-034', 'TC-VISUAL-036', 'TC-VISUAL-037', 'TC-VISUAL-038', 'TC-VISUAL-039', 'TC-VISUAL-040', 'TC-VISUAL-041', 'TC-VISUAL-042', 'TC-VISUAL-043', 'TC-VISUAL-044', 'TC-VISUAL-045', 'TC-VISUAL-047', 'TC-VISUAL-050', 'TC-WORKSPACE-036'], fn: testCoverAndTables, timeoutMs: 150000 },
   { name: 'testSignalLight', tcPrefix: ['TC-STAGE-01', 'TC-STAGE-020', 'TC-STAGE-021'], fn: testSignalLight, serial: true },
-  { name: 'testStageShow', tcPrefix: ['TC-STAGE-030', 'TC-STAGE-031', 'TC-STAGE-032', 'TC-STAGE-033', 'TC-STAGE-034', 'TC-STAGE-035', 'TC-STAGE-036', 'TC-STAGE-037', 'TC-STAGE-038', 'TC-STAGE-044', 'TC-STAGE-045'], fn: testStageShow, timeoutMs: 180000 },
+  { name: 'testStageShow', tcPrefix: ['TC-STAGE-030', 'TC-STAGE-031', 'TC-STAGE-032', 'TC-STAGE-033', 'TC-STAGE-034', 'TC-STAGE-035', 'TC-STAGE-036', 'TC-STAGE-037', 'TC-STAGE-038', 'TC-STAGE-044', 'TC-STAGE-045'], fn: testStageShow, timeoutMs: 180000, serial: true },
   { name: 'testStageOverviewPointer', tcPrefix: ['TC-STAGE-039', 'TC-STAGE-040', 'TC-STAGE-041', 'TC-STAGE-042', 'TC-STAGE-043', 'TC-STAGE-046', 'TC-STAGE-047', 'TC-WORKSPACE-035'], fn: testStageOverviewPointer },
-  // 版面の比率とページ割り（FR-VISUAL-015, #438）。同梱サンプル 6 本の全ページのゲラを撮るため、既定より長くする
+  // 誌面用途（スライド・縦スクロール・A4 冊子）とページ割り（FR-VISUAL-015, #438, #519）。同梱サンプル 6 本の全ページのゲラを撮るため、既定より長くする
   { name: 'testPageRatio', tcPrefix: ['TC-VISUAL-051', 'TC-VISUAL-052', 'TC-VISUAL-053', 'TC-VISUAL-054', 'TC-VISUAL-055', 'TC-VISUAL-056', 'TC-VISUAL-057', 'TC-VISUAL-058'], fn: testPageRatio, timeoutMs: 240000 },
-  // 縦 10:16 の版面と、比率の選び方（#438 の 7c）
-  { name: 'testPageRatioPortrait', tcPrefix: ['TC-VISUAL-059', 'TC-VISUAL-060', 'TC-VISUAL-061', 'TC-VISUAL-062', 'TC-VISUAL-063'], fn: testPageRatioPortrait, timeoutMs: 180000 },
+  // A4 冊子（1段・2段）、5種の誌面用途メニュー・URL 同期、ステージ発表連動（#438, #519）
+  { name: 'testPageRatioPortrait', tcPrefix: ['TC-VISUAL-059', 'TC-VISUAL-060', 'TC-VISUAL-061', 'TC-VISUAL-062', 'TC-VISUAL-063', 'TC-VISUAL-074'], fn: testPageRatioPortrait, timeoutMs: 180000 },
   { name: 'testCalloutsGlossaryPrint', tcPrefix: ['TC-MARKDOWN-021', 'TC-VISUAL-035', 'TC-VISUAL-064', 'TC-VISUAL-066', 'TC-VISUAL-067', 'TC-VISUAL-068'], fn: testCalloutsGlossaryPrint },
   { name: 'testEditFollow', tcPrefix: ['TC-WORKSPACE-013', 'TC-WORKSPACE-014', 'TC-WORKSPACE-015'], fn: testEditFollow },
   { name: 'testStyleBar', tcPrefix: ['TC-WORKSPACE-020', 'TC-WORKSPACE-021'], fn: testStyleBar },

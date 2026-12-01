@@ -31,9 +31,7 @@ const {
 } = require('../helpers.cjs');
 
 async function testDiagramRendering(browser) {
-  // 比率は自動（縦長の画面は 10:16）で確かめる。表示枠より広い図があること（TC-MERMAID-040 の前提）と、
-  // スマホの幅の組み（TC-MERMAID-041）を、スマホの組みのページで確かめるため（#503）
-  const page = await openApp(browser, { ratio: 'auto' });
+  const page = await openApp(browser);
   await loadSample(page);
   const expected = await page.evaluate(() => document.querySelectorAll('#standard-doc-container [data-stage-index]').length);
 
@@ -66,7 +64,8 @@ async function testDiagramRendering(browser) {
   });
   record('TC-WORKSPACE-011', rapid.svgs === expected && rapid.pending === 0 && rapid.allVisualDefs && rapid.stdChildren === 0, JSON.stringify(rapid));
 
-  // TC-MERMAID-010〜013, 021, 022 各モード
+  // TC-MERMAID-010〜013, 021, 022, 040, 041 各モード（表示枠が画面・ペイン幅に応じる縦スクロール scroll で確かめる）
+  await page.evaluate(() => { state.visualLayout = 'scroll'; });
   const perMode = { ids: [], render: [], seq: [], marker: [], edgeLabel: [], fit: [], wide: [], large: [], math: [] };
   fs.mkdirSync(SHOT_DIR, { recursive: true });
   for (const mode of MODES) {

@@ -602,7 +602,14 @@ function refreshScenes() {
 function enterShow() {
   if (show.active) return;
   const scroller = document.getElementById('preview-scroll');
-  show.restore = { appearance: state.appearance, viewMode: state.viewMode, isVisualMode: state.isVisualMode, scrollTop: scroller.scrollTop, fullscreen: false };
+  show.restore = {
+    appearance: state.appearance,
+    viewMode: state.viewMode,
+    isVisualMode: state.isVisualMode,
+    visualLayout: state.visualLayout,
+    scrollTop: scroller.scrollTop,
+    fullscreen: false
+  };
   if (!state.isVisualMode) {
     const btnVisual = document.getElementById('btn-visual-mode');
     if (btnVisual) btnVisual.click();
@@ -611,8 +618,17 @@ function enterShow() {
   // 舞台は暗転から始める。Dark の加算で光が本来の輝きになる（DTP-SHOW-010）
   if (state.appearance !== 'dark') toggleShowAppearance();
 
+  if (!document.getElementById('markdown-editor').value.trim()) {
+    restoreView();
+    showToast(isEn() ? 'No chapters to present' : '発表する章がありません');
+    return;
+  }
+  // どの誌面用途を閲覧中でも、ステージ発表中は実効レイアウトを slide（16:10）に切り替えて組版する（DTP-SHOW-020, DD-VISUAL-107）
+  document.documentElement.classList.add('is-stage-show');
   show.scenes = collectScenes();
-  if (!show.scenes.length || !document.getElementById('markdown-editor').value.trim()) {
+  if (!show.scenes.length) {
+    document.documentElement.classList.remove('is-stage-show');
+    if (window.LucivoPageFit) window.LucivoPageFit.flush();
     restoreView();
     showToast(isEn() ? 'No chapters to present' : '発表する章がありません');
     return;
@@ -630,7 +646,6 @@ function enterShow() {
     show.hud = null;
   }
   show.hud = show.hud || buildHud();
-  document.documentElement.classList.add('is-stage-show');
   document.addEventListener('keydown', onShowKey, true);
   document.addEventListener('mousemove', wakeHud);
   document.addEventListener('pointermove', overview.onPointerMove);
@@ -665,7 +680,10 @@ function onPageFit() {
 }
 
 function restoreView() {
-  const { appearance, viewMode, isVisualMode } = show.restore;
+  const { appearance, viewMode, isVisualMode, visualLayout } = show.restore;
+  if (visualLayout && state.visualLayout !== visualLayout) {
+    state.visualLayout = visualLayout;
+  }
   if (state.appearance !== appearance) toggleShowAppearance();
   if (state.viewMode !== viewMode) document.querySelector(`[data-view-mode="${viewMode}"]`).click();
   if (state.isVisualMode !== isVisualMode) {
@@ -722,6 +740,7 @@ function exitShow() {
     scene.querySelectorAll('.exhibition-viewport > svg').forEach(svg => svg.style.removeProperty('--scene-width'));
   });
   restoreView();
+  if (window.LucivoPageFit) window.LucivoPageFit.flush();
   // 発表を終えた章を、通常の表示でも見える位置に出す
   const target = state.isVisualMode ? (collectScenes()[lastIndex] || lastScene) : (() => {
     const std = document.getElementById('standard-doc-container');

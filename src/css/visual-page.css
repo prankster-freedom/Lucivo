@@ -1,7 +1,6 @@
-/* ==================== 版面の比率とページ割り（FR-VISUAL-015, DTP-VTPL-150, ARC-VISUAL-005〜011, DD-VISUAL-100〜108） ==================== */
-/* Visualモードのページ単位で、表紙と各章を比率の箱（ページ）にする。<html data-page-ratio> は page-fit.ts が、
-   ページの箱を使うとき（Visualモード・ページ単位・横 16:10）だけ付ける。この属性がないときは、今の表示・発表・印刷のまま。
-   詰める段階（data-fit-step）・続きのページ（.is-continuation）・図の高さ（--fit-area-height）は page-fit.ts が決める。
+/* ==================== 用途別 5 誌面とページ割り（FR-VISUAL-015, DTP-VTPL-150, ARC-VISUAL-005〜011, DD-VISUAL-100〜116） ==================== */
+/* Visualモードのページ区切り 4 用途（slide / a4-portrait-1col / a4-portrait-2col / a4-landscape-2col）で、表紙と各章を比率の箱にする。
+   <html data-visual-layout> と <html data-page-ratio> は page-fit.ts が同期する。縦スクロール（scroll）と高速モードでは data-page-ratio を付けない。
    余白の値（--page-pad-y）は page-fit.ts の STEP_PAD_BOTTOM と同じにする */
 html[data-page-ratio="16:10"] {
   --page-aspect-ratio: 16 / 10;
@@ -12,16 +11,12 @@ html[data-page-ratio="10:16"] {
 
 /* ページの大きさ（#455, DD-VISUAL-101, #500, FR-VISUAL-018, DD-VISUAL-113）: ページの幅（.exhibition-wrap の幅）を、選んだ表示倍率
    （data-page-scale。fit / width / height）から決める（--page-target-width は page-fit.ts が測る）。幅の上限（--visual-page-width）は設けない。
-   fit は、1 ページの全体が表示枠に収まる幅。縦の短い画面では、余る幅が左右の余白になる。
-   width・height は、ページが Canvas エリアの幅・高さにちょうど合うよう、コンテナの余白をなくす。height はエリアより広くなると、横にスクロールする。
    ステージ発表と印刷は、画面で決めたページの幅（--page-width）を使うため、画面の表示だけに効かせる */
 @media screen {
-  /* fit: 高さから決めた幅（--page-target-width）を、コンテナの幅（余白を除く）に抑える。余りは左右の余白になる */
   html[data-page-ratio]:not(.is-stage-show) .exhibition-wrap:not(.is-single-page) {
     width: var(--page-target-width, 100%);
     max-width: 100%;
   }
-  /* width: コンテナの幅（余白 0）にちょうど合う。height: 高さから決めた幅で、エリアより広くてもよい */
   html[data-page-ratio][data-page-scale="width"]:not(.is-stage-show) .exhibition-wrap:not(.is-single-page) {
     width: 100%;
   }
@@ -32,15 +27,13 @@ html[data-page-ratio="10:16"] {
   html[data-page-ratio][data-page-scale="height"]:not(.is-stage-show) #visual-stage-container {
     padding: 0;
   }
-  /* height でエリアより広くなるとき、コンテナの背景もページの幅まで広げる */
   html[data-page-ratio][data-page-scale="height"]:not(.is-stage-show) #visual-stage-container {
     width: max-content;
     min-width: 100%;
   }
-  /* 画面の大きさによらない組み（#503, FR-VISUAL-019, DD-VISUAL-115）: ページは基準の幅（--page-layout-width。16:10 は 992px、
-     10:16 は 390px）で組み、表示の幅（.exhibition-wrap の幅）まで transform で一様に拡大・縮小する（--page-view-scale）。
-     transform は組みの大きさを変えないため、拡縮で増減した高さを下の余白で埋め、次のページが重ならないようにする。
-     値は page-fit.ts が決める。拡縮が変わっても組み直さないよう、transform のトランジションは外す */
+  /* 画面の大きさによらない一様拡縮（#503, #519, FR-VISUAL-019, DD-VISUAL-115）:
+     ページは用途別の基準幅（--page-layout-width: slide 992px / a4-portrait-* 760px / a4-landscape-2col 1152px）で組み、
+     表示の幅まで transform: scale(var(--page-view-scale)) で一様に拡縮する。縮小下限によるリフローは行わず、全画面幅・印刷でページ割りを一致させる */
   html[data-page-ratio]:not(.is-stage-show) .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab) {
     width: var(--page-layout-width, 100%);
     max-width: none;
@@ -48,18 +41,16 @@ html[data-page-ratio="10:16"] {
     transform-origin: 0 0;
     margin-bottom: calc(var(--page-layout-height, 0px) * (var(--page-view-scale, 1) - 1));
   }
-  /* 拡縮のトランジションを外す。ページ単位をやめたとき（シングルページ・高速モード）に、拡縮を外す動きがアニメーションになると、
-     画面外の章（content-visibility: auto で描画を省く章）では進まずに縮んだまま残る。発表の間は、発表の CSS の指定に任せる */
   html:not(.is-stage-show) .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab) {
     transition: opacity 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
   }
-  /* シングルページ（ページの箱を使わない表示）は、常に Canvas エリアの横幅に合わせる（FR-MARKDOWN-010）。コンテナの余白は残す */
+  /* 縦スクロール（ページの箱を使わない表示）は、常に Canvas エリアの横幅に合わせる（FR-MARKDOWN-010） */
   html:not([data-page-ratio]):not(.is-stage-show) .exhibition-wrap {
     max-width: none;
   }
 }
 
-/* ページの箱（DD-VISUAL-101）: 中身の量で高さを変えない。余白は画面の幅（vw）によらない固定の値にし、発表と印刷で同じ組みにする */
+/* ページの箱（DD-VISUAL-101）: 中身の量で高さを変えない。余白・文字サイズは画面幅（vw）に依存させず固定値にし、全端末と印刷で同一の組みにする */
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab) {
   --page-pad-y: 32px;
   --page-pad-x: 36px;
@@ -69,70 +60,191 @@ html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-he
   height: auto;
   min-height: 0;
   overflow: clip;
-  /* 大きさは幅と比率だけで決まるため、中身から切り離す（size）。ページごとに組み直しが閉じ、page-fit.ts が測るたびの組み直しが軽くなる */
   contain: size layout paint;
-  /* ページの中の段組みの切り替え（@container）は、表示の幅ではなく、ページの組みの幅で決める（#503）。
-     画面・発表・印刷で、同じページを同じ段組みにする */
   container-type: inline-size;
   padding: var(--page-pad-y) var(--page-pad-x);
 }
-/* 長い文書の画面外のページは、今のまま content-visibility: auto で描画を省く（#251, NFR-006）。ページの高さは aspect-ratio で
-   決まるため、省いている間も大きさは変わらない。page-fit.ts が測るときは、ブラウザがそのページだけを組む */
 html[data-page-ratio] .exhibition-wrap.has-content-visibility:not(.is-single-page) > .exhibition-slab:nth-child(n+7) {
   contain-intrinsic-size: none;
 }
+
+/* ビューポート幅（vw）依存の指定をページ箱内では固定し、PC・スマホ・印刷でページ割りを 100% 一致させる（FR-VISUAL-019） */
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) .vs-cover-title {
+  font-size: 2.35rem;
+}
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+  font-size: 6rem;
+}
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) .exhibition-slab-split > .exhibition-slab-body {
+  gap: 1.75rem;
+}
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) .exhibition-slab .vs-lead {
+  font-size: 1.25rem;
+}
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) .exhibition-slab blockquote.vs-quote {
+  font-size: 1.45rem;
+}
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) .exhibition-slab .vs-points .vs-metric-value {
+  font-size: 2rem;
+}
+
 /* 詰める段階 1 以上: 余白と行間を詰める（DD-VISUAL-102） */
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > [data-fit-step]:not([data-fit-step="0"]) {
   --page-pad-y: 22px;
   --page-pad-x: 28px;
 }
-html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab[data-fit-step]:not([data-fit-step="0"]) :is(p, li, dd) {
-  line-height: 1.6;
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab[data-fit-step]:not([data-fit-step="0"]) :is(p:not(svg p), li, dd) {
+  line-height: 1.58;
 }
-/* 本文の大きさ（段階 2〜4、分けられない要素の縮小）: 本文の要素に zoom を掛ける。zoom は折り返しを組み直す */
+/* 背の低い章（DTP-VTPL-150）: slide では見出し下に --page-center-pad を足して本文を上下中央にする（冊子では 0px） */
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 {
+  margin-bottom: calc(1rem + var(--page-center-pad, 0px));
+}
+
+/* 用途別タイポグラフィ・余白（DTP-VTPL-150, DD-VISUAL-110） */
+/* 1. slide（スライド 16:10、992×620px）: 登壇・大画面閲覧向けに本文と章題・小見出しを大きくする */
+html[data-visual-layout="slide"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab {
+  font-size: 1.1rem;
+}
+html[data-visual-layout="slide"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 {
+  font-size: 1.45rem;
+}
+html[data-visual-layout="slide"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab :is(h1, h3) {
+  font-size: 1.35rem;
+}
+html[data-visual-layout="slide"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab h4 {
+  font-size: 1.18rem;
+}
+html[data-visual-layout="slide"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab :is(h5, h6) {
+  font-size: 1.1rem;
+}
+html[data-visual-layout="slide"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab :is(p:not(svg p), li:not(.lucivo-footnotes li), dd) {
+  line-height: 1.7;
+}
+html[data-visual-layout="slide"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab .vs-point-title {
+  font-size: 1.06rem;
+}
+
+/* 2. 冊子 3 種共通（a4-portrait-1col / a4-portrait-2col / a4-landscape-2col）: 雑誌・技術資料密度の引き締まった文字と小見出し・表 */
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"], [data-visual-layout="a4-landscape-2col"]) .exhibition-wrap:not(.is-single-page) > .exhibition-slab :is(p:not(svg p), li:not(.lucivo-footnotes li), dd) {
+  line-height: 1.68;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"], [data-visual-layout="a4-landscape-2col"]) .exhibition-wrap:not(.is-single-page) > .exhibition-slab :is(h1, h3) {
+  font-size: 1.06rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.45rem;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"], [data-visual-layout="a4-landscape-2col"]) .exhibition-wrap:not(.is-single-page) > .exhibition-slab h4 {
+  font-size: 0.95rem;
+  margin-top: 1rem;
+  margin-bottom: 0.35rem;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"], [data-visual-layout="a4-landscape-2col"]) .exhibition-wrap:not(.is-single-page) > .exhibition-slab :is(h5, h6) {
+  font-size: 0.875rem;
+  margin-top: 0.9rem;
+  margin-bottom: 0.3rem;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"], [data-visual-layout="a4-landscape-2col"]) .exhibition-wrap:not(.is-single-page) .exhibition-slab .vs-lead {
+  font-size: 1.06rem;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"], [data-visual-layout="a4-landscape-2col"]) .exhibition-wrap:not(.is-single-page) .exhibition-slab blockquote.vs-quote {
+  font-size: 1.2rem;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"], [data-visual-layout="a4-landscape-2col"]) .exhibition-wrap:not(.is-single-page) .exhibition-slab .vs-points .vs-metric-value {
+  font-size: 1.75rem;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"], [data-visual-layout="a4-landscape-2col"]) .exhibition-wrap:not(.is-single-page) table {
+  font-size: 0.8125rem;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"], [data-visual-layout="a4-landscape-2col"]) .exhibition-wrap:not(.is-single-page) :is(th, td) {
+  padding: 0.55rem 0.65rem !important;
+}
+
+/* 3. A4縦 冊子（1段・2段、760×1216px、10:16） */
+html[data-visual-layout="a4-portrait-1col"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab {
+  font-size: 0.875rem;
+}
+html[data-visual-layout="a4-portrait-2col"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab {
+  font-size: 0.84375rem;
+  --pf-col-gap: 28px;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"]) .exhibition-wrap:not(.is-single-page) .vs-cover-title {
+  font-size: 2.05rem;
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"]) .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 {
+  font-size: 1.2rem;
+  line-height: 1.35;
+  padding-bottom: 0.6rem;
+  margin-bottom: calc(0.85rem + var(--page-center-pad, 0px));
+}
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"]) .exhibition-wrap:not(.is-single-page) .exhibition-slab-split > .exhibition-slab-body {
+  gap: 1.35rem;
+}
+
+/* 4. A4横 冊子（2段、1152×720px、16:10） */
+html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab) {
+  --page-pad-y: 28px;
+  --page-pad-x: 36px;
+}
+html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-page) > [data-fit-step]:not([data-fit-step="0"]) {
+  --page-pad-y: 20px;
+  --page-pad-x: 28px;
+}
+html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab {
+  font-size: 0.875rem;
+  --pf-col-gap: 32px;
+}
+html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-page) .vs-cover-title {
+  font-size: 2.2rem;
+}
+html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 {
+  font-size: 1.25rem;
+  padding-bottom: 0.6rem;
+  margin-bottom: calc(0.85rem + var(--page-center-pad, 0px));
+}
+
+/* 冊子 2 段組みグリッド（DD-VISUAL-116）: page-fit.ts が左段→右段の順に要素を流し込み、最終ページは高さを揃える */
+.pf-two-col-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--pf-col-gap, 28px);
+  align-items: start;
+  position: relative;
+}
+.pf-two-col-grid:has(> .pf-col:nth-child(2) > *)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--border-subtle);
+  pointer-events: none;
+}
+.pf-col {
+  min-width: 0;
+  max-width: 100%;
+}
+.pf-col > :first-child {
+  margin-top: 0;
+}
+.pf-col > :last-child {
+  margin-bottom: 0;
+}
+.pf-col table {
+  min-width: 0 !important;
+}
+.pf-col :is(pre, .exhibition-diagram-card, .lucivo-slot, .table-container, .lucivo-math) {
+  max-width: 100%;
+}
+
+/* 本文の大きさ（段階 2〜3、分けられない要素の縮小）: 本文の要素に zoom を掛ける。章題 h2 には掛けない */
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > :not(h2, .front-matter, .slab-actions, .page-continued, .vs-cover-texture, .vs-watermark-num),
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-hero > * {
   zoom: var(--page-zoom, 1);
 }
-/* 背の低い章（DTP-VTPL-150）: 見出しは上に置き、本文を残りの高さの上下中央に置く。空きの半分（--page-center-pad）は page-fit.ts が測る */
-html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 {
-  margin-bottom: calc(1rem + var(--page-center-pad, 0px));
-}
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab[data-fit-step]:not([data-fit-step="0"]) > h2 {
   margin-bottom: calc(0.6rem + var(--page-center-pad, 0px));
-}
-/* 縦 10:16（DTP-VTPL-150, DD-VISUAL-110）: 幅の狭いページで題が上を占めないよう、余白を詰め、題を一段小さくする。
-   札（STAGE nn）と印（2 / 3）を 1 行目の左右に置き、題を 2 行目に置く（目安は題 2 行まで）。
-   余白の値は page-fit.ts の STEP_PAD_BOTTOM['10:16'] と同じにする */
-html[data-page-ratio="10:16"] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab) {
-  --page-pad-y: 24px;
-  --page-pad-x: 22px;
-}
-html[data-page-ratio="10:16"] .exhibition-wrap:not(.is-single-page) > [data-fit-step]:not([data-fit-step="0"]) {
-  --page-pad-y: 18px;
-  --page-pad-x: 18px;
-}
-html[data-page-ratio="10:16"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 0.5rem;
-  row-gap: 0.4rem;
-  font-size: 1.05rem;
-  line-height: 1.35;
-  padding-bottom: 0.55rem;
-  margin-bottom: calc(0.75rem + var(--page-center-pad, 0px));
-}
-html[data-page-ratio="10:16"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 > .exhibition-num-badge {
-  grid-column: 1;
-  justify-self: start;
-}
-html[data-page-ratio="10:16"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 > :not(.exhibition-num-badge, .page-no-pill) {
-  grid-column: 1 / -1;
-}
-html[data-page-ratio="10:16"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 > .page-no-pill {
-  grid-column: 2;
-  grid-row: 1;
 }
 /* 表紙・ステートメント型・リード型は、全体を上下中央に置く */
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab.vs-tpl-statement, .exhibition-slab.vs-tpl-lead) {
@@ -148,7 +260,6 @@ html[data-page-ratio] .exhibition-wrap:not(.is-single-page) .exhibition-slab-spl
   padding: 24px;
   min-height: 0;
 }
-/* 大きな画像も、本文の高さを上限にする */
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab img {
   max-height: var(--page-body-height, none);
   object-fit: contain;
@@ -200,8 +311,7 @@ body[data-appearance="dark"] .page-no-pill {
   display: none !important;
 }
 
-/* ステージ発表（DD-VISUAL-107）: ページの組みを変えずに、画面に合わせて一様に拡大する。
-   倍率（--page-stage-scale）は stage/index.ts が、舞台の余白（上 6vh・下 9vh・左右 6vw）を引いた大きさから決める */
+/* ステージ発表（DD-VISUAL-107）: 常に slide（992×620px）の組みで画面に合わせて一様に拡大する */
 html.is-stage-show[data-page-ratio] #visual-stage-container {
   overflow: hidden;
 }
@@ -216,18 +326,15 @@ html.is-stage-show[data-page-ratio]:not(.is-stage-overview) .exhibition-wrap {
   transform: translate(-50%, -50%) scale(var(--page-stage-scale, 1));
   transform-origin: 50% 50%;
 }
-/* 表紙は目次を出さない（DTP-VTPL-100）ため、ページ単位で測った空き（--page-center-pad）を使わず、flex で上下中央に置く */
 html.is-stage-show[data-page-ratio]:not(.is-stage-overview) .exhibition-wrap > .exhibition-hero.is-scene {
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding-top: var(--page-pad-y);
 }
-/* 図のカードの札の操作部品（曲線・倍率・書き出し）は、舞台では見せない。札ごと消すとページの組みが変わるため、場所は残す */
 html.is-stage-show[data-page-ratio] .exhibition-diagram-header :is(button, .pill-container) {
   visibility: hidden;
 }
-/* 発表の間に章を決め直すとき（図の描画の後など）、隠れているページを測れるよう、見えない形で同じ幅に組む（page-fit.ts） */
 html.is-stage-show[data-page-ratio] .exhibition-wrap.is-page-measuring > :not(.is-scene) {
   display: block !important;
   position: absolute;
@@ -237,7 +344,6 @@ html.is-stage-show[data-page-ratio] .exhibition-wrap.is-page-measuring > :not(.i
   visibility: hidden;
   pointer-events: none;
 }
-/* 俯瞰: 升目は、ページの大きさのまま縮める（--page-ov-s は stage-overview.ts が決める） */
 html.is-stage-show.is-stage-overview[data-page-ratio] .exhibition-wrap > * {
   width: var(--page-width, 62rem);
   height: var(--page-height, 38.75rem);
@@ -251,7 +357,7 @@ html.is-stage-show.is-stage-overview[data-page-ratio] .exhibition-wrap > :is(.ex
   padding-top: calc(var(--page-pad-y) + var(--page-center-pad, 0px));
 }
 
-/* 印刷（DD-VISUAL-108）: 画面で決めたページを、ページの幅のまま zoom で版面（277 × 172mm）に収め、1 ページに 1 枚ずつ刷る */
+/* 印刷（DD-VISUAL-108）: 画面で確定したページを --page-width のまま zoom で印刷版面に 1 対 1 で収める */
 @media print {
   html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard) {
     width: var(--page-width, 62rem);

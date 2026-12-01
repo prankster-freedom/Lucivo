@@ -505,7 +505,7 @@ body[data-appearance="dark"] .md-alert-caution { --alert-c: #F87171; }
   margin: 0;
 }
 @media (max-width: 767px) {
-  .exhibition-slab .vs-list-grid {
+  html:not([data-page-ratio]) .exhibition-slab .vs-list-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

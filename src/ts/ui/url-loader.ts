@@ -3,6 +3,8 @@
 
 const FETCH_TIMEOUT_MS = 10000;
 const MANAGED_PARAM_KEYS = ['url', 'mode', 'theme', 'style', 'tone', 'view', 'layout', 'ratio', 'lang', 'present'];
+const VALID_VISUAL_LAYOUTS = ['slide', 'scroll', 'a4-portrait-1col', 'a4-portrait-2col', 'a4-landscape-2col'] as const;
+export type VisualLayoutParam = typeof VALID_VISUAL_LAYOUTS[number];
 
 export interface DisplayStateSnapshot {
   isVisualMode: boolean;
@@ -11,8 +13,6 @@ export interface DisplayStateSnapshot {
   tone: string;
   viewMode: string;
   visualLayout?: string;
-  /** 版面の比率の選択（FR-VISUAL-015。auto は省略） */
-  pageRatio?: string;
   lang?: 'ja' | 'en';
   /** ページの言語のディレクトリ（Web 版の言語別のページ /ja/・/en/。スタンドアロン版は null。ARC-DELIVERY-009） */
   pageLang?: 'ja' | 'en' | null;
@@ -24,8 +24,7 @@ export interface DisplayStateParams {
   infographicStyle?: string;
   tone?: string;
   viewMode?: 'split' | 'canvas' | 'editor';
-  visualLayout?: 'page' | 'single';
-  pageRatio?: 'auto' | '16:10' | '10:16';
+  visualLayout?: VisualLayoutParam;
   lang?: 'ja' | 'en';
   present?: string;
 }
@@ -92,14 +91,10 @@ export function parseDisplayStateParams(
   else if (view === 'code' || view === 'editor') result.viewMode = 'editor';
 
   const layout = getMergedParam(searchParams, hashParams, 'layout')?.toLowerCase();
-  if (layout === 'single' || layout === 'page') {
-    result.visualLayout = layout;
-    if (layout === 'single' && result.isVisualMode === undefined) result.isVisualMode = true;
+  if (layout && (VALID_VISUAL_LAYOUTS as readonly string[]).includes(layout)) {
+    result.visualLayout = layout as VisualLayoutParam;
+    if (layout !== 'slide' && result.isVisualMode === undefined) result.isVisualMode = true;
   }
-
-  // 版面の比率（FR-VISUAL-015）。省略と auto は自動（画面の向きで決める）
-  const ratio = getMergedParam(searchParams, hashParams, 'ratio')?.toLowerCase();
-  if (ratio === '16:10' || ratio === '10:16' || ratio === 'auto') result.pageRatio = ratio;
 
   const lang = getMergedParam(searchParams, hashParams, 'lang')?.toLowerCase();
   if (lang === 'ja' || lang === 'en') {
@@ -408,17 +403,16 @@ export function buildAppUrlWithState(
     next.searchParams.delete('view');
   }
 
-  if (displayState.visualLayout === 'single') {
-    next.searchParams.set('layout', 'single');
+  if (
+    displayState.visualLayout
+    && (VALID_VISUAL_LAYOUTS as readonly string[]).includes(displayState.visualLayout)
+    && displayState.visualLayout !== 'slide'
+  ) {
+    next.searchParams.set('layout', displayState.visualLayout);
   } else {
     next.searchParams.delete('layout');
   }
-
-  if (displayState.pageRatio === '16:10' || displayState.pageRatio === '10:16') {
-    next.searchParams.set('ratio', displayState.pageRatio);
-  } else {
-    next.searchParams.delete('ratio');
-  }
+  next.searchParams.delete('ratio');
 
   if (displayState.pageLang && (displayState.lang === 'ja' || displayState.lang === 'en')) {
     // 言語別のページでは、言語をパスの言語のディレクトリで表し、lang を付けない（FR-I18N-001, ARC-DELIVERY-009）。
@@ -441,8 +435,7 @@ export function buildAppUrlWithState(
     }
   }
 
-  // ratio のコロンは、クエリにそのまま書ける。共有するときに読みやすいよう、エスケープ（%3A）を戻す
-  return next.toString().replace(/([?&]ratio=)(\d+)%3A(\d+)/i, '$1$2:$3');
+  return next.toString();
 }
 
 /**

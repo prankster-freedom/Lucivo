@@ -112,15 +112,24 @@ function findFollowTarget(caretLine: number) {
   return result;
 }
 
+function firstSlabOf(slab: Element | null): HTMLElement | null {
+  let cur = slab as HTMLElement | null;
+  while (cur && cur.classList.contains('is-continuation') && cur.previousElementSibling?.classList.contains('exhibition-slab')) {
+    cur = cur.previousElementSibling as HTMLElement;
+  }
+  return cur;
+}
+
 function followEditorCaret() {
   runtime.followFrame = 0;
   if (state.viewMode !== 'split' || document.documentElement.classList.contains('is-stage-show')) return;
   const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement;
   const scroller = document.getElementById('preview-scroll');
   const target = findFollowTarget(getCaretLine(editor));
-  // Visualモードは章（スラブ）の上端へ送る。章の中の小見出しの間を動いても、同じ章なら送り直さない
-  const anchor = target && state.isVisualMode ? (target.closest('.exhibition-slab') || target) : target;
-  const keyEl = anchor && anchor !== target ? (anchor.querySelector('[data-src-line]') || target) : target;
+  // Visualモードは章（先頭スラブ）の上端へ送る。継続ページを含め同じ章の中の小見出しの間を動いても送り直さない
+  const slab = target && state.isVisualMode ? firstSlabOf(target.closest('.exhibition-slab')) : null;
+  const anchor = slab || target;
+  const keyEl = slab ? (slab.querySelector('[data-src-line]') || target) : target;
   const key = keyEl ? (keyEl as HTMLElement).dataset.srcLine : 'top';
   if (key === runtime.followedKey) return;
   runtime.followedKey = key;
@@ -198,7 +207,7 @@ export function followPreviewClick(e: MouseEvent) {
 
   const followIndex = runtime.followIndex;
   let headingEl: HTMLElement | null = null;
-  const slab = state.isVisualMode ? targetEl.closest('.exhibition-slab') : null;
+  const slab = state.isVisualMode ? firstSlabOf(targetEl.closest('.exhibition-slab')) : null;
   if (slab) {
     headingEl = slab.querySelector('[data-src-line]') as HTMLElement | null;
   } else {

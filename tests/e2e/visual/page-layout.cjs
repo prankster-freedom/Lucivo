@@ -1,4 +1,4 @@
-// 画面の大きさによらない組み（FR-VISUAL-019, DD-VISUAL-115、#503）
+// 全端末でのページ割り完全一致（FR-VISUAL-019, DD-VISUAL-115, #503, #519）
 // TC-VISUAL-073
 const fs = require('fs');
 const path = require('path');
@@ -6,14 +6,17 @@ const { openStagePage, setDocument, waitRendered, record, APP_DIR, SHOT_DIR } = 
 
 const waitPageFit = page => page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
 
-async function openVisualCanvas(page, md) {
+async function openVisualCanvas(page, md, layoutId = 'slide') {
   await setDocument(page, md);
   if (!(await page.evaluate(() => state.isVisualMode))) {
     await page.click('#btn-visual-mode');
     await waitRendered(page);
   }
-  await page.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
-  await page.waitForTimeout(1000);
+  await page.evaluate(id => {
+    document.querySelector('[data-view-mode="canvas"]')?.click();
+    document.querySelector(`#layout-menu [data-layout-id="${id}"]`)?.click();
+  }, layoutId);
+  await page.waitForTimeout(800);
   await waitPageFit(page);
 }
 
@@ -26,6 +29,7 @@ const inspectLayout = () => {
   const text = p => (p.textContent || '').replace(/\s+/g, '');
   const gaps = rects.slice(1).map((r, i) => Math.round(r.top - rects[i].bottom));
   return {
+    layout: document.documentElement.dataset.visualLayout || null,
     attr: document.documentElement.dataset.pageRatio || null,
     pages: pages.length,
     layoutW: pages.map(p => p.offsetWidth),
@@ -36,7 +40,6 @@ const inspectLayout = () => {
     minGap: gaps.length ? Math.min(...gaps) : null,
     maxGap: gaps.length ? Math.max(...gaps) : null,
     overflowX: scroller.scrollWidth - scroller.clientWidth,
-    // ページの中の文字の大きさ（組みの px）。拡縮しても組みの大きさは変わらない
     bodyLayoutH: pages.slice(1, 4).map(p => {
       const el = Array.from(p.children).find(c => c.tagName !== 'H2' && c.offsetHeight > 0);
       return el ? el.offsetHeight : null;
@@ -50,31 +53,42 @@ const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 async function testPageLayoutConstant(browser) {
   const md = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
 
-  // 横 16:10: 解像度の違う 3 つの画面で、組みの幅（992px）・ページ数・各ページの文字数・詰める段階が同じ。表示の幅だけが変わる
-  const sizes = [[1366, 768], [1920, 1080], [2560, 1440]];
-  const wide = [];
-  for (const [width, height] of sizes) {
-    const page = await openStagePage(browser, { viewport: { width, height } });
-    await openVisualCanvas(page, md);
-    wide.push({ size: `${width}x${height}`, ...(await page.evaluate(inspectLayout)), errors: page.consoleErrors.length });
-    if (width === 2560) await page.screenshot({ path: path.join(SHOT_DIR, 'page-layout-2560.png') });
+  // 1. slide (992px): PC 3 解像度 + スマホ縦横 2 画面の計 5 画面で、組みの幅（992px）・ページ数・文字数・段階が 100% 一致し、
+  // 縮小下限リフローを起こさず visibleW = 992 * scale になること
+  const slideViewports = [
+    { width: 1366, height: 768, mobile: false },
+    { width: 1920, height: 1080, mobile: false },
+    { width: 2560, height: 1440, mobile: false },
+    { width: 390, height: 844, mobile: true },
+    { width: 915, height: 412, mobile: true }
+  ];
+  const slideRuns = [];
+  for (const vp of slideViewports) {
+    const page = await openStagePage(browser, {
+      viewport: { width: vp.width, height: vp.height },
+      ...(vp.mobile ? { isMobile: true, hasTouch: true } : {})
+    });
+    await openVisualCanvas(page, md, 'slide');
+    slideRuns.push({ size: `${vp.width}x${vp.height}`, ...(await page.evaluate(inspectLayout)), errors: page.consoleErrors.length });
+    if (vp.width === 2560) await page.screenshot({ path: path.join(SHOT_DIR, 'page-layout-2560.png') });
     await page.close();
   }
-  const ref = wide[0];
-  const wideOk = wide.every(w => w.attr === '16:10' && w.pages > 0 && w.layoutW.every(x => x === 992)
-    && w.pages === ref.pages && w.steps === ref.steps && sameList(w.chars, ref.chars) && sameList(w.bodyLayoutH, ref.bodyLayoutH) && w.bodyLayoutH.every(h => h > 0)
-    && w.minGap >= 30 && w.maxGap <= 42 && w.overflowX <= 0 && w.errors === 0)
-    // 広い画面ほど、ページ（文字・図・余白）が一様に大きく表示される
-    && wide[0].visibleW < wide[1].visibleW && wide[1].visibleW < wide[2].visibleW
-    && wide.every(w => Math.abs(w.visibleW - 992 * w.scale) <= 1.5);
+  const refSlide = slideRuns[0];
+  const slideOk = slideRuns.every(w => w.layout === 'slide' && w.attr === '16:10' && w.pages > 0 && w.layoutW.every(x => x === 992)
+    && w.pages === refSlide.pages && w.steps === refSlide.steps && sameList(w.chars, refSlide.chars)
+    && sameList(w.bodyLayoutH, refSlide.bodyLayoutH) && w.bodyLayoutH.every(h => h > 0)
+    && w.minGap >= 8 && w.overflowX <= 0 && w.errors === 0
+    && Math.abs(w.visibleW - 992 * w.scale) <= 1.5)
+    && slideRuns[0].visibleW < slideRuns[1].visibleW && slideRuns[1].visibleW < slideRuns[2].visibleW
+    && slideRuns[3].scale < 0.5 && slideRuns[4].scale < 0.8;
 
-  // 表示の幅だけが変わるとき（倍率が下限より上のまま）は、組み直さない（NFR-007）。ページの要素は同じまま、倍率だけが変わる
+  // 2. 表示の幅だけが変わるときは、DOM を組み直さず倍率だけが変わる（NFR-007）
   const resized = await openStagePage(browser, { viewport: { width: 1920, height: 1080 } });
-  await openVisualCanvas(resized, md);
+  await openVisualCanvas(resized, md, 'slide');
   await resized.evaluate(() => document.querySelectorAll('#visual-stage-container .exhibition-wrap > *').forEach(el => { el.dataset.tc073 = '1'; }));
   const before = await resized.evaluate(inspectLayout);
   await resized.setViewportSize({ width: 2560, height: 1440 });
-  await resized.waitForTimeout(1200);
+  await resized.waitForTimeout(1000);
   await waitPageFit(resized);
   const after = await resized.evaluate(inspectLayout);
   const kept = await resized.evaluate(() => {
@@ -85,29 +99,43 @@ async function testPageLayoutConstant(browser) {
   const resizeOk = after.scale > before.scale * 1.2 && after.pages === before.pages && after.steps === before.steps
     && kept.total === kept.marked && sameList(after.chars, before.chars);
 
-  // 縦 10:16: スマホの縦持ちの幅の違う 2 つの画面で、組みの幅（390px）とページの分け方が同じ
-  const portrait = [];
-  for (const [width, height] of [[390, 844], [430, 932]]) {
-    const page = await openStagePage(browser, { viewport: { width, height }, isMobile: true, hasTouch: true });
-    await openVisualCanvas(page, md);
-    portrait.push({ size: `${width}x${height}`, ...(await page.evaluate(inspectLayout)), errors: page.consoleErrors.length });
-    await page.close();
+  // 3. 冊子 3 用途（a4-portrait-1col: 760px, a4-portrait-2col: 760px, a4-landscape-2col: 1152px）も
+  // PC（1920×1080）とスマホ（390×844）で組みの幅・ページ数・段階・各ページ文字数が 100% 一致すること
+  const bookletSpecs = [
+    { id: 'a4-portrait-1col', ratio: '10:16', baseW: 760 },
+    { id: 'a4-portrait-2col', ratio: '10:16', baseW: 760 },
+    { id: 'a4-landscape-2col', ratio: '16:10', baseW: 1152 }
+  ];
+  const pcPage = await openStagePage(browser, { viewport: { width: 1920, height: 1080 } });
+  const phonePage = await openStagePage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await openVisualCanvas(pcPage, md, 'slide');
+  await openVisualCanvas(phonePage, md, 'slide');
+  const bookletResults = [];
+  for (const spec of bookletSpecs) {
+    for (const p of [pcPage, phonePage]) {
+      await p.evaluate(id => document.querySelector(`#layout-menu [data-layout-id="${id}"]`)?.click(), spec.id);
+      await p.waitForTimeout(600);
+      await waitPageFit(p);
+    }
+    const pcRes = await pcPage.evaluate(inspectLayout);
+    const phRes = await phonePage.evaluate(inspectLayout);
+    const ok = pcRes.layout === spec.id && phRes.layout === spec.id
+      && pcRes.attr === spec.ratio && phRes.attr === spec.ratio
+      && pcRes.layoutW.every(x => x === spec.baseW) && phRes.layoutW.every(x => x === spec.baseW)
+      && pcRes.pages === phRes.pages && pcRes.steps === phRes.steps && sameList(pcRes.chars, phRes.chars)
+      && Math.abs(pcRes.visibleW - spec.baseW * pcRes.scale) <= 1.5
+      && Math.abs(phRes.visibleW - spec.baseW * phRes.scale) <= 1.5
+      && pcRes.overflowX <= 0 && phRes.overflowX <= 0;
+    bookletResults.push({ id: spec.id, ok, pages: pcRes.pages, baseW: spec.baseW, pcScale: +pcRes.scale.toFixed(3), phScale: +phRes.scale.toFixed(3) });
   }
-  const portraitOk = portrait.every(p => p.attr === '10:16' && p.pages > 0 && p.layoutW.every(x => x === 390) && p.scale >= 0.8
-    && p.pages === portrait[0].pages && p.steps === portrait[0].steps && sameList(p.chars, portrait[0].chars)
-    && p.overflowX <= 0 && p.errors === 0);
-
-  // 下限（0.8）より狭い表示（スマホの横向きで 16:10）: 倍率は 0.8 に保ち、組みの幅を表示の幅に合わせて狭める
-  const small = await openStagePage(browser, { viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
-  await openVisualCanvas(small, md);
-  const below = await small.evaluate(inspectLayout);
-  await small.close();
-  const belowOk = below.attr === '16:10' && below.layoutW.every(x => x < 992 && x === below.layoutW[0])
-    && Math.abs(below.scale - 0.8) < 0.01 && Math.abs(below.layoutW[0] * 0.8 - below.visibleW) <= 1.5 && below.overflowX <= 0;
+  const bookletErrors = pcPage.consoleErrors.length + phonePage.consoleErrors.length;
+  await pcPage.close();
+  await phonePage.close();
+  const bookletOk = bookletResults.every(r => r.ok) && bookletErrors === 0;
 
   const brief = list => list.map(({ chars, layoutW, ...rest }) => ({ ...rest, layoutW: Array.from(new Set(layoutW)), chars: chars.slice(0, 6) }));
-  record('TC-VISUAL-073', wideOk && resizeOk && portraitOk && belowOk,
-    JSON.stringify({ wideOk, resizeOk, portraitOk, belowOk, wide: brief(wide), resize: { before: before.scale, after: after.scale, kept }, portrait: brief(portrait), below: brief([below])[0] }));
+  record('TC-VISUAL-073', slideOk && resizeOk && bookletOk,
+    JSON.stringify({ slideOk, resizeOk, bookletOk, slide: brief(slideRuns), resize: { before: before.scale, after: after.scale, kept }, booklets: bookletResults, bookletErrors }));
 }
 
 module.exports = { testPageLayoutConstant };

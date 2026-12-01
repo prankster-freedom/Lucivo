@@ -105,7 +105,7 @@ export function renderMath(container) {
 // shouldSkipSlab が true を返す画面外スラブは強制レイアウトを避けてスキップする（#274）
 export function fitTwoColMath(container: HTMLElement | null, shouldSkipSlab?: (slab: Element) => boolean): void {
   if (!container) return;
-  const targets = container.querySelectorAll('.vs-two-col-body .lucivo-math[data-display="true"]');
+  const targets = container.querySelectorAll(':is(.vs-two-col-body, .pf-col) .lucivo-math[data-display="true"]');
   if (targets.length === 0) return;
   const items: { box: HTMLElement; formula: HTMLElement; ratio: number }[] = [];
   targets.forEach(node => {

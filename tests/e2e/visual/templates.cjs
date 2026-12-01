@@ -248,23 +248,23 @@ async function testVisualTemplates(browser) {
   record('TC-VISUAL-019', timing.getComputedStyleCalls === 0, JSON.stringify(timing));
   await waitRendered(page);
 
-  // TC-VISUAL-013〜015 の割り付け（Split と Canvas）
+  // TC-VISUAL-013〜015 の割り付け（コンテナ幅に応じた折り返しは縦スクロール scroll で確かめる）
+  const chooseLayout = async id => {
+    await page.evaluate(layoutId => document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`).click(), id);
+    await page.waitForTimeout(400);
+    await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
+  };
+  await chooseLayout('scroll');
   const split = await page.evaluate(inspectTemplateLayout);
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await page.waitForTimeout(300);
   const canvas = await page.evaluate(inspectTemplateLayout);
-  // 狭い画面（スマホの縦持ち）は、比率を自動（縦長は 10:16。スマホの組み。DD-VISUAL-115）に戻して確かめる。
-  // openApp() の既定は横 16:10 で、16:10 のまま狭めると、下限の倍率で広く組むため、スマホの組みにならない（#503）
-  const chooseRatio = id => page.evaluate(ratioId => document.querySelector(`#ratio-menu [data-ratio-id="${ratioId}"]`).click(), id);
   await page.setViewportSize({ width: 480, height: 16000 });
-  await chooseRatio('auto');
-  await page.waitForTimeout(1200);
-  await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
+  await page.waitForTimeout(400);
   const narrow = await page.evaluate(inspectTemplateLayout);
-  await chooseRatio('16:10');
   await page.setViewportSize({ width: 1300, height: 16000 });
   await page.click('.view-mode-btn[data-view-mode="split"]');
-  await page.waitForTimeout(300);
+  await chooseLayout('slide');
 
   const allOnes = r => r.length > 0 && r.every(n => n === 1);
   const distinctNeighbors = list => list.length > 1 && list.every((c, i) => i === 0 || c !== list[i - 1]);
@@ -308,7 +308,7 @@ async function testVisualTemplates(browser) {
     return {
       emblem: {
         mask: /hero-prism\.svg/.test(maskOf(emblem)),
-        size: eb.width >= 20 && eb.height >= 20,
+        size: Boolean(emblem && emblem.offsetWidth >= 20 && emblem.offsetHeight >= 20 && eb.width > 0 && eb.height > 0),
         bg: cs(emblem).backgroundImage !== 'none'
       },
       leadSpark: leadEl ? {
@@ -318,14 +318,14 @@ async function testVisualTemplates(browser) {
       ornaments: {
         count: ornaments.length,
         mask: ornaments.every(el => /card-corner-ornament\.svg/.test(maskOf(el))),
-        size: ornaments.every(el => { const r = el.getBoundingClientRect(); return r.width >= 20 && r.height >= 20; }),
+        size: ornaments.every(el => { const r = el.getBoundingClientRect(); return el.offsetWidth >= 20 && el.offsetHeight >= 20 && r.width > 0 && r.height > 0; }),
         bg: ornaments.every(el => isOpaque(cs(el).backgroundColor))
       },
       chevrons: {
         firstHasNone: stepItems.length === 4 && !stepItems[0].querySelector('.vs-step-chevron'),
         count: chevrons.length,
         mask: chevrons.every(el => /step-arrow\.svg/.test(maskOf(el))),
-        size: chevrons.every(el => { const r = el.getBoundingClientRect(); return r.width >= 12 && r.height >= 12; }),
+        size: chevrons.every(el => { const r = el.getBoundingClientRect(); return el.offsetWidth >= 12 && el.offsetHeight >= 12 && r.width > 0 && r.height > 0; }),
         bg: chevrons.every(el => isOpaque(cs(el).backgroundColor))
       },
       quote: bq ? {

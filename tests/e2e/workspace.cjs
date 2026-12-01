@@ -536,6 +536,7 @@ async function testResponsiveAndWebUi(browser) {
     await phonePage.evaluate(() => {
       if (!state.isVisualMode) document.getElementById('btn-visual-mode').click();
       document.querySelector('[data-view-mode="canvas"]').click();
+      document.querySelector('#layout-menu [data-layout-id="scroll"]').click();
     });
     await phonePage.waitForFunction(() => document.querySelector('#visual-stage-container .exhibition-diagram-header'), null, { timeout: 15000 });
     await phonePage.waitForTimeout(800);

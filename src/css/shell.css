@@ -1157,14 +1157,13 @@ body.is-split-dragging {
   white-space: nowrap;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-/* 幅が狭いとき（640px 未満）は、スタイルバーに誌面・比率・倍率の 3 つのボタンが横スクロールなしで収まらないため、
-   3 つを 1 つのボタン（#btn-view-menu）にまとめる（FR-VISUAL-018, DD-VISUAL-113, #502）。それ以上の幅では、まとめたボタンは出さない */
+/* 幅が狭いとき（640px 未満）は、スタイルバーに誌面・表示倍率の 2 つのボタンが横スクロールなしで収まらないため、
+   2 つを 1 つのボタン（#btn-view-menu）にまとめる（FR-VISUAL-018, DD-VISUAL-113, #502）。それ以上の幅では、まとめたボタンは出さない */
 #btn-view-menu {
   display: none;
 }
 @media (max-width: 639.98px) {
   #btn-layout-menu,
-  #btn-ratio-menu,
   #btn-scale-menu {
     display: none;
   }

@@ -6,9 +6,13 @@ const { openStagePage, setDocument, waitRendered, record, APP_DIR, SHOT_DIR } = 
 
 // 分ける対象を集めた文書（TC-VISUAL-052〜054）
 function buildFixture() {
-  const lines = ['# 版面の試験', '', '## 短い章', '', '短い本文です。', ''];
+  const lines = [
+    '# 版面の試験', '',
+    '## 短い章', '', '短い本文です。', '',
+    '## 短い標準章', '', '第 1 段落の短い本文です。', '', '第 2 段落の短い本文です。', '', '第 3 段落の短い本文です。', ''
+  ];
   lines.push('## 少しあふれる章', '');
-  for (let i = 1; i <= 16; i++) lines.push(`- 項目 ${i}: 一行で収まる短い説明です。`);
+  for (let i = 1; i <= 15; i++) lines.push(`- 項目 ${i}: 一行で収まる短い説明です。`);
   lines.push('', '## 長いリスト', '', 'リストの前の説明です。', '');
   for (let i = 1; i <= 40; i++) lines.push(`${i}. 番号付きの項目 ${i} の説明です。ページをまたいでも番号が続くことを確かめます。`);
   lines.push('', '## 長い表', '', '| 番号 | 名前 | 説明 |', '| --- | --- | --- |');
@@ -38,31 +42,31 @@ async function openVisual(page, md) {
 
 async function setLayout(page, id) {
   await page.evaluate(layoutId => {
-    const btn = document.querySelector(`[data-layout-id="${layoutId}"]`);
+    const btn = document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`);
     if (btn) btn.click();
   }, id);
   await page.waitForTimeout(500);
   await waitPageFit(page);
 }
 
-// 各ページの縦横比・あふれ・段階・印（ページの箱の外側の余白は visual-page.css の --page-pad-y と同じ）。
-// ページは基準の幅で組み、transform で拡縮して表示する（#503）ため、あふれは画面の px を倍率で割り、組みの px で測る
+// 各ページの縦横比・あふれ・段階・印。ページは基準の幅で組み transform で拡縮して表示する（#503, #519）ため、あふれは組みの px で測る
 const inspectPages = () => {
   const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
   const pages = Array.from(wrap.querySelectorAll(':scope > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)'));
   return {
+    layout: document.documentElement.dataset.visualLayout || null,
     attr: document.documentElement.dataset.pageRatio || null,
     pages: pages.map(p => {
       const r = p.getBoundingClientRect();
-      const kids = Array.from(p.children).filter(c => c.tagName !== 'H2' && !c.matches('.front-matter, .slab-actions, .page-continued, .vs-cover-texture'));
+      const kids = Array.from(p.children).filter(c => c.tagName !== 'H2' && !c.matches('.front-matter, .slab-actions, .page-continued, .vs-cover-texture, .vs-watermark-num'));
       const last = kids[kids.length - 1];
-      const portrait = document.documentElement.dataset.pageRatio === '10:16';
-      const pad = p.dataset.fitStep && p.dataset.fitStep !== '0' ? (portrait ? 18 : 22) : (portrait ? 24 : 32);
+      const pad = parseFloat(getComputedStyle(p).paddingBottom) || 0;
       const h2 = p.querySelector(':scope > h2');
+      const k = r.width / p.offsetWidth;
       return {
         title: (p.querySelector(':scope > h2 > span:last-of-type')?.textContent || '').trim(),
         ratio: r.width / r.height,
-        over: last ? (last.getBoundingClientRect().bottom - r.bottom) / (r.width / p.offsetWidth) + pad : 0,
+        over: last ? (last.getBoundingClientRect().bottom - r.bottom) / k + pad : 0,
         step: p.dataset.fitStep || null,
         no: p.dataset.pageNo || null,
         count: p.dataset.pageCount || null,
@@ -70,7 +74,7 @@ const inspectPages = () => {
         cont: Boolean(p.querySelector(':scope > .page-continued')),
         isCont: p.classList.contains('is-continuation'),
         centerPad: p.style.getPropertyValue('--page-center-pad') || '',
-        h2Top: h2 ? Math.round(h2.getBoundingClientRect().top - r.top) : null
+        h2Top: h2 ? Math.round((h2.getBoundingClientRect().top - r.top) / k) : null
       };
     })
   };
@@ -80,55 +84,82 @@ async function testPageRatio(browser) {
   const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 } });
   const visualMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
 
-  // TC-VISUAL-051 比率を当てる条件
+  // TC-VISUAL-051 誌面用途と比率を当てる条件（画面の縦横比によらず既定は slide = 16:10）
   await openVisual(page, visualMd);
   const onPage = await page.evaluate(inspectPages);
-  await setLayout(page, 'single');
-  const onSingle = await page.evaluate(() => ({
+  await setLayout(page, 'scroll');
+  const onScroll = await page.evaluate(() => ({
+    layout: document.documentElement.dataset.visualLayout || null,
     attr: document.documentElement.dataset.pageRatio || null,
     marks: document.querySelectorAll('#visual-stage-container .is-continuation, #visual-stage-container [data-fit-step], #visual-stage-container .page-no-pill').length
   }));
-  await setLayout(page, 'page');
+  await setLayout(page, 'slide');
   await page.click('#btn-mode-fast');
   await waitRendered(page);
   await page.waitForTimeout(300);
-  const onFast = await page.evaluate(() => document.documentElement.dataset.pageRatio || null);
+  const onFast = await page.evaluate(() => ({
+    layout: document.documentElement.dataset.visualLayout || null,
+    attr: document.documentElement.dataset.pageRatio || null
+  }));
   await page.click('#btn-visual-mode');
   await waitRendered(page);
   await waitPageFit(page);
-  const backToPage = await page.evaluate(() => document.documentElement.dataset.pageRatio || null);
-  const portrait = await openStagePage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await openVisual(portrait, visualMd);
-  // 縦長の画面は、自動で縦 10:16 になる（#438 の 7c）
-  const onPortraitAll = await portrait.evaluate(inspectPages);
-  const onPortrait = { attr: onPortraitAll.attr, pages: onPortraitAll.pages.length, bad: onPortraitAll.pages.filter(p => Math.abs(p.ratio - 0.625) >= 0.01 || p.over > 1) };
-  await portrait.context().close();
-  const ratioOk = onPage.attr === '16:10'
+  const backToSlide = await page.evaluate(() => document.documentElement.dataset.pageRatio || null);
+  await setLayout(page, 'a4-portrait-1col');
+  const onBooklet = await page.evaluate(inspectPages);
+  await setLayout(page, 'slide');
+  const mobileSlide = await openStagePage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await openVisual(mobileSlide, visualMd);
+  const onMobileSlideAll = await mobileSlide.evaluate(inspectPages);
+  const onMobileSlide = {
+    layout: onMobileSlideAll.layout,
+    attr: onMobileSlideAll.attr,
+    pages: onMobileSlideAll.pages.length,
+    bad: onMobileSlideAll.pages.filter(p => Math.abs(p.ratio - 1.6) >= 0.016 || p.over > 1)
+  };
+  await mobileSlide.context().close();
+  const ratioOk = onPage.layout === 'slide' && onPage.attr === '16:10'
     && onPage.pages.length > 0
     && onPage.pages.every(p => Math.abs(p.ratio - 1.6) < 0.016 && p.over <= 1)
-    && onSingle.attr === null && onSingle.marks === 0
-    && onFast === null && backToPage === '16:10'
-    && onPortrait.attr === '10:16' && onPortrait.pages > 0 && onPortrait.bad.length === 0;
+    && onScroll.layout === 'scroll' && onScroll.attr === null && onScroll.marks === 0
+    && onFast.layout === null && onFast.attr === null && backToSlide === '16:10'
+    && onBooklet.layout === 'a4-portrait-1col' && onBooklet.attr === '10:16'
+    && onBooklet.pages.every(p => Math.abs(p.ratio - 0.625) < 0.01 && p.over <= 1)
+    && onMobileSlide.layout === 'slide' && onMobileSlide.attr === '16:10'
+    && onMobileSlide.pages === onPage.pages.length && onMobileSlide.bad.length === 0;
   record('TC-VISUAL-051', ratioOk, JSON.stringify({
     attr: onPage.attr, pages: onPage.pages.length,
     bad: onPage.pages.filter(p => Math.abs(p.ratio - 1.6) >= 0.016 || p.over > 1),
-    onSingle, onFast, backToPage, onPortrait
+    onScroll, onFast, backToSlide,
+    bookletBad: onBooklet.pages.filter(p => Math.abs(p.ratio - 0.625) >= 0.01 || p.over > 1).length,
+    onMobileSlide
   }));
 
-  // TC-VISUAL-052 詰める・背の低い章
+  // TC-VISUAL-052 詰める・背の低い章・用途別の縦配置（slide は標準章も上下中央、冊子は標準章が上詰めでリードのみ中央）
   const fixture = buildFixture();
   await openVisual(page, fixture);
   const fx = await page.evaluate(inspectPages);
-  const shortCh = fx.pages.find(p => p.title === '短い章');
+  const shortLead = fx.pages.find(p => p.title === '短い章');
+  const shortStd = fx.pages.find(p => p.title === '短い標準章');
   const tightCh = fx.pages.filter(p => p.title === '少しあふれる章');
-  const h2Tops = [...new Set(fx.pages.filter(p => p.h2Top !== null && p.step === '0').map(p => p.h2Top))];
-  const fitOk = Boolean(shortCh) && shortCh.step === '0' && parseFloat(shortCh.centerPad) > 0
+  const stdH2Tops = [...new Set(fx.pages.filter(p => p.title !== '短い章' && p.h2Top !== null && p.step === '0').map(p => p.h2Top))];
+  await setLayout(page, 'a4-portrait-1col');
+  const fxBooklet = await page.evaluate(inspectPages);
+  const bookletLead = fxBooklet.pages.find(p => p.title === '短い章');
+  const bookletStd = fxBooklet.pages.find(p => p.title === '短い標準章');
+  await setLayout(page, 'slide');
+  const fitOk = Boolean(shortLead && shortStd)
+    && shortLead.step === '0' && parseFloat(shortLead.centerPad) > 0
+    && shortStd.step === '0' && parseFloat(shortStd.centerPad) > 0
     && tightCh.length === 1 && Number(tightCh[0].step) >= 1 && tightCh[0].over <= 1 && !tightCh[0].no
-    && h2Tops.length === 1;
-  record('TC-VISUAL-052', fitOk, JSON.stringify({ shortCh, tightCh, h2Tops }));
+    && stdH2Tops.length === 1
+    && Boolean(bookletLead && bookletStd)
+    && parseFloat(bookletLead.centerPad) > 0 && bookletStd.centerPad === '';
+  record('TC-VISUAL-052', fitOk, JSON.stringify({ shortLead, shortStd, tightCh, stdH2Tops, bookletLead, bookletStd }));
 
   // TC-VISUAL-053 分ける
-  const groups = ['長いリスト', '長い表', '長いコード', '長い段落', '脚注のある長い章'].map(title => fx.pages.filter(p => p.title === title));
+  const fxSlide = await page.evaluate(inspectPages);
+  const groups = ['長いリスト', '長い表', '長いコード', '長い段落', '脚注のある長い章'].map(title => fxSlide.pages.filter(p => p.title === title));
   const groupsOk = groups.every(g => g.length >= 2 && g.every((p, i) => p.no === String(i + 1) && p.count === String(g.length)
     && p.pill === `${i + 1} / ${g.length}` && p.cont === (i < g.length - 1) && p.isCont === (i > 0) && p.over <= 1));
   const detail = await page.evaluate(() => {
@@ -176,7 +207,7 @@ async function testPageRatio(browser) {
     && detail.fnPages.length >= 2 && detail.fnPages[detail.fnPages.length - 1] && detail.fnPages.slice(0, -1).every(v => !v);
   record('TC-VISUAL-053', splitOk, JSON.stringify({ groups: groups.map(g => g.map(p => `${p.pill}|${p.cont}|${Math.round(p.over)}`)), detail, expectedStarts, copyLines: copyText ? copyText.split('\n').filter(Boolean).length : null }));
 
-  // TC-VISUAL-054 決め直す（差分の描画・シングルページ表示との行き来）
+  // TC-VISUAL-054 決め直す（差分の描画・縦スクロール scroll 表示との行き来）
   const countPages = () => document.querySelectorAll('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)').length;
   const before = await page.evaluate(countPages);
   await page.evaluate(() => {
@@ -199,18 +230,18 @@ async function testPageRatio(browser) {
     .filter(c => { let p = c.previousElementSibling; while (p && p.classList.contains('is-continuation')) p = p.previousElementSibling; return !p || !p.classList.contains('exhibition-slab'); }).length);
   const slabTexts = () => Array.from(document.querySelectorAll('#visual-stage-container .exhibition-wrap > .exhibition-slab:not(.vs-endcard)'))
     .map(s => s.textContent.replace(/\s+/g, ''));
-  await setLayout(page, 'single');
-  const singleAfterSplit = await page.evaluate(slabTexts);
-  const singleMarks = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .is-continuation, #visual-stage-container .page-no-pill, #visual-stage-container .page-continued, #visual-stage-container [data-pf-id]').length);
+  await setLayout(page, 'scroll');
+  const scrollAfterSplit = await page.evaluate(slabTexts);
+  const scrollMarks = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .is-continuation, #visual-stage-container .page-no-pill, #visual-stage-container .page-continued, #visual-stage-container [data-pf-id]').length);
   // 比べる元: 分けたことのない描画（もう一度描き直す）
   await setDocument(page, fixture);
   await page.waitForTimeout(300);
-  const singleFresh = await page.evaluate(slabTexts);
-  await setLayout(page, 'page');
+  const scrollFresh = await page.evaluate(slabTexts);
+  await setLayout(page, 'slide');
   const again = await page.evaluate(countPages);
-  const refitOk = grown > before && reverted === before && orphans === 0 && singleMarks === 0
-    && JSON.stringify(singleAfterSplit) === JSON.stringify(singleFresh) && again === before;
-  record('TC-VISUAL-054', refitOk, JSON.stringify({ before, grown, reverted, orphans, singleMarks, sameText: JSON.stringify(singleAfterSplit) === JSON.stringify(singleFresh), again }));
+  const refitOk = grown > before && reverted === before && orphans === 0 && scrollMarks === 0
+    && JSON.stringify(scrollAfterSplit) === JSON.stringify(scrollFresh) && again === before;
+  record('TC-VISUAL-054', refitOk, JSON.stringify({ before, grown, reverted, orphans, scrollMarks, sameText: JSON.stringify(scrollAfterSplit) === JSON.stringify(scrollFresh), again }));
 
   // TC-VISUAL-055 ステージ発表
   await openVisual(page, visualMd);
@@ -287,14 +318,13 @@ async function testPageRatio(browser) {
         return Math.abs((r.left - sr.left) - (sr.right - r.right - (scroller.offsetWidth - scroller.clientWidth))) > 3;
       }).length,
       badRatio: pages.filter(p => { const r = p.getBoundingClientRect(); return Math.abs(r.width / r.height - 1.6) > 0.016; }).length,
-      // あふれるページは、位置・題・印・あふれる量を記録する（環境の書体の違いで起きたときに追えるように）
       overPages: pages.map((p, i) => {
         const r = p.getBoundingClientRect();
-        const kids = Array.from(p.children).filter(c => c.tagName !== 'H2' && !c.matches('.front-matter, .slab-actions, .page-continued, .vs-cover-texture'));
+        const kids = Array.from(p.children).filter(c => c.tagName !== 'H2' && !c.matches('.front-matter, .slab-actions, .page-continued, .vs-cover-texture, .vs-watermark-num'));
         const last = kids[kids.length - 1];
-        // 組みの px で測る（#503。ページは transform で拡縮して表示する）
         const k = r.width / p.offsetWidth;
-        const over = last ? Math.round((last.getBoundingClientRect().bottom - r.bottom) / k + (p.dataset.fitStep && p.dataset.fitStep !== '0' ? 22 : 32)) : 0;
+        const pad = parseFloat(getComputedStyle(p).paddingBottom) || 0;
+        const over = last ? Math.round((last.getBoundingClientRect().bottom - r.bottom) / k + pad) : 0;
         return { i, over, title: (p.querySelector(':scope > h2 > span:last-of-type')?.textContent || '').trim().slice(0, 20), pill: p.querySelector('.page-no-pill')?.textContent || '', zoom: p.style.getPropertyValue('--page-zoom') };
       }).filter(x => x.over > 1)
     };

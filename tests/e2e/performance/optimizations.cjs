@@ -10,19 +10,22 @@ const fs = require('fs');
 const {
   ROOT_DIR,
   APP_DIR,
+  APP_URL,
   OUT_DIR,
   VISUAL_STYLES,
   record,
   openApp,
+  gotoWithCrashRetry,
   selectVisualStyle
 } = require('../helpers.cjs');
 
 
 async function testPerfOptimizations(browser) {
-  // TC-PERFORMANCE-009 (#255): resize の rAF 集約と updateAllSlabSplits の一括読み書き
+  // TC-PERFORMANCE-009 (#255): resize の rAF 集約と updateAllSlabSplits の一括読み書き（画面幅で段組みが変わる scroll で検査）
   const page = await openApp(browser);
   await page.setViewportSize({ width: 1280, height: 800 });
   await selectVisualStyle(page, 'shapes');
+  await page.evaluate(() => { state.visualLayout = 'scroll'; });
 
   const md = [
     '# 幅変更のバッチテスト',
@@ -427,10 +430,7 @@ async function testPerfOptimizations(browser) {
       return orig.call(this, type, listener, options);
     };
   });
-  const p14 = await ctx14.newPage();
-  const appUrl14 = 'file:///' + path.join(APP_DIR, 'index.html').replace(/\\/g, '/');
-  await p14.goto(appUrl14);
-  await p14.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
+  const p14 = await gotoWithCrashRetry(ctx14, () => ctx14.newPage(), APP_URL);
   await p14.click('.view-mode-btn[data-view-mode="canvas"]');
   await selectVisualStyle(p14, 'shapes');
 
@@ -450,9 +450,9 @@ async function testPerfOptimizations(browser) {
     ].join('\n'))
   ].join('\n');
 
-  // シングルページ表示で確かめる。ページ単位（版面の比率のページ）では、ページ割りが画面外の章も測るため、
+  // 縦スクロール（scroll）表示で確かめる。ページ区切り用途では、ページ割りが画面外の章も測るため、
   // 2 段組みの判定を画面外の章も含めてその場で決める（DD-VISUAL-106）。画面外の章の判定を後回しにするのは、章の高さが中身で決まる表示だけ
-  await p14.evaluate(() => { state.visualLayout = 'single'; });
+  await p14.evaluate(() => { state.visualLayout = 'scroll'; });
   await p14.evaluate(text => {
     const editor = document.getElementById('markdown-editor');
     editor.value = text;
