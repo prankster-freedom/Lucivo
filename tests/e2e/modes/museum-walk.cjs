@@ -781,6 +781,74 @@ async function testMuseumWalk(browser) {
       && h3Checks.shadows.every((s, idx) => s.wordBreak === 'auto-phrase' && s.textWrap === 'balance' && JSON.stringify(s.lines) === JSON.stringify(h3Checks.heads[idx].lines))
       && h3Errors.length === 0;
     record('TC-PRESENTMODE-118', mw18Ok, JSON.stringify({ h3Checks, h3Errors }));
+
+    // TC-PRESENTMODE-119: 広間の縦長・横長流れ図でノード層が額縁の内側に収まる（#387）
+    const standPage = await openWebPageWithSample(browser, server);
+    await setDocument(standPage, [
+      '# 立体図の額縁収容',
+      '',
+      '導入の文。',
+      '',
+      '## 縦長と横長の図',
+      '',
+      '```mermaid',
+      'flowchart TB',
+      '  A[一段目] --> B[二段目]',
+      '  B --> C[三段目]',
+      '  C --> D[四段目]',
+      '```',
+      '',
+      '```mermaid',
+      'flowchart TB',
+      '  R[ルート] --> N1[要素一]',
+      '  R --> N2[要素二]',
+      '  R --> N3[要素三]',
+      '  R --> N4[要素四]',
+      '```'
+    ].join('\n'));
+    await start(standPage);
+    const standInfo = await info(standPage);
+    const standHalls = standInfo.sections.filter(s => s.name === 'hall');
+    const measureHalls = async () => {
+      const out = [];
+      for (let idx = 0; idx < standHalls.length; idx++) {
+        await walkTo(standPage, standHalls[idx].from - 200);
+        const box = await standPage.evaluate(k => {
+          const frame = document.querySelectorAll('#museum-walk .mw-fig-frame')[k];
+          const layer = document.querySelectorAll('#museum-walk .mw-fig-layer.is-nodes')[k];
+          const img = layer && layer.querySelector('img');
+          if (!frame || !img) return null;
+          const fr = frame.getBoundingClientRect();
+          const ir = img.getBoundingClientRect();
+          return {
+            frame: { left: fr.left, right: fr.right, top: fr.top, bottom: fr.bottom },
+            img: { left: ir.left, right: ir.right, top: ir.top, bottom: ir.bottom }
+          };
+        }, idx);
+        out.push(box);
+      }
+      return out;
+    };
+    const darkHalls = await measureHalls();
+    const prevNodeSrc = await standPage.evaluate(() => document.querySelector('#museum-walk .mw-fig-layer.is-nodes img')?.getAttribute('src') || '');
+    await standPage.keyboard.press('t');
+    await standPage.waitForFunction(prev => {
+      const frame = document.querySelector('#museum-walk .mw-fig-frame');
+      const img = document.querySelector('#museum-walk .mw-fig-layer.is-nodes img');
+      return !!frame && frame.classList.contains('is-light') && !!img && img.getAttribute('src') !== prev && img.complete && img.naturalWidth > 0;
+    }, prevNodeSrc, { timeout: 10000 });
+    const lightHalls = await measureHalls();
+    const standErrors = standPage.consoleErrors.slice();
+    await standPage.context().close();
+    const fitsFrameAndViewport = b => !!b
+      && b.img.left >= b.frame.left - 2 && b.img.right <= b.frame.right + 2
+      && b.img.top >= b.frame.top - 2 && b.img.bottom <= b.frame.bottom + 2
+      && b.img.left >= 0 && b.img.right <= 1440 && b.img.top >= 0 && b.img.bottom <= 900;
+    const mw19Ok = standHalls.length === 2
+      && darkHalls.every(fitsFrameAndViewport)
+      && lightHalls.every(fitsFrameAndViewport)
+      && standErrors.length === 0;
+    record('TC-PRESENTMODE-119', mw19Ok, JSON.stringify({ darkHalls, lightHalls, standErrors }));
   } finally {
     await server.close();
   }
@@ -1056,7 +1124,7 @@ module.exports = {
     // 歩いて向きが変わるのを、コマの進みで待つ。並列で他の重いスイートと重なるとコマが遅くなり、互いに時間切れになるため、直列で流す
     { name: 'testMuseumWalkRamp', tcPrefix: ['TC-PRESENTMODE-117'], fn: testMuseumWalkRamp, timeoutMs: 300000, serial: true },
     { name: 'testMuseumWalkPinch', tcPrefix: ['TC-PRESENTMODE-116'], fn: testMuseumWalkPinch, timeoutMs: 180000 },
-    { name: 'testMuseumWalk', tcPrefix: ['TC-PRESENTMODE-101', 'TC-PRESENTMODE-102', 'TC-PRESENTMODE-103', 'TC-PRESENTMODE-104', 'TC-PRESENTMODE-105', 'TC-PRESENTMODE-106', 'TC-PRESENTMODE-107', 'TC-PRESENTMODE-108', 'TC-PRESENTMODE-109', 'TC-PRESENTMODE-110', 'TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114', 'TC-PRESENTMODE-118'], fn: testMuseumWalk, timeoutMs: 420000 },
+    { name: 'testMuseumWalk', tcPrefix: ['TC-PRESENTMODE-101', 'TC-PRESENTMODE-102', 'TC-PRESENTMODE-103', 'TC-PRESENTMODE-104', 'TC-PRESENTMODE-105', 'TC-PRESENTMODE-106', 'TC-PRESENTMODE-107', 'TC-PRESENTMODE-108', 'TC-PRESENTMODE-109', 'TC-PRESENTMODE-110', 'TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114', 'TC-PRESENTMODE-118', 'TC-PRESENTMODE-119'], fn: testMuseumWalk, timeoutMs: 420000 },
     { name: 'testMuseumWalkLook', tcPrefix: ['TC-PRESENTMODE-115'], fn: testMuseumWalkLook, timeoutMs: 300000 }
   ]
 };

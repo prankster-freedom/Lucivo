@@ -41,8 +41,15 @@ const KIND: Record<PartKind, { off: number; range: [number, number] }> = {
   number: { off: 110, range: [3600, 2500] }
 };
 
-// 立体図の層（DTP-MWLK-050）。dz は進む向きと逆へずらす量（大きいほど手前）
-const STAND = { maxW: 1100, maxH: 520, padX: 60, padTop: 104, padBottom: 90, bottom: 180, dzLines: 70, dzNodes: 210 };
+// 立体図の層（DTP-MWLK-050）。dz は進む向きと逆へずらす量（大きいほど手前）。refDist は広間入口から額縁までの基準鑑賞距離（#387）
+const STAND = { maxW: 1100, maxH: 520, padX: 60, padTop: 104, padBottom: 90, bottom: 180, dzLines: 70, dzNodes: 210, refDist: 700 };
+
+function standLayerTransform(g: { x: number; top: number }, baseZ: number, dz: number, elev: number): string {
+  // 手前に浮く層はカメラから近く大きく見えるため、基準鑑賞距離（refDist）での透視拡大を打ち消す倍率 m で縮小配置する（#387）
+  const m = dz > 0 ? (STAND.refDist - dz) / STAND.refDist : 1;
+  const s = 0.5 * m;
+  return `translate3d(${(g.x * m).toFixed(2)}px, ${(g.top * m + elev).toFixed(2)}px, ${baseZ + dz}px) scale(${s.toFixed(6)})`;
+}
 
 // flat: 床と天井のタイル（届く距離が FLAT）
 interface Tile { el: HTMLElement; near: number; far: number; vis: boolean; key: number; wall: boolean; flat: boolean; }
@@ -349,7 +356,7 @@ export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[
       return;
     }
     const place = (node: HTMLElement, dz: number, role?: 'lines' | 'nodes' | 'all', img?: HTMLImageElement) => {
-      node.style.cssText = `transform:translate3d(${g.x}px, ${g.top + elev}px, ${s.z + dz}px) scale(0.5);width:${g.fw * 2}px;height:${g.fh * 2}px;--tint:${tint}`;
+      node.style.cssText = `transform:${standLayerTransform(g, s.z, dz, elev)};width:${g.fw * 2}px;height:${g.fh * 2}px;--tint:${tint}`;
       stands.push({ el: node, z: s.z + dz, baseZ: s.z, dz, elev, key: -1, frame: dz === 0, figure: s.figure, role, img });
     };
     const frame = el(`mw-stand mw-fig-frame is-${figureAppearance}`, world);
@@ -443,7 +450,7 @@ export function updateStandAppearance(refs: WorldRefs, figures: FigureImages[], 
     }
     if (!fig) continue;
     const g = standGeometry(fig);
-    st.el.style.transform = `translate3d(${g.x}px, ${g.top + st.elev}px, ${st.baseZ + st.dz}px) scale(0.5)`;
+    st.el.style.transform = standLayerTransform(g, st.baseZ, st.dz, st.elev);
     st.el.style.width = `${g.fw * 2}px`;
     st.el.style.height = `${g.fh * 2}px`;
     if (st.img) {
