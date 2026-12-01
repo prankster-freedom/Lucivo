@@ -585,7 +585,9 @@ async function testMuseumWalk(browser) {
     await deckPage.context().close();
 
     // TC-PRESENTMODE-112: 図（画像だけの段落）は広く置き、続く短い文章は、図の隣の列に小さく添える（#423）
+    // あわせて、小見出し直後に画像＋説明文が同一段落にある場合も実寸で割り付けられ、別列に分離されること（#385）
     const longPara = '長い段落の文。'.repeat(30);
+    const mixedCaption = '図の下に続く説明文です。画像の高さが正しく測られていれば、この段落は小見出しと同じ列に収まらず新しい列の先頭へ移ります。'.repeat(2);
     const figureDoc = [
       '# 図と添える文章',
       '',
@@ -600,21 +602,30 @@ async function testMuseumWalk(browser) {
       '',
       'もうひとつの短い一文。',
       '',
-      longPara
+      longPara,
+      '',
+      '## 画像付き段落の割り付け',
+      '',
+      '### 作品の解説',
+      '',
+      `![作品](${server.rootUrl}samples/images/color-museum-prism.svg) ${mixedCaption}`
     ].join('\n');
     const figPage = await openWebPageWithSample(browser, server);
     await setDocument(figPage, figureDoc);
     await figPage.waitForFunction(() => {
-      const img = Array.from(document.querySelectorAll('img')).find(i => /color-museum-prism\.svg/.test(i.getAttribute('src') || ''));
-      return !!img && img.complete && img.naturalWidth > 0;
+      const imgs = Array.from(document.querySelectorAll('img')).filter(i => /color-museum-prism\.svg/.test(i.getAttribute('src') || ''));
+      return imgs.length >= 2 && imgs.every(img => img.complete && img.naturalWidth > 0);
     }, null, { timeout: 15000 });
     await start(figPage);
     const fi = await info(figPage);
-    const inChapter = fi.parts.filter(p => p.kind === 'body' && p.z <= fi.gates[1].z);
+    const inChapter = fi.parts.filter(p => p.kind === 'body' && p.z <= fi.gates[1].z && p.z > fi.gates[2].z);
     const fig = inChapter.find(p => p.w === 1000);
     const notes = inChapter.filter(p => p.small);
     const longPart = inChapter.find(p => !p.small && p.w === 660 && p !== fig);
     const figStandsAlone = !!fig && inChapter.indexOf(fig) === inChapter.findIndex(p => p.w === 1000);
+    const ch2H3 = fi.parts.find(p => p.kind === 'h3' && p.z <= fi.gates[2].z);
+    const ch2Mixed = fi.parts.find(p => p.kind === 'body' && p.z <= fi.gates[2].z);
+    const mixedSplitToNewCol = !!ch2H3 && !!ch2Mixed && ch2Mixed.z < ch2H3.z && ch2Mixed.y === ch2H3.y;
     await figPage.context().close();
     const plainPage = await openWebPageWithSample(browser, server);
     await setDocument(plainPage, ['# 画像なし', '', '導入の文。', '', '## 章', '', '短い一文。', '', 'もうひとつの短い一文。'].join('\n'));
@@ -623,8 +634,8 @@ async function testMuseumWalk(browser) {
     const plainSmall = plainInfo.parts.filter(p => p.small).length;
     await plainPage.context().close();
     const mw12Ok = figStandsAlone && notes.length === 2 && notes.every(n => n.w === 600 && n.z < fig.z)
-      && notes[0].z === notes[1].z && !!longPart && longPart.y !== undefined && plainSmall === 0;
-    record('TC-PRESENTMODE-112', mw12Ok, JSON.stringify({ fig, notes, longPart, plainSmall }));
+      && notes[0].z === notes[1].z && !!longPart && longPart.y !== undefined && mixedSplitToNewCol && plainSmall === 0;
+    record('TC-PRESENTMODE-112', mw12Ok, JSON.stringify({ fig, notes, longPart, ch2H3, ch2Mixed, mixedSplitToNewCol, plainSmall }));
 
     // TC-PRESENTMODE-113: 描画の軽さの段階が、URL → 保存 → 端末の既定の順に決まる（#426）
     const lightOf = async (ctxOptions, hash, saved) => {

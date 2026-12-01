@@ -6,7 +6,7 @@
 import { readOutline, isOutlineEmpty } from './outline';
 import { layout, elevationAt, rampSpans, type Plan } from './layout';
 import { CAMERA_SPEC, REDUCED_MOTION, defaultCamera, loadCamera, direct, clamp, type Cam, type CameraValues } from './camera';
-import { buildWorld, createMeasurer, updateWorld, updateStandAppearance, perspectiveFor, RENDER_LEVELS, type LightLevel, type WorldRefs } from './world';
+import { buildWorld, createMeasurer, preloadPartImages, updateWorld, updateStandAppearance, perspectiveFor, RENDER_LEVELS, type LightLevel, type WorldRefs } from './world';
 import { attachInput, stepWalk, type Input } from './input';
 import { figureImages, revokeFigures, type FigureImages } from './figure';
 
@@ -337,7 +337,8 @@ async function enter(host: ModeHost, opts: { appearance?: 'dark' | 'light' } = {
   if (S.reduced) Object.assign(S.camera, REDUCED_MOTION);
   S.gaze = true;
 
-  const measurer = createMeasurer(root);
+  const imageSizes = await preloadPartImages(root, outline);
+  const measurer = createMeasurer(root, imageSizes);
   S.plan = layout(outline, measurer.measure);
   measurer.dispose();
   const initialFigs = outline.figures.map(svg => figureImages(svg));

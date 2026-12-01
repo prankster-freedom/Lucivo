@@ -3,6 +3,7 @@
 // 値が変わったときだけ書く。壁・床・天井のタイルは、子要素と疑似要素を持たない 1 枚の要素にし、大きさと背景は 1 度だけ設定する。
 import { FLOOR, TINTS, rampLengthFor, tintAt, zoneAt, type Plan, type PartKind, type Measure } from './layout';
 import { clamp, lerp, smooth, sectionAt, type Cam } from './camera';
+import type { Outline } from './outline';
 import type { FigureImages } from './figure';
 
 // 描画の軽さ（#426、DTP-MWLK-070）。段階が大きいほど軽い。
@@ -106,8 +107,68 @@ function fillPart(node: HTMLElement, kind: PartKind, html: string, w: number, la
   node.classList.toggle('is-small', !!small);
 }
 
+export type PartImageSizes = Map<string, { w: number; h: number }>;
+
+// 割り付け前に壁パーツ候補 HTML 内の画像を読み込み（decode）、内在サイズを確定させる（#385）
+export async function preloadPartImages(root: HTMLElement, outline: Outline, timeoutMs = 3000): Promise<PartImageSizes> {
+  const sizes: PartImageSizes = new Map();
+  const blocks = [...outline.intro, ...outline.chapters.flatMap(c => c.blocks)];
+  const htmls = blocks.filter(b => b.kind !== 'figure' && /<img\b/i.test(b.html)).map(b => b.html);
+  if (htmls.length === 0) return sizes;
+
+  const box = el('mw-measure', root);
+  box.innerHTML = htmls.join('');
+  const imgs = Array.from(box.querySelectorAll('img'));
+  if (imgs.length === 0) {
+    box.remove();
+    return sizes;
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tasks = imgs.map(img => new Promise<void>(resolve => {
+    const rawSrc = img.getAttribute('src') || '';
+    const recordSize = () => {
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        const sz = { w: img.naturalWidth, h: img.naturalHeight };
+        if (rawSrc) sizes.set(rawSrc, sz);
+        if (img.src) sizes.set(img.src, sz);
+      }
+    };
+    const finish = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(() => {
+          recordSize();
+          resolve();
+        });
+      } else {
+        recordSize();
+        resolve();
+      }
+    };
+    if (img.complete) {
+      finish();
+      return;
+    }
+    const onDone = () => {
+      img.removeEventListener('load', onDone);
+      img.removeEventListener('error', onDone);
+      finish();
+    };
+    img.addEventListener('load', onDone);
+    img.addEventListener('error', onDone);
+  }));
+
+  await Promise.race([
+    Promise.all(tasks),
+    new Promise<void>(resolve => { timer = setTimeout(resolve, timeoutMs); })
+  ]);
+  if (timer !== undefined) clearTimeout(timer);
+  box.remove();
+  return sizes;
+}
+
 // パーツの高さを測る。重ねの中の見えない入れ物に、同じクラスで組んで測る
-export function createMeasurer(root: HTMLElement): { measure: Measure; dispose(): void } {
+export function createMeasurer(root: HTMLElement, imageSizes?: PartImageSizes): { measure: Measure; dispose(): void } {
   const box = el('mw-measure', root);
   const probe = el('', box);
   return {
@@ -115,6 +176,16 @@ export function createMeasurer(root: HTMLElement): { measure: Measure; dispose()
       probe.className = partClass(kind);
       delete probe.dataset.label;
       fillPart(probe, kind, html, w, label, small);
+      if (imageSizes && imageSizes.size > 0) {
+        probe.querySelectorAll('img').forEach(img => {
+          if (img.hasAttribute('width') || img.hasAttribute('height')) return;
+          const sz = imageSizes.get(img.getAttribute('src') || '') || imageSizes.get(img.src);
+          if (sz) {
+            img.setAttribute('width', String(sz.w));
+            img.setAttribute('height', String(sz.h));
+          }
+        });
+      }
       return probe.offsetHeight / 2;
     },
     dispose() {
