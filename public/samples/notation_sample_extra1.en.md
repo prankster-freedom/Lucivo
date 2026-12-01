@@ -192,9 +192,9 @@ Column alignments, tables without outer pipes, line breaks and escaped pipes ins
 
 | Item Name (Left) | Category (Center) | Quantity (Right) | Status / Notes     |
 | :--------------- | :---------------: | ---------------: | :----------------- |
-| **Lucivo Core**  | App               |                1 | `Active`           |
-| *Vendor Libs*    | Script            |                4 | ~~Deprecated~~     |
-| KaTeX Math       | Typography        |              100 | <mark>Ready</mark> |
+| **Lucivo Core**  | App               | 1                | `Active`           |
+| *Vendor Libs*    | Script            | 4                | ~~Deprecated~~     |
+| KaTeX Math       | Typography        | 100              | <mark>Ready</mark> |
 
 Table omitting outer `|` pipes (supported in GFM):
 
@@ -207,11 +207,11 @@ Item B | Center B | 200
 
 Use `<br>` for line breaks inside table cells, and escape literal pipe characters with `\|`.
 
-| Feature              | Escape & Line-Break Example                             | Composite Styling                 |
-| :------------------- | :------------------------------------------------------ | :-------------------------------- |
-| **Escaped Pipes**    | Command: `ls \| grep .md`                              | [Details Link](https://github.com/) |
+| Feature              | Escape & Line-Break Example                 | Composite Styling                              |
+| :------------------- | :------------------------------------------ | :--------------------------------------------- |
+| **Escaped Pipes**    | Command: `ls \| grep .md`                   | [Details Link](https://github.com/)            |
 | **Multi-Line Cells** | First line of description<br>Second line of details<br>Third line caveat | - Bullet-style line 1<br>- Bullet-style line 2 |
-| **Tasks & Status**   | Checkbox syntax: `[x]` Done / `[ ]` Pending             | <span style="color: #16a34a; font-weight: bold;">● Operational</span> |
+| **Tasks & Status**   | Checkbox syntax: `[x]` Done / `[ ]` Pending | <span style="color: #16a34a; font-weight: bold;">● Operational</span> |
 
 ## 9. Safe HTML Elements and Semantics
 
@@ -507,17 +507,18 @@ Lucivo automatically detects single-variable explicit functions ($y = f(x)$) wri
 
 ### 16.1 Supported Function Plot Matrix
 
-| Category | Syntax / Functions | Plotted | Notes |
-| :------- | :----------------- | :-----: | :---- |
-| **Target Variable** | Single variable $x$ ($y = f(x)$ or $f(x) = \dots$) | Yes | Recognized in both inline and block math |
-| **Trigonometric** | $\sin, \cos, \tan, \arcsin, \arccos, \arctan, \sinh, \cosh, \tanh, \sec, \csc, \cot$ | Yes | Supports $\sin(x)$, $\sin 2x$, $\sin^2 x$, etc. |
-| **Elementary** | Polynomials ($x^n$), exponentials ($\exp, e^x$), logs ($\ln, \log$), square roots ($\sqrt{x}$) | Yes | Includes arithmetic, fractions (`\frac`), and absolute value ($\lvert x \rvert$) |
-| **Special Functions** | $\mathrm{sinc}(x) = \frac{\sin x}{x}$, $\mathrm{abs}, \mathrm{floor}, \mathrm{ceil}, \mathrm{sign}$ | Yes | Safely handles discontinuities and removable limits |
-| **Domain Bounds** | $\quad (A \le x \le B)$ or $\quad (x \in [A, B])$ | Yes | Appended at the end of an equation to set plot range |
-| **Multi-Curve Plots** | `\begin{aligned} ... \end{aligned}` (up to 4 curves) | Yes | Overlays curves using the active theme's 4-color palette |
-| **Differential Eqs** | Derivatives & ODEs/PDEs ($y', y'', \frac{dy}{dt}, \partial$, etc.) | No | KaTeX typesetting only (excluded from auto-plotting) |
-| **Integrals & Transforms** | Definite integrals ($\int$), limits ($\lim$), infinity ($\infty$), Laplace/Fourier ($\mathcal{L}, \mathcal{F}$) | No | KaTeX typesetting only (excluded from auto-plotting) |
-| **Multivariate / Matrix** | Multivariable functions ($f(x, y)$), matrices (`pmatrix`, etc.), piecewise (`cases`) | No | KaTeX typesetting only (excluded from auto-plotting) |
+| Category                   | Syntax / Functions                                                                                              | Plotted | Notes                                                |
+| :------------------------- | :-------------------------------------------------------------------------------------------------------------- | :-----: | :--------------------------------------------------- |
+| **Target Variable**        | Single variable $x$ ($y = f(x)$ or $f(x) = \dots$)                                                              | Yes     | Recognized in both inline and block math             |
+| **Trigonometric & Hyperbolic** | $\sin, \cos, \tan, \arcsin, \arccos, \arctan, \sinh, \cosh, \tanh, \operatorname{asinh}, \operatorname{acosh}, \operatorname{atanh}, \sec, \csc, \cot$ | Yes | Supports $\sin(x)$, $\sin 2x$, $\sin^2 x$, etc. |
+| **Elementary**             | Polynomials ($x^n$), exponentials ($\exp, e^x$), logs ($\ln, \log, \log_2, \log_{10}, \log_a$), roots ($\sqrt{x}, \sqrt[3]{x}, \mathrm{cbrt}$) | Yes | Includes arithmetic, fractions (`\frac`), and absolute value ($\lvert x \rvert$) |
+| **Special Functions**      | $\mathrm{sinc}(x) = \frac{\sin x}{x}$, $\lfloor x \rfloor, \lceil x \rceil, \max(a,b), \min(a,b), \mathrm{relu}, \mathrm{sigmoid}, \mathrm{erf}, \mathrm{abs}, \mathrm{floor}, \mathrm{ceil}, \mathrm{sign}$ | Yes | Safely handles discontinuities and removable limits |
+| **Piecewise**              | `\begin{cases} ... \end{cases}` (conditional branches & `otherwise`)                                            | Yes     | Automatically plots conditional single-variable functions |
+| **Domain Bounds**          | $\quad (A \le x \le B)$ or $\quad (x \in [A, B])$                                                               | Yes     | Appended at the end of an equation to set plot range |
+| **Multi-Curve Plots**      | `\begin{aligned} ... \end{aligned}` (up to 4 curves)                                                            | Yes     | Overlays curves using the active theme's 4-color palette |
+| **Differential Eqs**       | Derivatives & ODEs/PDEs ($y', y'', \frac{dy}{dt}, \partial$, etc.)                                              | No      | KaTeX typesetting only (excluded from auto-plotting) |
+| **Integrals & Transforms** | Definite integrals ($\int$), limits ($\lim$), infinity ($\infty$), Laplace/Fourier ($\mathcal{L}, \mathcal{F}$) | No      | KaTeX typesetting only (excluded from auto-plotting) |
+| **Multivariate / Matrix**  | Multivariable functions ($f(x, y)$), matrices (`pmatrix`, etc.), recurrences ($x_{n+1}$)                        | No      | KaTeX typesetting only (excluded from auto-plotting) |
 
 ### 16.2 Plottable Equation Examples
 
@@ -568,6 +569,28 @@ y &= e^{-0.3x}\sin(2x) \\
 y &= e^{-0.3x} \\
 y &= -e^{-0.3x}
 \end{aligned}
+$$
+
+#### 16.2.4 Piecewise Functions (`cases`) and Extended Elementary Functions (#527)
+
+Piecewise functions using `cases`, cube roots (including negative $x$), base-$b$ logarithms, the error function, and activation functions are also plotted automatically:
+
+- **Inline examples**: Base-2 logarithm $y = \log_2(x)$, floor function $y = \lfloor x \rfloor$, ramp function $y = \max(0, x)$
+
+$$
+f(x) = \begin{cases} x^2 & x \ge 0 \\ -x & x < 0 \end{cases}
+$$
+
+$$
+y = \sqrt[3]{x}
+$$
+
+$$
+y = \operatorname{erf}(x)
+$$
+
+$$
+y = \operatorname{sigmoid}(x)
 $$
 
 ### 16.3 Non-Plotted Advanced Equations (KaTeX Typesetting Only)

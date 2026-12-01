@@ -623,6 +623,55 @@ async function testCoverAndTables(browser) {
     return img ? img.getAttribute('src') : '';
   });
 
+  // 区分的関数（cases）・立方根・底付き対数・床関数・max/min・asinh・erf・sigmoid の拡充確認（#527）
+  const MATH_PLOT_EXTRA_MD = [
+    '## 2. 拡充記法の確認',
+    '',
+    'インラインの底付き対数 $y = \\log_2(x)$、床関数 $y = \\lfloor x \\rfloor$、最大値 $y = \\max(0, x)$ と除外式 $y = x_{n+1}$。',
+    '',
+    '$$',
+    'f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}',
+    '$$',
+    '',
+    '$$',
+    'y = \\begin{cases} 1 & x \\ge 0 \\\\ 0 & \\text{otherwise} \\end{cases}',
+    '$$',
+    '',
+    '$$',
+    'y = \\sqrt[3]{x}',
+    '$$',
+    '',
+    '$$',
+    'y = \\operatorname{asinh}(x)',
+    '$$',
+    '',
+    '$$',
+    'y = \\operatorname{erf}(x)',
+    '$$',
+    '',
+    '$$',
+    'y = \\operatorname{sigmoid}(x)',
+    '$$',
+    ''
+  ].join('\n');
+
+  await setDocument(page, MATH_PLOT_EXTRA_MD);
+  await page.waitForFunction(() => document.querySelectorAll('#visual-stage-container img.vs-math-plot-img').length === 9, null, { timeout: 15000 });
+  const extraStats = await page.evaluate(() => {
+    const root = document.getElementById('visual-stage-container');
+    const all = Array.from(root.querySelectorAll('.lucivo-math'));
+    const inlines = Array.from(root.querySelectorAll('.lucivo-math.is-inline-plot img.vs-math-plot-img'));
+    const blocks = Array.from(root.querySelectorAll('.lucivo-math.is-block-plot img.vs-math-plot-img'));
+    const plain = all.filter(el => !el.classList.contains('has-math-plot'));
+    return {
+      total: all.length,
+      inlines: inlines.length,
+      blocks: blocks.length,
+      plain: plain.length,
+      allComplete: [...inlines, ...blocks].every(img => img.complete && img.naturalWidth > 100)
+    };
+  });
+
   const vtpl25Ok = mathPlotVisual.totalMath === 6
     && mathPlotVisual.inlineCount === 2
     && mathPlotVisual.blockCount === 2
@@ -634,8 +683,13 @@ async function testCoverAndTables(browser) {
     && mathPlotStandard.plotImgs === 0
     && firstSrcShapes.length > 500
     && firstSrcCircles.length > 500
-    && firstSrcShapes !== firstSrcCircles;
-  record('TC-VISUAL-036', vtpl25Ok, JSON.stringify({ mathPlotVisual, mathPlotStandard, styleChanged: firstSrcShapes !== firstSrcCircles }));
+    && firstSrcShapes !== firstSrcCircles
+    && extraStats.total === 10
+    && extraStats.inlines === 3
+    && extraStats.blocks === 6
+    && extraStats.plain === 1
+    && extraStats.allComplete;
+  record('TC-VISUAL-036', vtpl25Ok, JSON.stringify({ mathPlotVisual, mathPlotStandard, styleChanged: firstSrcShapes !== firstSrcCircles, extraStats }));
 
   // TC-VISUAL-037 Visual モードの組版ディティール（見出し折り返し・標準リスト装飾・複数リスト並列グリッド）
   const detailsMd = [

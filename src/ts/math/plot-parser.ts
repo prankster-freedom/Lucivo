@@ -4,24 +4,43 @@
 
 export const MATH_PLOT_MAX_FUNCS = 4;
 
+// Abramowitz & Stegun 7.1.26 による誤差関数 erf(x) の近似（最大誤差 < 1.5e-7）
+function erfApprox(x: number): number {
+  const sign = x < 0 ? -1 : 1;
+  const ax = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * ax);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax));
+  return sign * y;
+}
+
 export const MATH_PLOT_FUNCS: Record<string, (x: number) => number> = {
   sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
   sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+  asinh: Math.asinh, acosh: Math.acosh, atanh: Math.atanh,
   sec: (x: number) => 1 / Math.cos(x), csc: (x: number) => 1 / Math.sin(x), cot: (x: number) => 1 / Math.tan(x),
-  sqrt: Math.sqrt, abs: Math.abs, exp: Math.exp, ln: Math.log, log: Math.log10,
+  sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, exp: Math.exp, ln: Math.log, log: Math.log10,
   floor: Math.floor, ceil: Math.ceil, sign: Math.sign,
+  relu: (x: number) => (x > 0 ? x : 0),
+  sigmoid: (x: number) => 1 / (1 + Math.exp(-x)),
+  erf: erfApprox,
   sinc: (x: number) => (Math.abs(x) < 1e-9 ? 1 : Math.sin(x) / x)
+};
+
+export const MATH_PLOT_FUNCS2: Record<string, (a: number, b: number) => number> = {
+  max: (a: number, b: number) => Math.max(a, b),
+  min: (a: number, b: number) => Math.min(a, b)
 };
 
 export const MATH_PLOT_CONSTS: Record<string, number> = { pi: Math.PI, e: Math.E };
 export const MATH_PLOT_TRIG_RE = /\b(?:sin|cos|tan|sec|csc|cot)\b/;
 export const TEX_FRAC_RE = /\\(?:d|t)?frac\b/;
 export const TEX_SQRT_RE = /\\sqrt\b/;
+export const TEX_LOG_BASE_RE = /\\log_/;
 export const TEX_OPERATOR_NAME_RE = /\\(?:operatorname|mathrm)\s*\{\s*([a-zA-Z]+)\s*\}/g;
-export const TEX_TRIG_FUNCS_RE = /\\(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|sec|csc|cot|exp|ln|log|sqrt|abs|floor|ceil|sign|sinc)\b/g;
+export const TEX_TRIG_FUNCS_RE = /\\(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|asinh|acosh|atanh|sec|csc|cot|exp|ln|log|sqrt|cbrt|abs|floor|ceil|sign|sinc|relu|sigmoid|erf|max|min)\b/g;
 
 // 1 変数の陽関数ではない数式（定積分・総和・極限・行列・テキスト添字・漸化式・微分記号など）を早期に除外する
-export const MATH_PLOT_REJECT_RE = /\\(?:int|iint|iiint|oint|sum|prod|coprod|lim|limsup|liminf|infty|partial|nabla|pm|mp|approx|sim|simeq|cong|equiv|ne|neq|propto|subset|subseteq|cup|cap|forall|exists|Rightarrow|Leftrightarrow|to|rightarrow|mapsto|text|textbf|textit|mathbf|mathcal|mathbb)\b|\\begin\{(?:[pbBvV]?matrix|cases| subarray)\}|[_']/;
+export const MATH_PLOT_REJECT_RE = /\\(?:int|iint|iiint|oint|sum|prod|coprod|lim|limsup|liminf|infty|partial|nabla|pm|mp|approx|sim|simeq|cong|equiv|ne|neq|propto|subset|subseteq|cup|cap|forall|exists|Rightarrow|Leftrightarrow|to|rightarrow|mapsto|text|textbf|textit|mathbf|mathcal|mathbb)\b|\\begin\{(?:[pbBvV]?matrix|cases|subarray)\}|[_']/;
 
 export const hasOwn = (obj: any, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
 
@@ -67,9 +86,41 @@ export function extractBracedGroup(str: string, start: number): { content: strin
   return null;
 }
 
-// TeX の \frac{A}{B} と \sqrt[n]{A} / \sqrt{A} を入れ子の内側から括弧付きの式に展開する（DD-VISUAL-090）
+// str[start] の '(' に対応する ')' を探し、中身と次の位置を返す
+function extractParenGroup(str: string, start: number): { content: string; end: number } | null {
+  let i = start;
+  while (i < str.length && /\s/.test(str[i])) i++;
+  if (str[i] !== '(') return null;
+  let depth = 1;
+  const open = i + 1;
+  for (i = open; i < str.length; i++) {
+    if (str[i] === '(') depth++;
+    else if (str[i] === ')') {
+      depth--;
+      if (depth === 0) return { content: str.slice(open, i), end: i + 1 };
+    }
+  }
+  return null;
+}
+
+// \lfloor ... \rfloor および \lceil ... \rceil を floor(...) / ceil(...) に置き換える
+function replaceFloorCeil(input: string): string | null {
+  const floorOpen = (input.match(/\\lfloor\b/g) || []).length;
+  const floorClose = (input.match(/\\rfloor\b/g) || []).length;
+  const ceilOpen = (input.match(/\\lceil\b/g) || []).length;
+  const ceilClose = (input.match(/\\rceil\b/g) || []).length;
+  if (floorOpen !== floorClose || ceilOpen !== ceilClose) return null;
+  return input
+    .replace(/\\lfloor\b/g, ' floor(')
+    .replace(/\\rfloor\b/g, ') ')
+    .replace(/\\lceil\b/g, ' ceil(')
+    .replace(/\\rceil\b/g, ') ');
+}
+
+// TeX の \frac{A}{B}、\sqrt[n]{A} / \sqrt{A}、\log_{b}(A) を入れ子の内側から括弧付きの式に展開する（DD-VISUAL-090）
 export function expandTexConstructs(input: string): string | null {
-  let s = input;
+  let s = replaceFloorCeil(input);
+  if (s === null) return null;
   for (let guard = 0; guard < 32; guard++) {
     const fracMatch = TEX_FRAC_RE.exec(s);
     if (fracMatch) {
@@ -92,8 +143,65 @@ export function expandTexConstructs(input: string): string | null {
       }
       const rad = extractBracedGroup(s, after);
       if (!rad) return null;
-      const rep = root ? `((${rad.content})^(1/(${root})))` : `sqrt(${rad.content})`;
+      // 立方根 \sqrt[3]{...} は負の値の実数根を描くため cbrt(...) を使う（#527）
+      const rep = root
+        ? (root.trim() === '3' ? `cbrt(${rad.content})` : `((${rad.content})^(1/(${root})))`)
+        : `sqrt(${rad.content})`;
       s = `${s.slice(0, sqrtMatch.index)}${rep}${s.slice(rad.end)}`;
+      continue;
+    }
+    const logMatch = TEX_LOG_BASE_RE.exec(s);
+    if (logMatch) {
+      let after = logMatch.index + logMatch[0].length;
+      while (after < s.length && /\s/.test(s[after])) after++;
+      let base: string | null = null;
+      if (s[after] === '{') {
+        const bg = extractBracedGroup(s, after);
+        if (!bg) return null;
+        base = bg.content;
+        after = bg.end;
+      } else if (after < s.length && /[0-9a-zA-Z]/.test(s[after])) {
+        base = s[after];
+        after += 1;
+      }
+      if (!base) return null;
+      while (after < s.length && /\s/.test(s[after])) after++;
+      let logPow: string | null = null;
+      if (s[after] === '^') {
+        after++;
+        while (after < s.length && /\s/.test(s[after])) after++;
+        if (s[after] === '{') {
+          const pg = extractBracedGroup(s, after);
+          if (!pg) return null;
+          logPow = pg.content;
+          after = pg.end;
+        } else if (after < s.length && /[0-9a-zA-Z]/.test(s[after])) {
+          logPow = s[after];
+          after += 1;
+        } else {
+          return null;
+        }
+        while (after < s.length && /\s/.test(s[after])) after++;
+      }
+      const parenArg = extractParenGroup(s, after);
+      const braceArg = !parenArg ? extractBracedGroup(s, after) : null;
+      let argContent: string;
+      let endIdx: number;
+      if (parenArg) {
+        argContent = parenArg.content;
+        endIdx = parenArg.end;
+      } else if (braceArg) {
+        argContent = braceArg.content;
+        endIdx = braceArg.end;
+      } else {
+        const bareMatch = /^(?:\\pi\b|[0-9]+(?:\.[0-9]+)?[a-zA-Z]*|[a-zA-Z]+)/.exec(s.slice(after));
+        if (!bareMatch) return null;
+        argContent = bareMatch[0];
+        endIdx = after + bareMatch[0].length;
+      }
+      const ratio = `((ln(${argContent}))/(ln(${base})))`;
+      const rep = logPow ? `((${ratio})^(${logPow}))` : ratio;
+      s = `${s.slice(0, logMatch.index)}${rep}${s.slice(endIdx)}`;
       continue;
     }
     break;
@@ -115,6 +223,9 @@ export function normalizeTexPlotExpr(raw: string): string | null {
     .replace(/\\arcsin\b/g, ' asin ')
     .replace(/\\arccos\b/g, ' acos ')
     .replace(/\\arctan\b/g, ' atan ')
+    .replace(/\\arcsinh\b/g, ' asinh ')
+    .replace(/\\arccosh\b/g, ' acosh ')
+    .replace(/\\arctanh\b/g, ' atanh ')
     .replace(TEX_TRIG_FUNCS_RE, ' $1 ')
     .replace(/\\pi\b/g, ' pi ')
     .replace(/\\(?:cdot|times|ast)\b/g, '*')
@@ -137,7 +248,7 @@ export function tokenizePlotExpr(src: string): PlotToken[] | null {
   const norm = normalizeTexPlotExpr(src);
   if (!norm) return null;
   const tokens: PlotToken[] = [];
-  const re = /\s*(?:(\d+(?:\.\d*)?|\.\d+)|([a-zA-Z]+)|([-+*/^()|]))/y;
+  const re = /\s*(?:(\d+(?:\.\d*)?|\.\d+)|([a-zA-Z]+)|([-+*/^()|,]))/y;
   while (re.lastIndex < norm.length && norm.slice(re.lastIndex).trim()) {
     const m = re.exec(norm);
     if (!m) return null;
@@ -168,7 +279,7 @@ class PlotExprParser {
   }
 
   private startsAtom(tok?: PlotToken): boolean {
-    return !!tok && (tok.t === 'num' || (tok.t === 'id' && !hasOwn(MATH_PLOT_FUNCS, tok.v)));
+    return !!tok && (tok.t === 'num' || (tok.t === 'id' && !hasOwn(MATH_PLOT_FUNCS, tok.v) && !hasOwn(MATH_PLOT_FUNCS2, tok.v)));
   }
 
   parseExpr(): (x: number) => number {
@@ -232,6 +343,19 @@ class PlotExprParser {
     return fnPow ? (x => Math.pow(call(x), fnPow!(x))) : call;
   }
 
+  private parseFunc2Call(fnName: string): (x: number) => number {
+    const fn2 = MATH_PLOT_FUNCS2[fnName];
+    let fnPow: ((x: number) => number) | null = null;
+    if (this.take('^')) fnPow = this.parsePrimary();
+    if (!this.take('(')) throw new Error('fn2-open');
+    const a = this.parseExpr();
+    if (!this.take(',')) throw new Error('fn2-comma');
+    const b = this.parseExpr();
+    if (!this.take(')')) throw new Error('fn2-close');
+    const call = (x: number) => fn2(a(x), b(x));
+    return fnPow ? (x => Math.pow(call(x), fnPow!(x))) : call;
+  }
+
   private parsePrimary(): (x: number) => number {
     const tok = this.tokens[this.pos++];
     if (!tok) throw new Error('eof');
@@ -251,6 +375,7 @@ class PlotExprParser {
     if (tok.t === 'id') {
       if (tok.v === 'x') { this.usedX = true; return x => x; }
       if (hasOwn(MATH_PLOT_CONSTS, tok.v)) { const v = MATH_PLOT_CONSTS[tok.v]; return () => v; }
+      if (hasOwn(MATH_PLOT_FUNCS2, tok.v)) return this.parseFunc2Call(tok.v);
       if (hasOwn(MATH_PLOT_FUNCS, tok.v)) return this.parseFuncCall(tok.v);
     }
     throw new Error('token');
@@ -332,13 +457,120 @@ export function chooseAutoXRange(fns: PlotFunctionItem[]): { range: [number, num
   return hasTrig ? { range: [-2 * Math.PI, 2 * Math.PI], xPi: true } : { range: [-5, 5], xPi: false };
 }
 
+// 区分的関数の条件式（x \ge 0, a \le x \le b, otherwise 等）を評価関数に変換する（#527）
+function parseCaseCondition(rawCond: string): { cond: (x: number) => boolean; usedX: boolean } | null {
+  let c = rawCond
+    .replace(/\\(?:,|;|:|!|quad|qquad| )/g, ' ')
+    .replace(/~/g, ' ')
+    .replace(/\\(?:text|mathrm|textbf|textit)\s*\{\s*([^{}]*)\s*\}/g, ' $1 ')
+    .replace(/^\s*(?:if|when|for)\b\s*/i, '')
+    .trim();
+  if (!c) return null;
+  if (/^(?:otherwise|else|all\s+other\s+x)$/i.test(c)) {
+    return { cond: () => true, usedX: false };
+  }
+
+  const evalConst = (exprTex: string): number | null => {
+    const parsed = parsePlotExpr(exprTex);
+    if (!parsed || parsed.usedX) return null;
+    const v = parsed.fn(0);
+    return Number.isFinite(v) ? v : null;
+  };
+
+  // 両側不等式: A (<|<=|\le|\leq) x (<|<=|\le|\leq) B
+  const rangeMatch = /^(.+?)\s*(\\le|\\leq|<=|<)\s*x\s*(\\le|\\leq|<=|<)\s*(.+)$/.exec(c);
+  if (rangeMatch) {
+    const lo = evalConst(rangeMatch[1]);
+    const hi = evalConst(rangeMatch[4]);
+    if (lo === null || hi === null) return null;
+    const loEq = rangeMatch[2] !== '<';
+    const hiEq = rangeMatch[3] !== '<';
+    return {
+      cond: (x: number) => (loEq ? x >= lo : x > lo) && (hiEq ? x <= hi : x < hi),
+      usedX: true
+    };
+  }
+
+  // 単側不等式・等式: x OP A
+  const leftX = /^x\s*(\\le|\\leq|\\ge|\\geq|<=|>=|<|>|=)\s*(.+)$/.exec(c);
+  if (leftX) {
+    const op = leftX[1];
+    const v = evalConst(leftX[2]);
+    if (v === null) return null;
+    if (op === '<') return { cond: (x: number) => x < v, usedX: true };
+    if (op === '<=' || op === '\\le' || op === '\\leq') return { cond: (x: number) => x <= v, usedX: true };
+    if (op === '>') return { cond: (x: number) => x > v, usedX: true };
+    if (op === '>=' || op === '\\ge' || op === '\\geq') return { cond: (x: number) => x >= v, usedX: true };
+    if (op === '=') return { cond: (x: number) => Math.abs(x - v) < 1e-9, usedX: true };
+  }
+
+  // 逆向き単側不等式: A OP x
+  const rightX = /^(.+?)\s*(\\le|\\leq|\\ge|\\geq|<=|>=|<|>)\s*x$/.exec(c);
+  if (rightX) {
+    const op = rightX[2];
+    const v = evalConst(rightX[1]);
+    if (v === null) return null;
+    if (op === '<') return { cond: (x: number) => v < x, usedX: true };
+    if (op === '<=' || op === '\\le' || op === '\\leq') return { cond: (x: number) => v <= x, usedX: true };
+    if (op === '>') return { cond: (x: number) => v > x, usedX: true };
+    if (op === '>=' || op === '\\ge' || op === '\\geq') return { cond: (x: number) => v >= x, usedX: true };
+  }
+
+  return null;
+}
+
+// y = \begin{cases} ... \end{cases} 形式の区分的関数を解析する（#527）
+function parseCasesEquation(part: string): PlotFunctionItem | null {
+  const m = /^(y|[a-zA-Z]\s*(?:\\left)?\(\s*x\s*(?:\\right)?\))\s*=\s*\\begin\{cases\}([\s\S]*?)\\end\{cases\}\s*$/.exec(part);
+  if (!m) return null;
+  const rows = m[2].split(/\\\\/).map(r => r.trim()).filter(Boolean);
+  if (rows.length === 0) return null;
+
+  const branches: { fn: (x: number) => number; cond: (x: number) => boolean }[] = [];
+  const norms: string[] = [];
+  let usedX = false;
+  for (const row of rows) {
+    const cols = row.split('&');
+    if (cols.length !== 2) return null;
+    const exprParsed = parsePlotExpr(cols[0].trim());
+    const condParsed = parseCaseCondition(cols[1].trim());
+    if (!exprParsed || !condParsed) return null;
+    if (exprParsed.usedX || condParsed.usedX) usedX = true;
+    branches.push({ fn: exprParsed.fn, cond: condParsed.cond });
+    if (exprParsed.norm) norms.push(exprParsed.norm);
+  }
+  if (!usedX) return null;
+  return {
+    label: part,
+    fn: (x: number) => {
+      for (const b of branches) {
+        if (b.cond(x)) return b.fn(x);
+      }
+      return NaN;
+    },
+    usedX,
+    norm: norms.join(' ') || null
+  };
+}
+
+// 底付き対数（\log_2, \log_{10} 等）の安全な下線のみを仮置換してから、対象外の添字・構造を除外判定する
+function hasUnsupportedMathPlotSyntax(tex: string): boolean {
+  const withoutSafeLogs = tex.replace(/\\log_(?:\{[^{}]+\}|[0-9a-zA-Z])/g, '\\log');
+  if (/\\begin\{cases\}/.test(withoutSafeLogs)) {
+    const withoutCases = withoutSafeLogs
+      .replace(/\\begin\{cases\}[\s\S]*?\\end\{cases\}/g, '0');
+    return MATH_PLOT_REJECT_RE.test(withoutCases);
+  }
+  return MATH_PLOT_REJECT_RE.test(withoutSafeLogs);
+}
+
 // TeX の数式文字列がプロット可能な x の関数であれば { fns, x, xPi } を返し、対象外なら null を返す（DD-VISUAL-091）
 export function parseTexPlotSpec(tex: string): TexPlotSpec | null {
   if (!tex || typeof tex !== 'string') return null;
   let body = tex.trim();
   const envMatch = /^\\begin\{(aligned|align\*?|gathered|array)\}(?:\{[^{}]*\})?([\s\S]*?)\\end\{\1\}$/.exec(body);
   if (envMatch) body = envMatch[2].trim();
-  if (MATH_PLOT_REJECT_RE.test(body)) return null;
+  if (hasUnsupportedMathPlotSyntax(body)) return null;
 
   let domain: { range: [number, number]; xPi: boolean } | null = null;
   const trailingDomain = /^(.*?)[\s\\,;]*(?:\\quad|\\qquad|\s)\s*(\([^()]*?(?:\\le\b|\\leq\b|<=|<|\\in\b)[^()]*?\))\s*$/.exec(body);
@@ -348,6 +580,18 @@ export function parseTexPlotSpec(tex: string): TexPlotSpec | null {
       domain = d;
       body = trailingDomain[1].trim();
     }
+  }
+
+  const casesItem = !/^\\begin\{(aligned|align\*?|gathered|array)\}/.test(tex.trim()) ? parseCasesEquation(body.replace(/^(y|[a-zA-Z]\s*(?:\\left)?\(\s*x\s*(?:\\right)?\))\s*&=\s*/, '$1 = ')) : null;
+  if (casesItem) {
+    const chosen = domain || chooseAutoXRange([casesItem]);
+    const [x0, x1] = chosen.range;
+    let finiteCount = 0;
+    for (let i = 0; i <= 40; i++) {
+      const x = x0 + (x1 - x0) * i / 40;
+      if (Number.isFinite(casesItem.fn(x))) finiteCount++;
+    }
+    return finiteCount < 4 ? null : { fns: [casesItem], x: chosen.range, xPi: chosen.xPi };
   }
 
   const rawParts = splitTopLevelTex(body);

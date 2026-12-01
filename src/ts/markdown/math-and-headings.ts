@@ -70,7 +70,10 @@ export function renderMath(container) {
     loadLibrary('katex').then(ok => { if (ok && container.isConnected) renderMath(container); });
     return;
   }
-  const isVisualStage = state.isVisualMode && container.id === 'visual-stage-container';
+  const isVisualStage = state.isVisualMode
+    && (container.id === 'visual-stage-container'
+      || Boolean(container.closest?.('#visual-stage-container'))
+      || Boolean(container.classList?.contains('exhibition-slab')));
   targets.forEach(el => {
     const isDisplay = el.dataset.display === 'true';
     const tex = el.dataset.tex || '';
