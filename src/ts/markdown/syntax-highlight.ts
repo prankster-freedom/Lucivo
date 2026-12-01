@@ -184,7 +184,7 @@ function highlightYaml(code: string): string {
   }).join('\n');
 }
 
-const MARKUP_RE = /(<!--[^]*?-->)|(<\/?)([A-Za-z][A-Za-z0-9:_-]*)([^>]*?)(\/?>)/g;
+const MARKUP_RE = /(<!--[^]*?--!?>)|(<\/?)([A-Za-z][A-Za-z0-9:_-]*)([^>]*?)(\/?>)/g;
 const ATTR_RE = /([A-Za-z_:][A-Za-z0-9:._-]*)(\s*=\s*)("(?:[^"]*)"|'(?:[^']*)'|[^\s"'>]+)?/g;
 
 function highlightMarkup(code: string): string {

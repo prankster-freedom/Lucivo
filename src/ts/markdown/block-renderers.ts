@@ -44,7 +44,13 @@ function readAlert(parser: any, tokens: any[]): AlertParts | null {
 
   // マーカーを除いたあとの最初の段落に、見える文字も画像・数式もなければ、その段落ごと除く
   const html: string = parser.parseInline(inline);
-  const visible = html.replace(/<[^>]*>/g, '').trim() !== '' || /<img\b|lucivo-math/.test(html);
+  let plain = html;
+  let prev: string;
+  do {
+    prev = plain;
+    plain = plain.replace(/<[^>]*>/g, '');
+  } while (plain !== prev);
+  const visible = plain.trim() !== '' || /<img\b|lucivo-math/.test(html);
   const body = visible ? [{ ...first, tokens: inline }, ...tokens.slice(1)] : tokens.slice(1);
   return { type: match[1].toLowerCase(), tokens: body };
 }

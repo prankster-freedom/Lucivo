@@ -60,7 +60,12 @@ const VOID_HTML_TAGS = new Set([
 
 // 生の HTML トークン内の開きタグと閉じタグの差分を数える（<details> 等の複数トークン跨ぎを検出するため）
 function htmlTagBalance(html: string): number {
-  const cleaned = html.replace(/<!--[\s\S]*?-->/g, '');
+  let cleaned = html;
+  let prev: string;
+  do {
+    prev = cleaned;
+    cleaned = cleaned.replace(/<!--[\s\S]*?--!?>/g, '');
+  } while (cleaned !== prev);
   let delta = 0;
   const tagRe = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(\s[^<>]*)?(\/?)>/g;
   let m: RegExpExecArray | null;

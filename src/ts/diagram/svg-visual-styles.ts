@@ -18,6 +18,8 @@ import {
   styleSequenceDiagram
 } from './svg-postprocess';
 
+let visualDefSeq = 0;
+
 export function decorateVisualSvg(svg, diagramType) {
   const styleMode = state.infographicStyle;
   const visualSpec = getDiagramSpec(true);
@@ -89,7 +91,7 @@ export function addVisualDefs(svg) {
   }
 
 
-  const uid = Math.random().toString(36).slice(2, 7);
+  const uid = (++visualDefSeq).toString(36);
   const isDark = state.appearance === 'dark';
   const hasCustomTone = Boolean(state.tone && state.tone !== 'default');
   const toneMode = hasCustomTone ? (isDark ? getToneEntry(state.tone).dark : getToneEntry(state.tone).light) : null;

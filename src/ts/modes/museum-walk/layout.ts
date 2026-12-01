@@ -77,7 +77,13 @@ function escapeHtml(text: string): string {
 }
 
 function textOf(html: string): string {
-  return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  let s = html;
+  let prev: string;
+  do {
+    prev = s;
+    s = s.replace(/<[^>]*>/g, '');
+  } while (s !== prev);
+  return s.replace(/\s+/g, ' ').trim();
 }
 
 // 画像だけの段落か（文字がなく、画像がある）
