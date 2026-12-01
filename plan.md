@@ -1,7 +1,7 @@
 # Lucivo v1.0.0 作業計画書（進捗管理）
 
-- **最終更新**: 2026-12-02 04:33 JST
-- **ベース版**: `0.20.0`（`main` 先頭: PR `#538` マージ後）
+- **最終更新**: 2026-12-02 05:10 JST
+- **ベース版**: `0.20.0`（`main` 先頭: PR `#541` マージ後）
 - **リリース刻み方**: 案 A（段階的昇格: フェーズ・小単位で `main` へ順次自動 FF マージ。`release/*` は全条件達成後に実施）
 
 ## 確定方針（条件付き Issue）
@@ -11,8 +11,8 @@
 - `cross-spawn`（`npm audit` Critical・開発依存のみ）: Phase 1a に含めて `npm audit fix` で解消（`7.0.6` → `7.1.2`）。
 
 ## バッチ 1〜2（2026-12-02 02:30〜06:15 JST カットオフ / 07:00 JST 中間報告）
-- **現在の状態**: Phase 0・Phase 1a・Phase 1b（PR `#537`）・`#495`（PR `#538`、残り 5 件整理済）が `main` マージ完了。CodeQL オープンアラートは 23 → **1 件**（Alert `#27`: `src/ts/ui/url-loader.ts:489` `js/request-forgery`、クライアント `fetch()` のため未 Dismiss 報告対象）。現在 PR `#539`（`#527`）CI 実行中。`#385`・Batch 2-A（`#389`/`#387`/`#130`/`Ref #513`）・`#489` はすべてローカル実装・検証・コミット完了済み。
-- **待機ブランチ**: `feature/Gemini-mw-image-measure` (`#385`)、`feature/Gemini-mw-polish-and-gate` (Batch 2-A)、`feature/Gemini-refactor-ui-state` (`#489`)
+- **現在の状態**: Phase 0（PR `#534`）・Phase 1a（PR `#535`）・`TC-WORKSPACE-035`（PR `#536`）・Phase 1b（PR `#537`）・`#495`（PR `#538`）・`#527`（PR `#539`）・`#385`（PR `#540`）・Batch 2-A（PR `#541`: `#389`/`#387`/`#130`/`Ref #513`）が `main` マージ完了。CodeQL オープンアラートは 23 → **1 件**（Alert `#27`: `src/ts/ui/url-loader.ts:489` `js/request-forgery`、クライアント `fetch()` のため未 Dismiss 報告対象）。現在 `#489`（`feature/Gemini-refactor-ui-state`、ローカル検証済み）のリベース・PR 発行に着手する。
+- **待機ブランチ**: `feature/Gemini-refactor-ui-state` (`#489`)
 
 ## 全 22 件ステータス表
 
@@ -30,14 +30,14 @@
 | 2 | `#489` | `ui/state.ts` 責務分離・`runtime` 型付け | **ローカル完了** | `feature/Gemini-refactor-ui-state` (`themes.ts`/`empty-guide.ts`/`library-loader.ts` 分離、`@ts-nocheck` 削除、中核 E2E 26/26 PASS・`lint` 0 エラー) |
 | 2 | `#490` | `file-menu.ts`/`folder-browser.ts` 循環依存解消 | 未着手 | `#489` マージ後・時刻 < 05:45 JST なら着手可 |
 | 2 | `#488` | `stage.js` を `StageHost` 契約へ分離 | 未着手 | `swe2`→`swe3`→`test` |
-| 3 | `#527` | 数式補足グラフ: `cases`・初等関数拡充 | **PR #539 CI中** | `testCoverAndTables`+`testMathRendering` 26/26 PASS、差分更新時の補足グラフ保持も修正 |
+| 3 | `#527` | 数式補足グラフ: `cases`・初等関数拡充 | **完了** | PR `#539` (04:42 JST マージ) |
 | 3 | `#522` | Structurizr: `dynamic` ビュー対応 | 未着手 | 上位モデル・大型 |
 | 3 | `#523` | Structurizr: `deployment` ビュー対応 | 未着手 | `#522` 後直列・大型 |
-| 4 | `#385` | ミュージアム・ウォーク画像含む壁パーツ計測修正 | **ローカル完了** | `feature/Gemini-mw-image-measure` (`testMuseumWalk` 14/14 PASS) |
-| 4 | `#387` | 広間流れ図ノード層の額縁はみ出し修正 | **ローカル完了** | `feature/Gemini-mw-polish-and-gate` (`STAND.refDist=700`・`standLayerTransform`、`TC-PRESENTMODE-119` PASS) |
-| 4 | `#389` | 壁小見出し 1〜2 字落ち折り返し改善 | **ローカル完了** | `feature/Gemini-mw-polish-and-gate` (`.mw-h3`/`.mw-h3shadow` に `auto-phrase`/`balance`、`TC-PRESENTMODE-118` PASS) |
+| 4 | `#385` | ミュージアム・ウォーク画像含む壁パーツ計測修正 | **完了** | PR `#540` (04:54 JST マージ) |
+| 4 | `#387` | 広間流れ図ノード層の額縁はみ出し修正 | **完了** | PR `#541` (05:09 JST マージ) |
+| 4 | `#389` | 壁小見出し 1〜2 字落ち折り返し改善 | **完了** | PR `#541` (05:09 JST マージ) |
 | 4 | `#421` | 門題名・壁文字の縦欠け／実機非表示 | 未着手 | 実機確認必須 |
-| 4 | `#130` | 発表モード共通関門 `TC-MODE-003` 強化検討 | **ローカル完了** | `feature/Gemini-mw-polish-and-gate` (`checkNarrow` 内側要素検査追加、全 PASS) |
+| 4 | `#130` | 発表モード共通関門 `TC-MODE-003` 強化検討 | **完了** | PR `#541` (05:09 JST マージ) |
 | 5 | `#240` | Web 版 Mermaid 図種別分割読込 | **スパイク完了** | 下記メモ参照（採否判断待ち） |
 | 5 | `#395` | Safari 相当 (WebKit) E2E 追加・正式サポート化 | **スパイク完了** | 下記メモ参照（WebKit 試験可・非互換棚卸し完了） |
 | 5 | `#495` | `no-tc` 43 件仕分け・`--strict=no-tc` 判断 | **仕分け完了（PR #538 マージ）** | 既存 TC 対応 38 件を追記し `no-tc` 43→5 件へ削減（残 5 件と `--strict=no-tc` 判断は下記メモ参照） |
@@ -50,7 +50,9 @@
 - **PR `#536`** (`TC-WORKSPACE-035`, `Ref #513`): `feature/Gemini-fix-tc-workspace-035` → `main` 自動 FF マージ完了（2026-12-02 03:23 JST）
 - **PR `#537`** (`#530`, `#529`, `#528`): `feature/Gemini-codeql-product-security` → `main` 自動 FF マージ完了（2026-12-02 04:16 JST、初回 CI タイムアウト分析→2 回目で PASS、CodeQL 15/16 解消・残 Alert `#27`）
 - **PR `#538`** (`Ref #495`): `feature/Gemini-traceability-triage` → `main` 自動 FF マージ完了（2026-12-02 04:22 JST、`no-tc` 43→5 件）
-- **PR `#539`** (`#527`): `feature/Gemini-math-plot-expansion` → `main` CI 実行中（04:24 JST 発行）
+- **PR `#539`** (`#527`): `feature/Gemini-math-plot-expansion` → `main` 自動 FF マージ完了（2026-12-02 04:42 JST）
+- **PR `#540`** (`#385`): `feature/Gemini-mw-image-measure` → `main` 自動 FF マージ完了（2026-12-02 04:54 JST）
+- **PR `#541`** (`#389`, `#387`, `#130`, `Ref #513`): `feature/Gemini-mw-polish-and-gate` → `main` 自動 FF マージ完了（2026-12-02 05:09 JST）
 
 ## `#495` トレーサビリティ仕分け結果メモ（残 5 件）
 38 件は既存 TC の手順・期待結果により検証済みであることを確認し `doc/4.test_spec/*.md` へ追記。以下 5 件は既存 TC がないため未参照のまま残し、今後の扱い（TC 追加／検査除外／設計規約整理）および `npm run lint` への `--strict=no-tc` 追加可否をユーザー判断とする:
