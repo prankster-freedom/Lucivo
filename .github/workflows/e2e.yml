@@ -1,9 +1,9 @@
 name: E2E Tests
 # main へは検証済みのコミットだけが入るため、push では実行しない。
-# feature/pre-test は、リリース前に複数の変更をまとめて試すための統合ブランチ。main の履歴を書き換えずに済むよう、そこへの PR でも実行する
+# canary/v* は、次期バージョンのカナリー検証・統合用ブランチ。main の履歴を書き換えずに済むよう、そこへの PR でも実行する
 on:
   pull_request:
-    branches: [ main, feature/pre-test ]
+    branches: [ main, "canary/v*" ]
 # 同じ PR に push を重ねたとき、古いコミットの実行を取り消す。取り消された実行は conclusion が cancelled になり、
 # canary-auto-merge.yml は success のときだけ動くため、古いコミットが main へ入ることはない
 concurrency:

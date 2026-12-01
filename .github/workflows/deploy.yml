@@ -2,11 +2,12 @@ name: Deploy
 
 # 公開用 URL（ルート /）とテスト用 URL（/preview/）を分離してビルド・デプロイする（Ref #104, #106）。
 # - 公開用（/）: 最新リリースタグ（lucivo-v*）を、タグの注釈の版の表記 "X.Y.Z (build id: <run_id>)" でビルドして配置
-# - テスト用（/preview/）: main ブランチを "X.Y.Z-canary (build id: <run_id>)" でビルドして配置
+# - テスト用（/preview/）: canary/v* ブランチ（存在しない場合は main）を "X.Y.Z-canary (build id: <run_id>)" でビルドして配置
 on:
   push:
     branches:
       - main
+      - "canary/v*"
     tags:
       - "lucivo-v*"
   release:
@@ -59,23 +60,42 @@ jobs:
             PROD_REF="main"
           fi
 
+          # Canary プレビュー（/preview/）のソース ref を決定する:
+          # 1. canary/v* への push で起動した場合はそのブランチを使用
+          # 2. それ以外（main 更新・Release 完了等）ではリモートに canary/v* があれば最新版を使用、なければ main を使用
+          git fetch origin "+refs/heads/canary/v*:refs/remotes/origin/canary/v*" || true
+          CANARY_BRANCH=""
+          if [ "${{ github.event_name }}" = "push" ] && [[ "${{ github.ref }}" == refs/heads/canary/v* ]]; then
+            CANARY_BRANCH="${{ github.ref_name }}"
+          else
+            CANARY_BRANCH="$(git for-each-ref 'refs/remotes/origin/canary/v*' --sort=-v:refname --format='%(refname:short)' | head -n 1 | sed 's#^origin/##')"
+          fi
+
           PROD_PKG_VER="$(git show "${PROD_REF}:package.json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.version)")"
           MAIN_PKG_VER="$(node -p "require('./package.json').version")"
 
-          CANARY_BASE="$(node -e "
-            const p = process.argv[1].split('.').map(Number);
-            const m = process.argv[2].split('.').map(Number);
-            const cmp = (m[0]-p[0]) || (m[1]-p[1]) || (m[2]-p[2]);
-            if (cmp > 0) console.log(process.argv[2]);
-            else console.log([p[0], p[1], (p[2]||0)+1].join('.'));
-          " "$PROD_PKG_VER" "$MAIN_PKG_VER")"
+          if [ -n "$CANARY_BRANCH" ]; then
+            CANARY_REF="origin/${CANARY_BRANCH}"
+            CANARY_SAMPLES_REF="$CANARY_BRANCH"
+            CANARY_BASE="${CANARY_BRANCH#canary/v}"
+          else
+            CANARY_REF="main"
+            CANARY_SAMPLES_REF="main"
+            CANARY_BASE="$(node -e "
+              const p = process.argv[1].split('.').map(Number);
+              const m = process.argv[2].split('.').map(Number);
+              const cmp = (m[0]-p[0]) || (m[1]-p[1]) || (m[2]-p[2]);
+              if (cmp > 0) console.log(process.argv[2]);
+              else console.log([p[0], p[1], (p[2]||0)+1].join('.'));
+            " "$PROD_PKG_VER" "$MAIN_PKG_VER")"
+          fi
 
           CANARY_VERSION="${CANARY_BASE}-canary (build id: ${{ github.run_id }})"
 
           echo "Production ref: $PROD_REF (pkg $PROD_PKG_VER)"
-          echo "Preview ref: main -> $CANARY_VERSION"
+          echo "Preview ref: $CANARY_REF -> $CANARY_VERSION"
 
-          rm -rf _site /tmp/lucivo-prod /tmp/lucivo-release
+          rm -rf _site /tmp/lucivo-prod /tmp/lucivo-canary /tmp/lucivo-release
           mkdir -p _site _site/preview /tmp/lucivo-release
 
           # 1. 本番（/）: まず Release ワークフローが保存した Web 版成果物の再利用を試み、
@@ -128,9 +148,16 @@ jobs:
             fi
           fi
 
-          # 2. Canary（/preview/）を main からビルド。言語別のページ（/preview/ja/・/preview/en/）は noindex にし、hreflang を書かない（ARC-DELIVERY-009）
-          LUCIVO_VERSION_OVERRIDE="$CANARY_VERSION" LUCIVO_SAMPLES_REF="main" LUCIVO_PAGES_TARGET="preview" node tools/build-app.cjs --prod
-          cp -R public/. _site/preview/
+          # 2. Canary（/preview/）を CANARY_REF（canary/v* または main）からビルド。言語別のページ（/preview/ja/・/preview/en/）は noindex にし、hreflang を書かない（ARC-DELIVERY-009）
+          if [ "$CANARY_REF" = "main" ]; then
+            LUCIVO_VERSION_OVERRIDE="$CANARY_VERSION" LUCIVO_SAMPLES_REF="$CANARY_SAMPLES_REF" LUCIVO_PAGES_TARGET="preview" node tools/build-app.cjs --prod
+            cp -R public/. _site/preview/
+          else
+            git worktree add --detach /tmp/lucivo-canary "$CANARY_REF"
+            (cd /tmp/lucivo-canary && npm ci && LUCIVO_VERSION_OVERRIDE="$CANARY_VERSION" LUCIVO_SAMPLES_REF="$CANARY_SAMPLES_REF" LUCIVO_PAGES_TARGET="preview" node tools/build-app.cjs --prod)
+            cp -R /tmp/lucivo-canary/public/. _site/preview/
+            git worktree remove --force /tmp/lucivo-canary
+          fi
           rm -rf _site/preview/samples
       - uses: actions/configure-pages@v6.0.0
       - uses: actions/upload-pages-artifact@v5.0.0
