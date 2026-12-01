@@ -31,12 +31,12 @@ Supporting（揮発性: 中）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECT
 
 結合度の評価は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 4.2 が正本で、本書では再評価しない。
 
-| 相手                         | 方向                    | 強度                               | 共有する知識                                    | 契約の定義箇所                      |
-| :--------------------------- | :---------------------- | :--------------------------------- | :---------------------------------------------- | :---------------------------------- |
-| `PRESENTMODE`                | WORKSPACE → モード      | Contract                           | `ModeHost`（登録表からのメニュー生成、モードの動的ロード） | `ui/present-modes.ts`、`ARC-PRESENTMODE-001`〜`011` |
-| `STRUCTURIZR`                | WORKSPACE → Structurizr | Contract                           | `LucivoStructurizr` Facade（4 メソッド）        | `ARC-STRUCTURIZR-001`, `002`        |
-| `STAGE`                      | 双方向                  | **Intrusive（現状）**              | 暗黙の `window.*` 15 個以上と DOM の `.click()` | Issue `#488`（`ARC 4.4` の Risk 1） |
-| 複数ドメイン → `ui/state.ts` | 参照                    | **Intrusive / Functional（現状）** | 無型 `runtime` 27 項目への直接の読み書き        | Issue `#489`（`ARC 4.4` の Risk 2） |
+| 相手          | 方向                     | 強度     | 共有する知識                             | 契約の定義箇所 |
+| :------------ | :----------------------- | :------- | :--------------------------------------- | :------------- |
+| `PRESENTMODE` | WORKSPACE → モード       | Contract | `ModeHost`（登録表からのメニュー生成、モードの動的ロード） | `ui/present-modes.ts`、`ARC-PRESENTMODE-001`〜`011` |
+| `STRUCTURIZR` | WORKSPACE → Structurizr  | Contract | `LucivoStructurizr` Facade（4 メソッド） | `ARC-STRUCTURIZR-001`, `002` |
+| `STAGE`       | 双方向                   | Contract | `StageHost` / `LucivoStageApi` 契約      | `src/ts/stage/contract.ts`（`ARC-STAGE-010`） |
+| 複数ドメイン → `ui/state.ts` | 参照      | **Intrusive / Functional（現状）** | 無型 `runtime` 27 項目への直接の読み書き | Issue `#489`（`ARC 4.4` の Risk 2） |
 | `MARKDOWN` / `MERMAID` / `VISUAL` | 描画パイプラインから呼ぶ | 同一バンドル内の関数呼び出し（`ARC 4.2` に独立した評価行はない） | 描画の入口（`renderApp`、`processDirtyBlocks`） | `ui/render-pipeline.ts` |
 
 ### Change Vectors

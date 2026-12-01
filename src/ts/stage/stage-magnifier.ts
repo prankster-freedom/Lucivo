@@ -43,6 +43,7 @@ export interface StageMagnifierContext {
   curtain: { active: boolean };
   stageContainer: () => HTMLElement | null;
   currentScene: () => HTMLElement | undefined;
+  isDarkAppearance: () => boolean;
   setPointer: (on: boolean) => void;
   updateHud: () => void;
 }
@@ -137,7 +138,7 @@ export function createStageMagnifier(ctx: StageMagnifierContext) {
   let uShadow: WebGLUniformLocation | null = null;
 
   function isDarkTheme(): boolean {
-    return document.body.dataset.appearance === 'dark';
+    return ctx.isDarkAppearance();
   }
 
   function currentCell(): MagnifierCellPreset {

@@ -39,6 +39,12 @@ import {
   postProcessConnectedScope
 } from './fragment-renderer';
 import { applyToneToVisualStage } from './view-controls';
+import {
+  mountStageLights,
+  mountStageWithHost,
+  resetStageLights,
+  unmountStageLights
+} from './stage-host';
 import { requestPageFit, removePageWithContinuations } from './page-fit';
 import { rebuildFollowIndex, rebuildFollowIndexFromEntries, scheduleFollow } from './editor-follow';
 import { resolveFolderImages } from '../markdown/local-images';
@@ -523,7 +529,7 @@ export function renderApp() {
   if (!isVisual && !isEmpty) {
     runtime.prevVisCache = null;
     runtime.visPendingGeneration = 0;
-    if (window.LucivoStage) LucivoStage.resetLights();
+    resetStageLights();
     const groups = buildStdBlockGroups(tokensToKeep, frontMatterHtml, generation);
     if (groups) {
       const envKey = `${state.appearance}|${state.palette}|${state.tone}|${state.infographicStyle}|${runtime.openedFolder ? 'f' : ''}`;
@@ -758,9 +764,7 @@ export function renderApp() {
         for (let i = removedStart; i < removedEnd; i++) {
           const oldEl = prev[i].el;
           if (oldEl) {
-            if (window.LucivoStage && typeof LucivoStage.unmountLights === 'function') {
-              LucivoStage.unmountLights(oldEl);
-            }
+            unmountStageLights(oldEl);
             removePageWithContinuations(oldEl);
           }
         }
@@ -839,7 +843,7 @@ export function renderApp() {
         usedIncremental = true;
       } else {
         // Visual 初回または環境変更時: スラブ単位で組み上げてキャッシュを構築
-        if (window.LucivoStage) LucivoStage.resetLights();
+        resetStageLights();
         const ambientClass = state.ambientEffectsEnabled ? ' has-ambient-effects' : '';
         const wrap = document.createElement('div');
         wrap.className = `exhibition-wrap vs-theme-${state.infographicStyle}${ambientClass}`;
@@ -889,7 +893,7 @@ export function renderApp() {
   if (!usedIncremental) {
     runtime.prevStdCache = null;
     runtime.prevVisCache = null;
-    if (window.LucivoStage) LucivoStage.resetLights();
+    resetStageLights();
     const rawHtml = frontMatterHtml + marked.parser(tokensToKeep);
     const cleanHtml = sanitizeMarkdownHtml(rawHtml);
 
@@ -966,13 +970,8 @@ export function renderApp() {
 
 // Visualモードの図に舞台演出を取り付ける。読み込みを待つ間に DOM が作り直された場合は何もしない
 export function mountStage(container) {
-  if (!state.isVisualMode) return;
-  loadLibrary('stage').then(ok => {
-    if (ok && state.isVisualMode && container.isConnected) {
-      if (typeof LucivoStage.toggleLights === 'function') LucivoStage.toggleLights(state.signalLightsEnabled);
-      LucivoStage.mount(container);
-    }
-  });
+  if (!container) return;
+  mountStageWithHost(container);
 }
 
 // 長いタスクを分割してブラウザへ制御を返し、入力・スクロールの応答性を保つ（#236）
@@ -1266,7 +1265,7 @@ export function bindViewportInteractions(scope, rootContainer = scope) {
       const zoomViewport = document.getElementById('zoom-viewport');
       zoomViewport.scrollTop = 0;
       zoomViewport.scrollLeft = 0;
-      if (state.isVisualMode && window.LucivoStage) LucivoStage.mountLights(zoomCanvas);
+      mountStageLights(zoomCanvas);
     };
   });
 }

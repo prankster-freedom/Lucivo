@@ -567,7 +567,7 @@ function restoreGroup(first: HTMLElement) {
     const actions = first.querySelector(':scope > .slab-actions');
     if (actions) first.appendChild(actions);
     conts.forEach(cont => {
-      if (window.LucivoStage && typeof window.LucivoStage.unmountLights === 'function') window.LucivoStage.unmountLights(cont);
+      window.LucivoStage?.unmountLights(cont);
       cont.remove();
     });
     first.querySelectorAll('[data-pf-id]').forEach(n => delete (n as HTMLElement).dataset.pfId);
@@ -1220,7 +1220,7 @@ export function flushPageFit() {
 
 export function removePageWithContinuations(el: HTMLElement) {
   continuationsOf(el).forEach(cont => {
-    if (window.LucivoStage && typeof window.LucivoStage.unmountLights === 'function') window.LucivoStage.unmountLights(cont);
+    window.LucivoStage?.unmountLights(cont);
     cont.remove();
   });
   el.remove();

@@ -409,6 +409,26 @@ export function selectVisualLayout(layoutId: string) {
   showToast(t('toast.layoutApplied', { label: getLayoutLabel(next) }));
 }
 
+export function setAppearance(next: 'light' | 'dark') {
+  if (state.appearance === next) return;
+  state.appearance = next;
+  document.body.setAttribute('data-appearance', state.appearance);
+  const appFavicon = document.getElementById('app-favicon');
+  if (appFavicon) {
+    appFavicon.setAttribute('href', assetUrl(state.appearance === 'dark' ? 'assets/logos/dark/favicon.svg' : 'assets/logos/light/favicon.svg'));
+  }
+  document.getElementById('icon-sun')?.classList.toggle('hidden', state.appearance === 'dark');
+  document.getElementById('icon-moon')?.classList.toggle('hidden', state.appearance !== 'dark');
+  syncToneUi();
+  setupMermaid();
+  runtime.renderApp();
+  syncUrlFromState();
+}
+
+export function toggleAppearance() {
+  setAppearance(state.appearance === 'light' ? 'dark' : 'light');
+}
+
 export function setStageMode(isVisual: boolean) {
   if (state.isVisualMode === isVisual) return;
   state.isVisualMode = isVisual;

@@ -7,5 +7,6 @@ declare const __LUCIVO_STRUCTURIZR__: boolean;
 interface Window {
   LucivoEmoji: any;
   LucivoStructurizr: any;
+  LucivoStage?: import('./stage/contract').LucivoStageApi;
   katex: any;
 }

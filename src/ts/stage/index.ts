@@ -1,9 +1,17 @@
-// @ts-nocheck
-// Visualモードの舞台演出。Visualモードに初めて入ったときに読み込み、高速モードの起動には影響させない（NFR-006）
-//  - シグナル・ライト（FR-STAGE-001）: 図の結線に重ねた Canvas に、上流から下流へ伝わる光を描く（stage-lights.ts）
-//  - 俯瞰・光のポインター（DTP-SHOW-070, 080）: stage-overview.ts
-//  - ステージ発表（FR-STAGE-002）: 章を 1 シーンとして全画面でページ送りする
+// Visualモードの舞台演出（ARC-STAGE-001〜010, DD-STAGE-010〜058, #488）。
+// Visualモードに初めて入ったときに読み込み、高速モードの起動には影響させない（NFR-006）。
+// 本体との統合は StageHost 契約（contract.ts）のみを経由し、暗黙グローバル参照やヘッダー DOM .click() を行わない。
+import { escapeHtml } from '../utils/escape';
+import type {
+  LucivoStageApi,
+  StageAppearance,
+  StageHost,
+  StageShowStateSnapshot,
+  StructurizrStageController
+} from './contract';
 import {
+  FALLBACK_LIGHT_COLORS,
+  FALLBACK_LIGHT_COLORS_DARK,
   flows,
   buildPlan,
   prefersReducedMotion,
@@ -15,23 +23,101 @@ import {
   setLightsEnabled,
   isLightsEnabled,
   seekLights,
-  getLightPlans
+  getLightPlans,
+  setStageLightsDeps
 } from './stage-lights';
 import { createStageOverview } from './stage-overview';
 import { createStageMagnifier, MAGNIFIER_PRESETS } from './stage-magnifier';
 
-const AUTO_DWELL = { scene: 7000, build: 2400, afterLight: 800 };
-const SCENE_FIT = { maxScale: 2.4, bottomMargin: 108, minHeightRatio: 0.6, scrollRatio: 0.8 };
+const AUTO_DWELL = { scene: 7000, build: 2400, afterLight: 800 } as const;
+const SCENE_FIT = { maxScale: 2.4, bottomMargin: 108, minHeightRatio: 0.6, scrollRatio: 0.8 } as const;
 const HUD_IDLE_MS = 2600;
 
-const show = { active: false, scenes: [], index: 0, build: 0, auto: false, autoLooped: false, timer: 0, idleTimer: 0, restore: null, hud: null };
+interface StageRestoreState {
+  appearance: StageAppearance;
+  viewMode: string;
+  isVisualMode: boolean;
+  visualLayout: string;
+  scrollTop: number;
+  fullscreen: boolean;
+}
+
+interface StageShowRuntime {
+  active: boolean;
+  scenes: HTMLElement[];
+  index: number;
+  build: number;
+  auto: boolean;
+  autoLooped: boolean;
+  timer: ReturnType<typeof setTimeout> | number;
+  idleTimer: ReturnType<typeof setTimeout> | number;
+  restore: StageRestoreState | null;
+  hud: HTMLElement | null;
+}
+
+const fallbackHost: StageHost = {
+  getSnapshot: () => ({
+    appearance: typeof document !== 'undefined' && document.body?.dataset.appearance === 'dark' ? 'dark' : 'light',
+    viewMode: 'split',
+    isVisualMode: true,
+    visualLayout: 'slide',
+    infographicStyle: 'shapes'
+  }),
+  setVisualMode: () => {},
+  setViewMode: () => {},
+  setAppearance: () => {},
+  restoreVisualLayout: () => {},
+  getPalette: () => {
+    const dark = typeof document !== 'undefined' && document.body?.dataset.appearance === 'dark';
+    return (dark ? FALLBACK_LIGHT_COLORS_DARK : FALLBACK_LIGHT_COLORS).shapes;
+  },
+  isDocumentEmpty: () => {
+    const editor = typeof document !== 'undefined'
+      ? (document.getElementById('markdown-editor') as HTMLTextAreaElement | null)
+      : null;
+    return !editor || editor.value.trim() === '';
+  },
+  updateSlabSplit: () => {},
+  updateAllSlabSplits: () => {},
+  clearSpotlight: () => {},
+  flushPageFit: () => {},
+  isModalOpen: () => false,
+  setModalOpen: () => {},
+  toast: () => {},
+  lang: () => (typeof document !== 'undefined' && document.documentElement?.lang === 'en' ? 'en' : 'ja')
+};
+
+let host: StageHost = fallbackHost;
+
+function configure(nextHost: StageHost): void {
+  host = nextHost;
+  setStageLightsDeps({
+    getAppearance: () => host.getSnapshot().appearance,
+    getPalette: () => host.getPalette()
+  });
+}
+configure(fallbackHost);
+
+const show: StageShowRuntime = {
+  active: false,
+  scenes: [],
+  index: 0,
+  build: 0,
+  auto: false,
+  autoLooped: false,
+  timer: 0,
+  idleTimer: 0,
+  restore: null,
+  hud: null
+};
 const curtain = { active: false };
 
-const stageContainer = () => document.getElementById('visual-stage-container');
-const currentScene = () => show.scenes[show.index];
-const buildItems = scene => (scene ? Array.from(scene.querySelectorAll('.vs-steps > li, .vs-points > li')) : []);
+const stageContainer = (): HTMLElement | null => document.getElementById('visual-stage-container');
+const currentScene = (): HTMLElement | undefined => show.scenes[show.index];
+const buildItems = (scene: HTMLElement | undefined): HTMLElement[] =>
+  scene ? Array.from(scene.querySelectorAll<HTMLElement>('.vs-steps > li, .vs-points > li')) : [];
 
-let magnifier;
+let magnifier: ReturnType<typeof createStageMagnifier>;
 const overview = createStageOverview({
   show,
   curtain,
@@ -52,15 +138,16 @@ magnifier = createStageMagnifier({
   curtain,
   stageContainer,
   currentScene,
+  isDarkAppearance: () => host.getSnapshot().appearance === 'dark',
   setPointer: overview.setPointer,
   updateHud
 });
 
 function isEn(): boolean {
-  return typeof document !== 'undefined' && document.documentElement.lang === 'en';
+  return host.lang() === 'en';
 }
 
-function buildHud() {
+function buildHud(): HTMLElement {
   const en = isEn();
   const hud = document.createElement('div');
   hud.id = 'stage-hud';
@@ -111,33 +198,35 @@ function buildHud() {
       </div>
     </div>
     <div class="stage-hud-rail" aria-hidden="true"><span class="stage-hud-fill"></span></div>`;
-  hud.addEventListener('click', event => {
-    const magSizeBtn = event.target.closest('[data-mag-size]');
+  hud.addEventListener('click', (event: MouseEvent) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const magSizeBtn = target.closest<HTMLElement>('[data-mag-size]');
     if (magSizeBtn) {
       event.stopPropagation();
-      magnifier.setSizeIndex(parseInt(magSizeBtn.dataset.magSize, 10));
+      magnifier.setSizeIndex(parseInt(magSizeBtn.dataset.magSize || '0', 10));
       return;
     }
-    const magZoomBtn = event.target.closest('[data-mag-zoom]');
+    const magZoomBtn = target.closest<HTMLElement>('[data-mag-zoom]');
     if (magZoomBtn) {
       event.stopPropagation();
-      magnifier.setZoomIndex(parseInt(magZoomBtn.dataset.magZoom, 10));
+      magnifier.setZoomIndex(parseInt(magZoomBtn.dataset.magZoom || '0', 10));
       return;
     }
-    const pill = event.target.closest('.stage-curtain-pill[data-curtain-scene]');
+    const pill = target.closest<HTMLElement>('.stage-curtain-pill[data-curtain-scene]');
     if (pill) {
       event.stopPropagation();
-      const idx = parseInt(pill.dataset.curtainScene, 10);
+      const idx = parseInt(pill.dataset.curtainScene || '', 10);
       setCurtain(false);
       if (!Number.isNaN(idx) && idx >= 0 && idx < show.scenes.length) {
         goToScene(idx, idx === show.index ? show.build : 'end');
       }
       return;
     }
-    const action = event.target.closest('[data-stage-action]');
+    const action = target.closest<HTMLElement>('[data-stage-action]');
     if (!action) return;
     event.stopPropagation();
-    ({
+    const handlers: Record<string, (() => void) | undefined> = {
       prev,
       next: () => next(),
       auto: toggleAuto,
@@ -148,31 +237,33 @@ function buildHud() {
       curtain: toggleCurtain,
       'c4-prev': () => { void stepStageC4View(-1); },
       'c4-next': () => { void stepStageC4View(1); }
-    })[action.dataset.stageAction]();
+    };
+    handlers[action.dataset.stageAction || '']?.();
   });
   document.body.appendChild(hud);
   return hud;
 }
 
 // 図を舞台の残りの高さに収める。ただし文字の判読性の下限（NFR-005）より小さくはしない。収まらない分はスクロールする
-function fitSceneDiagrams(scene) {
-  scene.querySelectorAll('.exhibition-slab-split').forEach(updateSlabSplit);
-  if (scene.classList.contains('exhibition-slab-split')) updateSlabSplit(scene);
+function fitSceneDiagrams(scene: HTMLElement): void {
+  scene.querySelectorAll('.exhibition-slab-split').forEach(slab => host.updateSlabSplit(slab));
+  if (scene.classList.contains('exhibition-slab-split')) host.updateSlabSplit(scene);
   const stage = stageContainer();
   const stageStyle = stage ? getComputedStyle(stage) : null;
   const stageTopPad = stageStyle ? (parseFloat(stageStyle.paddingTop) || 0) : 0;
   const stageBottomPad = stageStyle ? (parseFloat(stageStyle.paddingBottom) || 0) : 0;
   const effectiveBottomMargin = Math.max(SCENE_FIT.bottomMargin, stageBottomPad + 16);
-  scene.querySelectorAll('.exhibition-viewport > svg').forEach(svg => {
+  scene.querySelectorAll<SVGSVGElement>('.exhibition-viewport > svg').forEach(svg => {
     const viewBox = svg.viewBox && svg.viewBox.baseVal;
     if (!viewBox || !viewBox.width) return;
     const prevSvgH = svg.getBoundingClientRect().height;
     const chromeH = Math.max(0, scene.getBoundingClientRect().height - prevSvgH);
     svg.style.removeProperty('--scene-width');
-    const host = svg.parentElement;
-    const style = getComputedStyle(host);
-    const availableWidth = host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const top = host.getBoundingClientRect().top + parseFloat(style.paddingTop);
+    const svgHost = svg.parentElement as HTMLElement | null;
+    if (!svgHost) return;
+    const style = getComputedStyle(svgHost);
+    const availableWidth = svgHost.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const top = svgHost.getBoundingClientRect().top + parseFloat(style.paddingTop);
     const remaining = window.innerHeight - top - parseFloat(style.paddingBottom) - effectiveBottomMargin;
     const byChrome = window.innerHeight - stageTopPad - effectiveBottomMargin - chromeH;
     const isSplit = Boolean(svg.closest('.exhibition-slab-split'));
@@ -185,21 +276,22 @@ function fitSceneDiagrams(scene) {
   });
 }
 
-function applyBuild(scene) {
+function applyBuild(scene: HTMLElement | undefined): void {
   const items = buildItems(scene);
   items.forEach((li, idx) => {
     li.classList.toggle('is-built', idx < show.build);
     li.classList.toggle('is-spotlight', idx === show.build - 1);
-    li.parentElement.classList.add('is-building');
+    li.parentElement?.classList.add('is-building');
   });
 }
 
-function getStageC4Controller() {
-  if (!window.LucivoStructurizr || typeof window.LucivoStructurizr.findControllerInScope !== 'function') return null;
-  return window.LucivoStructurizr.findControllerInScope(currentScene());
+function getStageC4Controller(): StructurizrStageController | null {
+  const c4 = window.LucivoStructurizr as { findControllerInScope?: (scope: Element | undefined) => StructurizrStageController | null } | undefined;
+  if (!c4 || typeof c4.findControllerInScope !== 'function') return null;
+  return c4.findControllerInScope(currentScene());
 }
 
-function syncStageC4Controls() {
+function syncStageC4Controls(): void {
   const { hud } = show;
   if (!hud) return;
   const ctrlBox = hud.querySelector('.stage-c4-controls');
@@ -217,31 +309,43 @@ function syncStageC4Controls() {
   ctrlBox.classList.remove('hidden');
 }
 
-async function stepStageC4View(delta) {
+async function stepStageC4View(delta: number): Promise<boolean> {
   const ctrl = getStageC4Controller();
   if (!ctrl) return false;
   await ctrl.stepView(delta);
-  if (show.active && currentScene()) {
-    fitSceneDiagrams(currentScene());
+  const scene = currentScene();
+  if (show.active && scene) {
+    fitSceneDiagrams(scene);
     syncStageC4Controls();
     wakeHud();
   }
   return true;
 }
 
-function updateHud() {
+function updateHud(): void {
   const { hud, scenes } = show;
   const index = ov.active ? ov.index : show.index;
   const scene = scenes[index];
   if (!hud || !scene) return;
   const heading = scene.querySelector('h2 span:last-child, h1');
-  hud.querySelector('.stage-hud-title').textContent = heading ? heading.textContent.trim() : '';
-  hud.querySelector('.stage-hud-count').textContent = `${String(index + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')}`;
-  hud.querySelector('.stage-hud-fill').style.transform = `scaleX(${scenes.length > 1 ? (index + 1) / scenes.length : 1})`;
+  const titleEl = hud.querySelector('.stage-hud-title');
+  const countEl = hud.querySelector('.stage-hud-count');
+  const fillEl = hud.querySelector<HTMLElement>('.stage-hud-fill');
+  if (titleEl) titleEl.textContent = heading?.textContent ? heading.textContent.trim() : '';
+  if (countEl) countEl.textContent = `${String(index + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')}`;
+  if (fillEl) fillEl.style.transform = `scaleX(${scenes.length > 1 ? (index + 1) / scenes.length : 1})`;
   const auto = hud.querySelector('[data-stage-action="auto"]');
-  auto.setAttribute('aria-pressed', String(show.auto));
-  auto.classList.toggle('is-active', show.auto);
-  [['overview', ov.active], ['pointer', pointer.on], ['magnifier', magnifier.mag.on], ['curtain', curtain.active]].forEach(([name, on]) => {
+  if (auto) {
+    auto.setAttribute('aria-pressed', String(show.auto));
+    auto.classList.toggle('is-active', show.auto);
+  }
+  const toggles: ReadonlyArray<readonly [string, boolean]> = [
+    ['overview', ov.active],
+    ['pointer', pointer.on],
+    ['magnifier', magnifier.mag.on],
+    ['curtain', curtain.active]
+  ];
+  toggles.forEach(([name, on]) => {
     const button = hud.querySelector(`[data-stage-action="${name}"]`);
     if (!button) return;
     button.setAttribute('aria-pressed', String(on));
@@ -250,13 +354,13 @@ function updateHud() {
   const magControls = hud.querySelector('.stage-mag-controls');
   if (magControls) {
     magControls.classList.toggle('hidden', !magnifier.mag.on);
-    magControls.querySelectorAll('[data-mag-size]').forEach(btn => {
-      const active = parseInt(btn.dataset.magSize, 10) === magnifier.mag.sizeIdx;
+    magControls.querySelectorAll<HTMLElement>('[data-mag-size]').forEach(btn => {
+      const active = parseInt(btn.dataset.magSize || '', 10) === magnifier.mag.sizeIdx;
       btn.setAttribute('aria-pressed', String(active));
       btn.classList.toggle('is-active', active);
     });
-    magControls.querySelectorAll('[data-mag-zoom]').forEach(btn => {
-      const active = parseInt(btn.dataset.magZoom, 10) === magnifier.mag.zoomIdx;
+    magControls.querySelectorAll<HTMLElement>('[data-mag-zoom]').forEach(btn => {
+      const active = parseInt(btn.dataset.magZoom || '', 10) === magnifier.mag.zoomIdx;
       btn.setAttribute('aria-pressed', String(active));
       btn.classList.toggle('is-active', active);
     });
@@ -265,15 +369,15 @@ function updateHud() {
   document.documentElement.classList.toggle('is-stage-ambient', Boolean(show.active && show.auto && show.autoLooped && show.index === 0));
 }
 
-function replaySceneEntrance(scene) {
+function replaySceneEntrance(scene: HTMLElement): void {
   scene.classList.remove('is-scene-in');
-  show.hud.classList.remove('is-sweeping');
+  show.hud?.classList.remove('is-sweeping');
   void scene.offsetWidth;
   scene.classList.add('is-scene-in');
-  show.hud.classList.add('is-sweeping');
+  show.hud?.classList.add('is-sweeping');
 }
 
-function applyScene(animate) {
+function applyScene(animate: boolean): void {
   const scene = currentScene();
   if (!scene) return;
   show.scenes.forEach(s => {
@@ -281,7 +385,8 @@ function applyScene(animate) {
     if (s !== scene) s.classList.remove('is-scene-in');
   });
   applyBuild(scene);
-  if (animate) stageContainer().scrollTop = 0;
+  const container = stageContainer();
+  if (animate && container) container.scrollTop = 0;
   if (isPageMode()) updatePageStageScale();
   else fitSceneDiagrams(scene);
   if (animate) replaySceneEntrance(scene);
@@ -290,22 +395,23 @@ function applyScene(animate) {
   scheduleAuto();
 }
 
-function goToScene(index, build) {
+function goToScene(index: number, build: number | 'end'): void {
   show.index = index;
   show.build = build === 'end' ? buildItems(show.scenes[index]).length : build;
   applyScene(true);
 }
 
 // 画面に収まらない章は、次の章へ進む前に残りをスクロールで見せる。動かしたら true を返す
-function scrollScene(direction) {
+function scrollScene(direction: number): boolean {
   const stage = stageContainer();
+  if (!stage) return false;
   const room = direction > 0 ? stage.scrollHeight - stage.clientHeight - stage.scrollTop : stage.scrollTop;
   if (room <= 4) return false;
   stage.scrollBy({ top: direction * stage.clientHeight * SCENE_FIT.scrollRatio, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   return true;
 }
 
-function next(loop) {
+function next(loop = false): void {
   const items = buildItems(currentScene());
   if (show.build < items.length) {
     show.build += 1;
@@ -322,7 +428,7 @@ function next(loop) {
   }
 }
 
-function prev() {
+function prev(): void {
   show.autoLooped = false;
   if (show.build > 0) {
     show.build -= 1;
@@ -335,10 +441,11 @@ function prev() {
   }
 }
 
-function sceneDwell(scene) {
+function sceneDwell(scene: HTMLElement | undefined): number {
+  if (!scene) return AUTO_DWELL.scene;
   if (show.build < buildItems(scene).length) return AUTO_DWELL.build;
   // 図のある章は、光が図を一巡してから次へ進む
-  const cycles = Array.from(scene.querySelectorAll('.exhibition-viewport > svg')).map(svg => {
+  const cycles = Array.from(scene.querySelectorAll<SVGSVGElement>('.exhibition-viewport > svg')).map(svg => {
     const flow = flows.get(svg);
     if (flow && !flow.plan && svg.getScreenCTM()) buildPlan(flow);
     return flow && flow.plan ? flow.plan.cycle * 1000 + AUTO_DWELL.afterLight : 0;
@@ -346,36 +453,36 @@ function sceneDwell(scene) {
   return Math.max(AUTO_DWELL.scene, ...cycles);
 }
 
-function scheduleAuto() {
+function scheduleAuto(): void {
   clearTimeout(show.timer);
   if (!show.active || !show.auto) return;
   show.timer = setTimeout(() => next(true), sceneDwell(currentScene()));
 }
 
-function toggleAuto() {
+function toggleAuto(): void {
   show.auto = !show.auto;
   if (!show.auto) show.autoLooped = false;
   updateHud();
   scheduleAuto();
 }
 
-function renderCurtainChapters() {
+function renderCurtainChapters(): void {
   if (!show.hud) return;
-  const firstHeading = show.scenes[0] && show.scenes[0].querySelector('h1, h2 span:last-child');
+  const firstHeading = show.scenes[0]?.querySelector('h1, h2 span:last-child');
   const titleEl = show.hud.querySelector('.stage-curtain-title');
-  if (titleEl) titleEl.textContent = firstHeading ? firstHeading.textContent.trim() : 'Lucivo Presentation';
+  if (titleEl) titleEl.textContent = firstHeading?.textContent ? firstHeading.textContent.trim() : 'Lucivo Presentation';
   const nav = show.hud.querySelector('.stage-curtain-chapters');
   if (!nav) return;
   nav.innerHTML = show.scenes.map((scene, idx) => {
     const heading = scene.querySelector('h2 span:last-child, h1');
-    const label = heading ? heading.textContent.trim() : `Scene ${idx}`;
+    const label = heading?.textContent ? heading.textContent.trim() : `Scene ${idx}`;
     const no = String(idx).padStart(2, '0');
     const activeClass = idx === show.index ? ' is-current' : '';
     return `<button type="button" class="stage-curtain-pill${activeClass}" data-curtain-scene="${idx}" title="${escapeHtml(label)}"><span class="stage-curtain-pill-no">${no}</span><span class="stage-curtain-pill-label">${escapeHtml(label)}</span></button>`;
   }).join('');
 }
 
-function setCurtain(on) {
+function setCurtain(on: boolean): void {
   const willActive = Boolean(on) && show.active;
   if (willActive === curtain.active) return;
   if (willActive) {
@@ -397,38 +504,38 @@ function setCurtain(on) {
   updateHud();
 }
 
-function toggleCurtain() {
+function toggleCurtain(): void {
   setCurtain(!curtain.active);
 }
 
-function wakeHud() {
+function wakeHud(): void {
   document.documentElement.classList.remove('is-stage-idle');
   clearTimeout(show.idleTimer);
   show.idleTimer = setTimeout(() => document.documentElement.classList.add('is-stage-idle'), HUD_IDLE_MS);
 }
 
-function isEditableFocused() {
-  const el = document.activeElement;
+function isEditableFocused(): boolean {
+  const el = document.activeElement as HTMLElement | null;
   if (!el) return false;
   const tag = el.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(el.isContentEditable);
 }
 
-function onShowKey(event) {
+function onShowKey(event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (isEditableFocused()) return;
-  if (typeof isModalOpen === 'function' && isModalOpen('shortcut-modal')) {
+  if (host.isModalOpen('shortcut-modal')) {
     if (event.key === 'Escape' || event.key === '?') {
       event.preventDefault();
       event.stopPropagation();
-      setModalOpen('shortcut-modal', false);
+      host.setModalOpen('shortcut-modal', false);
     }
     return;
   }
   if (event.key === '?') {
     event.preventDefault();
     event.stopPropagation();
-    if (typeof setModalOpen === 'function') setModalOpen('shortcut-modal', true);
+    host.setModalOpen('shortcut-modal', true);
     return;
   }
   if (curtain.active) {
@@ -475,18 +582,32 @@ function onShowKey(event) {
     magnifier.setSizeIndex(parseInt(event.key, 10) - 1);
     return;
   }
-  const actions = {
-    ArrowRight: () => next(), ArrowDown: () => next(), PageDown: () => next(), ' ': () => next(), Enter: () => next(),
-    ArrowLeft: prev, ArrowUp: prev, PageUp: prev, Backspace: prev,
+  const actions: Record<string, (() => void) | undefined> = {
+    ArrowRight: () => next(),
+    ArrowDown: () => next(),
+    PageDown: () => next(),
+    ' ': () => next(),
+    Enter: () => next(),
+    ArrowLeft: prev,
+    ArrowUp: prev,
+    PageUp: prev,
+    Backspace: prev,
     Home: () => { show.autoLooped = false; goToScene(0, 0); },
     End: () => { show.autoLooped = false; goToScene(show.scenes.length - 1, 'end'); },
-    a: toggleAuto, A: toggleAuto,
-    t: toggleShowAppearance, T: toggleShowAppearance,
-    o: overview.toggleOverview, O: overview.toggleOverview,
-    l: overview.togglePointer, L: overview.togglePointer,
-    m: magnifier.toggleMagnifier, M: magnifier.toggleMagnifier,
-    b: toggleCurtain, B: toggleCurtain,
-    q: toggleCurtain, Q: toggleCurtain,
+    a: toggleAuto,
+    A: toggleAuto,
+    t: toggleShowAppearance,
+    T: toggleShowAppearance,
+    o: overview.toggleOverview,
+    O: overview.toggleOverview,
+    l: overview.togglePointer,
+    L: overview.togglePointer,
+    m: magnifier.toggleMagnifier,
+    M: magnifier.toggleMagnifier,
+    b: toggleCurtain,
+    B: toggleCurtain,
+    q: toggleCurtain,
+    Q: toggleCurtain,
     Escape: exitShow
   };
   const action = actions[event.key];
@@ -497,19 +618,19 @@ function onShowKey(event) {
 }
 
 // スマホの左右スワイプで送り戻す（FR-STAGE-002、DD-STAGE-046）。左スワイプで次、右スワイプで前
-const SWIPE = { minDx: 50, ratio: 1.5, clickGuardMs: 600 };
+const SWIPE = { minDx: 50, ratio: 1.5, clickGuardMs: 600 } as const;
 const swipe = { x: 0, y: 0, tracking: false, guardUntil: 0 };
 
 // 横にスクロールする内容（表など）の上で始めた指の動きは、その内容のスクロールに任せる
-function inHorizontalScroller(target) {
+function inHorizontalScroller(target: Element | null): boolean {
   const stage = stageContainer();
-  for (let el = target instanceof Element ? target : null; el && el !== stage; el = el.parentElement) {
+  for (let el = target; el && el !== stage; el = el.parentElement) {
     if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
   }
   return false;
 }
 
-function onShowTouchStart(event) {
+function onShowTouchStart(event: TouchEvent): void {
   const target = event.target instanceof Element ? event.target : null;
   swipe.tracking = event.touches.length === 1 && !ov.active && !curtain.active
     && !(target && target.closest('a, button, select, .lucivo-structurizr-bar, .c4-drilldown-badge')) && !inHorizontalScroller(target);
@@ -518,7 +639,7 @@ function onShowTouchStart(event) {
   swipe.y = event.touches[0].clientY;
 }
 
-function onShowTouchEnd(event) {
+function onShowTouchEnd(event: TouchEvent): void {
   if (!swipe.tracking) return;
   swipe.tracking = false;
   const touch = event.changedTouches[0];
@@ -532,46 +653,48 @@ function onShowTouchEnd(event) {
   else prev();
 }
 
-function onShowTouchCancel() {
+function onShowTouchCancel(): void {
   swipe.tracking = false;
 }
 
-function onShowClick(event) {
+function onShowClick(event: MouseEvent): void {
   if (performance.now() < swipe.guardUntil) {
     swipe.guardUntil = 0;
     event.stopPropagation();
     event.preventDefault();
     return;
   }
+  const target = event.target instanceof Element ? event.target : null;
   if (ov.active) {
     event.stopPropagation();
     event.preventDefault();
-    const tile = show.scenes.find(scene => scene.contains(event.target));
+    const tile = target ? show.scenes.find(scene => scene.contains(target)) : undefined;
     if (tile) overview.openFromOverview(show.scenes.indexOf(tile));
     return;
   }
-  if (event.target.closest('a, button, select, .lucivo-structurizr-bar, .c4-drilldown-badge')) return;
+  if (target?.closest('a, button, select, .lucivo-structurizr-bar, .c4-drilldown-badge')) return;
   event.stopPropagation();
   next();
 }
 
-function onFullscreenChange() {
-  if (show.active && show.restore.fullscreen && !document.fullscreenElement) exitShow();
+function onFullscreenChange(): void {
+  if (show.active && show.restore?.fullscreen && !document.fullscreenElement) exitShow();
 }
 
-function toggleShowAppearance() {
-  document.getElementById('btn-theme-toggle').click();
+function toggleShowAppearance(): void {
+  const nextAppearance: StageAppearance = host.getSnapshot().appearance === 'dark' ? 'light' : 'dark';
+  host.setAppearance(nextAppearance);
 }
 
 // 版面の比率のページ（DD-VISUAL-107）があるか。あるときは、ページの組みを一様に拡大して見せる
-function isPageMode() {
+function isPageMode(): boolean {
   return Boolean(document.documentElement.dataset.pageRatio);
 }
 
 // ページを画面に合わせる倍率。舞台の余白（上 6vh・下 9vh・左右 6vw）を引いた大きさに収める
-function updatePageStageScale() {
+function updatePageStageScale(): void {
   const container = stageContainer();
-  const wrap = container && container.querySelector('.exhibition-wrap');
+  const wrap = container?.querySelector<HTMLElement>('.exhibition-wrap');
   const scene = currentScene();
   if (!wrap || !scene || !isPageMode()) return;
   const w = scene.offsetWidth;
@@ -581,15 +704,15 @@ function updatePageStageScale() {
   wrap.style.setProperty('--page-stage-scale', scale.toFixed(4));
 }
 
-function collectScenes() {
+function collectScenes(): HTMLElement[] {
   // ページ割りの待ち行列を処理しきってから、続きのページを含めてシーンを集める（ARC-VISUAL-009）
-  if (window.LucivoPageFit) window.LucivoPageFit.flush();
-  const wrap = stageContainer().querySelector('.exhibition-wrap');
-  return wrap ? Array.from(wrap.querySelectorAll(':scope > .exhibition-hero, :scope > .exhibition-slab')) : [];
+  host.flushPageFit();
+  const wrap = stageContainer()?.querySelector('.exhibition-wrap');
+  return wrap ? Array.from(wrap.querySelectorAll<HTMLElement>(':scope > .exhibition-hero, :scope > .exhibition-slab')) : [];
 }
 
 // 発表中に明暗を切り替えると図の DOM が作り直されるため、シーンを取り直す
-function refreshScenes() {
+function refreshScenes(): void {
   show.scenes = collectScenes();
   show.index = Math.min(show.index, Math.max(0, show.scenes.length - 1));
   applyScene(false);
@@ -599,41 +722,39 @@ function refreshScenes() {
   }
 }
 
-function enterShow() {
+function enterShow(): void {
   if (show.active) return;
-  const scroller = document.getElementById('preview-scroll');
-  show.restore = {
-    appearance: state.appearance,
-    viewMode: state.viewMode,
-    isVisualMode: state.isVisualMode,
-    visualLayout: state.visualLayout,
-    scrollTop: scroller.scrollTop,
-    fullscreen: false
-  };
-  if (!state.isVisualMode) {
-    const btnVisual = document.getElementById('btn-visual-mode');
-    if (btnVisual) btnVisual.click();
-  }
-  if (state.viewMode !== 'canvas') document.querySelector('[data-view-mode="canvas"]').click();
-  // 舞台は暗転から始める。Dark の加算で光が本来の輝きになる（DTP-SHOW-010）
-  if (state.appearance !== 'dark') toggleShowAppearance();
-
-  if (!document.getElementById('markdown-editor').value.trim()) {
-    restoreView();
-    showToast(isEn() ? 'No chapters to present' : '発表する章がありません');
+  if (host.isDocumentEmpty()) {
+    host.toast(isEn() ? 'No chapters to present' : '発表する章がありません');
     return;
   }
+  const scroller = document.getElementById('preview-scroll');
+  const snap = host.getSnapshot();
+  show.restore = {
+    appearance: snap.appearance,
+    viewMode: snap.viewMode,
+    isVisualMode: snap.isVisualMode,
+    visualLayout: snap.visualLayout,
+    scrollTop: scroller ? scroller.scrollTop : 0,
+    fullscreen: false
+  };
+  if (!snap.isVisualMode) host.setVisualMode(true);
+  if (host.getSnapshot().viewMode !== 'canvas') host.setViewMode('canvas');
+  // 舞台は暗転から始める。Dark の加算で光が本来の輝きになる（DTP-SHOW-010）
+  if (host.getSnapshot().appearance !== 'dark') host.setAppearance('dark');
+
   // どの誌面用途を閲覧中でも、ステージ発表中は実効レイアウトを slide（16:10）に切り替えて組版する（DTP-SHOW-020, DD-VISUAL-107）
   document.documentElement.classList.add('is-stage-show');
   show.scenes = collectScenes();
   if (!show.scenes.length) {
     document.documentElement.classList.remove('is-stage-show');
-    if (window.LucivoPageFit) window.LucivoPageFit.flush();
+    host.flushPageFit();
     restoreView();
-    showToast(isEn() ? 'No chapters to present' : '発表する章がありません');
+    host.toast(isEn() ? 'No chapters to present' : '発表する章がありません');
     return;
   }
-  clearVisualStageSpotlight(stageContainer());
+  const container = stageContainer();
+  host.clearSpotlight(container);
   show.active = true;
   show.index = 0;
   show.build = 0;
@@ -651,10 +772,10 @@ function enterShow() {
   document.addEventListener('pointermove', overview.onPointerMove);
   document.addEventListener('pointermove', magnifier.onPointerMove);
   document.addEventListener('fullscreenchange', onFullscreenChange);
-  stageContainer().addEventListener('click', onShowClick, true);
-  stageContainer().addEventListener('touchstart', onShowTouchStart, { capture: true, passive: true });
-  stageContainer().addEventListener('touchend', onShowTouchEnd, { capture: true, passive: true });
-  stageContainer().addEventListener('touchcancel', onShowTouchCancel, { capture: true, passive: true });
+  container?.addEventListener('click', onShowClick, true);
+  container?.addEventListener('touchstart', onShowTouchStart, { capture: true, passive: true });
+  container?.addEventListener('touchend', onShowTouchEnd, { capture: true, passive: true });
+  container?.addEventListener('touchcancel', onShowTouchCancel, { capture: true, passive: true });
   swipe.tracking = false;
   swipe.guardUntil = 0;
   window.addEventListener('resize', refitScene);
@@ -663,36 +784,38 @@ function enterShow() {
   applyScene(true);
 
   const fullscreen = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-  if (fullscreen) fullscreen.then(() => { show.restore.fullscreen = true; }, () => {});
+  if (fullscreen) {
+    fullscreen.then(
+      () => { if (show.restore) show.restore.fullscreen = true; },
+      () => {}
+    );
+  }
 }
 
-function refitScene() {
-  if (!show.active || !currentScene()) return;
+function refitScene(): void {
+  const scene = currentScene();
+  if (!show.active || !scene) return;
   if (ov.active) overview.layoutOverview();
   else if (isPageMode()) updatePageStageScale();
-  else fitSceneDiagrams(currentScene());
+  else fitSceneDiagrams(scene);
   if (magnifier.mag.on) magnifier.refreshSnapshot();
 }
 
 // 発表中にページ割りが決め直されたら（明暗の切り替えで作り直したときなど）、続きのページを含めてシーンを取り直す
-function onPageFit() {
+function onPageFit(): void {
   if (show.active) refreshScenes();
 }
 
-function restoreView() {
+function restoreView(): void {
+  if (!show.restore) return;
   const { appearance, viewMode, isVisualMode, visualLayout } = show.restore;
-  if (visualLayout && state.visualLayout !== visualLayout) {
-    state.visualLayout = visualLayout;
-  }
-  if (state.appearance !== appearance) toggleShowAppearance();
-  if (state.viewMode !== viewMode) document.querySelector(`[data-view-mode="${viewMode}"]`).click();
-  if (state.isVisualMode !== isVisualMode) {
-    const targetBtn = document.getElementById(isVisualMode ? 'btn-visual-mode' : 'btn-mode-fast');
-    if (targetBtn) targetBtn.click();
-  }
+  if (visualLayout) host.restoreVisualLayout(visualLayout);
+  if (host.getSnapshot().appearance !== appearance) host.setAppearance(appearance);
+  if (host.getSnapshot().viewMode !== viewMode) host.setViewMode(viewMode);
+  if (host.getSnapshot().isVisualMode !== isVisualMode) host.setVisualMode(isVisualMode);
 }
 
-function exitShow() {
+function exitShow(): void {
   if (!show.active) return;
   const lastScene = currentScene();
   const lastIndex = show.index;
@@ -722,10 +845,11 @@ function exitShow() {
   document.removeEventListener('pointermove', overview.onPointerMove);
   document.removeEventListener('pointermove', magnifier.onPointerMove);
   document.removeEventListener('fullscreenchange', onFullscreenChange);
-  stageContainer().removeEventListener('click', onShowClick, true);
-  stageContainer().removeEventListener('touchstart', onShowTouchStart, true);
-  stageContainer().removeEventListener('touchend', onShowTouchEnd, true);
-  stageContainer().removeEventListener('touchcancel', onShowTouchCancel, true);
+  const container = stageContainer();
+  container?.removeEventListener('click', onShowClick, true);
+  container?.removeEventListener('touchstart', onShowTouchStart, true);
+  container?.removeEventListener('touchend', onShowTouchEnd, true);
+  container?.removeEventListener('touchcancel', onShowTouchCancel, true);
   window.removeEventListener('resize', refitScene);
   document.removeEventListener('lucivo:pagefit', onPageFit);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -735,35 +859,38 @@ function exitShow() {
     scene.getAnimations().forEach(a => a.cancel());
     buildItems(scene).forEach(li => {
       li.classList.remove('is-built', 'is-spotlight');
-      li.parentElement.classList.remove('is-building');
+      li.parentElement?.classList.remove('is-building');
     });
-    scene.querySelectorAll('.exhibition-viewport > svg').forEach(svg => svg.style.removeProperty('--scene-width'));
+    scene.querySelectorAll<SVGSVGElement>('.exhibition-viewport > svg').forEach(svg => svg.style.removeProperty('--scene-width'));
   });
   restoreView();
-  if (window.LucivoPageFit) window.LucivoPageFit.flush();
+  host.flushPageFit();
   // 発表を終えた章を、通常の表示でも見える位置に出す
-  const target = state.isVisualMode ? (collectScenes()[lastIndex] || lastScene) : (() => {
-    const std = document.getElementById('standard-doc-container');
-    const h2s = std ? Array.from(std.querySelectorAll('h2')) : [];
-    return h2s[Math.max(0, lastIndex - 1)] || h2s[0];
-  })();
+  const target: Element | undefined = host.getSnapshot().isVisualMode
+    ? (collectScenes()[lastIndex] || lastScene)
+    : (() => {
+        const std = document.getElementById('standard-doc-container');
+        const h2s = std ? Array.from(std.querySelectorAll('h2')) : [];
+        return h2s[Math.max(0, lastIndex - 1)] || h2s[0];
+      })();
   if (target && target.isConnected) target.scrollIntoView({ block: 'start' });
-  updateAllSlabSplits(stageContainer());
+  host.updateAllSlabSplits(stageContainer());
 }
 
-function mount(container) {
+function mount(container: ParentNode): void {
   mountLights(container);
   if (show.active) refreshScenes();
 }
 
-window.LucivoStage = {
+const stageApi: LucivoStageApi = {
+  configure,
   mount,
   mountLights,
   unmountLights,
   resetLights,
   enterShow,
   exitShow,
-  toggleLights(enabled) {
+  toggleLights(enabled?: boolean): boolean {
     if (typeof enabled === 'boolean') {
       setLightsEnabled(enabled, show.active, currentScene());
     } else {
@@ -775,11 +902,27 @@ window.LucivoStage = {
   // 確認用: t 秒の時点の光で止める（null で再開）。テストとゲラの撮影で使う
   seekLights,
   lightPlans: getLightPlans,
-  showState: () => ({
-    active: show.active, index: show.index, build: show.build, auto: show.auto, autoLooped: Boolean(show.autoLooped), scenes: show.scenes.length,
-    overview: ov.active, selected: ov.index, pointer: pointer.on,
-    magnifier: magnifier.mag.on, magnifierSize: magnifier.mag.sizeIdx, magnifierZoom: magnifier.mag.zoomIdx,
-    magnifierFallback: magnifier.mag.fallback, magnifierFallbackReason: magnifier.mag.fallbackReason,
+  showState: (): StageShowStateSnapshot => ({
+    active: show.active,
+    index: show.index,
+    build: show.build,
+    auto: show.auto,
+    autoLooped: Boolean(show.autoLooped),
+    scenes: show.scenes.length,
+    overview: ov.active,
+    selected: ov.index,
+    pointer: pointer.on,
+    magnifier: magnifier.mag.on,
+    magnifierSize: magnifier.mag.sizeIdx,
+    magnifierZoom: magnifier.mag.zoomIdx,
+    magnifierFallback: magnifier.mag.fallback,
+    magnifierFallbackReason: magnifier.mag.fallbackReason,
     curtain: curtain.active
   })
 };
+
+if (typeof window !== 'undefined') {
+  window.LucivoStage = stageApi;
+}
+
+export { stageApi };

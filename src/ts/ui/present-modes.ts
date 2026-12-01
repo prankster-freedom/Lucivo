@@ -3,6 +3,7 @@
 // メニューに出すモードの一覧は、ビルド（tools/build-app.cjs）が配布先で絞って埋め込む。実行時に file:// かどうかは調べない。
 import { state } from './state';
 import { showToast } from './toast';
+import { toggleStageLights } from './stage-host';
 import { trackWebEvent } from './analytics';
 import { parseDisplayStateParams } from './url-loader';
 import { assetUrl } from './asset-url';
@@ -71,7 +72,7 @@ function clickById(id: string): void {
 }
 
 function toggleLights(on: boolean): void {
-  (window as unknown as { LucivoStage?: { toggleLights?: (on: boolean) => void } }).LucivoStage?.toggleLights?.(on);
+  toggleStageLights(on);
 }
 
 // showVisualCanvas() で覚えた表示。restoreView() で戻したら消す

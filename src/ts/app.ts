@@ -1,14 +1,13 @@
 // @ts-nocheck
 // アプリケーションのエントリーポイント（イベント結線・起動初期化・グローバル公開）
 import { escapeHtml } from './utils/escape';
-import { hexToRgba } from './utils/color';
 import { downloadBlob } from './utils/download';
 import { showToast } from './ui/toast';
 import { assetUrl } from './ui/asset-url';
 import { initI18n, applyStaticI18n, onLangChange, t, getSampleBaseFileName } from './i18n';
 import { applyUpdateCheckState, setupUpdateCheck } from './ui/update-check';
 import { registerEscapeHandler, registerShortcutAction, renderShortcutModalList, setupGlobalKeymap } from './ui/keymap';
-import { setupDiagramPanZoom, findScrollParent, updatePannable } from './diagram/pan-zoom';
+import { setupDiagramPanZoom, findScrollParent } from './diagram/pan-zoom';
 import { scalePickerHtml, setScaleMode, bindScaleMenus, type ScaleAction } from './diagram/scale-mode';
 import {
   isModalOpen,
@@ -22,7 +21,6 @@ import {
   svgCache,
   fitCache,
   mathCache,
-  loadLibrary,
   runtime
 } from './ui/state';
 import {
@@ -36,13 +34,10 @@ import {
 import { setupMarkedBlocks } from './markdown/block-renderers';
 import {
   ensureSlabVisibilityTracking,
-  updateSlabSplit,
   updateAllSlabSplits
 } from './diagram/svg-postprocess';
-import {
-  clearVisualStageSpotlight,
-  setupVisualStageInteractions
-} from './ui/slab-export';
+import { setupVisualStageInteractions } from './ui/slab-export';
+import { enterStageShow } from './ui/stage-host';
 import { setupSplitTermLinks } from './ui/split-term-links';
 import { setupLocalImages } from './markdown/local-images';
 import { setupMarkedFootnotes } from './markdown/footnotes';
@@ -114,6 +109,7 @@ import {
   selectPageScale,
   syncScaleUi,
   loadPageScale,
+  toggleAppearance,
   setStageMode,
   selectInfographicStyle,
   setupViewModeControls,
@@ -196,11 +192,8 @@ function setupEventListeners() {
   if (btnFast) btnFast.onclick = () => setStageMode(false);
   if (btnVisual) btnVisual.onclick = () => setStageMode(!state.isVisualMode);
 
-  document.getElementById('btn-stage-show').onclick = async () => {
-    if (await loadLibrary('stage')) {
-      if (typeof LucivoStage.toggleLights === 'function') LucivoStage.toggleLights(state.signalLightsEnabled);
-      LucivoStage.enterShow();
-    }
+  document.getElementById('btn-stage-show').onclick = () => {
+    void enterStageShow();
   };
 
   document.querySelectorAll('.info-style-btn').forEach((btn: any) => {
@@ -354,20 +347,7 @@ function setupEventListeners() {
   syncViewMenuUi();
 
   const btnTheme = document.getElementById('btn-theme-toggle');
-  const iconSun = document.getElementById('icon-sun');
-  const iconMoon = document.getElementById('icon-moon');
-  const appFavicon = document.getElementById('app-favicon');
-  btnTheme.onclick = () => {
-    state.appearance = state.appearance === 'light' ? 'dark' : 'light';
-    document.body.setAttribute('data-appearance', state.appearance);
-    if (appFavicon) appFavicon.setAttribute('href', assetUrl(state.appearance === 'dark' ? 'assets/logos/dark/favicon.svg' : 'assets/logos/light/favicon.svg'));
-    iconSun.classList.toggle('hidden', state.appearance === 'dark');
-    iconMoon.classList.toggle('hidden', state.appearance !== 'dark');
-    syncToneUi();
-    setupMermaid();
-    renderApp();
-    syncUrlFromState();
-  };
+  btnTheme.onclick = () => toggleAppearance();
 
   document.getElementById('btn-open-settings').onclick = () => setModalOpen('settings-modal', true);
   document.getElementById('btn-close-settings').onclick = () => setModalOpen('settings-modal', false);
@@ -506,7 +486,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// E2E テストおよび外部連携用グローバル公開
+// E2E テストハーネス専用のグローバル検証フック（stage.js 等のプロダクトバンドルからは参照しない。ARC-STAGE-010）
 (window as any).state = state;
 (window as any).renderApp = renderApp;
 (window as any).closeFileMenu = closeFileMenu;
@@ -535,19 +515,8 @@ Object.defineProperty(window, 'preferFolderInput', {
   configurable: true
 });
 
-// stage.js などの外部スクリプト（非同期動的ロード）や E2E テストとの後方互換用
-(window as any).hexToRgba = hexToRgba;
-(window as any).escapeHtml = escapeHtml;
-(window as any).getEffectiveVisualPalette = getEffectiveVisualPalette;
-(window as any).updateSlabSplit = updateSlabSplit;
-(window as any).updateAllSlabSplits = updateAllSlabSplits;
-(window as any).clearVisualStageSpotlight = clearVisualStageSpotlight;
-(window as any).showToast = showToast;
-(window as any).isModalOpen = isModalOpen;
-(window as any).setModalOpen = setModalOpen;
 (window as any).findScrollParent = findScrollParent;
 (window as any).fitCache = fitCache;
 (window as any).mathCache = mathCache;
 (window as any).svgCache = svgCache;
 (window as any).EMPTY_GUIDE_HTML = EMPTY_GUIDE_HTML;
-(window as any).updatePannable = updatePannable;

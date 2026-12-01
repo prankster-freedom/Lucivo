@@ -1,5 +1,6 @@
 import { state, runtime } from './state';
 import { showToast } from './toast';
+import { toggleStageLights } from './stage-host';
 import { onLangChange, t } from '../i18n';
 
 // フロントマターの表示 ON / OFF。モードにかかわらず効き、モードを切り替えても状態を保つ（DD-MARKDOWN-083）
@@ -37,11 +38,7 @@ export function setupAnimationToggle(): void {
   btn.addEventListener('click', () => {
     state.signalLightsEnabled = !state.signalLightsEnabled;
     syncAnimationToggleUi();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const stage = (window as any).LucivoStage;
-    if (stage?.toggleLights) {
-      stage.toggleLights(state.signalLightsEnabled);
-    }
+    toggleStageLights(state.signalLightsEnabled);
     showToast(state.signalLightsEnabled ? t('tools.animationOnToast') : t('tools.animationOffToast'));
   });
 }
