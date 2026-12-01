@@ -529,7 +529,15 @@ async function testMuseumWalk(browser) {
       errors: elevPage.consoleErrors
     }));
     await elevPage.context().close();
+  } finally {
+    await server.close();
+  }
+}
 
+// 機能追加分（TC-PRESENTMODE-111〜114, 118, 119）は独立コンテキストで完結するため別スイートへ分離し、testMuseumWalk の CI タイムアウトを防ぐ（#513）
+async function testMuseumWalkFeatures(browser) {
+  const server = await startWebServer();
+  try {
     // TC-PRESENTMODE-111: 長い概要文の表紙の門と、広間の額縁の札（#386, #388）
     const longDeckDoc = [
       '---',
@@ -1124,7 +1132,8 @@ module.exports = {
     // 歩いて向きが変わるのを、コマの進みで待つ。並列で他の重いスイートと重なるとコマが遅くなり、互いに時間切れになるため、直列で流す
     { name: 'testMuseumWalkRamp', tcPrefix: ['TC-PRESENTMODE-117'], fn: testMuseumWalkRamp, timeoutMs: 300000, serial: true },
     { name: 'testMuseumWalkPinch', tcPrefix: ['TC-PRESENTMODE-116'], fn: testMuseumWalkPinch, timeoutMs: 180000 },
-    { name: 'testMuseumWalk', tcPrefix: ['TC-PRESENTMODE-101', 'TC-PRESENTMODE-102', 'TC-PRESENTMODE-103', 'TC-PRESENTMODE-104', 'TC-PRESENTMODE-105', 'TC-PRESENTMODE-106', 'TC-PRESENTMODE-107', 'TC-PRESENTMODE-108', 'TC-PRESENTMODE-109', 'TC-PRESENTMODE-110', 'TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114', 'TC-PRESENTMODE-118', 'TC-PRESENTMODE-119'], fn: testMuseumWalk, timeoutMs: 420000 },
+    { name: 'testMuseumWalk', tcPrefix: ['TC-PRESENTMODE-101', 'TC-PRESENTMODE-102', 'TC-PRESENTMODE-103', 'TC-PRESENTMODE-104', 'TC-PRESENTMODE-105', 'TC-PRESENTMODE-106', 'TC-PRESENTMODE-107', 'TC-PRESENTMODE-108', 'TC-PRESENTMODE-109', 'TC-PRESENTMODE-110'], fn: testMuseumWalk, timeoutMs: 420000 },
+    { name: 'testMuseumWalkFeatures', tcPrefix: ['TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114', 'TC-PRESENTMODE-118', 'TC-PRESENTMODE-119'], fn: testMuseumWalkFeatures, timeoutMs: 240000 },
     { name: 'testMuseumWalkLook', tcPrefix: ['TC-PRESENTMODE-115'], fn: testMuseumWalkLook, timeoutMs: 300000 }
   ]
 };
