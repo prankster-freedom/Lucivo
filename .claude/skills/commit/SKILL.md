@@ -1,6 +1,6 @@
 ---
 name: commit
-description: ブランチ・PR の確認、変更内容の確認、Conventional Commits 1.0.0 準拠のコミット分割と git commit の実行、作成したコミットのセルフレビューと修正までを行う。push はユーザーの指示があるときだけ行う。ユーザーから git commit を明示的に指示されたときに使用する。
+description: ブランチ・PR・差分確認、Conventional Commits 1.0.0 準拠のコミット分割・実行、セルフレビューを行う（push は指示時のみ）。ユーザーから git commit を明示的に指示されたときに使用。
 argument-hint: "[対象パスや補足指示]"
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*)
 metadata:

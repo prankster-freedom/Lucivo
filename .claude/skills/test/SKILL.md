@@ -1,6 +1,6 @@
 ---
 name: test
-description: ソフトウェア開発の工程 4（テスト）。feature 単位のテスト仕様書（doc/5.test_spec/）を作成・更新して実施し、テスト結果を作業ディレクトリ（work/test_result/、git 管理外）に記録するときに使用する。テストケース ID と要求・設計・変更要求 ID の対応付け、ひな形を含む。
+description: ソフトウェア開発工程 4（テスト）。feature 単位のテスト仕様書（FR/DD/CR 紐付け）の作成・更新・実施と、work/test_result/ への結果記録時に使用。
 argument-hint: "[対象の機能（feature 名）]"
 metadata:
   version: "2.0.0"

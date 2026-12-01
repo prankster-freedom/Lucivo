@@ -1,6 +1,6 @@
 ---
 name: swe3
-description: "ソフトウェア開発の工程 3（SWE.3: ソフトウェア詳細設計と実装）。要求仕様（SRS）およびアーキテクチャ設計（ADS）に基づき、ソースコードの実装、および必要に応じてソースコードやコメントだけでは不十分な場合の Design Notes を作成・更新するときに使用する。"
+description: "ソフトウェア開発工程 3（SWE.3: 詳細設計と実装）。SRS・ADS に基づくソースコード実装、および必要時の Design Notes 作成・更新時に使用。"
 argument-hint: "[対象の機能・ファイル]"
 metadata:
   version: "2.0.0"
