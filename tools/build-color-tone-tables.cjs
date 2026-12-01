@@ -51,8 +51,16 @@ function pickInk(bg, text) {
   return contrast(bg, INK_DARK) >= contrast(bg, INK_LIGHT) ? INK_DARK : INK_LIGHT;
 }
 
+function stripHtmlTags(s) {
+  let prev;
+  do {
+    prev = s;
+    s = s.replace(/<[^>]+>/g, '');
+  } while (s !== prev);
+  return s;
+}
 const escapeHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const cellText = html => html.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/`/g, '').trim();
+const cellText = html => stripHtmlTags(html.replace(/<br\s*\/?>/g, ' ')).replace(/`/g, '').trim();
 const hexesOf = s => s.match(/#[0-9A-Fa-f]{6}/g) || [];
 const HEX = '(#[0-9A-Fa-f]{6})';
 

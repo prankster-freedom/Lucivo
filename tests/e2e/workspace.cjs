@@ -253,16 +253,28 @@ async function testStyleBar(browser) {
 
 // ウィンドウのタイトル（TC-WORKSPACE-025）とファイルのドロップ（TC-FILEIO-025、TC-FILEIO-026）
 
+function hasHost(html, targetHost) {
+  const urls = html.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+  return urls.some(raw => {
+    try {
+      const host = new URL(raw).hostname.toLowerCase();
+      return host === targetHost || host.endsWith(`.${targetHost}`);
+    } catch {
+      return false;
+    }
+  });
+}
+
 async function testWebAnalytics(browser) {
   // 計測は言語別のページ（/ja/・/en/）で行い、ルートの転送用のページには含めない（FR-WORKSPACE-010, FR-I18N-001）
   const webHtmls = ['ja', 'en'].map(lang => fs.readFileSync(path.join(ROOT_DIR, 'public', lang, 'index.html'), 'utf8'));
   const rootHtml = fs.readFileSync(path.join(ROOT_DIR, 'public', 'index.html'), 'utf8');
   const distHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
   const hasGtmInWeb = webHtmls.every(html => html.includes('GTM-KMQ3KLNT') && html.includes("'gtm.start'"))
-    && !rootHtml.includes('GTM-KMQ3KLNT') && !rootHtml.includes('googletagmanager.com');
+    && !rootHtml.includes('GTM-KMQ3KLNT') && !hasHost(rootHtml, 'googletagmanager.com');
   const noGtmInDist = !distHtml.includes('GTM-KMQ3KLNT')
     && !distHtml.includes('LUCIVO_WEB_ANALYTICS_START')
-    && !distHtml.includes('googletagmanager.com');
+    && !hasHost(distHtml, 'googletagmanager.com');
 
   const srv = await startWebServer();
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });

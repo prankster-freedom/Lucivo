@@ -15,8 +15,17 @@ const OUT_EN = path.join(ROOT, 'public', 'samples', 'color-museum-sample.en.md')
 
 const HEX = '(#[0-9A-Fa-f]{6})';
 
+function stripHtmlTags(s) {
+  let prev;
+  do {
+    prev = s;
+    s = s.replace(/<[^>]+>/g, '');
+  } while (s !== prev);
+  return s;
+}
+
 function cellText(html) {
-  return html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/`/g, '').replace(/\s+/g, ' ').trim();
+  return stripHtmlTags(html.replace(/<br\s*\/?>/gi, ' ')).replace(/`/g, '').replace(/\s+/g, ' ').trim();
 }
 
 function escapeXml(s) {
