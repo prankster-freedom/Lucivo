@@ -62,7 +62,7 @@ dtp および swe1〜test の各スキルは、次の格納先を使う。番号
 | dtp          | 素材台帳・非公開ストック        | `<プロジェクト>/doc/DTP/assets/`（台帳は `README.md`、元データは `sources/`、未使用・ボツは `stock/`。リリース同梱する本番素材は `<プロジェクト>/assets/`） |
 | swe1 (SWE.1) | 全体要求仕様書（SRS）           | `<プロジェクト>/doc/SRS.md`                                                                      |
 | swe1 (SWE.1) | 個別 feature 要求仕様書         | `<プロジェクト>/doc/SRS/features/<feature名>.md`                                                 |
-| swe2 (SWE.2) | アーキテクチャ設計仕様書（ADS） | `<プロジェクト>/doc/ADS.md`（または `doc/2.ARCHITECTURE.md`）                                    |
+| swe2 (SWE.2) | アーキテクチャ設計仕様書（ADS） | `<プロジェクト>/doc/ADS.md`                                                                      |
 | swe2 (SWE.2) | コンポーネント要求仕様書（SwcRS） | `<プロジェクト>/doc/SwcRS/<コンポーネント名>.md`（詳細な定義が必要な SWC のみ）                |
 | swe3 (SWE.3) | ソースコード・本番素材          | プロダクトのソースコードファイル、`<プロジェクト>/assets/`                                       |
 | swe3 (SWE.3) | Design Notes                    | `<プロジェクト>/doc/DesignNotes/<対象>.md`（コードやコメントだけでは不十分な場合のみ）           |
