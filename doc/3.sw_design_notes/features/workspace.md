@@ -130,6 +130,12 @@ flowchart TD
 - **カラートーン集計用 ID の一意性管理**: `src/ts/ui/state.ts` の `ColorToneSpec` に `analyticsId` を持たせ、廃止済みトーンの番号・ID・`analyticsId` は `doc/0.DTP/assets/color-tones/retired.json` に永久予約する。`tools/check-tones.cjs`（`npm run lint` に組み込み）により、ストック文書（`doc/0.DTP/assets/color-tones/`）内の番号・ID 重複、`retired.json` との重複・再利用、および製品 `COLOR_TONES` の `analyticsId` とストック番号・ID の整合を自動検査する。
 - すべてのイベントに `{ event, release_channel, ...params }` のみを `window.dataLayer.push()` する。HTML のひな形 `src/index.html`（Web 版の言語別のページの元。転送用のページには入れない。`ARC-DELIVERY-009`）の `LUCIVO_WEB_ANALYTICS_START`〜`END` では `localStorage` の `'lucivo-analytics-opt-out'` が `'1'` でない場合のみ `{ 'gtm.start': new Date().getTime(), event: 'gtm.js' }` を `dataLayer` へ積んで `gtm.js?id=GTM-KMQ3KLNT` を動的に読み込み、`'1'` の場合は `window['ga-disable-G-WJ131YM4CX'] = true` を設定して GTM を読み込まない。
 
+### DD-WORKSPACE-051 「Lucivo について」モーダル（`FR-WORKSPACE-011`, `ARC-WORKSPACE-011`）
+
+- `src/index.html` に `#about-modal` を設け、版番号（`#about-version`）・ライセンスと著作権（`LICENSE` と `./THIRD_PARTY_LICENSES.txt`）・外部通信とセキュリティの説明・OSS コミュニティとサポート方針（Issues・`SECURITY.md`・README リンク `#about-readme-link`）を表示する。
+- 導線として `#settings-modal` 内に `#btn-open-about`（「Lucivo について…」ボタン）を、狭い画面用メニュー `#more-menu` に `#menu-more-about` を配置する。
+- `display-settings.ts` の `setupAboutModal()` で `#about-version` へ `APP_VERSION` を反映し、`#btn-open-about`・`#btn-close-about`・背景クリックを接続する。`app.ts` の `registerEscapeHandler('modals', 70, ...)` で `about-modal` と `settings-modal` を `Escape` キーで閉じられるようにする。`i18n/index.ts` の `applyStaticI18n()` で `#about-readme-link` の `href` を現在言語に追従させる。
+
 ## Split 表示の編集位置への追従
 
 | ID               | 項目                                  | 設計 |
