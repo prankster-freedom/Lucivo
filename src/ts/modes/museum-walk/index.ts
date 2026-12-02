@@ -12,7 +12,7 @@ import { figureImages, revokeFigures, type FigureImages } from './figure';
 
 // enter(host) で受け取る、本体の機能（doc/2.ARCHITECTURE.md 5.8 の host の表）。このモードが使う分だけを書く
 interface ModeHost {
-  showVisualCanvas(): Promise<HTMLElement | null>;
+  showVisualCanvas(opts?: { appearance?: 'dark' | 'light' }): Promise<HTMLElement | null>;
   restoreView(): void;
   isDocumentEmpty(): boolean;
   setLights(on: boolean): void;
@@ -293,6 +293,19 @@ function buildPanel(root: HTMLElement): HTMLElement {
   return panel;
 }
 
+function getFullscreenElement(): Element | null {
+  const doc = document as Document & { webkitFullscreenElement?: Element | null };
+  return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+}
+
+function onFullscreenChange(): void {
+  if (getFullscreenElement()) {
+    if (S.active) S.fullscreen = true;
+  } else if (S.active && S.fullscreen) {
+    exit();
+  }
+}
+
 /* ------------------------------------------------------------------------
    始める・終える（DD-PRESENTMODE-011）
    ------------------------------------------------------------------------ */
@@ -304,65 +317,94 @@ async function enter(host: ModeHost, opts: { appearance?: 'dark' | 'light' } = {
     return false;
   }
   S.starting = true;
-  // 今の表示を覚えて Visualモードの Canvas 表示に切り替える（図の描画が終わるまで待つ）。戻すのは host.restoreView()
-  const source = await host.showVisualCanvas();
-  let outline = source ? readOutline(source) : null;
-  if (!outline || isOutlineEmpty(outline)) {
+  let aborted = false;
+  const onStartingKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      aborted = true;
+    }
+  };
+  document.addEventListener('keydown', onStartingKey, true);
+  try {
+    // URL で外観を指定されたとき（?theme=…&present=…）は、覚えている外観より優先する。覚えている値は上書きしない（FR-STAGE-009）
+    const appearance = opts.appearance ?? loadAppearance();
+    // 今の表示を覚えて Visualモードの Canvas 表示と目的の外観に一度で切り替える（図の二重描画を防ぐ）。戻すのは host.restoreView()
+    const source = await host.showVisualCanvas({ appearance });
+    if (aborted) {
+      host.restoreView();
+      return false;
+    }
+    let outline = source ? readOutline(source) : null;
+    if (!outline || isOutlineEmpty(outline)) {
+      host.restoreView();
+      host.toast(emptyMessage(host));
+      return false;
+    }
+    if (host.appearance() !== appearance) {
+      const themed = await host.setAppearance(appearance);
+      if (aborted) {
+        host.restoreView();
+        return false;
+      }
+      const themedOutline = themed ? readOutline(themed) : null;
+      if (themedOutline) outline = themedOutline;
+    }
+    S.host = host;
+    // 重ねの下の Visualモードは見えないため、図の光を止める
+    host.setLights(false);
+
+    const root = document.createElement('div');
+    root.id = 'museum-walk';
+    root.setAttribute('role', 'application');
+    root.setAttribute('aria-label', en ? 'Museum Walk' : 'ミュージアム・ウォーク');
+    document.body.appendChild(root);
+    document.documentElement.classList.add('is-museum-walk');
+    S.root = root;
+    setLight(appearance === 'light');
+    S.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    S.camera = defaultCamera();
+    if (S.reduced) Object.assign(S.camera, REDUCED_MOTION);
+    S.gaze = true;
+
+    const imageSizes = await preloadPartImages(root, outline);
+    if (aborted) {
+      root.remove();
+      S.root = null;
+      document.documentElement.classList.remove('is-museum-walk');
+      host.restoreView();
+      return false;
+    }
+    const measurer = createMeasurer(root, imageSizes);
+    S.plan = layout(outline, measurer.measure);
+    measurer.dispose();
+    const initialFigs = outline.figures.map(svg => figureImages(svg));
+    S.figuresByAppearance = { [appearance]: initialFigs };
+    // 描画の軽さの段階で、見える距離と床・天井の届く距離を決め、同時に描く面を減らす（#426）
+    S.lightness = resolveLight();
+    S.refs = buildWorld(root, S.plan, initialFigs, appearance, RENDER_LEVELS[S.lightness]);
+    buildChrome(root, en);
+    S.panel = /museum-tune/.test(location.search + location.hash) ? buildPanel(root) : null;
+
+    S.cam = { z: S.plan.start, x: S.camera.x, y: elevationAt(S.plan, S.plan.start), yaw: 0, pitch: 0, userYaw: 0, vel: 0, bob: 0, zoom: 0, zoomTarget: 0, zoomPhase: 0, fov: S.camera.fov };
+    S.input = attachInput(root, { cam: S.cam, camera: () => S.camera, command });
+    window.addEventListener('resize', fit);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    fit();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    S.active = true;
+    S.last = performance.now();
+    updateWorld(S.refs, S.plan, S.cam, S.P, S.reduced);
+    S.raf = requestAnimationFrame(frame);
+
+    const fullscreen = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    if (fullscreen) fullscreen.then(() => { if (S.active) S.fullscreen = true; }, () => {});
+    return true;
+  } finally {
+    document.removeEventListener('keydown', onStartingKey, true);
     S.starting = false;
-    host.restoreView();
-    host.toast(emptyMessage(host));
-    return false;
   }
-  // URL で外観を指定されたとき（?theme=…&present=…）は、覚えている外観より優先する。覚えている値は上書きしない（FR-STAGE-009）
-  const appearance = opts.appearance ?? loadAppearance();
-  if (host.appearance() !== appearance) {
-    const themed = await host.setAppearance(appearance);
-    const themedOutline = themed ? readOutline(themed) : null;
-    if (themedOutline) outline = themedOutline;
-  }
-  S.host = host;
-  // 重ねの下の Visualモードは見えないため、図の光を止める
-  host.setLights(false);
-
-  const root = document.createElement('div');
-  root.id = 'museum-walk';
-  root.setAttribute('role', 'application');
-  root.setAttribute('aria-label', en ? 'Museum Walk' : 'ミュージアム・ウォーク');
-  document.body.appendChild(root);
-  document.documentElement.classList.add('is-museum-walk');
-  S.root = root;
-  setLight(appearance === 'light');
-  S.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  S.camera = defaultCamera();
-  if (S.reduced) Object.assign(S.camera, REDUCED_MOTION);
-  S.gaze = true;
-
-  const imageSizes = await preloadPartImages(root, outline);
-  const measurer = createMeasurer(root, imageSizes);
-  S.plan = layout(outline, measurer.measure);
-  measurer.dispose();
-  const initialFigs = outline.figures.map(svg => figureImages(svg));
-  S.figuresByAppearance = { [appearance]: initialFigs };
-  // 描画の軽さの段階で、見える距離と床・天井の届く距離を決め、同時に描く面を減らす（#426）
-  S.lightness = resolveLight();
-  S.refs = buildWorld(root, S.plan, initialFigs, appearance, RENDER_LEVELS[S.lightness]);
-  buildChrome(root, en);
-  S.panel = /museum-tune/.test(location.search + location.hash) ? buildPanel(root) : null;
-
-  S.cam = { z: S.plan.start, x: S.camera.x, y: elevationAt(S.plan, S.plan.start), yaw: 0, pitch: 0, userYaw: 0, vel: 0, bob: 0, zoom: 0, zoomTarget: 0, zoomPhase: 0, fov: S.camera.fov };
-  S.input = attachInput(root, { cam: S.cam, camera: () => S.camera, command });
-  window.addEventListener('resize', fit);
-  fit();
-  (document.activeElement as HTMLElement | null)?.blur?.();
-  S.active = true;
-  S.starting = false;
-  S.last = performance.now();
-  updateWorld(S.refs, S.plan, S.cam, S.P, S.reduced);
-  S.raf = requestAnimationFrame(frame);
-
-  const fullscreen = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-  if (fullscreen) fullscreen.then(() => { if (S.active) S.fullscreen = true; }, () => {});
-  return true;
 }
 
 function exit(): void {
@@ -372,6 +414,8 @@ function exit(): void {
   S.input?.detach();
   S.input = null;
   window.removeEventListener('resize', fit);
+  document.removeEventListener('fullscreenchange', onFullscreenChange);
+  document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
   S.root?.remove();
   S.root = null;
   S.refs = null;
@@ -382,7 +426,7 @@ function exit(): void {
   }
   S.figuresByAppearance = {};
   document.documentElement.classList.remove('is-museum-walk');
-  if (S.fullscreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (S.fullscreen && getFullscreenElement() && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   S.fullscreen = false;
   // 表示（高速 / Visual、Split / Canvas、スクロール位置、光の演出のオン・オフ）を、enter() の前に戻す
   S.host?.restoreView();

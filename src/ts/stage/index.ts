@@ -677,8 +677,17 @@ function onShowClick(event: MouseEvent): void {
   next();
 }
 
+function getFullscreenElement(): Element | null {
+  const doc = document as Document & { webkitFullscreenElement?: Element | null };
+  return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+}
+
 function onFullscreenChange(): void {
-  if (show.active && show.restore?.fullscreen && !document.fullscreenElement) exitShow();
+  if (getFullscreenElement()) {
+    if (show.active && show.restore) show.restore.fullscreen = true;
+  } else if (show.active && show.restore?.fullscreen) {
+    exitShow();
+  }
 }
 
 function toggleShowAppearance(): void {
@@ -772,6 +781,7 @@ function enterShow(): void {
   document.addEventListener('pointermove', overview.onPointerMove);
   document.addEventListener('pointermove', magnifier.onPointerMove);
   document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
   container?.addEventListener('click', onShowClick, true);
   container?.addEventListener('touchstart', onShowTouchStart, { capture: true, passive: true });
   container?.addEventListener('touchend', onShowTouchEnd, { capture: true, passive: true });
@@ -845,6 +855,7 @@ function exitShow(): void {
   document.removeEventListener('pointermove', overview.onPointerMove);
   document.removeEventListener('pointermove', magnifier.onPointerMove);
   document.removeEventListener('fullscreenchange', onFullscreenChange);
+  document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
   const container = stageContainer();
   container?.removeEventListener('click', onShowClick, true);
   container?.removeEventListener('touchstart', onShowTouchStart, true);
@@ -852,7 +863,7 @@ function exitShow(): void {
   container?.removeEventListener('touchcancel', onShowTouchCancel, true);
   window.removeEventListener('resize', refitScene);
   document.removeEventListener('lucivo:pagefit', onPageFit);
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (getFullscreenElement() && document.exitFullscreen) document.exitFullscreen().catch(() => {});
 
   show.scenes.forEach(scene => {
     scene.classList.remove('is-scene', 'is-scene-in', 'is-ov-selected', 'is-ov-zooming');

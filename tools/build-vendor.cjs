@@ -54,7 +54,11 @@ fs.rmSync(VENDOR, { recursive: true, force: true });
 
 for (const [from, to] of SCRIPTS) copy(path.join(MODULES, from), path.join(VENDOR, to));
 
-// KaTeX の CSS は woff2 を最初に指定しており、対応ブラウザは他の形式を読まない
+// KaTeX は woff2 のみ同梱するため、CSS からも同梱しない woff・ttf のフォールバック参照を除く（Safari / WebKit の file:// での欠損エラー防止）
+const katexCssPath = path.join(VENDOR, 'katex', 'katex.min.css');
+const katexCss = fs.readFileSync(katexCssPath, 'utf8')
+  .replace(/,\s*url\(fonts\/[^)]+\.(?:woff|ttf)\)\s*format\("[^"]+"\)/g, '');
+fs.writeFileSync(katexCssPath, katexCss);
 const katexFonts = path.join(MODULES, 'katex', 'dist', 'fonts');
 for (const name of fs.readdirSync(katexFonts).filter(f => f.endsWith('.woff2'))) {
   copy(path.join(katexFonts, name), path.join(VENDOR, 'katex', 'fonts', name));

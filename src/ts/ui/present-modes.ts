@@ -16,7 +16,7 @@ const PRESENT_MODES: Array<{ id: string; label: string; labelEn?: string }> =
 
 // モードが本体について知ってよいのは、この host と LucivoModes だけ（ARC-PRESENTMODE-006）
 export interface ModeHost {
-  showVisualCanvas(): Promise<HTMLElement | null>;
+  showVisualCanvas(opts?: { appearance?: 'dark' | 'light' }): Promise<HTMLElement | null>;
   restoreView(): void;
   isDocumentEmpty(): boolean;
   setLights(on: boolean): void;
@@ -79,7 +79,7 @@ function toggleLights(on: boolean): void {
 let remembered: null | { viewMode: string; isVisualMode: boolean; scrollTop: number; lights: boolean; appearance: string } = null;
 
 const host: ModeHost = {
-  async showVisualCanvas() {
+  async showVisualCanvas(opts) {
     const scroller = document.getElementById('preview-scroll');
     remembered = {
       viewMode: state.viewMode,
@@ -90,6 +90,7 @@ const host: ModeHost = {
     };
     if (!state.isVisualMode) clickById('btn-visual-mode');
     if (state.viewMode !== 'canvas') (document.querySelector('[data-view-mode="canvas"]') as HTMLButtonElement | null)?.click();
+    if (opts?.appearance && state.appearance !== opts.appearance) clickById('btn-theme-toggle');
     // Visualモードへ切り替えた直後は、図の描画が終わるまで待つ
     await waitFrames(2);
     const container = document.getElementById('visual-stage-container');
