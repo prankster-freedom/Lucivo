@@ -306,11 +306,19 @@ async function testWebAnalytics(browser) {
     const toggle = document.getElementById('setting-analytics-enabled');
     const readmeLink = document.getElementById('setting-analytics-readme-link');
     const googleLink = document.getElementById('setting-analytics-google-link');
+    let hasGoogleLink = false;
+    if (googleLink) {
+      try {
+        hasGoogleLink = new URL(googleLink.getAttribute('href') || '').hostname === 'policies.google.com';
+      } catch {
+        hasGoogleLink = false;
+      }
+    }
     return {
       sectionVisible: !!sec && !sec.hidden,
       checked: !!toggle && toggle.checked,
-      hasReadmeLink: !!readmeLink && readmeLink.getAttribute('href').includes('README'),
-      hasGoogleLink: !!googleLink && googleLink.getAttribute('href').includes('policies.google.com')
+      hasReadmeLink: !!readmeLink && (readmeLink.getAttribute('href') || '').includes('README'),
+      hasGoogleLink
     };
   });
   await page.click('#setting-analytics-enabled');
