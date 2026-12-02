@@ -1,5 +1,5 @@
 name: Canary Auto Merge
-# release/* 以外の main 向け PR（履歴整理済みの canary/v* 昇格 PR や通常 PR。リポジトリ所有者作成・非 Draft）について、
+# release/* 以外の main 向け PR（履歴整理済みの canary 昇格 PR や通常 PR。リポジトリ所有者作成・非 Draft）について、
 # E2E Tests 通過後に自動で main へ fast-forward し、マージ済みブランチを削除する。
 # workflow_run は main にある定義で動くため、PR の中でこのファイルを書き換えても条件は緩められない。
 # PR のコードは実行しないこと（contents: write の権限で動くため）。

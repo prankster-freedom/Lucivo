@@ -43,10 +43,10 @@
 
 ## 6. ブランチ運用・`main` への反映（`branch-strategy` スキル補足）
 
-- **Canary 検証（`canary/vX.Y.Z`）**: Push で `deploy.yml` がテスト用 URL（`/preview/`）へ自動デプロイ。履歴整理・ツリー完全一致検証後に `main` 向け PR を出し、`lint`・`test` 通過で `canary-auto-merge.yml` が自動 FF マージ＆ブランチ削除する。
+- **Canary 検証（`canary`）**: Push で `deploy.yml` がテスト用 URL（`/preview/`）へ自動デプロイ。履歴整理・ツリー完全一致検証後に `main` 向け PR を出し、`lint`・`test` 通過で `canary-auto-merge.yml` が自動 FF マージ＆ブランチ削除する（識別は `build id` で一意に行う）。
 - **正式リリース（`release/vX.Y.Z`）**: `main` 向け PR へユーザーが `/self-approve` コメントすることで FF マージ → `release.yml` → `deploy.yml` が連鎖実行される。
-- **ツール別個別ブランチ名**: 進行中の `canary/vX.Y.Z`（なければ `origin/main`）から分岐し、Claude Code は `feature/Claude-Code-<変更内容>`、Antigravity（Gemini）は `feature/Gemini-<変更内容>`（ケバブケース）とする。
-- 当面関係者はユーザー本人のみのため、整合が取れていれば `canary/vX.Y.Z` や feature ブランチの履歴書き換え可。
+- **ツール別個別ブランチ名**: 進行中の `canary`（なければ `origin/main`）から分岐し、Claude Code は `feature/Claude-Code-<変更内容>`、Antigravity（Gemini）は `feature/Gemini-<変更内容>`（ケバブケース）とする。
+- 当面関係者はユーザー本人のみのため、整合が取れていれば `canary` や feature ブランチの履歴書き換え可。
 
 ## 7. Dependabot（`branch-strategy` スキルの例外）
 
