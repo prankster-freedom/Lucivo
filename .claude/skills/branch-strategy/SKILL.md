@@ -1,6 +1,6 @@
 ---
 name: branch-strategy
-description: Canary / Official 2 段階リリースのブランチ戦略（直線履歴、canary/v* 検証と履歴整理・ツリー一致検証、main への FF 統合、release/v* リリース）と GitHub 設定。ブランチ運用・履歴整理・リポジトリ設定変更時に使用。
+description: Canary / Official 2 段階リリースのブランチ戦略（直線履歴、canary 検証と履歴整理・ツリー一致検証、main への FF 統合、release/v* リリース）と GitHub 設定。ブランチ運用・履歴整理・リポジトリ設定変更時に使用。
 argument-hint: "[確認・設定する項目 / フェーズ]"
 metadata:
   version: "1.0.0"
@@ -21,9 +21,9 @@ Canary リリースおよび Official リリースの 2 段階運用を前提と
    - カナリー検証中に発生した「ボツ機能の追加と Revert」や「微修正の連続コミット」は、`main` へ昇格する直前に必ず履歴整理（Rebase / Drop / Squash）を行い、`main` には確定した論理単位の綺麗なコミットのみを残す。
 3. **長期ブランチの最小化**
    - 永続的なブランチは `main` のみとする。
-   - `canary/vX.Y.Z` および `release/vX.Y.Z` はバージョンごとの短期（使い捨て）ブランチとして扱い、マージ完了後に削除する。
+   - `canary` および `release/vX.Y.Z` はバージョンごとの短期（使い捨て）ブランチとして扱い、マージ完了後に削除する。
 4. **公開版と Canary 版の分離**
-   - Canary 版（Canary URL）は `canary/v*` への Push を基準に自動デプロイする。
+   - Canary 版（Canary URL）は `canary` への Push を基準に自動デプロイする。
    - 本番公開・配布物（Official URL）は、`release/vX.Y.Z` からの PR が承認・`main` へマージ（またはタグ付与）されたタイミングでデプロイする。
 5. **検証とテストの原則**
    - **必要なテストを迂回させない**: 必須チェックを外したり、結果が残らない形でスキップしたりしない。判定できないときはテストを実行する。
@@ -32,12 +32,12 @@ Canary リリースおよび Official リリースの 2 段階運用を前提と
 
 ## 2. ブランチ構成とデプロイトリガー
 
-| ブランチ名                | 役割                   | 分岐元 / マージ先                | CI/CD デプロイ先・トリガー |
-| :------------------------ | :--------------------- | :------------------------------- | :------------------------- |
-| **`main`**                | 確定コードおよび Official リリースの基点 | 永続ブランチ   | `release/vX.Y.Z` からの PR が承認・マージ（またはタグ付与）されたら **Official URL** へデプロイ |
-| **`canary/vX.Y.Z`**       | 次期バージョンのカナリー検証・統合用 | `main` から分岐 / 整理後に `main` へ `--ff-only` | `canary/v*` に Push されたら **Canary URL** へ自動デプロイ |
+| ブランチ名                | 役割                   | 分岐元 / マージ先         | CI/CD デプロイ先・トリガー |
+| :------------------------ | :--------------------- | :------------------------ | :------------------------- |
+| **`main`**                | 確定コードおよび Official リリースの基点 | 永続ブランチ | `release/vX.Y.Z` からの PR が承認・マージ（またはタグ付与）されたら **Official URL** へデプロイ |
+| **`canary`**              | 次期バージョンのカナリー検証・統合用 | `main` から分岐 / 整理後に `main` へ `--ff-only` | `canary` に Push されたら **Canary URL** へ自動デプロイ |
 | **`release/vX.Y.Z`**      | Official リリース準備用（ドキュメント・バージョン更新） | カナリー統合後の `main` から分岐 / PR 経由で `main` へマージ | PR 承認＆ `main` マージで **Official Release** 発動 |
-| **`feature/*` / `fix/*`** | 個別機能開発・バグ修正 | `canary/vX.Y.Z`（または `main`） | なし（`canary/vX.Y.Z` へ統合） |
+| **`feature/*` / `fix/*`** | 個別機能開発・バグ修正 | `canary`（または `main`） | なし（`canary` へ統合）    |
 
 ## 3. 4 フェーズの標準ワークフロー
 
@@ -45,30 +45,30 @@ AI エージェントは以下の 4 フェーズとガードレールに従っ�
 
 ### Phase 1: カナリー開発・検証フェーズ
 
-1. 最新の `main` からバージョン付きのカナリーブランチ `canary/vX.Y.Z` を作成してリモートへ Push する。
+1. 最新の `main` からカナリーブランチ `canary` を作成してリモートへ Push する。
 
    ```bash
    git switch main && git pull --ff-only
-   git switch -c canary/vX.Y.Z
-   git push -u origin canary/vX.Y.Z
+   git switch -c canary
+   git push -u origin canary
    ```
 
-2. カナリー検証期間中は、機能追加・修正・不採用機能のキャンセル（`git revert` 等）をそのまま `canary/vX.Y.Z` 上にコミット＆Push してよい（Push ごとに Canary URL へデプロイされる）。個別作業のために `feature/*` / `fix/*` ブランチを作成した場合は、検証対象として `canary/vX.Y.Z` へ統合する。
+2. カナリー検証期間中は、機能追加・修正・不採用機能のキャンセル（`git revert` 等）をそのまま `canary` 上にコミット＆Push してよい（Push ごとに Canary URL へデプロイされる）。個別作業のために `feature/*` / `fix/*` ブランチを作成した場合は、検証対象として `canary` へ統合する。
 
 ### Phase 2: カナリー履歴の再構成（`main` 昇格前クリーンアップ）
 
-カナリー検証が完了し、Official リリースに進む機能が確定したら、以下の手順で `canary/vX.Y.Z` の履歴を整理する。
+カナリー検証が完了し、Official リリースに進む機能が確定したら、以下の手順で `canary` の履歴を整理する。
 
 1. **整理前のツリー状態と HEAD を記録（必須）**
 
    ```bash
-   ORIG_TREE=$(git rev-parse canary/vX.Y.Z^{tree})
-   ORIG_HEAD=$(git rev-parse canary/vX.Y.Z)
+   ORIG_TREE=$(git rev-parse canary^{tree})
+   ORIG_HEAD=$(git rev-parse canary)
    ```
 
 2. **コミット履歴の整理（Rebase）**
 
-   `main` から `canary/vX.Y.Z` までのコミットを対象に履歴を再構成する（非対話環境では後述の「非対話シェルでの自律実行パターン」を使用すること）。
+   `main` から `canary` までのコミットを対象に履歴を再構成する（非対話環境では後述の「非対話シェルでの自律実行パターン」を使用すること）。
 
    - **Drop（除外）**: カナリー検証の結果キャンセル（ボツ）になった機能コミットと、それを取り消した `Revert` コミットのペアを両方とも履歴から完全に削除する。
    - **Squash / Fixup（統合）**: レビュー指摘修正やタイポ修正などの細かいコミットを、元の機能コミットに統合し、意味のある論理単位のコミットにまとめる。
@@ -78,7 +78,7 @@ AI エージェントは以下の 4 フェーズとガードレールに従っ�
    履歴整理の前後でソースコード（ファイルツリー）に 1 バイトの差異もないことを必ず検証する。
 
    ```bash
-   git diff "$ORIG_TREE" canary/vX.Y.Z --exit-code
+   git diff "$ORIG_TREE" canary --exit-code
    ```
 
    - 終了コードが `0`（差分ゼロ）であることを確認してから次へ進むこと。
@@ -93,8 +93,8 @@ AI エージェントが実行する非対話シェルでは、対話的エデ�
 
   ```bash
   # 1. 整理前の状態を記録
-  ORIG_TREE=$(git rev-parse canary/vX.Y.Z^{tree})
-  ORIG_HEAD=$(git rev-parse canary/vX.Y.Z)
+  ORIG_TREE=$(git rev-parse canary^{tree})
+  ORIG_HEAD=$(git rev-parse canary)
 
   # 2. 最新の main から一時ブランチを作成
   git switch -c tmp/clean-canary main
@@ -109,8 +109,8 @@ AI エージェントが実行する非対話シェルでは、対話的エデ�
   git diff "$ORIG_TREE" tmp/clean-canary --exit-code
 
   # 5. 検証通過後、canary ブランチを一時ブランチへ付け替えて後始末
-  git branch -f canary/vX.Y.Z tmp/clean-canary
-  git switch canary/vX.Y.Z
+  git branch -f canary tmp/clean-canary
+  git switch canary
   git branch -D tmp/clean-canary
   ```
 
@@ -118,14 +118,14 @@ AI エージェントが実行する非対話シェルでは、対話的エデ�
   Drop や Fixup が単純でコンフリクトの恐れが少ない場合に用いる。事前にファイル編集ツールでリベース指示書（`pick` / `fixup` / `drop` を列挙した todo ファイル）を作成したうえで実行する。
 
   ```bash
-  ORIG_TREE=$(git rev-parse canary/vX.Y.Z^{tree})
-  ORIG_HEAD=$(git rev-parse canary/vX.Y.Z)
+  ORIG_TREE=$(git rev-parse canary^{tree})
+  ORIG_HEAD=$(git rev-parse canary)
 
-  git switch canary/vX.Y.Z
+  git switch canary
   GIT_SEQUENCE_EDITOR="cp /path/to/rebase-todo.txt" GIT_EDITOR=true git rebase -i main
 
   # ツリー完全一致の機械的検証（終了コード 0 を必須確認）
-  git diff "$ORIG_TREE" canary/vX.Y.Z --exit-code
+  git diff "$ORIG_TREE" canary --exit-code
   ```
 
 - **非対話実行時の注意事項**
@@ -137,25 +137,25 @@ AI エージェントが実行する非対話シェルでは、対話的エデ�
 
 ### Phase 3: `main` への Fast-Forward 統合
 
-履歴整理と差分ゼロ検証が完了した `canary/vX.Y.Z` を、マージコミットを作らずに `main` へそのまま反映する。
+履歴整理と差分ゼロ検証が完了した `canary` を、マージコミットを作らずに `main` へそのまま反映する。
 
 ```bash
 git switch main
 git pull --ff-only
-git merge --ff-only canary/vX.Y.Z
+git merge --ff-only canary
 git push origin main
 
 # 役目を終えた canary ブランチを削除
-git push origin --delete canary/vX.Y.Z
-git branch -d canary/vX.Y.Z
+git push origin --delete canary
+git branch -d canary
 ```
 
-- **ブランチ保護（PR 必須）が有効なリポジトリの場合**: `main` への直接 Push が禁止されている場合は、整理済みの `canary/vX.Y.Z` をリモートへ `git push --force-with-lease origin canary/vX.Y.Z` したうえで `canary/vX.Y.Z` → `main` の PR を作成し、マージコミットを作らない Fast-Forward 方式（[github.md](github.md) 参照）で統合した後に `canary/vX.Y.Z` を削除する。
-- **次期バージョンへの先送り**: 次期バージョン（`vX.Y+1.0`）へ先送りする機能がある場合は、Phase 2 の前に別ブランチへ退避しておくか、新しく切った `canary/vX.Y+1.0` へ `cherry-pick` する。
+- **ブランチ保護（PR 必須）が有効なリポジトリの場合**: `main` への直接 Push が禁止されている場合は、整理済みの `canary` をリモートへ `git push --force-with-lease origin canary` したうえで `canary` → `main` の PR を作成し、マージコミットを作らない Fast-Forward 方式（[github.md](github.md) 参照）で統合した後に `canary` を削除する。
+- **次期バージョンへの先送り**: 次期バージョン（`vX.Y+1.0`）へ先送りする機能がある場合は、Phase 2 の前に別ブランチへ退避しておくか、新しく切った `canary` へ `cherry-pick` する。
 
 ### Phase 4: Official リリース準備と PR 作成
 
-`canary/vX.Y.Z` が統合された `main` からリリースブランチを作成し、オフィシャル化のためのメタデータ更新を行って PR を作成する。
+`canary` が統合された `main` からリリースブランチを作成し、オフィシャル化のためのメタデータ更新を行って PR を作成する。
 
 1. **リリースブランチの作成**
 

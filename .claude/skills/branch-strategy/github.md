@@ -12,8 +12,8 @@ GitHub の PR のマージ操作は、マージコミット、Squash、Rebase �
 | 他の開発者         | GitHub の Approve            | 未整備。開発者を追加するときに作る          |
 
 - 自分の PR は GitHub の Approve ができないため、`/self-approve` は **リポジトリ関係者が 1 人の場合の PR 承認の代替手段** として用いる（複数人で開発する場合は通常の GitHub Approve を使う）
-- `/self-approve` を利用するかどうか、および `canary/vX.Y.Z` 統合 PR と正式リリース PR（`release/vX.Y.Z`）のそれぞれで承認を必須とするかは、各リポジトリの `AGENTS.repo.md` に明記する
-- Canary 運用を行うリポジトリでは、カナリー検証は `canary/vX.Y.Z` ブランチ上で行い（`canary/v*` への Push をトリガーに Canary URL へ自動デプロイ）、履歴整理とツリー完全一致検証を終えた `canary/vX.Y.Z` を `main` へ Fast-Forward 統合する（`main` に PR 必須の保護ルールがある場合は `canary/vX.Y.Z` → `main` の PR 経由で必須チェック通過後に Fast-Forward 統合する）。正式リリース時はカナリー統合後の `main` から `release/vX.Y.Z` ブランチを作成して版番号定義・`README.md`・リリースノート等を更新した PR を作成し、必ず PR 承認（1 人運用の場合は `AGENTS.repo.md` の定めに従い `/self-approve` 等）を経て Fast-Forward（または Rebase and merge）で `main` へ反映することで Official リリースを発動する
+- `/self-approve` を利用するかどうか、および `canary` 統合 PR と正式リリース PR（`release/vX.Y.Z`）のそれぞれで承認を必須とするかは、各リポジトリの `AGENTS.repo.md` に明記する
+- Canary 運用を行うリポジトリでは、カナリー検証は `canary` ブランチ上で行い（`canary` への Push をトリガーに Canary URL へ自動デプロイ）、履歴整理とツリー完全一致検証を終えた `canary` を `main` へ Fast-Forward 統合する（`main` に PR 必須の保護ルールがある場合は `canary` → `main` の PR 経由で必須チェック通過後に Fast-Forward 統合する）。正式リリース時はカナリー統合後の `main` から `release/vX.Y.Z` ブランチを作成して版番号定義・`README.md`・リリースノート等を更新した PR を作成し、必ず PR 承認（1 人運用の場合は `AGENTS.repo.md` の定めに従い `/self-approve` 等）を経て Fast-Forward（または Rebase and merge）で `main` へ反映することで Official リリースを発動する
 - `/self-approve` は、所有者が所有者自身の PR に書いたときだけ、`test` の成功またはスキップと、PR が最新の main の上にあることを確かめて反映する
 - 導入するときは、[self-approve.yml](self-approve.yml) を `.github/workflows/` に置き、必須チェックのジョブ名を合わせる。`issue_comment` は既定のブランチにある定義で動くので、導入の PR だけは Rebase and merge で反映する
 - Rebase and merge のボタンはコミットを作り直すため、導入後は使わない。リポジトリに 1 つはマージ方法を残す必要があるので、設定では無効にできない
