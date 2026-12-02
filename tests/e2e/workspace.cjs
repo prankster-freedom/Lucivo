@@ -283,8 +283,12 @@ async function testWebAnalytics(browser) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
+  let gtmRequestCount = 0;
   // GTM 外部通信はオフライン環境でも失敗しないよう空応答でモック
-  await page.route('https://www.googletagmanager.com/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await page.route('https://www.googletagmanager.com/**', route => {
+    gtmRequestCount += 1;
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+  });
   await page.goto(`${srv.url}?mode=visual&style=cards&tone=warm`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof renderApp === 'function');
   // スタイルとトーンを切り替えても、E2E (navigator.webdriver=true) およびローカルビルドではカスタムイベントを送らない
@@ -294,13 +298,64 @@ async function testWebAnalytics(browser) {
   const events = await page.evaluate(() => (window.dataLayer || []).filter(item =>
     item && ['design_style_select', 'tone_select', 'present_mode_select'].includes(item.event)
   ));
+
+  // その他（アプリ設定）から計測セクションの表示・リンク・オプトアウト切替を確認
+  await page.click('#btn-open-settings');
+  const settingsBefore = await page.evaluate(() => {
+    const sec = document.getElementById('setting-analytics-section');
+    const toggle = document.getElementById('setting-analytics-enabled');
+    const readmeLink = document.getElementById('setting-analytics-readme-link');
+    const googleLink = document.getElementById('setting-analytics-google-link');
+    return {
+      sectionVisible: !!sec && !sec.hidden,
+      checked: !!toggle && toggle.checked,
+      hasReadmeLink: !!readmeLink && readmeLink.getAttribute('href').includes('README'),
+      hasGoogleLink: !!googleLink && googleLink.getAttribute('href').includes('policies.google.com')
+    };
+  });
+  await page.click('#setting-analytics-enabled');
+  const optOutStored = await page.evaluate(() => ({
+    stored: window.localStorage.getItem('lucivo-analytics-opt-out'),
+    gaDisabled: window['ga-disable-G-WJ131YM4CX'] === true
+  }));
+
+  // リロード後は <head> 時点で GTM の読み込み自体を抑止すること
+  const gtmCountBeforeReload = gtmRequestCount;
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof renderApp === 'function');
+  const afterReload = await page.evaluate(() => ({
+    hasDataLayer: typeof window.dataLayer !== 'undefined',
+    gaDisabled: window['ga-disable-G-WJ131YM4CX'] === true
+  }));
+  const noGtmAfterOptOut = gtmRequestCount === gtmCountBeforeReload && !afterReload.hasDataLayer && afterReload.gaDisabled;
   await ctx.close();
   if (typeof srv.close === 'function') await srv.close();
   else if (srv.server) await new Promise(r => srv.server.close(r));
 
+  // スタンドアロン版（file://）では計測設定セクション自体を非表示にする
+  const distCtx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  const distPage = await distCtx.newPage();
+  await distPage.goto(APP_URL, { waitUntil: 'domcontentloaded' });
+  await distPage.waitForFunction(() => typeof renderApp === 'function');
+  await distPage.click('#btn-open-settings');
+  const distAnalyticsHidden = await distPage.evaluate(() => {
+    const sec = document.getElementById('setting-analytics-section');
+    return !!sec && sec.hidden === true;
+  });
+  await distCtx.close();
+
+  const optOutOk = settingsBefore.sectionVisible
+    && settingsBefore.checked
+    && settingsBefore.hasReadmeLink
+    && settingsBefore.hasGoogleLink
+    && optOutStored.stored === '1'
+    && optOutStored.gaDisabled
+    && noGtmAfterOptOut
+    && distAnalyticsHidden;
+
   record('TC-WORKSPACE-040',
-    hasGtmInWeb && noGtmInDist && events.length === 0 && errors.length === 0,
-    JSON.stringify({ hasGtmInWeb, noGtmInDist, eventsCount: events.length, errors }));
+    hasGtmInWeb && noGtmInDist && events.length === 0 && optOutOk && errors.length === 0,
+    JSON.stringify({ hasGtmInWeb, noGtmInDist, eventsCount: events.length, optOutOk, settingsBefore, optOutStored, afterReload, distAnalyticsHidden, errors }));
 }
 
 

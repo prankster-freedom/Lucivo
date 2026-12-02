@@ -169,7 +169,7 @@ export function applyStaticI18n(root: ParentNode = document): void {
 
   // README への導線リンクを現在の言語に合わせる
   const readmeUrl = getReadmeViewerUrl();
-  root.querySelectorAll<HTMLAnchorElement>('.brand-link, #btn-header-help').forEach(a => {
+  root.querySelectorAll<HTMLAnchorElement>('.brand-link, #btn-header-help, #setting-analytics-readme-link').forEach(a => {
     a.href = readmeUrl;
   });
 

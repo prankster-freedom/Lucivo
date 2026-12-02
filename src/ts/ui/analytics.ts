@@ -3,17 +3,51 @@
 // ローカル開発ビルド、スタンドアロン版（file://）、E2E 自動テスト（webdriver）では送信しない。
 import { APP_VERSION } from './update-check';
 
+export const ANALYTICS_OPT_OUT_KEY = 'lucivo-analytics-opt-out';
+export const GA_MEASUREMENT_ID = 'G-WJ131YM4CX';
+
 export type ReleaseChannel = 'production' | 'preview';
 
 export interface AnalyticsEnv {
   version: string;
   protocol: string;
   webdriver: boolean;
+  optedOut?: boolean;
 }
 
 declare global {
   interface Window {
     dataLayer?: Array<Record<string, unknown>>;
+    [key: `ga-disable-${string}`]: boolean | undefined;
+  }
+}
+
+export function isAnalyticsOptedOut(
+  storage: Pick<Storage, 'getItem'> | null | undefined = typeof window !== 'undefined' ? window.localStorage : undefined
+): boolean {
+  if (!storage) return false;
+  try {
+    return storage.getItem(ANALYTICS_OPT_OUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setAnalyticsOptedOut(
+  optedOut: boolean,
+  storage: Pick<Storage, 'setItem' | 'removeItem'> | null | undefined = typeof window !== 'undefined' ? window.localStorage : undefined,
+  win: Record<string, unknown> | undefined = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : undefined
+): void {
+  if (storage) {
+    try {
+      if (optedOut) storage.setItem(ANALYTICS_OPT_OUT_KEY, '1');
+      else storage.removeItem(ANALYTICS_OPT_OUT_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }
+  if (win) {
+    win[`ga-disable-${GA_MEASUREMENT_ID}`] = Boolean(optedOut);
   }
 }
 
@@ -32,12 +66,13 @@ function getDefaultAnalyticsEnv(): AnalyticsEnv {
   return {
     version: APP_VERSION,
     protocol: typeof window !== 'undefined' && window.location ? window.location.protocol : '',
-    webdriver: typeof navigator !== 'undefined' ? Boolean(navigator.webdriver) : false
+    webdriver: typeof navigator !== 'undefined' ? Boolean(navigator.webdriver) : false,
+    optedOut: isAnalyticsOptedOut()
   };
 }
 
 export function resolveReleaseChannel(env: AnalyticsEnv = getDefaultAnalyticsEnv()): ReleaseChannel | null {
-  if (env.protocol === 'file:' || env.webdriver) {
+  if (env.protocol === 'file:' || env.webdriver || env.optedOut) {
     return null;
   }
   return getReleaseChannel(env.version);
