@@ -265,17 +265,26 @@ const WEBKIT_SUITE_NAMES = new Set([
     Element.prototype.requestFullscreen = undefined;
     Element.prototype.webkitRequestFullscreen = undefined;
   };
+  // E2E 実行中に GTM / GA4 へ実通信が飛ばないよう、全コンテキストで外部計測エンドポイントを遮断する（アプリ側許可リストと二段構え）
+  const blockExternalAnalytics = async (ctx) => {
+    await ctx.route(
+      url => /(^|\.)(googletagmanager\.com|google-analytics\.com|analytics\.google\.com)$/.test(url.hostname),
+      route => route.fulfill({ status: 204, body: '' })
+    );
+  };
   const launchConfiguredBrowser = async () => {
     const b = await browserType.launch();
     const origNewContext = b.newContext.bind(b);
     b.newContext = async (opts = {}) => {
       const ctx = await origNewContext({ locale: 'ja-JP', ...opts });
+      await blockExternalAnalytics(ctx);
       if (isWebKit) await ctx.addInitScript(disableHeadlessWebKitFullscreen);
       return ctx;
     };
     const origNewPage = b.newPage.bind(b);
     b.newPage = async (opts = {}) => {
       const p = await origNewPage({ locale: 'ja-JP', ...opts });
+      await blockExternalAnalytics(p.context());
       if (isWebKit) await p.context().addInitScript(disableHeadlessWebKitFullscreen);
       return p;
     };

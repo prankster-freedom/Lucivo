@@ -5,12 +5,14 @@ import { APP_VERSION } from './update-check';
 
 export const ANALYTICS_OPT_OUT_KEY = 'lucivo-analytics-opt-out';
 export const GA_MEASUREMENT_ID = 'G-WJ131YM4CX';
+export const ANALYTICS_ALLOWED_HOST = 'prankster-freedom.github.io';
 
 export type ReleaseChannel = 'production' | 'preview';
 
 export interface AnalyticsEnv {
   version: string;
   protocol: string;
+  hostname?: string;
   webdriver: boolean;
   optedOut?: boolean;
 }
@@ -66,13 +68,17 @@ function getDefaultAnalyticsEnv(): AnalyticsEnv {
   return {
     version: APP_VERSION,
     protocol: typeof window !== 'undefined' && window.location ? window.location.protocol : '',
+    hostname: typeof window !== 'undefined' && window.location ? window.location.hostname : '',
     webdriver: typeof navigator !== 'undefined' ? Boolean(navigator.webdriver) : false,
     optedOut: isAnalyticsOptedOut()
   };
 }
 
 export function resolveReleaseChannel(env: AnalyticsEnv = getDefaultAnalyticsEnv()): ReleaseChannel | null {
-  if (env.protocol === 'file:' || env.webdriver || env.optedOut) {
+  if (env.protocol !== 'https:' || env.webdriver || env.optedOut) {
+    return null;
+  }
+  if (env.hostname !== undefined && env.hostname !== ANALYTICS_ALLOWED_HOST) {
     return null;
   }
   return getReleaseChannel(env.version);

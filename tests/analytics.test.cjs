@@ -28,7 +28,7 @@ function loadAnalyticsModule(versionString) {
   const code = built.outputFiles[0].text;
   const mod = { exports: {} };
   const fakeWindow = {
-    location: { protocol: 'https:' },
+    location: { protocol: 'https:', hostname: 'prankster-freedom.github.io' },
     dataLayer: []
   };
   vm.runInNewContext(code, {
@@ -203,6 +203,84 @@ function loadAnalyticsModule(versionString) {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');
   assert.ok(indexHtml.includes('lucivo-analytics-opt-out'));
   assert.ok(indexHtml.includes('ga-disable-G-WJ131YM4CX'));
+}
+
+// 8. 公開先許可リスト（https://prankster-freedom.github.io）以外での送信抑止と HTML GTM スニペット実行検証
+{
+  const { exports: prodMod, window: prodWin } = loadAnalyticsModule('0.20.0 (build id: 555)');
+  for (const blocked of [
+    { protocol: 'http:', hostname: 'prankster-freedom.github.io' },
+    { protocol: 'https:', hostname: '127.0.0.1' },
+    { protocol: 'https:', hostname: 'localhost' },
+    { protocol: 'https:', hostname: '[::1]' },
+    { protocol: 'https:', hostname: 'example.com' }
+  ]) {
+    assert.strictEqual(
+      prodMod.trackWebEvent('design_style_select', { design_style: 'cards' }, {
+        version: '0.20.0 (build id: 555)',
+        protocol: blocked.protocol,
+        hostname: blocked.hostname,
+        webdriver: false
+      }),
+      false,
+      `should block ${blocked.protocol}//${blocked.hostname}`
+    );
+  }
+  assert.strictEqual(prodWin.dataLayer.length, 0);
+
+  // src/index.html の LUCIVO_WEB_ANALYTICS ブロックのインラインスクリプトを実実行して検証
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');
+  const snippetMatch = indexHtml.match(/<!-- LUCIVO_WEB_ANALYTICS_START -->[\s\S]*?<script>([\s\S]*?)<\/script>[\s\S]*?<!-- LUCIVO_WEB_ANALYTICS_END -->/);
+  assert.ok(snippetMatch, 'LUCIVO_WEB_ANALYTICS script block should exist');
+  const snippetCode = snippetMatch[1];
+
+  const runGtmSnippet = ({ protocol, hostname, webdriver = false, optedOut = false }) => {
+    const appended = [];
+    const win = {
+      location: { protocol, hostname },
+      localStorage: { getItem: k => (k === 'lucivo-analytics-opt-out' && optedOut ? '1' : null) }
+    };
+    const doc = {
+      createElement: tag => ({ tag }),
+      head: { appendChild: el => { appended.push(el); } }
+    };
+    vm.runInNewContext(snippetCode, {
+      window: win,
+      navigator: { webdriver },
+      document: doc
+    });
+    return { win, appended };
+  };
+
+  // 公開先（https://prankster-freedom.github.io）かつ非 webdriver・未オプトアウトのみ GTM を読み込む
+  const allowed = runGtmSnippet({ protocol: 'https:', hostname: 'prankster-freedom.github.io' });
+  assert.strictEqual(allowed.appended.length, 1);
+  assert.strictEqual(allowed.appended[0].src, 'https://www.googletagmanager.com/gtm.js?id=GTM-KMQ3KLNT');
+  assert.strictEqual(allowed.appended[0].async, true);
+  assert.ok(Array.isArray(allowed.win.dataLayer) && allowed.win.dataLayer.length === 1);
+  assert.strictEqual(allowed.win.dataLayer[0].event, 'gtm.js');
+
+  // 非許可ホスト・http:・file:・webdriver では GTM を読み込まず dataLayer も初期化しない
+  for (const blocked of [
+    { protocol: 'http:', hostname: '127.0.0.1' },
+    { protocol: 'http:', hostname: 'localhost' },
+    { protocol: 'http:', hostname: '[::1]' },
+    { protocol: 'http:', hostname: 'prankster-freedom.github.io' },
+    { protocol: 'https:', hostname: '127.0.0.1' },
+    { protocol: 'https:', hostname: 'example.com' },
+    { protocol: 'file:', hostname: '' },
+    { protocol: 'https:', hostname: 'prankster-freedom.github.io', webdriver: true }
+  ]) {
+    const res = runGtmSnippet(blocked);
+    assert.strictEqual(res.appended.length, 0, `GTM should not load for ${JSON.stringify(blocked)}`);
+    assert.strictEqual(res.win.dataLayer, undefined, `dataLayer should stay undefined for ${JSON.stringify(blocked)}`);
+  }
+
+  // オプトアウト時は公開先でも GTM を読み込まず ga-disable を設定する
+  const optedOutRes = runGtmSnippet({ protocol: 'https:', hostname: 'prankster-freedom.github.io', optedOut: true });
+  assert.strictEqual(optedOutRes.appended.length, 0);
+  assert.strictEqual(optedOutRes.win.dataLayer, undefined);
+  assert.strictEqual(optedOutRes.win['ga-disable-G-WJ131YM4CX'], true);
 }
 
 console.log('analytics.test.cjs: all assertions passed');

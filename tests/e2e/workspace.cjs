@@ -327,15 +327,16 @@ async function testWebAnalytics(browser) {
     gaDisabled: window['ga-disable-G-WJ131YM4CX'] === true
   }));
 
-  // リロード後は <head> 時点で GTM の読み込み自体を抑止すること
+  // リロード前は E2E（http://127.0.0.1・navigator.webdriver=true）のため初回読み込み時点から GTM リクエストが発生しないこと
   const gtmCountBeforeReload = gtmRequestCount;
+  const noGtmOnLocalE2e = gtmCountBeforeReload === 0;
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof renderApp === 'function');
   const afterReload = await page.evaluate(() => ({
     hasDataLayer: typeof window.dataLayer !== 'undefined',
     gaDisabled: window['ga-disable-G-WJ131YM4CX'] === true
   }));
-  const noGtmAfterOptOut = gtmRequestCount === gtmCountBeforeReload && !afterReload.hasDataLayer && afterReload.gaDisabled;
+  const noGtmAfterOptOut = gtmRequestCount === 0 && !afterReload.hasDataLayer && afterReload.gaDisabled;
   // TC-WORKSPACE-043: Web 版「Lucivo について」モーダル（広い画面・狭い画面・英語切替・サードパーティライセンス到達）
   await page.click('#btn-open-settings');
   await page.click('#btn-open-about');
@@ -391,12 +392,13 @@ async function testWebAnalytics(browser) {
     && settingsBefore.hasGoogleLink
     && optOutStored.stored === '1'
     && optOutStored.gaDisabled
+    && noGtmOnLocalE2e
     && noGtmAfterOptOut
     && distAnalyticsHidden;
 
   record('TC-WORKSPACE-040',
     hasGtmInWeb && noGtmInDist && events.length === 0 && optOutOk && errors.length === 0,
-    JSON.stringify({ hasGtmInWeb, noGtmInDist, eventsCount: events.length, optOutOk, settingsBefore, optOutStored, afterReload, distAnalyticsHidden, errors }));
+    JSON.stringify({ hasGtmInWeb, noGtmInDist, eventsCount: events.length, gtmRequestCount, noGtmOnLocalE2e, optOutOk, settingsBefore, optOutStored, afterReload, distAnalyticsHidden, errors }));
 
   const aboutOk = webAbout.aboutOpen
     && webAbout.settingsClosed
