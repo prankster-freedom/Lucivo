@@ -328,11 +328,38 @@ async function testWebAnalytics(browser) {
     gaDisabled: window['ga-disable-G-WJ131YM4CX'] === true
   }));
   const noGtmAfterOptOut = gtmRequestCount === gtmCountBeforeReload && !afterReload.hasDataLayer && afterReload.gaDisabled;
+  // TC-WORKSPACE-043: Web 版「Lucivo について」モーダル（広い画面・狭い画面・英語切替・サードパーティライセンス到達）
+  await page.click('#btn-open-settings');
+  await page.click('#btn-open-about');
+  const webAbout = await page.evaluate(async () => {
+    const aboutOpen = !document.getElementById('about-modal').classList.contains('hidden');
+    const settingsClosed = document.getElementById('settings-modal').classList.contains('hidden');
+    const versionText = (document.getElementById('about-version')?.textContent || '').trim();
+    const tpHref = document.getElementById('about-third-party-link')?.getAttribute('href') || '';
+    const tpRes = await fetch(tpHref).catch(() => null);
+    const hasLinks = ['#about-license-link', '#about-readme-link', '#about-issues-link', '#about-security-link']
+      .every(sel => !!document.querySelector(sel));
+    return { aboutOpen, settingsClosed, versionOk: versionText.length > 0, tpHref, tpOk: !!tpRes && tpRes.ok, hasLinks };
+  });
+  await page.keyboard.press('Escape');
+  const webAboutClosedByEsc = await page.evaluate(() => document.getElementById('about-modal').classList.contains('hidden'));
+
+  // 狭い画面の「その他」メニューから開き、英語切替も確認
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('#btn-more-menu');
+  await page.click('#menu-more-about');
+  const narrowAboutEn = await page.evaluate(() => {
+    const opened = !document.getElementById('about-modal').classList.contains('hidden');
+    window.LucivoI18n.setLang('en');
+    const enTitle = (document.getElementById('about-modal-title')?.textContent || '').trim();
+    return { opened, enTitle };
+  });
+
   await ctx.close();
   if (typeof srv.close === 'function') await srv.close();
   else if (srv.server) await new Promise(r => srv.server.close(r));
 
-  // スタンドアロン版（file://）では計測設定セクション自体を非表示にする
+  // スタンドアロン版（file://）では計測設定セクション自体を非表示にし、「Lucivo について」モーダルは開けること
   const distCtx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
   const distPage = await distCtx.newPage();
   await distPage.goto(APP_URL, { waitUntil: 'domcontentloaded' });
@@ -342,6 +369,12 @@ async function testWebAnalytics(browser) {
     const sec = document.getElementById('setting-analytics-section');
     return !!sec && sec.hidden === true;
   });
+  await distPage.click('#btn-open-about');
+  const distAbout = await distPage.evaluate(() => ({
+    aboutOpen: !document.getElementById('about-modal').classList.contains('hidden'),
+    tpHref: document.getElementById('about-third-party-link')?.getAttribute('href') || ''
+  }));
+  const distTpExists = fs.existsSync(path.join(APP_DIR, 'THIRD_PARTY_LICENSES.txt'));
   await distCtx.close();
 
   const optOutOk = settingsBefore.sectionVisible
@@ -356,6 +389,21 @@ async function testWebAnalytics(browser) {
   record('TC-WORKSPACE-040',
     hasGtmInWeb && noGtmInDist && events.length === 0 && optOutOk && errors.length === 0,
     JSON.stringify({ hasGtmInWeb, noGtmInDist, eventsCount: events.length, optOutOk, settingsBefore, optOutStored, afterReload, distAnalyticsHidden, errors }));
+
+  const aboutOk = webAbout.aboutOpen
+    && webAbout.settingsClosed
+    && webAbout.versionOk
+    && webAbout.tpHref === '../THIRD_PARTY_LICENSES.txt'
+    && webAbout.tpOk
+    && webAbout.hasLinks
+    && webAboutClosedByEsc
+    && narrowAboutEn.opened
+    && narrowAboutEn.enTitle === 'About Lucivo'
+    && distAbout.aboutOpen
+    && distAbout.tpHref === './THIRD_PARTY_LICENSES.txt'
+    && distTpExists;
+  record('TC-WORKSPACE-043', aboutOk && errors.length === 0,
+    JSON.stringify({ webAbout, webAboutClosedByEsc, narrowAboutEn, distAbout, distTpExists, errors }));
 }
 
 

@@ -84,7 +84,7 @@ const SUITES = [
   { name: 'testFileLoading', tcPrefix: ['TC-FILEIO-010', 'TC-FILEIO-011', 'TC-FILEIO-012', 'TC-FILEIO-013', 'TC-FILEIO-014', 'TC-FILEIO-015', 'TC-FILEIO-016', 'TC-FILEIO-017', 'TC-FILEIO-020', 'TC-FILEIO-021', 'TC-FILEIO-022', 'TC-FILEIO-023', 'TC-WORKSPACE-032', 'TC-WORKSPACE-033'], fn: testFileLoading },
   { name: 'testUrlLoading', tcPrefix: ['TC-FILEIO-048', 'TC-FILEIO-050', 'TC-FILEIO-051', 'TC-FILEIO-052', 'TC-FILEIO-053', 'TC-FILEIO-054', 'TC-FILEIO-055', 'TC-WORKSPACE-030', 'TC-WORKSPACE-031', 'TC-STAGE-048'], fn: testUrlLoading, timeoutMs: 150000 },
   { name: 'testAutoReload', tcPrefix: ['TC-FILEIO-038'], fn: testAutoReload },
-  { name: 'testWebAnalytics', tcPrefix: ['TC-WORKSPACE-040'], fn: testWebAnalytics },
+  { name: 'testWebAnalytics', tcPrefix: ['TC-WORKSPACE-040', 'TC-WORKSPACE-043'], fn: testWebAnalytics },
   { name: 'testI18n', tcPrefix: ['TC-I18N-001', 'TC-I18N-002', 'TC-I18N-003', 'TC-I18N-004'], fn: testI18n, timeoutMs: 150000 },
   // Web 版の言語別のページ（/ja/・/en/）と、ルート・?lang= の転送（FR-I18N-001, ARC-DELIVERY-009）
   { name: 'testLangPages', tcPrefix: ['TC-I18N-005', 'TC-I18N-006', 'TC-I18N-007', 'TC-I18N-008', 'TC-I18N-009'], fn: testLangPages, timeoutMs: 150000 },
