@@ -11,6 +11,7 @@ import {
   StructurizrSyntaxError,
   type AutoLayoutDirection,
   type AutoLayoutSpec,
+  type DynamicStepSpec,
   type ElementKind,
   type ElementShape,
   type ElementStyle,
@@ -47,6 +48,7 @@ const CONSTANT_REF_RE = /\$\{([a-zA-Z0-9_-]+)\}/g;
 type IdentifierMode = 'flat' | 'hierarchical';
 
 interface RawRelationship {
+  idTok?: Token;
   sourceId?: string;
   sourceRef?: string;
   destRef: string;
@@ -77,14 +79,30 @@ interface RawFilteredSpec {
   tags: string[];
 }
 
+interface RawDynamicStep {
+  order: string;
+  sourceRef?: RawRefToken;
+  destRef?: RawRefToken;
+  relationshipRef?: RawRefToken;
+  description?: string;
+  technology?: string;
+  tags: string[];
+  properties: Record<string, string>;
+  line: number;
+  column: number;
+  sourceOrder: number;
+}
+
 interface RawView {
   key?: string;
   kind: ViewKind;
   scopeRef?: RawRefToken;
+  scopeWildcard?: boolean;
   title?: string;
   description?: string;
   rawRules: RawViewRule[];
   filteredSpec?: RawFilteredSpec;
+  rawDynamicSteps?: RawDynamicStep[];
   autoLayout?: AutoLayoutSpec;
   isDefault?: boolean;
   line: number;
@@ -386,8 +404,23 @@ class DslParser {
       this.parseRelationshipRest(parentId, undefined, identifierScope, first.line, first.column);
       return;
     }
-    // 変数束縛: id = keyword ...
+    // 変数束縛: id = keyword ... または関係束縛: id = src -> dst ... / id = -> dst ...
     if (first.type === 'WORD' && this.peek(1).type === 'EQUALS') {
+      if (this.peek(2).type === 'ARROW') {
+        const idTok = this.next();
+        this.next(); // '='
+        this.next(); // '->'
+        this.parseRelationshipRest(parentId, undefined, identifierScope, idTok.line, idTok.column, idTok);
+        return;
+      }
+      if (this.peek(2).type === 'WORD' && this.peek(3).type === 'ARROW') {
+        const idTok = this.next();
+        this.next(); // '='
+        const srcTok = this.next();
+        this.next(); // '->'
+        this.parseRelationshipRest(undefined, srcTok.value, identifierScope, srcTok.line, srcTok.column, idTok);
+        return;
+      }
       const idTok = this.next();
       this.next(); // '='
       const kw = this.next();
@@ -565,7 +598,8 @@ class DslParser {
     sourceRef: string | undefined,
     identifierScope: string[],
     line: number,
-    column: number
+    column: number,
+    idTok?: Token
   ): void {
     const { args, hasBlock } = this.readLineTokens();
     const destTok = args[0];
@@ -575,6 +609,7 @@ class DslParser {
       return;
     }
     const rel: RawRelationship = {
+      idTok,
       sourceId,
       sourceRef,
       destRef: destTok.value,
@@ -662,6 +697,8 @@ class DslParser {
         this.parseViewDef('container', kw, true);
       } else if (lower === 'component') {
         this.parseViewDef('component', kw, true);
+      } else if (lower === 'dynamic') {
+        this.parseDynamicViewDef(kw);
       } else if (lower === 'filtered') {
         this.parseFilteredViewDef(kw);
       } else if (lower === 'styles') {
@@ -719,6 +756,284 @@ class DslParser {
       }
     }
     this.rawViews.push(rawView);
+  }
+
+  private parseDynamicViewDef(kw: Token): void {
+    const { args, hasBlock } = this.readLineTokens();
+    let idx = 0;
+    let scopeRef: RawRefToken | undefined;
+    let scopeWildcard = false;
+    if (args[idx]) {
+      if (args[idx].value === '*') {
+        scopeWildcard = true;
+      } else {
+        scopeRef = { value: args[idx].value, line: args[idx].line, column: args[idx].column };
+      }
+      idx += 1;
+    } else {
+      scopeWildcard = true;
+    }
+    const key = args[idx]?.value || undefined;
+    if (args[idx]) idx += 1;
+    const description = args[idx]?.value || undefined;
+
+    const rawView: RawView = {
+      key,
+      kind: 'dynamic',
+      scopeRef,
+      scopeWildcard,
+      description,
+      rawRules: [],
+      rawDynamicSteps: [],
+      line: kw.line,
+      column: kw.column
+    };
+    if (hasBlock) {
+      this.parseDynamicViewBlock(rawView, 0, kw.line, kw.column);
+    } else {
+      this.skipNewlines();
+      if (this.peek().type === 'LBRACE') {
+        this.next();
+        this.parseDynamicViewBlock(rawView, 0, kw.line, kw.column);
+      }
+    }
+    this.rawViews.push(rawView);
+  }
+
+  private parseDynamicViewBlock(view: RawView, startCounter: number, openLine: number, openCol: number): number {
+    let counter = startCounter;
+    const targetSteps = view.rawDynamicSteps!;
+
+    while (true) {
+      this.skipNewlines();
+      const tok = this.peek();
+      if (tok.type === 'RBRACE') {
+        this.next();
+        return counter;
+      }
+      if (tok.type === 'EOF') {
+        throw new StructurizrSyntaxError('dynamic ビューブロックが "}" で閉じられていません', openLine, openCol);
+      }
+      if (tok.type === 'WORD' && tok.value.startsWith('!')) {
+        this.handleDirective(this.next());
+        continue;
+      }
+      if (tok.type === 'LBRACE') {
+        const branchBase = counter;
+        let maxBranchCounter = counter;
+        while (this.peek().type === 'LBRACE') {
+          const brace = this.next();
+          const branchEnd = this.parseDynamicViewBlock(view, branchBase, brace.line, brace.column);
+          if (branchEnd > maxBranchCounter) maxBranchCounter = branchEnd;
+          this.skipNewlines();
+        }
+        counter = maxBranchCounter;
+        continue;
+      }
+
+      const next1 = this.peek(1);
+      const kwLower = tok.value.toLowerCase();
+      if (
+        next1.type !== 'ARROW'
+        && (
+          kwLower === 'title'
+          || kwLower === 'description'
+          || kwLower === 'autolayout'
+          || kwLower === 'default'
+          || kwLower === 'animation'
+          || kwLower === 'properties'
+          || kwLower === 'include'
+          || kwLower === 'exclude'
+        )
+      ) {
+        const kw = this.next();
+        const { args, hasBlock } = this.readLineTokens();
+        if (kwLower === 'title' && args[0]) {
+          view.title = args[0].value;
+        } else if (kwLower === 'description' && args[0]) {
+          view.description = args[0].value;
+        } else if (kwLower === 'autolayout') {
+          view.autoLayout = this.parseAutoLayout(args);
+        } else if (kwLower === 'default') {
+          view.isDefault = true;
+        } else {
+          this.addWarning(kw.line, kw.column, 'UNSUPPORTED_SYNTAX', `未対応構文 "${kw.value}" をスキップしました`);
+        }
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+        continue;
+      }
+
+      counter = this.parseDynamicStepStatement(view, targetSteps, counter);
+    }
+  }
+
+  private parseDynamicStepStatement(view: RawView, targetSteps: RawDynamicStep[], startCounter: number): number {
+    let counter = startCounter;
+    const headTok = this.peek();
+    const { args, hasBlock } = this.readLineTokens();
+    if (args.length === 0) {
+      if (hasBlock) this.skipBlockBody(headTok.line, headTok.column);
+      return counter;
+    }
+
+    let explicitOrder: string | undefined;
+    let stepTokens: Token[] = args;
+    if (stepTokens[0]?.type === 'WORD') {
+      const mOnly = /^([0-9]+(?:\.[0-9]+)*[a-zA-Z]?):$/.exec(stepTokens[0].value);
+      if (mOnly) {
+        explicitOrder = mOnly[1];
+        stepTokens = stepTokens.slice(1);
+      } else {
+        const mInline = /^([0-9]+(?:\.[0-9]+)*[a-zA-Z]?):(.+)$/.exec(stepTokens[0].value);
+        if (mInline) {
+          explicitOrder = mInline[1];
+          stepTokens = [
+            {
+              ...stepTokens[0],
+              value: mInline[2],
+              column: stepTokens[0].column + mInline[1].length + 1
+            },
+            ...stepTokens.slice(1)
+          ];
+        }
+      }
+    }
+
+    if (stepTokens.length === 0) {
+      this.addWarning(headTok.line, headTok.column, 'UNSUPPORTED_SYNTAX', 'dynamic ステップの対象が指定されていません');
+      if (hasBlock) this.skipBlockBody(headTok.line, headTok.column);
+      return counter;
+    }
+
+    let order: string;
+    if (explicitOrder !== undefined) {
+      order = explicitOrder;
+      const headNum = parseInt(explicitOrder, 10);
+      if (Number.isFinite(headNum) && headNum > counter) {
+        counter = headNum;
+      }
+    } else {
+      counter += 1;
+      order = String(counter);
+    }
+
+    let rawStep: RawDynamicStep | undefined;
+    if (stepTokens[1]?.type === 'ARROW') {
+      const srcTok = stepTokens[0];
+      const dstTok = stepTokens[2];
+      if (!dstTok) {
+        this.addWarning(headTok.line, headTok.column, 'UNKNOWN_REFERENCE', 'dynamic ステップの先（destination）が指定されていません');
+        if (hasBlock) this.skipBlockBody(headTok.line, headTok.column);
+        return counter;
+      }
+      rawStep = {
+        order,
+        sourceRef: { value: srcTok.value, line: srcTok.line, column: srcTok.column },
+        destRef: { value: dstTok.value, line: dstTok.line, column: dstTok.column },
+        description: stepTokens[3]?.value || undefined,
+        technology: stepTokens[4]?.value || undefined,
+        tags: stepTokens[5]?.value ? splitTags([stepTokens[5].value]) : [],
+        properties: {},
+        line: headTok.line,
+        column: headTok.column,
+        sourceOrder: ++this.orderSeq
+      };
+    } else {
+      const relTok = stepTokens[0];
+      rawStep = {
+        order,
+        relationshipRef: { value: relTok.value, line: relTok.line, column: relTok.column },
+        description: stepTokens[1]?.value || undefined,
+        technology: stepTokens[2]?.value || undefined,
+        tags: stepTokens[3]?.value ? splitTags([stepTokens[3].value]) : [],
+        properties: {},
+        line: headTok.line,
+        column: headTok.column,
+        sourceOrder: ++this.orderSeq
+      };
+    }
+
+    targetSteps.push(rawStep);
+
+    if (hasBlock) {
+      counter = this.parseDynamicStepTrailingBlock(rawStep, view, targetSteps, counter, headTok.line, headTok.column);
+    }
+
+    return counter;
+  }
+
+  private parseDynamicStepTrailingBlock(
+    step: RawDynamicStep,
+    view: RawView,
+    targetSteps: RawDynamicStep[],
+    startCounter: number,
+    openLine: number,
+    openCol: number
+  ): number {
+    let counter = startCounter;
+    while (true) {
+      this.skipNewlines();
+      const tok = this.peek();
+      if (tok.type === 'RBRACE') {
+        this.next();
+        return counter;
+      }
+      if (tok.type === 'EOF') {
+        throw new StructurizrSyntaxError('dynamic ステップブロックが "}" で閉じられていません', openLine, openCol);
+      }
+      if (tok.type === 'WORD' && tok.value.startsWith('!')) {
+        this.handleDirective(this.next());
+        continue;
+      }
+      if (tok.type === 'LBRACE') {
+        const branchBase = counter;
+        let maxBranchCounter = counter;
+        while (this.peek().type === 'LBRACE') {
+          const brace = this.next();
+          const branchEnd = this.parseDynamicViewBlock(view, branchBase, brace.line, brace.column);
+          if (branchEnd > maxBranchCounter) maxBranchCounter = branchEnd;
+          this.skipNewlines();
+        }
+        counter = maxBranchCounter;
+        continue;
+      }
+
+      const next1 = this.peek(1);
+      const lower = tok.value.toLowerCase();
+      if (
+        next1.type !== 'ARROW'
+        && (lower === 'tags' || lower === 'description' || lower === 'technology' || lower === 'properties' || lower === 'url')
+      ) {
+        const kw = this.next();
+        const { args, hasBlock } = this.readLineTokens();
+        if (lower === 'tags') {
+          step.tags = mergeTags(step.tags, splitTags(args.map(a => a.value)));
+          if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+        } else if (lower === 'description' && args[0]) {
+          step.description = args[0].value;
+          if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+        } else if (lower === 'technology' && args[0]) {
+          step.technology = args[0].value;
+          if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+        } else if (lower === 'properties') {
+          if (hasBlock) {
+            this.parsePropertiesBlock(step.properties, kw.line, kw.column);
+          } else {
+            this.skipNewlines();
+            if (this.peek().type === 'LBRACE') {
+              this.next();
+              this.parsePropertiesBlock(step.properties, kw.line, kw.column);
+            }
+          }
+        } else {
+          this.addWarning(kw.line, kw.column, 'UNSUPPORTED_SYNTAX', `未対応構文 "${kw.value}" をスキップしました`);
+          if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+        }
+        continue;
+      }
+
+      counter = this.parseDynamicStepStatement(view, targetSteps, counter);
+    }
   }
 
   private parseFilteredViewDef(kw: Token): void {
@@ -1032,7 +1347,19 @@ class DslParser {
 
   private resolvePass2(): StructurizrWorkspace {
     const relationships: StructurizrRelationship[] = [];
+    const relationshipMap = new Map<string, StructurizrRelationship>();
     let relSeq = 0;
+
+    const resolveRelIdentifier = (ref: string, scopePath: string[] = []): StructurizrRelationship | undefined => {
+      if (this.identifierMode === 'hierarchical' && scopePath.length > 0) {
+        for (let len = scopePath.length; len >= 1; len -= 1) {
+          const candidate = `${scopePath.slice(0, len).join('.')}.${ref}`;
+          const hit = relationshipMap.get(candidate);
+          if (hit) return hit;
+        }
+      }
+      return relationshipMap.get(ref);
+    };
 
     for (const raw of this.rawRelationships) {
       const sourceId = raw.sourceId ?? (raw.sourceRef ? this.resolveIdentifier(raw.sourceRef, raw.scopePath) : undefined);
@@ -1045,8 +1372,19 @@ class DslParser {
         this.addWarning(raw.line, raw.column, 'UNKNOWN_REFERENCE', `未定義の識別子 "${raw.destRef}" を参照しています`);
         continue;
       }
-      relationships.push({
+      let relIdentifier: string | undefined;
+      if (raw.idTok) {
+        relIdentifier = (this.identifierMode === 'hierarchical' && raw.scopePath.length > 0)
+          ? `${raw.scopePath.join('.')}.${raw.idTok.value}`
+          : raw.idTok.value;
+        if (this.identifierMap.has(relIdentifier) || relationshipMap.has(relIdentifier)) {
+          this.addWarning(raw.idTok.line, raw.idTok.column, 'DUPLICATE_IDENTIFIER', `識別子 "${relIdentifier}" が重複しています`);
+          relIdentifier = undefined;
+        }
+      }
+      const relObj: StructurizrRelationship = {
         id: `rel-${++relSeq}`,
+        identifier: relIdentifier,
         sourceId,
         destinationId: destId,
         description: raw.description,
@@ -1055,7 +1393,14 @@ class DslParser {
         properties: Object.keys(raw.properties).length > 0 ? raw.properties : undefined,
         implied: false,
         sourceOrder: raw.sourceOrder
-      });
+      };
+      relationships.push(relObj);
+      if (relIdentifier) {
+        relationshipMap.set(relIdentifier, relObj);
+        if (raw.idTok && raw.idTok.value !== relIdentifier && !relationshipMap.has(raw.idTok.value) && !this.identifierMap.has(raw.idTok.value)) {
+          relationshipMap.set(raw.idTok.value, relObj);
+        }
+      }
     }
 
     const usedKeys = new Set<string>();
@@ -1064,6 +1409,7 @@ class DslParser {
       systemContext: 0,
       container: 0,
       component: 0,
+      dynamic: 0,
       filtered: 0
     };
 
@@ -1083,7 +1429,7 @@ class DslParser {
       return key;
     };
 
-    // 1. 通常ビューを先に解決して baseKey 参照テーブルを構築する
+    // 1. 通常ビュー・dynamic ビューを先に解決して baseKey 参照テーブルを構築する
     const resolvedByRaw = new Map<RawView, StructurizrViewSpec>();
     const baseKeyExact = new Map<string, string>();
     const baseKeyLower = new Map<string, string>();
@@ -1102,6 +1448,99 @@ class DslParser {
           );
           continue;
         }
+      }
+
+      if (raw.kind === 'dynamic') {
+        const scopeEl = scopeElementId ? this.elements[scopeElementId] : undefined;
+        if (scopeEl && scopeEl.kind !== 'softwareSystem' && scopeEl.kind !== 'container') {
+          this.addWarning(
+            raw.scopeRef?.line ?? raw.line,
+            raw.scopeRef?.column ?? raw.column,
+            'UNSUPPORTED_SYNTAX',
+            `dynamic ビューのスコープには "*"・softwareSystem・container のいずれかを指定してください（"${scopeEl.name}" は ${scopeEl.kind}）`
+          );
+          continue;
+        }
+        const viewScopePath = (this.identifierMode === 'hierarchical' && scopeEl?.identifier)
+          ? scopeEl.identifier.split('.')
+          : [];
+
+        const dynamicSteps: DynamicStepSpec[] = [];
+        for (const step of raw.rawDynamicSteps || []) {
+          if (step.relationshipRef) {
+            const targetRel = resolveRelIdentifier(step.relationshipRef.value, viewScopePath);
+            if (!targetRel) {
+              this.addWarning(
+                step.relationshipRef.line,
+                step.relationshipRef.column,
+                'UNKNOWN_REFERENCE',
+                `dynamic ステップの関係識別子 "${step.relationshipRef.value}" が未定義です`
+              );
+              continue;
+            }
+            dynamicSteps.push({
+              order: step.order,
+              sourceId: targetRel.sourceId,
+              destinationId: targetRel.destinationId,
+              relationshipId: targetRel.id,
+              description: step.description,
+              technology: step.technology,
+              tags: step.tags,
+              properties: Object.keys(step.properties).length > 0 ? step.properties : undefined,
+              sourceOrder: step.sourceOrder
+            });
+            continue;
+          }
+
+          const srcId = step.sourceRef ? this.resolveIdentifier(step.sourceRef.value, viewScopePath) : undefined;
+          const dstId = step.destRef ? this.resolveIdentifier(step.destRef.value, viewScopePath) : undefined;
+          if (!srcId) {
+            this.addWarning(
+              step.sourceRef?.line ?? step.line,
+              step.sourceRef?.column ?? step.column,
+              'UNKNOWN_REFERENCE',
+              `dynamic ステップの送信元 "${step.sourceRef?.value || ''}" が未定義です`
+            );
+            continue;
+          }
+          if (!dstId) {
+            this.addWarning(
+              step.destRef?.line ?? step.line,
+              step.destRef?.column ?? step.column,
+              'UNKNOWN_REFERENCE',
+              `dynamic ステップの宛先 "${step.destRef?.value || ''}" が未定義です`
+            );
+            continue;
+          }
+          dynamicSteps.push({
+            order: step.order,
+            sourceId: srcId,
+            destinationId: dstId,
+            description: step.description,
+            technology: step.technology,
+            tags: step.tags,
+            properties: Object.keys(step.properties).length > 0 ? step.properties : undefined,
+            sourceOrder: step.sourceOrder
+          });
+        }
+
+        const key = allocateViewKey(raw);
+        baseKeyExact.set(key, key);
+        baseKeyLower.set(key.toLowerCase(), key);
+
+        resolvedByRaw.set(raw, {
+          key,
+          kind: 'dynamic',
+          scopeElementId,
+          title: raw.title,
+          description: raw.description,
+          includes: [],
+          excludes: [],
+          dynamicSteps,
+          autoLayout: raw.autoLayout ?? { direction: 'tb' },
+          isDefault: raw.isDefault
+        });
+        continue;
       }
 
       const rules: ViewFilterRule[] = [];

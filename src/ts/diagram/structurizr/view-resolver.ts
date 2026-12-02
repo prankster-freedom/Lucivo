@@ -24,6 +24,7 @@ const VIEW_KIND_LABELS: Record<ViewKind, string> = {
   systemContext: 'System Context',
   container: 'Container',
   component: 'Component',
+  dynamic: 'Dynamic',
   filtered: 'Filtered'
 };
 
@@ -421,6 +422,100 @@ function resolveFilteredView(
   };
 }
 
+function mergeStepTags(baseTags: string[] | undefined, extraTags: string[]): string[] {
+  const out = baseTags && baseTags.length > 0
+    ? baseTags.filter(t => t !== 'Implied')
+    : ['Relationship'];
+  if (!out.includes('Relationship')) out.unshift('Relationship');
+  for (const tag of extraTags) {
+    if (tag && !out.includes(tag)) out.push(tag);
+  }
+  return out;
+}
+
+function resolveDynamicView(
+  workspace: StructurizrWorkspace,
+  view: StructurizrViewSpec,
+  combinedRelationships: StructurizrRelationship[]
+): ResolvedView {
+  const steps = view.dynamicSteps || [];
+  const participantIds = new Set<string>();
+  const firstSeenOrder = new Map<string, number>();
+  const edges: StructurizrRelationship[] = [];
+
+  for (let i = 0; i < steps.length; i += 1) {
+    const step = steps[i];
+    const srcEl = workspace.elements[step.sourceId];
+    const dstEl = workspace.elements[step.destinationId];
+    if (!srcEl || !dstEl) continue;
+
+    participantIds.add(srcEl.id);
+    participantIds.add(dstEl.id);
+    if (!firstSeenOrder.has(srcEl.id)) firstSeenOrder.set(srcEl.id, i * 2);
+    if (!firstSeenOrder.has(dstEl.id)) firstSeenOrder.set(dstEl.id, i * 2 + 1);
+
+    const baseRel = step.relationshipId
+      ? workspace.relationships.find(r => r.id === step.relationshipId)
+      : combinedRelationships.find(r => r.sourceId === step.sourceId && r.destinationId === step.destinationId);
+
+    const mergedProps = (baseRel?.properties || step.properties)
+      ? { ...(baseRel?.properties || {}), ...(step.properties || {}) }
+      : undefined;
+
+    edges.push({
+      id: `dyn-${view.key}-${i + 1}`,
+      sourceId: step.sourceId,
+      destinationId: step.destinationId,
+      description: step.description ?? baseRel?.description,
+      technology: step.technology ?? baseRel?.technology,
+      tags: mergeStepTags(baseRel?.tags, step.tags),
+      properties: mergedProps,
+      implied: false,
+      stepOrder: step.order,
+      sourceOrder: step.sourceOrder
+    });
+  }
+
+  const scopeEl = view.scopeElementId ? workspace.elements[view.scopeElementId] : undefined;
+  let effectiveBoundaryKind: ViewKind = 'systemLandscape';
+  if (scopeEl?.kind === 'container') {
+    effectiveBoundaryKind = 'component';
+  } else if (scopeEl?.kind === 'softwareSystem') {
+    const hasChildContainer = Array.from(participantIds).some(id => workspace.elements[id]?.parentId === scopeEl.id);
+    effectiveBoundaryKind = hasChildContainer ? 'container' : 'systemContext';
+  }
+
+  const boundaryViewProxy: StructurizrViewSpec = {
+    ...view,
+    kind: effectiveBoundaryKind
+  };
+
+  const hiddenBaseKeys = getHiddenBaseViewKeys(workspace.views);
+  // ステップの登場順を尊重して ELK の considerModelOrder にフロー順を伝える
+  const nodes: ResolvedNode[] = Array.from(participantIds)
+    .map(id => workspace.elements[id])
+    .filter((el): el is StructurizrElement => Boolean(el))
+    .sort((a, b) => (firstSeenOrder.get(a.id) ?? a.sourceOrder) - (firstSeenOrder.get(b.id) ?? b.sourceOrder))
+    .map(element => ({
+      element,
+      external: isExternalInView(element, boundaryViewProxy),
+      drillDownViewKey: findDrillDownViewKey(element, view.key, workspace.views, hiddenBaseKeys)
+    }));
+
+  const boundaries = buildBoundariesForNodes(nodes, boundaryViewProxy, workspace.elements);
+  const baseTitle = buildViewTitle(view, workspace);
+  const title = view.title || view.description || baseTitle.title;
+
+  return {
+    spec: view,
+    title,
+    subtitle: baseTitle.subtitle,
+    nodes,
+    boundaries,
+    edges
+  };
+}
+
 export function resolveStructurizrView(
   workspace: StructurizrWorkspace,
   view: StructurizrViewSpec,
@@ -433,6 +528,9 @@ export function resolveStructurizrView(
 
   if (view.kind === 'filtered') {
     return resolveFilteredView(workspace, view, combinedRelationships);
+  }
+  if (view.kind === 'dynamic') {
+    return resolveDynamicView(workspace, view, combinedRelationships);
   }
 
   const includedIds = new Set<string>();

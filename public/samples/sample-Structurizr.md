@@ -1,6 +1,6 @@
 ---
 title: Structurizr（C4 モデル）サンプル
-description: 1 つのモデルから複数ビュー（System Landscape / System Context / Container / Component）を切り替え、階層ドリルダウンやステージ発表でのビュー操作を試すサンプル
+description: 1 つのモデルから複数ビュー（System Landscape / System Context / Container / Component / Dynamic）を切り替え、階層ドリルダウンやステージ発表でのビュー操作を試すサンプル
 author: Lucivo
 tags: [Structurizr, C4モデル, アーキテクチャ図]
 ---
@@ -277,9 +277,93 @@ workspace "Filtered & Expressions Demo" "式フィルタと filtered ビュー�
 }
 ```
 
-## 5. 未対応構文を含む公式 Cookbook 例（安全スキップ＋警告バッジ）
+## 5. `dynamic` ビュー — 相互作用フローと並列ステップ（公式 Cookbook 準拠）
 
-[Structurizr DSL Cookbook](https://docs.structurizr.com/dsl/cookbook) にある代表的な構文のうち、Lucivo がまだ対応していない機能（`deploymentEnvironment` / `deploymentNode` / `containerInstance`・`deployment` ビュー・`dynamic` ビュー・外部 URL の `theme`）を含めた例です。
+[Structurizr DSL Dynamic View](https://docs.structurizr.com/dsl/cookbook/dynamic-view/) および [Parallel Sequences](https://docs.structurizr.com/dsl/cookbook/dynamic-view-parallel/) の公式構文により、ユースケースごとの時系列フローをステップ番号バッジ付きで図示できます。
+
+- 自動連番（`1`, `2`, ...）のほか、`1:` のような明示順序指定や、`rel = a -> b` で束縛した関係識別子の参照に対応しています。
+- `{ { ... } { ... } }` で囲んだ並列ブロックは同じステップ番号を共有し、合流後に次の番号へ進みます。説明や技術を省略した場合は静的モデルの関係定義から引き継がれます。
+
+```structurizr
+workspace "Dynamic Order Checkout" "注文確定フローの動的ビュー例" {
+  model {
+    customer = person "顧客" "商品を注文する利用者"
+    shop = softwareSystem "EC プラットフォーム" {
+      web = container "Web ストア" "顧客向け SPA" "TypeScript"
+      api = container "注文 API" "注文オーケストレーション" "Go"
+      stockDb = container "在庫 DB" "在庫引当ストア" "PostgreSQL" {
+        tags "Database"
+      }
+      auditQueue = container "監査ストリーム" "注文イベント記録" "Kafka" {
+        tags "Queue"
+      }
+    }
+    paymentGw = softwareSystem "決済ゲートウェイ" "外部カード決済 SaaS" {
+      tags "External"
+    }
+
+    submitOrder = customer -> web "注文確定ボタンを押す" "HTTPS"
+    web -> api "注文リクエスト送信" "JSON / HTTPS"
+    api -> stockDb "在庫引当クエリ" "SQL"
+    api -> paymentGw "与信枠確保" "HTTPS"
+    api -> auditQueue "注文確定イベント発行" "Async" {
+      tags "Async"
+    }
+    api -> web "注文受付完了レスポンス" "JSON / HTTPS"
+  }
+
+  views {
+    dynamic shop "CheckoutFlow" "注文確定時の並列検証フロー" {
+      title "注文確定ユースケース（Dynamic View / 並列ステップ）"
+      submitOrder
+      web -> api "注文作成を依頼" {
+        {
+          api -> stockDb "在庫数をロック・引当"
+        }
+        {
+          api -> paymentGw "カードの与信枠を確保"
+        }
+      }
+      api -> auditQueue
+      api -> web "注文番号を返却"
+      autoLayout lr
+    }
+
+    container shop "StaticContainers" {
+      include *
+      title "静的コンテナ構成（Container View）"
+      autoLayout lr
+    }
+
+    theme default
+
+    styles {
+      element "Database" {
+        shape Cylinder
+        background #2563eb
+        color #ffffff
+      }
+      element "Queue" {
+        shape Pipe
+        background #0f766e
+        color #ffffff
+      }
+      element "External" {
+        background #64748b
+        color #ffffff
+      }
+      relationship "Async" {
+        color #d97706
+        dashed true
+      }
+    }
+  }
+}
+```
+
+## 6. 未対応構文を含む公式 Cookbook 例（安全スキップ＋警告バッジ）
+
+[Structurizr DSL Cookbook](https://docs.structurizr.com/dsl/cookbook) にある代表的な構文のうち、Lucivo がまだ対応していない機能（`deploymentEnvironment` / `deploymentNode` / `containerInstance`・`deployment` ビュー・外部 URL の `theme`）を含めた例です。
 
 Lucivo は未対応の構文に出会っても描画全体を止めず、安全にスキップしたうえで図の隅に警告バッジ（`⚠ 未対応構文`）を表示します。バッジをクリックすると、スキップされた箇所と行番号の一覧を確認できます。
 

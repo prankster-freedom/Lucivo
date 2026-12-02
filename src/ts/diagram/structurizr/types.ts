@@ -15,6 +15,7 @@ export type ViewKind =
   | 'systemContext'
   | 'container'
   | 'component'
+  | 'dynamic'
   | 'filtered';
 
 export type AutoLayoutDirection = 'tb' | 'bt' | 'lr' | 'rl';
@@ -62,6 +63,7 @@ export interface StructurizrElement {
 
 export interface StructurizrRelationship {
   id: string;
+  identifier?: string;
   sourceId: string;
   destinationId: string;
   description?: string;
@@ -69,6 +71,19 @@ export interface StructurizrRelationship {
   tags: string[];
   properties?: Record<string, string>;
   implied: boolean;
+  stepOrder?: string;
+  sourceOrder: number;
+}
+
+export interface DynamicStepSpec {
+  order: string;
+  sourceId: string;
+  destinationId: string;
+  relationshipId?: string;
+  description?: string;
+  technology?: string;
+  tags: string[];
+  properties?: Record<string, string>;
   sourceOrder: number;
 }
 
@@ -99,6 +114,7 @@ export interface StructurizrViewSpec {
   excludes: string[];
   rules?: ViewFilterRule[];
   filter?: FilteredViewFilter;
+  dynamicSteps?: DynamicStepSpec[];
   autoLayout?: AutoLayoutSpec;
   manualLayout?: ViewLayout;
   isDefault?: boolean;

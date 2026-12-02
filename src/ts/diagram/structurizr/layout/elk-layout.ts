@@ -88,7 +88,8 @@ function buildCompoundTree(
   boundaries: ResolvedBoundary[],
   styles: StructurizrStyles,
   rankSep: number,
-  nodeSep: number
+  nodeSep: number,
+  preserveNodeOrder = false
 ): ElkNodeInput[] {
   const boundaryMap = new Map<string, ElkNodeInput>();
   for (const b of boundaries) {
@@ -116,7 +117,9 @@ function buildCompoundTree(
     }
   }
 
-  const sortedNodes = [...nodes].sort((a, b) => a.element.sourceOrder - b.element.sourceOrder);
+  const sortedNodes = preserveNodeOrder
+    ? [...nodes]
+    : [...nodes].sort((a, b) => a.element.sourceOrder - b.element.sourceOrder);
   for (const node of sortedNodes) {
     const style = resolveMergedElementStyle(node, styles);
     const shape = resolveElementShape(node, style);
@@ -192,6 +195,105 @@ function collectEdgesRecursive(
   }
 }
 
+function polylineMidpoint(points: Point[]): Point | undefined {
+  if (points.length === 0) return undefined;
+  if (points.length === 1) return { ...points[0] };
+  let total = 0;
+  const segs: number[] = [];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const len = Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
+    segs.push(len);
+    total += len;
+  }
+  let target = total / 2;
+  for (let i = 0; i < segs.length; i += 1) {
+    if (target <= segs[i] || i === segs.length - 1) {
+      const ratio = segs[i] > 0 ? target / segs[i] : 0.5;
+      return {
+        x: Math.round(points[i].x + (points[i + 1].x - points[i].x) * ratio),
+        y: Math.round(points[i].y + (points[i + 1].y - points[i].y) * ratio)
+      };
+    }
+    target -= segs[i];
+  }
+  return { ...points[0] };
+}
+
+function resolveEdgeLabelCollisions(
+  view: ResolvedView,
+  edgeLayouts: Record<string, EdgeLayout>,
+  bounds: { width: number; height: number }
+): void {
+  interface LabelBox {
+    edgeId: string;
+    idx: number;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }
+
+  const boxes: LabelBox[] = [];
+  for (let i = 0; i < view.edges.length; i += 1) {
+    const rel = view.edges[i];
+    const measured = measureEdgeLabel(rel);
+    const el = edgeLayouts[rel.id];
+    if (!measured || !el) continue;
+    const pos = el.labelPosition ?? polylineMidpoint(el.points);
+    if (!pos) continue;
+    boxes.push({
+      edgeId: rel.id,
+      idx: i,
+      x: pos.x,
+      y: pos.y,
+      w: measured.width,
+      h: measured.height
+    });
+  }
+
+  if (boxes.length < 2) return;
+
+  const gap = 6;
+  for (let iter = 0; iter < 8; iter += 1) {
+    let moved = false;
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i];
+        const b = boxes[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const minDistX = (a.w + b.w) / 2 + gap;
+        const minDistY = (a.h + b.h) / 2 + gap;
+        if (Math.abs(dx) < minDistX && Math.abs(dy) < minDistY) {
+          const pushX = minDistX - Math.abs(dx);
+          const pushY = minDistY - Math.abs(dy);
+          if (pushY <= pushX * 1.25) {
+            const sign = dy === 0 ? (a.idx < b.idx ? 1 : -1) : (dy > 0 ? 1 : -1);
+            const delta = Math.ceil(pushY / 2);
+            a.y -= sign * delta;
+            b.y += sign * delta;
+          } else {
+            const sign = dx === 0 ? (a.idx < b.idx ? 1 : -1) : (dx > 0 ? 1 : -1);
+            const delta = Math.ceil(pushX / 2);
+            a.x -= sign * delta;
+            b.x += sign * delta;
+          }
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+
+  for (const box of boxes) {
+    const clampedX = Math.max(Math.ceil(box.w / 2) + 8, Math.round(box.x));
+    const clampedY = Math.max(Math.ceil(box.h / 2) + 8, Math.round(box.y));
+    edgeLayouts[box.edgeId].labelPosition = { x: clampedX, y: clampedY };
+    bounds.width = Math.max(bounds.width, Math.ceil(clampedX + box.w / 2 + 16));
+    bounds.height = Math.max(bounds.height, Math.ceil(clampedY + box.h / 2 + 16));
+  }
+}
+
 export class ElkLayoutEngine implements LayoutEngine {
   private readonly elk = new ELK();
 
@@ -206,14 +308,22 @@ export class ElkLayoutEngine implements LayoutEngine {
     const rankSep = auto.rankSeparation ? Math.max(40, Math.min(220, Math.round(auto.rankSeparation * 0.3))) : 68;
     const nodeSep = auto.nodeSeparation ? Math.max(28, Math.min(180, Math.round(auto.nodeSeparation * 0.25))) : 44;
 
-    const children = buildCompoundTree(view.nodes, view.boundaries, styles, rankSep, nodeSep);
+    const children = buildCompoundTree(
+      view.nodes,
+      view.boundaries,
+      styles,
+      rankSep,
+      nodeSep,
+      view.spec.kind === 'dynamic'
+    );
     const edges: ElkEdgeInput[] = view.edges.map(rel => {
       const measured = measureEdgeLabel(rel);
+      const labelText = [rel.stepOrder, rel.description || rel.technology || ''].filter(Boolean).join('. ');
       return {
         id: rel.id,
         sources: [rel.sourceId],
         targets: [rel.destinationId],
-        labels: measured ? [{ text: rel.description || rel.technology || '', width: measured.width, height: measured.height }] : undefined
+        labels: measured ? [{ text: labelText, width: measured.width, height: measured.height }] : undefined
       };
     });
 
@@ -228,8 +338,10 @@ export class ElkLayoutEngine implements LayoutEngine {
         'org.eclipse.elk.layered.crossingMinimization.forceNodeModelOrder': 'false',
         'org.eclipse.elk.spacing.nodeNode': String(nodeSep),
         'org.eclipse.elk.spacing.edgeNode': '26',
+        'org.eclipse.elk.spacing.edgeEdge': '22',
         'org.eclipse.elk.layered.spacing.nodeNodeBetweenLayers': String(rankSep),
         'org.eclipse.elk.layered.spacing.edgeNodeBetweenLayers': '26',
+        'org.eclipse.elk.layered.spacing.edgeEdgeBetweenLayers': '22',
         'org.eclipse.elk.padding': '[top=28,left=28,bottom=28,right=28]'
       },
       children,
@@ -244,10 +356,16 @@ export class ElkLayoutEngine implements LayoutEngine {
     const edgeLayouts: Record<string, EdgeLayout> = {};
     collectEdgesRecursive(result, offsets, edgeLayouts);
 
+    const bounds = {
+      width: Math.max(280, Math.ceil(result.width || 400)),
+      height: Math.max(160, Math.ceil(result.height || 240))
+    };
+    resolveEdgeLabelCollisions(view, edgeLayouts, bounds);
+
     return {
       source: 'auto',
-      width: Math.max(280, Math.ceil(result.width || 400)),
-      height: Math.max(160, Math.ceil(result.height || 240)),
+      width: bounds.width,
+      height: bounds.height,
       nodes: nodeRects,
       edges: edgeLayouts
     };

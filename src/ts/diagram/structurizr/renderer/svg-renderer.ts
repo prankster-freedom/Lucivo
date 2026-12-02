@@ -148,27 +148,65 @@ function renderEdge(
   let labelSvg = '';
   if (measured) {
     const pos = edgeLayout?.labelPosition || midpointOnPolyline(points);
-    const lx = Math.round(pos.x - measured.width / 2);
-    const ly = Math.round(pos.y - measured.height / 2);
-    const textEls: string[] = [];
-    let ty = ly + 15;
-    for (const line of measured.lines) {
-      textEls.push(
-        `<text x="${pos.x}" y="${ty}" text-anchor="middle" font-size="${EDGE_LABEL_FONT_SIZE}" font-family="${C4_FONT_FAMILY}" fill="var(--c4-edge-label-text, #1E293B)">${escapeHtml(line)}</text>`
-      );
-      ty += 14;
+    const badge = measured.stepBadge;
+    const hasCustomEdgeColor = !paint.stroke.startsWith('var(');
+    const badgeBg = hasCustomEdgeColor ? paint.stroke : 'var(--c4-step-badge-bg, #1168BD)';
+    const badgeText = hasCustomEdgeColor ? '#FFFFFF' : 'var(--c4-step-badge-text, #FFFFFF)';
+
+    if (badge && measured.lines.length === 0 && !measured.techLine) {
+      const bx = Math.round(pos.x - badge.width / 2);
+      const by = Math.round(pos.y - badge.height / 2);
+      labelSvg = [
+        '<g class="c4-edge-label c4-edge-label-step-only">',
+        `<g class="c4-step-badge" data-step-order="${escapeHtml(badge.text)}">`,
+        `<rect x="${bx}" y="${by}" width="${badge.width}" height="${badge.height}" rx="9" ry="9" fill="${badgeBg}" stroke="var(--c4-edge-label-bg, #FFFFFF)" stroke-width="2" />`,
+        `<text x="${pos.x}" y="${by + 12.5}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="${C4_FONT_FAMILY}" fill="${badgeText}">${escapeHtml(badge.text)}</text>`,
+        '</g>',
+        '</g>'
+      ].join('');
+    } else {
+      const lx = Math.round(pos.x - measured.width / 2);
+      const ly = Math.round(pos.y - measured.height / 2);
+      const textEls: string[] = [];
+      let badgeSvg = '';
+      let textCenterX = pos.x;
+
+      if (badge) {
+        const bx = lx + 7;
+        const by = Math.round(pos.y - badge.height / 2);
+        const badgeCx = Math.round((bx + badge.width / 2) * 10) / 10;
+        badgeSvg = [
+          `<g class="c4-step-badge" data-step-order="${escapeHtml(badge.text)}">`,
+          `<rect x="${bx}" y="${by}" width="${badge.width}" height="${badge.height}" rx="9" ry="9" fill="${badgeBg}" />`,
+          `<text x="${badgeCx}" y="${by + 12.5}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="${C4_FONT_FAMILY}" fill="${badgeText}">${escapeHtml(badge.text)}</text>`,
+          '</g>'
+        ].join('');
+        const textAreaLeft = bx + badge.width + 6;
+        const textAreaRight = lx + measured.width - 8;
+        textCenterX = Math.round((textAreaLeft + textAreaRight) / 2);
+      }
+
+      const totalTextH = measured.lines.length * 14 + (measured.techLine ? 13 : 0);
+      let ty = badge ? Math.round(pos.y - totalTextH / 2) + 11 : ly + 15;
+      for (const line of measured.lines) {
+        textEls.push(
+          `<text x="${textCenterX}" y="${ty}" text-anchor="middle" font-size="${EDGE_LABEL_FONT_SIZE}" font-family="${C4_FONT_FAMILY}" fill="var(--c4-edge-label-text, #1E293B)">${escapeHtml(line)}</text>`
+        );
+        ty += 14;
+      }
+      if (measured.techLine) {
+        textEls.push(
+          `<text x="${textCenterX}" y="${ty}" text-anchor="middle" font-size="${EDGE_TECH_FONT_SIZE}" font-family="${C4_FONT_FAMILY}" fill="var(--c4-edge-label-sub, #475569)">${escapeHtml(measured.techLine)}</text>`
+        );
+      }
+      labelSvg = [
+        '<g class="c4-edge-label">',
+        `<rect x="${lx}" y="${ly}" width="${measured.width}" height="${measured.height}" rx="6" ry="6" fill="var(--c4-edge-label-bg, #FFFFFF)" stroke="var(--c4-edge-label-border, #CBD5E1)" stroke-width="1" />`,
+        badgeSvg,
+        ...textEls,
+        '</g>'
+      ].join('');
     }
-    if (measured.techLine) {
-      textEls.push(
-        `<text x="${pos.x}" y="${ty}" text-anchor="middle" font-size="${EDGE_TECH_FONT_SIZE}" font-family="${C4_FONT_FAMILY}" fill="var(--c4-edge-label-sub, #475569)">${escapeHtml(measured.techLine)}</text>`
-      );
-    }
-    labelSvg = [
-      '<g class="c4-edge-label">',
-      `<rect x="${lx}" y="${ly}" width="${measured.width}" height="${measured.height}" rx="6" ry="6" fill="var(--c4-edge-label-bg, #FFFFFF)" stroke="var(--c4-edge-label-border, #CBD5E1)" stroke-width="1" />`,
-      ...textEls,
-      '</g>'
-    ].join('');
   }
 
   return [

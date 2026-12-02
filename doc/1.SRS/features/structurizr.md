@@ -32,10 +32,10 @@ tags: ["Lucivo", "SRS", "structurizr", "C4モデル"]
 - **DSL 基本構文・Model 構文**:
   - **識別子スコープ**: `flat`（既定）および `hierarchical`（`!identifiers hierarchical`、ドット修飾参照 `ss.wa` / `ss.api.ctrl` およびブロック内相対・上位参照に対応。公式仕様に従い `group` は階層識別子に含めない）。
   - **定数・変数展開**: `!const` / `!constant`（再定義不可）および `!var`（再定義可）による `${NAME}` 文字列置換（未定義の `${...}` はそのまま保持）。
-  - **Model 要素・関係**: `person`, `softwareSystem`, `container`, `component`, `group`, `->`（ブロック内省略記法を含む）, `tags`, `description`, `technology`, `properties`（要素および関係ブロック内）。
+  - **Model 要素・関係**: `person`, `softwareSystem`, `container`, `component`, `group`, `[identifier =] <source> -> <destination>`（関係への識別子束縛およびブロック内省略記法を含む）, `tags`, `description`, `technology`, `properties`（要素および関係ブロック内）。
   - **レイアウト・メタ情報**: `autoLayout [tb|bt|lr|rl] [rankSep] [nodeSep]`, `title`, `description`, `default`。`views` が省略または空の場合は、既定の `systemLandscape`（`include *`）を 1 件自動生成する。
 - **未対応構文とエラーの扱い**:
-  - 未対応構文（`!include`, `!script`, `!docs`, `!adrs`, `!elements`, `!relationships`, 外部 URL の `theme`, `deploymentEnvironment`, `dynamic`, `deployment` 等）は描画を止めずに安全にスキップし、図の隅に控えめな警告バッジ（クリックで行番号と理由を展開）を表示する。
+  - 未対応構文（`!include`, `!script`, `!docs`, `!adrs`, `!elements`, `!relationships`, 外部 URL の `theme`, `deploymentEnvironment`, `deployment` 等）は描画を止めずに安全にスキップし、図の隅に控えめな警告バッジ（クリックで行番号と理由を展開）を表示する。
   - 波括弧不一致など致命的な構文エラーのみ行番号付きのエラーパネルを表示する。
 - **背景・根拠**: Structurizr の最大の価値は「1 つのアーキテクチャモデルから複数ビューを一貫生成し、階層を行き来できること」にある。Mermaid の C4 記法へ変換すると 1 図＝1 静的コードブロックに分解され、モデルの一貫性やビュー間のつながり、Lucivo の配色制御が失われるため、内部 IR と独自 SVG レンダラーを採用する。また論理（Model/View）と座標（`ViewLayout`）を分離し、将来の `workspace.json` 手動座標再現へ独自方言なしで拡張できる設計とする。
 - **採らなかった案**:
@@ -44,7 +44,12 @@ tags: ["Lucivo", "SRS", "structurizr", "C4モデル"]
 
 ### FR-STRUCTURIZR-002: 多ビュー切替・階層ドリルダウン・Implied relationships
 
-- **対応ビュー種別**: `systemLandscape`, `systemContext`, `container`, `component`（Code 図は対象外）。
+- **対応ビュー種別**: `systemLandscape`, `systemContext`, `container`, `component`, `dynamic`（Code 図は対象外）。
+- **`dynamic` ビュー（相互作用フロー図）**:
+  - `dynamic <*|softwareSystem|container> [key] [description] { ... }` により、ユースケースや処理フローに沿ったステップ番号付きの相互作用図を描画する。
+  - 暗黙の連番（`1`, `2`, ...）、明示順序プレフィックス（`1: a -> b ...`）、関係識別子参照（`[order:] <relationshipId> [description] [technology]`）、および波括弧ブロック（`{ { ... } { ... } }` または連続 `{ ... }`）による並列シーケンス採番に対応する。
+  - ステップの説明・技術・タグが省略された場合は、静的モデル（および暗黙的関係）の対応関係から引き継ぎ、ステップ番号バッジと多重エッジの重なり回避を適用して描画する。
+  - **採らなかった案**: Mermaid の `sequenceDiagram` へ変換する案（同一 Workspace 内の静的 C4 ビューとのスタイル統一・境界表現・ズームイン導線・配色トークン連動が失われるため）。
 - **暗黙的関係（Implied Relationships）**: 下位要素間の明示的関係から上位ビュー間の関係を自動集約して描画する。
 - **多ビュー切替 UI**: 複数ビューが存在するときのみ、カード内にビュー切替 UI（タブ。ビュー数が多い場合はドロップダウン）を表示する。単一ビューのときは切替 UI を隠しノイズを増やさない。
 - **階層ドリルダウン**: 下位ビュー（`softwareSystem` → `container`、`container` → `component`）が存在する要素にはズームインアイコンを配置し、クリックで下位ビューへ遷移するとともに、親ビューへ戻るパンくず導線を表示する。

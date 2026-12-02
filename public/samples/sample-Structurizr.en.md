@@ -1,6 +1,6 @@
 ---
 title: Structurizr (C4 Model) Sample
-description: Explore multi-view switching (System Landscape / System Context / Container / Component), hierarchical drill-down, and Stage Show view navigation from a single Structurizr DSL model
+description: Explore multi-view switching (System Landscape / System Context / Container / Component / Dynamic), hierarchical drill-down, and Stage Show view navigation from a single Structurizr DSL model
 author: Lucivo
 tags: [Structurizr, C4 Model, Architecture]
 ---
@@ -277,11 +277,95 @@ workspace "Filtered & Expressions Demo" "Official filtered view and expression p
 }
 ```
 
-## 5. Official Cookbook Patterns Including Unimplemented Syntax (Safe Skip & Warning Badge)
+## 5. `dynamic` Views — Numbered Interactions & Parallel Sequences (Official Cookbook)
 
-This example combines supported static views with [Structurizr DSL Cookbook](https://docs.structurizr.com/dsl/cookbook) constructs that Lucivo does not yet render: `deploymentEnvironment` / `deploymentNode` / `containerInstance`, `deployment` views, `dynamic` views, and external `theme` URLs.
+Using the official [Structurizr DSL Dynamic View](https://docs.structurizr.com/dsl/cookbook/dynamic-view/) and [Parallel Sequences](https://docs.structurizr.com/dsl/cookbook/dynamic-view-parallel/) syntax, you can illustrate scenario-specific interaction flows with step badges.
 
-Instead of failing the entire diagram, Lucivo safely skips unsupported constructs, renders the supported views (`Landscape` / `Containers`), and shows a subtle warning badge (`⚠ Unsupported syntax`) in the corner so you can inspect skipped lines.
+- Supports automatic numbering (`1`, `2`, ...), explicit step prefixes (`1:`), and relationship identifier references (`rel = a -> b`).
+- Parallel blocks (`{ { ... } { ... } }`) share the same step number and merge cleanly before advancing to the next step. Omitted descriptions or technologies are inherited from the static model relationships.
+
+```structurizr
+workspace "Dynamic Order Checkout" "Dynamic view example for order checkout" {
+  model {
+    customer = person "Customer" "Places an order"
+    shop = softwareSystem "E-Commerce Platform" {
+      web = container "Web Storefront" "Customer SPA" "TypeScript"
+      api = container "Order API" "Order orchestration" "Go"
+      stockDb = container "Inventory DB" "Stock reservation store" "PostgreSQL" {
+        tags "Database"
+      }
+      auditQueue = container "Audit Stream" "Order event log" "Kafka" {
+        tags "Queue"
+      }
+    }
+    paymentGw = softwareSystem "Payment Gateway" "External card processing SaaS" {
+      tags "External"
+    }
+
+    submitOrder = customer -> web "Clicks Place Order" "HTTPS"
+    web -> api "Submits order request" "JSON / HTTPS"
+    api -> stockDb "Reserves stock" "SQL"
+    api -> paymentGw "Authorizes payment" "HTTPS"
+    api -> auditQueue "Publishes OrderPlaced event" "Async" {
+      tags "Async"
+    }
+    api -> web "Returns order confirmation" "JSON / HTTPS"
+  }
+
+  views {
+    dynamic shop "CheckoutFlow" "Parallel validation during checkout" {
+      title "Order Checkout Use Case (Dynamic View / Parallel Steps)"
+      submitOrder
+      web -> api "Creates order" {
+        {
+          api -> stockDb "Locks and reserves inventory"
+        }
+        {
+          api -> paymentGw "Authorizes card payment"
+        }
+      }
+      api -> auditQueue
+      api -> web "Returns order number"
+      autoLayout lr
+    }
+
+    container shop "StaticContainers" {
+      include *
+      title "Static Container Architecture (Container View)"
+      autoLayout lr
+    }
+
+    theme default
+
+    styles {
+      element "Database" {
+        shape Cylinder
+        background #2563eb
+        color #ffffff
+      }
+      element "Queue" {
+        shape Pipe
+        background #0f766e
+        color #ffffff
+      }
+      element "External" {
+        background #64748b
+        color #ffffff
+      }
+      relationship "Async" {
+        color #d97706
+        dashed true
+      }
+    }
+  }
+}
+```
+
+## 6. Official Cookbook Patterns Including Unimplemented Syntax (Safe Skip & Warning Badge)
+
+This example combines supported views (`Landscape` / `Containers` / `RequestPastOrders`) with [Structurizr DSL Cookbook](https://docs.structurizr.com/dsl/cookbook) constructs that Lucivo does not yet render: `deploymentEnvironment` / `deploymentNode` / `containerInstance`, `deployment` views, and external `theme` URLs.
+
+Instead of failing the entire diagram, Lucivo safely skips unsupported constructs, renders the supported views, and shows a subtle warning badge (`⚠ Warnings`) in the corner so you can inspect skipped lines.
 
 ```structurizr view=Containers
 workspace "Cookbook Unimplemented Features" "Safe skip demonstration" {

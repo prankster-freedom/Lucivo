@@ -2,7 +2,7 @@
  * tests/structurizr-core.test.cjs
  *
  * Structurizr（C4 モデル）コアモジュール（info-string / lexer / parser / view-resolver /
- * text-metrics / layout-engine / elk-layout / svg-renderer）の単体テスト（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-001〜005, TC-STRUCTURIZR-020〜023）。
+ * text-metrics / layout-engine / elk-layout / svg-renderer）の単体テスト（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-001〜005, TC-STRUCTURIZR-020〜024）。
  * 実行: node tests/structurizr-core.test.cjs
  */
 'use strict';
@@ -161,16 +161,16 @@ workspace "E-Commerce" "オンラインストア構成" {
 
   const ws = parseStructurizrDsl(sampleDsl);
   assert.strictEqual(ws.name, 'E-Commerce');
-  assert.strictEqual(ws.views.length, 4);
-  // 未対応構文が安全スキップされ警告収集されていること
+  assert.strictEqual(ws.views.length, 5);
+  // 未対応構文が安全スキップされ警告収集されていること（dynamic は対応済みのため警告されない）
   assert.ok(ws.warnings.some(w => w.code === 'UNSUPPORTED_DIRECTIVE' && w.message.includes('!include')));
   assert.ok(ws.warnings.some(w => w.code === 'UNSUPPORTED_SYNTAX' && w.message.includes('deploymentEnvironment')));
-  assert.ok(ws.warnings.some(w => w.code === 'UNSUPPORTED_SYNTAX' && w.message.includes('dynamic')));
+  assert.ok(!ws.warnings.some(w => w.message.includes('dynamic')));
   assert.ok(ws.warnings.some(w => w.code === 'THEME_IGNORED'));
   assert.strictEqual(ws.styles.elements.length, 1);
   assert.strictEqual(ws.styles.elements[0].shape, 'Cylinder');
 
-  // 4. 暗黙的関係（Implied Relationships）と 4 種ビュー解決
+  // 4. 暗黙的関係（Implied Relationships）と 5 種ビュー解決
   const implied = buildImpliedRelationships(ws.elements, ws.relationships);
   const byIdentifier = {};
   for (const el of Object.values(ws.elements)) {
@@ -189,7 +189,7 @@ workspace "E-Commerce" "オンラインストア構成" {
   assert.ok(!implied.some(r => r.sourceId === byIdentifier.shop.id && r.destinationId === byIdentifier.api.id));
 
   const resolvedViews = resolveAllStructurizrViews(ws);
-  assert.strictEqual(resolvedViews.length, 4);
+  assert.strictEqual(resolvedViews.length, 5);
 
   const landscape = resolvedViews[0];
   assert.strictEqual(landscape.spec.key, 'Landscape');
@@ -706,6 +706,132 @@ workspace "Filtered Views" {
   assert.strictEqual(f2.edges[0].description, 'B to C');
   // Group A はノードが除外されたため境界も消えていること
   assert.deepStrictEqual(f2.boundaries.map(b => b.label), ['Group B']);
+
+  // 15. Phase 2c (TC-STRUCTURIZR-024): dynamic ビュー（連番・並列 { { } { } }・明示順序・関係識別子束縛・継承・往復ラベル分離）
+  const dynamicDsl = `
+workspace "Dynamic Checkout" {
+  !identifiers hierarchical
+
+  model {
+    customer = person "顧客"
+    shop = softwareSystem "Shop" {
+      web = container "Web UI" "SPA" "TypeScript"
+      api = container "Order API" "REST" "Go" {
+        ctrl = component "CheckoutCtrl"
+        svc = component "OrderSvc"
+        ctrl -> svc "注文検証"
+      }
+      db = container "Order DB" "PostgreSQL" "PostgreSQL" {
+        tags "Database"
+      }
+      audit = container "Audit Queue" "Kafka" "Kafka"
+      authRel = web -> api "注文リクエスト送信" "JSON / HTTPS"
+      api -> db "在庫ロック" "SQL"
+      api -> audit "監査ログ発行" "Kafka" {
+        tags "Async"
+      }
+      api -> web "注文完了応答" "JSON / HTTPS"
+    }
+    pay = softwareSystem "Payment SaaS"
+    shop.api -> pay "与信確保" "HTTPS"
+    submitRel = customer -> shop.web "注文確定押下" "HTTPS"
+  }
+
+  views {
+    dynamic shop "CheckoutFlow" "決済確定フロー" {
+      submitRel
+      web -> api "注文作成依頼" {
+        {
+          api -> db "在庫数をロック"
+          db -> api "ロック完了"
+        }
+        {
+          api -> pay
+        }
+      }
+      api -> audit
+      10: api -> web "注文番号返却"
+      autoLayout lr
+    }
+
+    dynamic shop.api "ApiInternalFlow" {
+      title "API 内部コンポーネントフロー"
+      web -> ctrl "POST /orders"
+      ctrl -> svc
+      svc -> db "INSERT orders"
+      autoLayout tb
+    }
+
+    dynamic * "SystemFlow" {
+      customer -> shop "注文する"
+      shop -> pay "決済する"
+      autoLayout lr
+    }
+
+    component shop.api "ApiComponents" {
+      include *
+    }
+
+    styles {
+      relationship "Async" {
+        color #d97706
+        dashed true
+      }
+    }
+  }
+}
+`;
+  const dynWs = parseStructurizrDsl(dynamicDsl);
+  assert.strictEqual(dynWs.warnings.length, 0, `unexpected dynamic warnings: ${JSON.stringify(dynWs.warnings)}`);
+  const dynViews = Object.fromEntries(resolveAllStructurizrViews(dynWs).map(v => [v.spec.key, v]));
+
+  const checkout = dynViews.CheckoutFlow;
+  assert.ok(checkout);
+  assert.strictEqual(checkout.title, '決済確定フロー');
+  assert.strictEqual(checkout.subtitle, 'Dynamic');
+  // ステップ順: 1(submitRel), 2(web->api), 並列1: 3(api->db)->4(db->api), 並列2: 3(api->pay), 合流後: 5(api->audit), 明示: 10(api->web)
+  assert.deepStrictEqual(checkout.edges.map(e => e.stepOrder), ['1', '2', '3', '4', '3', '5', '10']);
+  // モデル関係からの description / technology / tags 継承
+  assert.strictEqual(checkout.edges[0].description, '注文確定押下');
+  assert.strictEqual(checkout.edges[0].technology, 'HTTPS');
+  assert.strictEqual(checkout.edges[1].description, '注文作成依頼'); // 上書き
+  assert.strictEqual(checkout.edges[1].technology, 'JSON / HTTPS'); // モデルから継承
+  assert.strictEqual(checkout.edges[4].description, '与信確保'); // 省略時はモデルから継承
+  assert.ok(checkout.edges[5].tags.includes('Async')); // タグもモデル関係から継承
+  // Shop の Software System 境界とドリルダウンが生成されること
+  assert.ok(checkout.boundaries.some(b => b.kind === 'scope' && b.label === 'Shop'));
+  const apiNodeInCheckout = checkout.nodes.find(n => n.element.identifier === 'shop.api');
+  assert.strictEqual(apiNodeInCheckout.drillDownViewKey, 'ApiComponents');
+
+  // 往復エッジ（web -> api と api -> web、api -> db と db -> api）を含む ELK レイアウトと SVG 描画検証
+  const checkoutLayout = await computeViewLayout(checkout, dynWs.styles, elkEngine);
+  const checkoutSvg = renderStructurizrSvg(checkout, checkoutLayout, dynWs.styles);
+  assert.ok(checkoutSvg.includes('class="c4-step-badge"'));
+  assert.ok(checkoutSvg.includes('data-step-order="1"'));
+  assert.ok(checkoutSvg.includes('data-step-order="5"'));
+  assert.ok(checkoutSvg.includes('data-step-order="10"'));
+  assert.ok(checkoutSvg.includes('#d97706'), 'custom Async relationship color reflected');
+  // ラベル位置が互いに衝突していないこと
+  const labelPositions = checkout.edges.map(e => checkoutLayout.edges[e.id]?.labelPosition).filter(Boolean);
+  assert.strictEqual(labelPositions.length, checkout.edges.length);
+  for (let i = 0; i < labelPositions.length; i += 1) {
+    for (let j = i + 1; j < labelPositions.length; j += 1) {
+      const dist = Math.hypot(labelPositions[i].x - labelPositions[j].x, labelPositions[i].y - labelPositions[j].y);
+      assert.ok(dist >= 20, `edge labels ${i} and ${j} should not overlap (dist=${dist})`);
+    }
+  }
+
+  // Container スコープの dynamic ビュー（Component 境界）
+  const apiInternal = dynViews.ApiInternalFlow;
+  assert.strictEqual(apiInternal.title, 'API 内部コンポーネントフロー');
+  assert.ok(apiInternal.boundaries.some(b => b.kind === 'scope' && b.label === 'Order API'));
+  assert.deepStrictEqual(apiInternal.edges.map(e => e.stepOrder), ['1', '2', '3']);
+  assert.strictEqual(apiInternal.edges[1].description, '注文検証');
+
+  // ワイルドカード (*) スコープの dynamic ビュー（暗黙的関係 shop -> pay も継承可能）
+  const sysFlow = dynViews.SystemFlow;
+  assert.deepStrictEqual(sysFlow.edges.map(e => e.stepOrder), ['1', '2']);
+  assert.strictEqual(sysFlow.boundaries.length, 0);
 
   console.log('PASS: structurizr-core.test.cjs (all assertions passed)');
 }

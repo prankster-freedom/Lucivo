@@ -14,11 +14,18 @@ export interface MeasuredNodeLayout {
   topOffset: number;
 }
 
+export interface MeasuredStepBadge {
+  text: string;
+  width: number;
+  height: number;
+}
+
 export interface MeasuredEdgeLabel {
   width: number;
   height: number;
   lines: string[];
   techLine?: string;
+  stepBadge?: MeasuredStepBadge;
 }
 
 export const C4_FONT_FAMILY = "'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif";
@@ -183,9 +190,30 @@ export function measureNodeBox(
 }
 
 export function measureEdgeLabel(rel: StructurizrRelationship): MeasuredEdgeLabel | null {
+  const stepText = rel.stepOrder ? rel.stepOrder.trim() : '';
+  const hasStep = stepText.length > 0;
   const hasDesc = Boolean(rel.description && rel.description.trim());
   const hasTech = Boolean(rel.technology && rel.technology.trim());
-  if (!hasDesc && !hasTech) return null;
+  if (!hasStep && !hasDesc && !hasTech) return null;
+
+  let stepBadge: MeasuredStepBadge | undefined;
+  if (hasStep) {
+    const badgeTextW = measureTextWidth(stepText, 10.5, true);
+    stepBadge = {
+      text: stepText,
+      width: Math.max(18, Math.ceil(badgeTextW + 10)),
+      height: 18
+    };
+  }
+
+  if (stepBadge && !hasDesc && !hasTech) {
+    return {
+      width: stepBadge.width + 6,
+      height: stepBadge.height + 6,
+      lines: [],
+      stepBadge
+    };
+  }
 
   const maxTextW = 160;
   const lines = hasDesc ? wrapMixedText(rel.description || '', maxTextW, EDGE_LABEL_FONT_SIZE, false, 2) : [];
@@ -201,12 +229,15 @@ export function measureEdgeLabel(rel: StructurizrRelationship): MeasuredEdgeLabe
 
   const padX = 10;
   const padY = 5;
+  const badgeExtraW = stepBadge ? stepBadge.width + 7 : 0;
   const textH = lines.length * 14 + (techLine ? 13 : 0);
+  const innerH = stepBadge ? Math.max(stepBadge.height, textH) : textH;
 
   return {
-    width: Math.ceil(Math.max(48, Math.min(maxTextW + padX * 2, maxLineW + padX * 2))),
-    height: Math.ceil(textH + padY * 2),
+    width: Math.ceil(Math.max(48, Math.min(maxTextW + badgeExtraW + padX * 2, maxLineW + badgeExtraW + padX * 2))),
+    height: Math.ceil(innerH + padY * 2),
     lines,
-    techLine
+    techLine,
+    stepBadge
   };
 }

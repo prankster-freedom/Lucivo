@@ -205,6 +205,8 @@ body[data-appearance="light"] {
   --c4-edge-label-border: #CBD5E1;
   --c4-edge-label-text: #1E293B;
   --c4-edge-label-sub: #475569;
+  --c4-step-badge-bg: #1168BD;
+  --c4-step-badge-text: #FFFFFF;
 }
 
 body[data-appearance="dark"] {
@@ -232,6 +234,8 @@ body[data-appearance="dark"] {
   --c4-edge-label-border: #475569;
   --c4-edge-label-text: #F1F5F9;
   --c4-edge-label-sub: #CBD5E1;
+  --c4-step-badge-bg: #38BDF8;
+  --c4-step-badge-text: #0F172A;
 }
 
 /* Visual モード: スタイル・カスタムトーンの 4 色トークン（--vs-c1〜c4）に連動 */
@@ -255,6 +259,8 @@ body[data-appearance="dark"] {
   --c4-edge-label-bg: var(--vs-card-bg, #FFFFFF);
   --c4-edge-label-border: var(--vs-card-border, #CBD5E1);
   --c4-edge-label-text: var(--text-primary, #0F172A);
+  --c4-step-badge-bg: color-mix(in oklab, var(--vs-c1, #2563EB) 84%, #0F172A);
+  --c4-step-badge-text: #FFFFFF;
 }
 
 .lucivo-structurizr-bar,

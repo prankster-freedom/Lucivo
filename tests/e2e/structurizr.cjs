@@ -480,6 +480,113 @@ workspace "Phase 2b Filter Demo" {
         && p2bCoupling.hasWeb && p2bCoupling.hasApi && p2bCoupling.hasWorker && !p2bCoupling.hasCustomer
         && page.consoleErrors.length === 0;
       record('TC-STRUCTURIZR-016', ok49, JSON.stringify({ p2bInitial, p2bSync, p2bCoupling, errors: page.consoleErrors }));
+
+      // TC-STRUCTURIZR-017: Phase 2c（dynamic ビュー・並列ステップ・番号バッジ・往復ラベル非重複・SVG 実色展開）
+      const PHASE2C_MD = `# Phase 2c Dynamic View
+ 
+\`\`\`structurizr
+workspace "Dynamic Demo" {
+  model {
+    customer = person "顧客"
+    shop = softwareSystem "EC 基盤" {
+      web = container "Web ストア" "SPA" "TypeScript"
+      api = container "注文 API" "REST" "Go"
+      db = container "在庫 DB" "PostgreSQL" "PostgreSQL" {
+        tags "Database"
+      }
+    }
+    pay = softwareSystem "決済 SaaS"
+
+    submitRel = customer -> web "注文ボタンを押す" "HTTPS"
+    web -> api "注文作成リクエスト" "JSON / HTTPS"
+    api -> db "在庫引当" "SQL"
+    api -> pay "カード与信確保" "HTTPS" {
+      tags "Payment"
+    }
+    api -> web "注文完了レスポンス" "JSON / HTTPS"
+  }
+
+  views {
+    dynamic shop "OrderFlow" {
+      title "注文確定フロー（Dynamic）"
+      submitRel
+      web -> api "注文作成を依頼" {
+        {
+          api -> db
+        }
+        {
+          api -> pay
+        }
+      }
+      api -> web "注文番号を返却"
+      autoLayout lr
+    }
+
+    styles {
+      element "Database" {
+        shape Cylinder
+        background #2563eb
+        color #ffffff
+      }
+      relationship "Payment" {
+        color #dc2626
+        dashed false
+      }
+    }
+  }
+}
+\`\`\`
+`;
+      await setDocument(page, PHASE2C_MD);
+      await waitStructurizrReady(page);
+
+      const p2cState = await page.evaluate(() => {
+        const svg = document.querySelector('#standard-doc-container svg.lucivo-c4-svg');
+        const warnBadge = document.querySelector('#standard-doc-container .c4-warning-badge');
+        const stepOrders = svg
+          ? Array.from(svg.querySelectorAll('.c4-step-badge')).map(el => el.getAttribute('data-step-order'))
+          : [];
+        const labelRects = svg
+          ? Array.from(svg.querySelectorAll('.c4-edge-label')).map(el => {
+              const r = el.getBoundingClientRect();
+              return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+            })
+          : [];
+        let hasLabelOverlap = false;
+        for (let i = 0; i < labelRects.length; i += 1) {
+          for (let j = i + 1; j < labelRects.length; j += 1) {
+            const a = labelRects[i];
+            const b = labelRects[j];
+            const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (overlapX > 1 && overlapY > 1) {
+              hasLabelOverlap = true;
+            }
+          }
+        }
+        const exported = svg ? window.LucivoStructurizr.serializeExportSvg(svg) : '';
+        return {
+          viewKey: svg ? svg.getAttribute('data-c4-view-key') : null,
+          hasWarnBadge: Boolean(warnBadge),
+          stepOrders,
+          labelCount: labelRects.length,
+          hasLabelOverlap,
+          hasInheritedDesc: svg ? (svg.textContent || '').includes('在庫引当') : false,
+          hasPaymentColor: svg ? svg.outerHTML.toLowerCase().includes('#dc2626') : false,
+          exportClean: exported.includes('c4-step-badge') && !/var\(--c4-/.test(exported)
+        };
+      });
+
+      const ok50 = p2cState.viewKey === 'OrderFlow'
+        && !p2cState.hasWarnBadge
+        && JSON.stringify(p2cState.stepOrders) === JSON.stringify(['1', '2', '3', '3', '4'])
+        && p2cState.labelCount === 5
+        && !p2cState.hasLabelOverlap
+        && p2cState.hasInheritedDesc
+        && p2cState.hasPaymentColor
+        && p2cState.exportClean
+        && page.consoleErrors.length === 0;
+      record('TC-STRUCTURIZR-017', ok50, JSON.stringify({ p2cState, errors: page.consoleErrors }));
     } finally {
       await page.close();
     }
