@@ -170,4 +170,39 @@ function loadAnalyticsModule(versionString) {
   assert.ok(mismatchRes.errors.some(e => e.includes('analyticsId がストック定義と一致しません')));
 }
 
+// 7. オプトアウト設定による計測抑止と ga-disable フラグ・HTML スニペット確認
+{
+  const { exports: mod, window: win } = loadAnalyticsModule('0.20.0 (build id: 555)');
+  const store = new Map();
+  const mockStorage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: k => { store.delete(k); }
+  };
+  assert.strictEqual(mod.isAnalyticsOptedOut(mockStorage), false);
+  mod.setAnalyticsOptedOut(true, mockStorage, win);
+  assert.strictEqual(mod.isAnalyticsOptedOut(mockStorage), true);
+  assert.strictEqual(store.get(mod.ANALYTICS_OPT_OUT_KEY), '1');
+  assert.strictEqual(win[`ga-disable-${mod.GA_MEASUREMENT_ID}`], true);
+
+  assert.strictEqual(
+    mod.trackWebEvent('design_style_select', { design_style: 'cards' }, {
+      version: '0.20.0 (build id: 555)',
+      protocol: 'https:',
+      webdriver: false,
+      optedOut: mod.isAnalyticsOptedOut(mockStorage)
+    }),
+    false
+  );
+  assert.strictEqual(win.dataLayer.length, 0);
+
+  mod.setAnalyticsOptedOut(false, mockStorage, win);
+  assert.strictEqual(mod.isAnalyticsOptedOut(mockStorage), false);
+  assert.strictEqual(win[`ga-disable-${mod.GA_MEASUREMENT_ID}`], false);
+
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('lucivo-analytics-opt-out'));
+  assert.ok(indexHtml.includes('ga-disable-G-WJ131YM4CX'));
+}
+
 console.log('analytics.test.cjs: all assertions passed');

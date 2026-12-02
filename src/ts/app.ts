@@ -72,7 +72,8 @@ import {
 import {
   setupFrontMatterToggle,
   setupAnimationToggle,
-  setupAmbientEffectsToggle
+  setupAmbientEffectsToggle,
+  setupAnalyticsOptOutToggle
 } from './ui/display-settings';
 import { takePresentFromUrl, startPendingPresent } from './ui/present-modes';
 import { setupMuseumLightSetting } from './ui/museum-light-setting';
@@ -429,6 +430,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setupFrontMatterToggle();
   setupAnimationToggle();
   setupAmbientEffectsToggle();
+  setupAnalyticsOptOutToggle();
   setupMuseumLightSetting();
   setupFormatter();
   setupDocumentLinks();

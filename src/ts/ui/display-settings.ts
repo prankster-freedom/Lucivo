@@ -1,6 +1,7 @@
 import { state, runtime } from './state';
 import { showToast } from './toast';
 import { toggleStageLights } from './stage-host';
+import { isAnalyticsOptedOut, setAnalyticsOptedOut } from './analytics';
 import { onLangChange, t } from '../i18n';
 
 // フロントマターの表示 ON / OFF。モードにかかわらず効き、モードを切り替えても状態を保つ（DD-MARKDOWN-083）
@@ -77,5 +78,25 @@ export function setupAmbientEffectsToggle(): void {
   toggle.addEventListener('change', () => {
     setAmbientEffectsEnabled(toggle.checked);
     showToast(toggle.checked ? t('settings.ambientOnToast') : t('settings.ambientOffToast'));
+  });
+}
+
+// Web 版の利用状況計測（GTM / GA4）の説明表示とオプトアウト切替（FR-WORKSPACE-010, DD-WORKSPACE-050）。
+// スタンドアロン版（file://）では計測コードがないため項目自体を表示しない。
+export function setupAnalyticsOptOutToggle(): void {
+  const section = document.getElementById('setting-analytics-section');
+  if (!section) return;
+  const isWeb = typeof window !== 'undefined' && window.location && window.location.protocol !== 'file:';
+  section.hidden = !isWeb;
+  if (!isWeb) return;
+
+  const toggle = document.getElementById('setting-analytics-enabled') as HTMLInputElement | null;
+  if (!toggle) return;
+  const optedOut = isAnalyticsOptedOut();
+  if (optedOut) setAnalyticsOptedOut(true);
+  toggle.checked = !optedOut;
+  toggle.addEventListener('change', () => {
+    setAnalyticsOptedOut(!toggle.checked);
+    showToast(toggle.checked ? t('settings.analyticsOnToast') : t('settings.analyticsOffToast'));
   });
 }
