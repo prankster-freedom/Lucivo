@@ -2,6 +2,16 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.0.0 (2026-12-03)
+
+- feat(diagram): Added Web Edition support in Structurizr DSL for `dynamic` views (step-numbered interaction flow diagrams) and `deploymentEnvironment` / `deployment` views
+- feat(math-plot): Expanded math plotting support for piecewise functions (`cases`), cube roots, logarithms with bases, and additional elementary functions
+- feat(workspace): Added an "About Lucivo" dialog in Settings (covering licenses, network/security, and OSS support policy) along with Web Edition analytics disclosure and an opt-out toggle
+- fix(safari): Added official Safari support and fixed local font reference errors, fullscreen exit behavior, and startup issues on Safari
+- fix(visual): Fixed an issue where switching from Code view back to Canvas reset the A4 2-column booklet layout
+- fix(museum-walk): Waited for wall images to finish loading before placement and improved wall subheading wrapping and foreground perspective scaling in the Great Hall
+- fix(security): Strengthened input validation and sanitization around public URL loading and rendering
+
 ## 0.20.0 (2026-12-02)
 
 - feat!(visual): Redesigned the Visual Mode layout menu into five purpose-built options (`Slide (16:10)`, `Vertical Scroll`, `A4 Portrait (1 col)`, `A4 Portrait (2 col)`, and `A4 Landscape (2 col)`). Paginated layouts now keep identical page breaks and column flow across desktop, tablet, smartphone, and print, with magazine-style 2-column booklet typography and automatic slide layout switching during Stage Show. Removed the `ratio` URL parameter and legacy `layout=page` / `layout=single` values in favor of `layout=slide|scroll|a4-portrait-1col|a4-portrait-2col|a4-landscape-2col` (breaking change)

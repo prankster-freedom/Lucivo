@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4モデル"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `0.20.0`
+- **Version**: `1.0.0`
 - **Language**: 日本語 | [English](README.en.md)
 
 Lucivo（ルシーヴォ）は、Markdown 文書・Mermaid ダイアグラム・Structurizr DSL による C4 モデル図をブラウザ単体で表示するビューアーです。ローカルの Markdown ファイルをそのまま開くだけで、「読むための軽快な仕様書」と「見せるための展示・講演品質」の 2 つの表示モードを瞬時に切り替えられます。
@@ -235,13 +235,16 @@ Visualモードでは、上部のスタイルバーから 4 種類のデザイ�
 
 直近の 2 版を載せています。過去のすべての版は [release-notes.md](release-notes.md) をご覧ください。
 
+### 1.0.0（2026-12-03）
+
+- feat(diagram): Web 版の Structurizr DSL で、`dynamic` ビュー（ステップ番号付きの相互作用フロー図）および `deploymentEnvironment` / `deployment` ビュー（配置図）に対応しました
+- feat(math-plot): 数式プロットで区分的関数（`cases`）、立方根、底付き対数などの初等関数の対応を拡充しました
+- feat(workspace): 「その他（アプリ設定）」に、ライセンス・外部通信・セキュリティ・サポート方針を確認できる「Lucivo について」画面と、Web 版の利用状況計測の説明・オフ切り替え（オプトアウト）を追加しました
+- fix(safari): Safari を正式サポート対象に加え、Safari 環境でのローカルフォント参照エラーおよび全画面解除・起動時の不具合を修正しました
+- fix(visual): Code ビューで編集後に Canvas へ戻ると A4 2 段組み表示が解除される不具合を修正しました
+- fix(museum-walk): ミュージアム・ウォークで、壁の画像読み込み完了を待ってから配置するようにし、壁の小見出し折り返しと広間手前層の遠近表示を改善しました
+- fix(security): 公開 URL 読み込みおよび画面描画まわりのセキュリティ検証・サニタイズを強化しました
+
 ### 0.20.0（2026-12-02）
 
 - feat!(visual): Visualモードの誌面メニューを用途別の 5 選択肢（`スライド（16:10）`・`縦スクロール`・`A4縦 冊子（1段）`・`A4縦 冊子（2段）`・`A4横 冊子（2段）`）へ刷新しました。ページ区切りの 4 用途では PC・タブレット・スマートフォン・印刷で同じページ割り・段組みを保ち、冊子 2 段組みやステージ発表時のスライド自動連動にも対応しました。あわせて URL パラメータの `ratio` および旧 `layout=page` / `layout=single` を廃止し、`layout=slide|scroll|a4-portrait-1col|a4-portrait-2col|a4-landscape-2col` に統一しました（互換性のない変更）
-
-### 0.19.0（2026-12-01）
-
-- feat(diagram): Web 版の Structurizr DSL で、階層識別子（`!identifiers hierarchical`）、定数・変数の展開（`!const` / `!constant` / `!var`）、内蔵の `default` テーマ、`filtered` ビューおよび式フィルタに対応し、サンプルを追加しました
-- feat(visual): ページ単位表示に表示倍率（`Fit`・`1:n`・`n:1`）を追加し、画面の解像度によらず 1 ページの文字数や組版をそろえて表示できるようにしました。狭い画面向けのコンパクトなメニューにも対応し、高速モードと Visual モードのシングルページは常に表示幅に合わせて広がります
-- feat(visual): Visual モードの印刷・PDF 出力で、各ページの右下隅にトップページへのリンク付き Lucivo ロゴを表示するようにしました
-- fix(file-io): 公開 URL の文書から別の URL の文書を開いたあと、ブラウザの「戻る」「進む」で元の文書と往復できるようにしました
