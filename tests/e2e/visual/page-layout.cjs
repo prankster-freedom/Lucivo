@@ -138,4 +138,156 @@ async function testPageLayoutConstant(browser) {
     JSON.stringify({ slideOk, resizeOk, bookletOk, slide: brief(slideRuns), resize: { before: before.scale, after: after.scale, kept }, booklets: bookletResults, bookletErrors }));
 }
 
-module.exports = { testPageLayoutConstant };
+// 主要モード間の状態遷移と 2 段組み組版維持（#549, TC-VISUAL-075）
+async function testModeStateTransitions(browser) {
+  const md = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
+  const page = await openStagePage(browser, { viewport: { width: 1440, height: 900 } });
+  page.on('dialog', d => d.accept());
+
+  const readState = () => page.evaluate(() => ({
+    isVisual: state.isVisualMode,
+    viewMode: state.viewMode,
+    appearance: state.appearance,
+    layout: document.documentElement.dataset.visualLayout || null,
+    stateLayout: state.visualLayout,
+    attr: document.documentElement.dataset.pageRatio || null,
+    twoColCount: document.querySelectorAll('#visual-stage-container .pf-two-col-grid').length,
+    slabs: document.querySelectorAll('#visual-stage-container .exhibition-slab').length,
+    readOnly: (document.getElementById('markdown-editor')).readOnly
+  }));
+
+  const appendParagraphViaInput = async (extraText) => {
+    await page.evaluate(extra => {
+      const ed = document.getElementById('markdown-editor');
+      ed.value += extra;
+      ed.dispatchEvent(new Event('input', { bubbles: true }));
+    }, extraText);
+    await page.waitForTimeout(450);
+    await waitRendered(page);
+  };
+
+  const replaceHeadingViaInput = async (from, to) => {
+    await page.evaluate(([f, t]) => {
+      const ed = document.getElementById('markdown-editor');
+      ed.value = ed.value.replace(f, t);
+      ed.dispatchEvent(new Event('input', { bubbles: true }));
+    }, [from, to]);
+    await page.waitForTimeout(450);
+    await waitRendered(page);
+  };
+
+  const perLayout = {};
+  for (const layoutId of ['a4-portrait-2col', 'a4-landscape-2col']) {
+    await page.click('#btn-file-menu');
+    await page.click('#menu-sample-visual');
+    await page.waitForTimeout(600);
+    await waitRendered(page);
+    if (!(await page.evaluate(() => state.isVisualMode))) {
+      await page.click('#btn-visual-mode');
+      await waitRendered(page);
+    }
+    await page.evaluate(id => {
+      document.querySelector('[data-view-mode="canvas"]')?.click();
+      document.querySelector(`#layout-menu [data-layout-id="${id}"]`)?.click();
+    }, layoutId);
+    await page.waitForTimeout(800);
+    await waitPageFit(page);
+    const base = await readState();
+
+    // (1) Canvas -> Code -> 編集ボタン押下 -> 末尾に標準章を追記（差分描画）-> Canvas 復帰
+    await page.click('[data-view-mode="editor"]');
+    await page.waitForTimeout(150);
+    await page.click('#btn-edit-unlock');
+    const unlocked = await page.evaluate(() => !(document.getElementById('markdown-editor')).readOnly);
+    await appendParagraphViaInput('\n\n## 状態遷移追加章\n\n第1段落です。十分に標準章となるテキストを含めます。\n\n第2段落です。2段組みの対象になることを確認します。\n');
+    await page.click('[data-view-mode="canvas"]');
+    await page.waitForTimeout(500);
+    await waitPageFit(page);
+    const afterIncremental = await readState();
+
+    // (2) Code -> 先頭タイトル変更（全体再描画）-> Canvas 復帰
+    await page.click('[data-view-mode="editor"]');
+    await page.waitForTimeout(150);
+    await replaceHeadingViaInput('# ', '# 変更後: ');
+    await page.click('[data-view-mode="canvas"]');
+    await page.waitForTimeout(500);
+    await waitPageFit(page);
+    const afterFull = await readState();
+
+    // (3) Code -> 編集 -> Split 復帰 -> Canvas 復帰
+    await page.click('[data-view-mode="editor"]');
+    await page.waitForTimeout(150);
+    await appendParagraphViaInput('\nさらに追記した段落です。\n');
+    await page.click('[data-view-mode="split"]');
+    await page.waitForTimeout(500);
+    await waitPageFit(page);
+    const afterSplit = await readState();
+    await page.click('[data-view-mode="canvas"]');
+    await page.waitForTimeout(400);
+    await waitPageFit(page);
+    const afterSplitToCanvas = await readState();
+
+    // (4) Code -> 高速モード往復・外観 Dark 切替 -> Canvas 復帰
+    await page.click('[data-view-mode="editor"]');
+    await page.waitForTimeout(150);
+    await page.click('#btn-mode-fast');
+    await page.waitForTimeout(300);
+    await page.click('#btn-visual-mode');
+    await page.waitForTimeout(300);
+    await page.click('#btn-theme-toggle');
+    await page.waitForTimeout(300);
+    await page.click('[data-view-mode="canvas"]');
+    await page.waitForTimeout(500);
+    await waitPageFit(page);
+    const afterModeToggle = await readState();
+    // Light に戻しておく
+    await page.click('#btn-theme-toggle');
+    await page.waitForTimeout(300);
+    await waitPageFit(page);
+
+    // (5) Code -> 編集 -> そのままステージ発表起動 -> Escape 終了 -> Canvas 復帰
+    await page.click('[data-view-mode="editor"]');
+    await page.waitForTimeout(150);
+    await appendParagraphViaInput('\n発表前追記。\n');
+    await page.click('#btn-stage-show');
+    await page.waitForTimeout(500);
+    await waitPageFit(page);
+    const duringShow = await readState();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await page.click('[data-view-mode="canvas"]');
+    await page.waitForTimeout(500);
+    await waitPageFit(page);
+    const afterShow = await readState();
+
+    const ok = base.twoColCount > 0
+      && unlocked
+      && afterIncremental.layout === layoutId && afterIncremental.stateLayout === layoutId
+      && afterIncremental.twoColCount >= base.twoColCount
+      && afterFull.layout === layoutId && afterFull.stateLayout === layoutId
+      && afterFull.twoColCount >= base.twoColCount
+      && afterSplit.viewMode === 'split' && afterSplit.layout === layoutId && afterSplit.twoColCount >= base.twoColCount
+      && afterSplitToCanvas.viewMode === 'canvas' && afterSplitToCanvas.twoColCount >= base.twoColCount
+      && afterModeToggle.isVisual && afterModeToggle.appearance === 'dark' && afterModeToggle.layout === layoutId && afterModeToggle.twoColCount >= base.twoColCount
+      && duringShow.layout === 'slide' && duringShow.twoColCount === 0
+      && afterShow.layout === layoutId && afterShow.stateLayout === layoutId && afterShow.twoColCount >= base.twoColCount;
+
+    perLayout[layoutId] = {
+      ok,
+      baseCols: base.twoColCount,
+      incCols: afterIncremental.twoColCount,
+      fullCols: afterFull.twoColCount,
+      splitCols: afterSplit.twoColCount,
+      modeCols: afterModeToggle.twoColCount,
+      showCols: duringShow.twoColCount,
+      afterShowCols: afterShow.twoColCount
+    };
+  }
+
+  const errors = page.consoleErrors.slice();
+  await page.close();
+  const allOk = Object.values(perLayout).every(r => r.ok) && errors.length === 0;
+  record('TC-VISUAL-075', allOk, JSON.stringify({ perLayout, errors }));
+}
+
+module.exports = { testPageLayoutConstant, testModeStateTransitions };
