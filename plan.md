@@ -1,90 +1,87 @@
 # Lucivo v1.0.0 作業計画書（進捗管理）
 
-- **最終更新**: 2026-12-02 08:22 JST
-- **ベース版**: `0.20.0`（`main` 先頭: PR `#544` マージ後 `48d014a`、オープン PR 0 件）
-- **リリース刻み方**: 案 A（段階的昇格: フェーズ・小単位で `main` へ順次自動 FF マージ。`release/*` は全条件達成後に実施）
+- **最終更新**: 2026-12-02 14:37 JST
+- **ベース版**: `0.20.0`（`main` 先頭: PR `#548` マージ後 `13fb01f`、オープン PR 0 件、`version 1.0.0` オープン Issue 0 件）
+- **Canary プレビュー状態**: `Deploy`（`run_id: 46817759559`、2026-12-02 14:32 JST 完了）により `main`（`13fb01f`）がテスト用 URL（`https://prankster-freedom.github.io/Lucivo/preview/`）へ `0.20.1-canary (build id: 46817759559)` として配置済み
+- **リリース刻み方**: 案 A（段階的昇格: フェーズ・小単位で `main` へ順次自動 FF マージ完了。`release/v1.0.0` は Canary 確認・ユーザー指示後に実施）
 
-## 確定方針（2026-12-02 07:38 JST ユーザー確定事項）
+## 確定方針と最終確認状況
+
+- **`version 1.0.0` マイルストーン全 21 件クローズ完了**:
+  - 残課題だった `#495`（PR `#544`）・`#488`（PR `#545`）・`#522`（PR `#546`）・`#523`（PR `#547`）・`#395`（PR `#548`）のすべてが `main` へ自動 FF マージ済み。
+  - `lucivo-v0.20.0` 以降にクローズされた Issue のマイルストーン記入漏れ・クローズ漏れは 0 件。
 - **`#421`（ミュージアム・ウォーク縦欠け）**: 実機で再発なし確認のため **クローズ済み**。
 - **`#240`（Web 版 Mermaid 分割読込）**: 先行計測スパイク完了のうえ、v1.0.0 では現行 UMD 据え置き（案 A）とし **`version 1.1.0` へ移動済み**。
-- **`#163`（`markdownlint` 依存 `katex` 脆弱性）**: 配布物に実害なしのため **`version 1.0.1` へ移動済み**（v1.0.0 リリース直前に上流解消を再確認）。なお開発依存 `eslint` 配下の `minimatch` High 3 件は PR `#544` にて **`11.0.10` 更新・解消済み**。
+- **`#163`（`markdownlint` 依存 `katex` 脆弱性）**: 配布物に実害なしのため **`version 1.0.1` へ移動済み**。
+  - **2026-12-02 14:34 JST 直前再確認結果**: 上流 `micromark-extension-math@3.1.0` が依然 `katex: ^0.16.0` を要求しており、修正版 `katex@0.19.1` への非破壊更新は未提供（`npm audit` は Critical 0 / High 0 / Moderate 0 / Low 3 のみ）。開発依存 `minimatch` High 3 件は PR `#544` で `11.0.10` に更新・解消済み。
 - **`#474`（OneDrive 共有リンク対応検討）**: `1.0.0` スコープ外（`1.1.0` 以降）。
-- **`#495`（`no-tc` 残 5 件と `--strict=no-tc`）**: PR `#544` にて残 3 件の自動テスト追加・2 件の設計規約分離・`npm run lint` への `--strict=no-tc` 追加を完了し **クローズ済み**。
-- **`#395`（Safari 相当 WebKit E2E・正式サポート化）**: v1.0.0 対象（案 A）で確定。主要スイート群を別ジョブ `test-webkit` で実行し、`showOpenFilePicker` / CDP タッチ依存テストは Chromium 限定またはフォールバック試験へ分岐、`FR-FILEIO-014`（外部更新自動反映）は Chromium 限定と仕様書・`README.md` に明記、`word-break: auto-phrase` は Chromium の漸進的強化として WebKit E2E では非対応許容とする。
-- **CodeQL Alert `#27`**（`src/ts/ui/url-loader.ts:489` `js/request-forgery` Critical）: クライアント `fetch()`（`credentials: 'omit'`・`DD-FILEIO-070` 記載済み）のため False positive として Dismiss 判断を **ユーザー確認待ち**（他 22 件は解消済み）。
+- **CodeQL Alert `#27`**（`src/ts/ui/url-loader.ts:489` `js/request-forgery` Critical）: ブラウザ単体 `fetch()`（`credentials: 'omit'`・`DD-FILEIO-070` 記載済み）のため False positive として Dismiss 判断を **ユーザー確認待ち**（他 22 件は解消済み、PR `#548` および `main` Push 時の CodeQL も `pass`）。
 
-## 推奨実行順（`version 1.0.0` 残 4 件）
-以下を上から直列で実施する（複数 PR の同時オープン禁止）。
+## 次の工程（正式リリース `v1.0.0` 最終関門）
 
-1. **`#488`: `stage.js` を `StageHost` 契約へ分離**（`swe2` → `swe3` → `test`、難易度: 高・推奨モデル: 上位）— **計画・`swe2` 設計案提示済み、ユーザー承認待ち**
-2. **`#522`: Structurizr `dynamic` ビュー（相互作用フロー図）対応**（`swe1`〜`test`、難易度: 高・推奨モデル: 上位）
-3. **`#523`: Structurizr `deploymentEnvironment` / `deployment` ビュー対応**（`#522` 完了後に直列、難易度: 高・推奨モデル: 上位）
-4. **`#395`: WebKit E2E（`test-webkit` ジョブ）追加＋対応ブラウザ仕様明記**（`swe1`〜`test`、難易度: 高・推奨モデル: 上位）
-5. **リリース最終関門**: CodeQL Alert `#27` の最終扱い確認、`#163` 上流解消有無の直前確認後、**ユーザーからの明示指示を受けてから** `release/v1.0.0` ブランチ作成・`/self-approve` を実施（勝手に出荷しない）。
+1. **ユーザーによる確認事項**:
+   - Canary テスト用 URL（`https://prankster-freedom.github.io/Lucivo/preview/`、版表記 `0.20.1-canary (build id: 46817759559)`）での最終動作確認
+   - CodeQL Alert `#27`（`src/ts/ui/url-loader.ts:489`）の GitHub Security 画面での Dismiss 可否判断
+2. **ユーザーからの明示指示後に実施する正式リリース作業（`release` スキル + `doc/9.運用資料_リリース手順.md`）**:
+   - `lucivo-v0.20.0..main`（26 コミット）から利用者視点・日英両方の `1.0.0` リリースノート案を作成し、**【承認】** を得る
+   - `main`（`13fb01f`）から `release/v1.0.0` ブランチを作成し、`package.json`・`README.md`・`README.en.md`・`release-notes.md`・`release-notes.en.md` の 5 ファイルのみを更新して `chore(release): Lucivo v1.0.0` でコミット・PR 作成する
+   - ユーザーが PR に `/self-approve` コメント → 自動 FF マージ → `Release`（`lucivo-v1.0.0` タグ・`Lucivo-v1.0.0.zip` 付き GitHub Release）→ `Deploy`（公開用 `/` および `/preview/` 更新）完了を確認し、マイルストーン `version 1.0.0` をクローズする
 
 ## 全 22 件ステータス表
 
-| Phase | Issue  | タイトル                                      | 状態                       | 担当・備考                               |
-| :---- | :----- | :-------------------------------------------- | :------------------------- | :--------------------------------------- |
-| 0     | `#513` | `test` スキルへ機能 NG / 性能 NG 区別を反映   | **完了**                   | PR `#534` (02:35 JST マージ)             |
-| 0     | `#515` | 日本語・JST 違反防止 Stop フック追加          | **完了**                   | PR `#534` (02:35 JST マージ)             |
-| 1a    | `#532` | `tools/`・`tests/` CodeQL High 4 件解消       | **完了**                   | PR `#535` (03:16 JST マージ)             |
-| 1a    | `#531` | Actions ワークフロー CodeQL 3 件解消          | **完了**                   | PR `#535` (03:16 JST マージ)             |
-| 1a    | (衛生) | `npm audit` `cross-spawn` Critical 解消       | **完了**                   | PR `#535` (`7.0.6 -> 7.1.2`, Critical 0) |
-| -     | (`Ref #513`) | `TC-WORKSPACE-035` スクロール待機修正   | **完了**                   | PR `#536` (03:23 JST マージ)             |
-| 1b    | `#530` | `src/ts/` 正規表現・乱数 CodeQL High 5 件解消 | **完了**                   | PR `#537` (04:16 JST マージ、5/5 解消)   |
-| 1b    | `#529` | `assetUrl`・`applyStaticI18n` DOM XSS High 10 件解消 | **完了**            | PR `#537` (04:16 JST マージ、10/10 解消) |
-| 1b    | `#528` | `fetchMarkdownFromUrl` SSRF Critical 1 件対応 | **完了（アラート1件確認待ち）** | PR `#537` (04:16 JST マージ)。`credentials: 'omit'` + `DD-FILEIO-070` 根拠追記。Open Alert `#27`（旧 `#4`、`url-loader.ts:489`）のみユーザー確認後 Dismiss 判断 |
-| 2     | `#489` | `ui/state.ts` 責務分離・`runtime` 型付け      | **完了**                   | PR `#542` (05:33 JST マージ)             |
-| 2     | `#490` | `file-menu.ts`/`folder-browser.ts` 循環依存解消 | **完了**                 | PR `#543` (05:59 JST マージ)             |
-| 2     | `#488` | `stage.js` を `StageHost` 契約へ分離          | **計画・`swe2` 案提示済み（承認待ち）** | `swe2`→`swe3`→`test`        |
-| 3     | `#527` | 数式補足グラフ: `cases`・初等関数拡充         | **完了**                   | PR `#539` (04:42 JST マージ)             |
-| 3     | `#522` | Structurizr: `dynamic` ビュー対応             | 未着手                     | 上位モデル・大型                         |
-| 3     | `#523` | Structurizr: `deployment` ビュー対応          | 未着手                     | `#522` 後直列・大型                      |
-| 4     | `#385` | ミュージアム・ウォーク画像含む壁パーツ計測修正 | **完了**                  | PR `#540` (04:54 JST マージ)             |
-| 4     | `#387` | 広間流れ図ノード層の額縁はみ出し修正          | **完了**                   | PR `#541` (05:09 JST マージ)             |
-| 4     | `#389` | 壁小見出し 1〜2 字落ち折り返し改善            | **完了**                   | PR `#541` (05:09 JST マージ)             |
-| 4     | `#421` | 門題名・壁文字の縦欠け／実機非表示            | **完了（クローズ）**       | 実機（Pixel 7 Pro）で再発なし確認（2026-12-02 07:38 JST クローズ） |
-| 4     | `#130` | 発表モード共通関門 `TC-MODE-003` 強化検討     | **完了**                   | PR `#541` (05:09 JST マージ)             |
-| 5     | `#240` | Web 版 Mermaid 図種別分割読込                 | **`version 1.1.0` へ延期** | スパイク完了。v1.0.0 は UMD 据え置き（案 A）確定 |
-| 5     | `#395` | Safari 相当 (WebKit) E2E 追加・正式サポート化 | **方針確定・未実装**       | v1.0.0 対象（案 A: `test-webkit` 別ジョブ＋非互換仕様明記） |
-| 5     | `#495` | `no-tc` 43 件仕分け・`--strict=no-tc` 判断    | **完了（クローズ）**       | PR `#538`・`#544` (08:19 JST マージ) で全解消＋`--strict=no-tc` 有効化 |
-| 5     | `#163` | `markdownlint` 依存 `katex` 脆弱性（保留）    | **`version 1.0.1` へ延期** | 配布物実害なし。開発依存 `minimatch` は PR `#544` で `11.0.10` 更新済み |
+| Phase | Issue  | タイトル                                        | 状態                       | 担当・備考                               |
+| :---- | :----- | :---------------------------------------------- | :------------------------- | :--------------------------------------- |
+| 0     | `#513` | `test` スキルへ機能 NG / 性能 NG 区別を反映     | **完了**                   | PR `#534` (02:35 JST マージ)             |
+| 0     | `#515` | 日本語・JST 違反防止 Stop フック追加            | **完了**                   | PR `#534` (02:35 JST マージ)             |
+| 1a    | `#532` | `tools/`・`tests/` CodeQL High 4 件解消         | **完了**                   | PR `#535` (03:16 JST マージ)             |
+| 1a    | `#531` | Actions ワークフロー CodeQL 3 件解消            | **完了**                   | PR `#535` (03:16 JST マージ)             |
+| 1a    | (衛生) | `npm audit` `cross-spawn` Critical 解消         | **完了**                   | PR `#535` (`7.0.6 -> 7.1.2`, Critical 0) |
+| -     | (`Ref #513`) | `TC-WORKSPACE-035` スクロール待機修正     | **完了**                   | PR `#536` (03:23 JST マージ)             |
+| 1b    | `#530` | `src/ts/` 正規表現・乱数 CodeQL High 5 件解消   | **完了**                   | PR `#537` (04:16 JST マージ、5/5 解消)   |
+| 1b    | `#529` | `assetUrl`・`applyStaticI18n` DOM XSS High 10 件解消 | **完了**              | PR `#537` (04:16 JST マージ、10/10 解消) |
+| 1b    | `#528` | `fetchMarkdownFromUrl` SSRF Critical 1 件対応   | **完了（Alert `#27` Dismiss 判断待ち）** | PR `#537` (04:16 JST マージ)。`credentials: 'omit'` + `DD-FILEIO-070` 記載済み |
+| 2     | `#489` | `ui/state.ts` 責務分離・`runtime` 型付け        | **完了**                   | PR `#542` (05:33 JST マージ)             |
+| 2     | `#490` | `file-menu.ts`/`folder-browser.ts` 循環依存解消 | **完了**                   | PR `#543` (05:59 JST マージ)             |
+| 2     | `#488` | `stage.js` を `StageHost` 契約へ分離            | **完了**                   | PR `#545` (09:00 JST マージ)             |
+| 3     | `#527` | 数式補足グラフ: `cases`・初等関数拡充           | **完了**                   | PR `#539` (04:42 JST マージ)             |
+| 3     | `#522` | Structurizr: `dynamic` ビュー対応               | **完了**                   | PR `#546` (09:36 JST マージ)             |
+| 3     | `#523` | Structurizr: `deployment` ビュー対応            | **完了**                   | PR `#547` (10:18 JST マージ)             |
+| 4     | `#385` | ミュージアム・ウォーク画像含む壁パーツ計測修正  | **完了**                   | PR `#540` (04:54 JST マージ)             |
+| 4     | `#387` | 広間流れ図ノード層の額縁はみ出し修正            | **完了**                   | PR `#541` (05:09 JST マージ)             |
+| 4     | `#389` | 壁小見出し 1〜2 字落ち折り返し改善              | **完了**                   | PR `#541` (05:09 JST マージ)             |
+| 4     | `#421` | 門題名・壁文字の縦欠け／実機非表示              | **完了（クローズ）**       | 実機（Pixel 7 Pro）で再発なし確認（07:38 JST クローズ） |
+| 4     | `#130` | 発表モード共通関門 `TC-MODE-003` 強化検討       | **完了**                   | PR `#541` (05:09 JST マージ)             |
+| 5     | `#240` | Web 版 Mermaid 図種別分割読込                   | **`version 1.1.0` へ延期** | スパイク完了。v1.0.0 は UMD 据え置き（案 A）確定 |
+| 5     | `#395` | Safari 相当 (WebKit) E2E 追加・正式サポート化   | **完了**                   | PR `#548` (14:31 JST マージ、`test-webkit` 43 スイート PASS) |
+| 5     | `#495` | `no-tc` 43 件仕分け・`--strict=no-tc` 判断      | **完了**                   | PR `#538`・`#544` (08:19 JST マージ) で全解消＋`--strict=no-tc` 有効化 |
+| 5     | `#163` | `markdownlint` 依存 `katex` 脆弱性（保留）      | **`version 1.0.1` へ延期** | 配布物実害なし。14:34 JST 再確認でも上流未解消（Low 3 件のみ） |
 
 ## PR 実行ログ
 
-- **PR `#534`** (`#513`, `#515`): `feature/Gemini-test-skill-and-stop-hook` → `main` 自動 FF マージ完了（2026-12-02 02:35 JST）
-- **PR `#535`** (`#532`, `#531`, `cross-spawn`): `feature/Gemini-codeql-tools-workflows` → `main` 自動 FF マージ完了（2026-12-02 03:16 JST）
-- **PR `#536`** (`TC-WORKSPACE-035`, `Ref #513`): `feature/Gemini-fix-tc-workspace-035` → `main` 自動 FF マージ完了（2026-12-02 03:23 JST）
-- **PR `#537`** (`#530`, `#529`, `#528`): `feature/Gemini-codeql-product-security` → `main` 自動 FF マージ完了（2026-12-02 04:16 JST、初回 CI タイムアウト分析→2 回目で PASS、CodeQL 15/16 解消・残 Alert `#27`）
-- **PR `#538`** (`Ref #495`): `feature/Gemini-traceability-triage` → `main` 自動 FF マージ完了（2026-12-02 04:22 JST、`no-tc` 43→5 件）
-- **PR `#539`** (`#527`): `feature/Gemini-math-plot-expansion` → `main` 自動 FF マージ完了（2026-12-02 04:42 JST）
-- **PR `#540`** (`#385`): `feature/Gemini-mw-image-measure` → `main` 自動 FF マージ完了（2026-12-02 04:54 JST）
-- **PR `#541`** (`#389`, `#387`, `#130`, `Ref #513`): `feature/Gemini-mw-polish-and-gate` → `main` 自動 FF マージ完了（2026-12-02 05:09 JST）
-- **PR `#542`** (`#489`): `feature/Gemini-refactor-ui-state` → `main` 自動 FF マージ完了（2026-12-02 05:33 JST）
-- **PR `#543`** (`#490`): `feature/Gemini-refactor-fileio-deps` → `main` 自動 FF マージ完了（2026-12-02 05:59 JST）
-- **PR `#544`** (`#495`, `minimatch`): `feature/Gemini-traceability-and-minimatch` → `main` 自動 FF マージ完了（2026-12-02 08:19 JST、`no-tc` 0 件化・`--strict=no-tc` 有効化・`minimatch` `11.0.10` 更新）
+- **PR `#534`** (`#513`, `#515`): `main` 自動 FF マージ完了（2026-12-02 02:35 JST）
+- **PR `#535`** (`#532`, `#531`, `cross-spawn`): `main` 自動 FF マージ完了（2026-12-02 03:16 JST）
+- **PR `#536`** (`TC-WORKSPACE-035`, `Ref #513`): `main` 自動 FF マージ完了（2026-12-02 03:23 JST）
+- **PR `#537`** (`#530`, `#529`, `#528`): `main` 自動 FF マージ完了（2026-12-02 04:16 JST）
+- **PR `#538`** (`Ref #495`): `main` 自動 FF マージ完了（2026-12-02 04:22 JST）
+- **PR `#539`** (`#527`): `main` 自動 FF マージ完了（2026-12-02 04:42 JST）
+- **PR `#540`** (`#385`): `main` 自動 FF マージ完了（2026-12-02 04:54 JST）
+- **PR `#541`** (`#389`, `#387`, `#130`, `Ref #513`): `main` 自動 FF マージ完了（2026-12-02 05:09 JST）
+- **PR `#542`** (`#489`): `main` 自動 FF マージ完了（2026-12-02 05:33 JST）
+- **PR `#543`** (`#490`): `main` 自動 FF マージ完了（2026-12-02 05:59 JST）
+- **PR `#544`** (`#495`, `minimatch`): `main` 自動 FF マージ完了（2026-12-02 08:19 JST）
+- **PR `#545`** (`#488`): `main` 自動 FF マージ完了（2026-12-02 09:00 JST）
+- **PR `#546`** (`#522`): `main` 自動 FF マージ完了（2026-12-02 09:36 JST）
+- **PR `#547`** (`#523`): `main` 自動 FF マージ完了（2026-12-02 10:18 JST）
+- **PR `#548`** (`#395`): `main` 自動 FF マージ完了（2026-12-02 14:31 JST）→ `Deploy` `46817759559` 完了（14:32 JST）
 
-## 先行スパイク・テスト改善メモ
+## `v1.0.0` リリースノート作成対象の主な変更（`lucivo-v0.20.0..13fb01f`）
 
-### `#513` テスト基盤改善（PR `#536` および Batch 2-A）
-- **`TC-WORKSPACE-035`（`show-and-pointer.cjs`）**: 固定短時間待ちによる CI 負荷遅延時の取り違えを廃止し、2 段階待機 `pressAndSettle()`（移動開始待ち→800ms 安定＋`!dataset.pageFit`）＋状態遷移 `waitForFunction` へ修正。
-- **`testMuseumWalk` スイート分割（`tests/e2e/modes/museum-walk.cjs`）**: PR `#537` 初回 CI で全スイート 1.5〜1.8 倍遅延により 420s タイムアウトが発生したため、独立コンテキストで完結する `TC-PRESENTMODE-111`〜`114`, `118`, `119` を `testMuseumWalkFeatures`（`timeoutMs: 240000`）へ分離（ローカル 6/6 PASS, 85.5s）。
-
-### `#240` Web 版 Mermaid 図種別分割読込の実測（2026-12-02 JST）
-- **構成比較**:
-  - 現行 1 ファイル UMD (`public/vendor/mermaid.min.js`): **5,537,838 bytes**（1 ファイル）
-  - ESM 分割 (`node_modules/mermaid/dist/mermaid.esm.min.mjs` + `chunks/mermaid.esm.min/`): チャンク **210 ファイル（計 24,638,109 bytes）**
-- **ローカル実測値（Playwright Chromium）**:
-  - **UMD (`mermaid.min.js`)**: `flowchart` 初回描画 **687 ms**（読込 80 ms, 5.54 MB）／`sequence` **845 ms**（読込 79 ms, 5.54 MB）／`notation_sample.md`（多図種）**3,063 ms**（読込 104 ms, 5.54 MB）
-  - **ESM (`mermaid.esm.min.mjs`)**: `flowchart` 初回描画 **473 ms**（29 `.mjs` リクエスト, **2,493,370 bytes**, 55% 減）／`sequence` **112 ms**（22 `.mjs` リクエスト, **864,623 bytes**, 84% 減）
-- **所見**: 転送量（55〜84% 減）と単一図種の初回評価時間（特に sequence 845ms → 112ms）には明確な改善がある一方、210 ファイルの同梱管理・`EXPORT_URLS`（HTML エクスポート時の外部 ESM/UMD 参照）・20〜30 リクエスト発生時の高レイテンシ回線での影響について `swe2` 判断が必要。
-
-### `#395` Safari 相当（WebKit）棚卸し（2026-12-02 JST）
-- **Playwright WebKit スモーク結果**:
-  - 基本描画・KaTeX・Mermaid・Structurizr DSL・Visual モード・数式補足グラフ・ステージ発表（開始＆`Esc` 終了）・ミュージアム・ウォーク（開始＆`Esc` 終了）のすべてが **コンソールエラー 0 件で動作**（ただし初回スモーク試行時のみステージ発表の `Esc` 終了待ちがタイムアウトしたため本実装時に注目確認要）。
-- **API / CSS サポート実測と E2E 影響箇所**:
-  - `window.showOpenFilePicker` / `showDirectoryPicker`: WebKit 非対応（`false`）。`folder-and-search.cjs` / `loading-and-save.cjs` のモックテストと外部更新自動反映（`FR-FILEIO-010`）の扱いを分岐要。
-  - `word-break: auto-phrase`: WebKit 非対応（`false`）。`rendering.cjs:383`、`museum-walk.cjs:149`（`TC-PRESENTMODE-108`）、`cover-and-tables.cjs:699` の `wordBreak === 'auto-phrase'` アサーションが WebKit で失敗するため、仕様・判定見直しが必要。
-  - `text-wrap: balance` / `text-wrap: pretty` / `color-mix(in oklab, ...)`: WebKit で対応（すべて `true`）。
-  - CDP 依存（`newCDPSession`）: `show-and-pointer.cjs` や `museum-walk.cjs` のタッチピンチ/スワイプ試験は WebKit 非対応のため Chromium 限定化または別手段が必要。
+- **feat（新機能・対応拡大）**:
+  - Safari を正式サポートブラウザに追加し、Chromium 系（Google Chrome / Microsoft Edge）および Safari の双方で動作保証・自動検証を行う体制へ拡大（`#395`、`NFR-009`）
+  - Structurizr DSL の `dynamic` ビュー（ステップ番号付き相互作用フロー図）および `deploymentEnvironment` / `deployment` ビュー（配置図・入れ子ノード・インフラノード・インスタンス描画）に対応（`#522`, `#523`）
+  - 数式の補足グラフで区分的関数（`cases`）、立方根（`\sqrt[3]{...}`）、底付き対数（`\log_b`）、および初等関数・誤差関数（`erf` 等）の描画に対応（`#527`）
+- **fix（不具合・品質・セキュリティ修正）**:
+  - Safari / WebKit 環境でのスタンドアロン版 KaTeX フォント参照エラーを解消し、ステージ発表およびミュージアム・ウォークでの全画面表示からの `Esc` 一発終了と高速モードからの起動時二重描画解消を反映（`#395`）
+  - ミュージアム・ウォークで画像を含む壁パーツの読み込み前計測による床下はみ出し、広間流れ図の手前ノード層の額縁はみ出し、および壁小見出しの 1〜2 字落ち折り返しを修正（`#385`, `#387`, `#389`）
+  - 公開 URL 取得や静的文言・アセット URL 処理、正規表現サニタイズ等のセキュリティ強化を実施（`#528`, `#529`, `#530`）
+  - （内部整理のためリリースノート非掲載対象: `#488` `StageHost` 分離、`#489` `ui/state.ts` 分離、`#490` 循環依存解消、`#495` トレーサビリティ整備、CI / テスト改善 `#513`, `#515`, `#531`, `#532`, `#130`）
