@@ -31,6 +31,11 @@ const DEFAULT_THEME: StructurizrStyles = {
       tag: 'Component',
       background: '#85bbf0',
       color: '#000000'
+    },
+    {
+      tag: 'Infrastructure Node',
+      background: '#0f766e',
+      color: '#ffffff'
     }
   ],
   relationships: [

@@ -1,6 +1,6 @@
 ---
 title: Structurizr (C4 Model) Sample
-description: Explore multi-view switching (System Landscape / System Context / Container / Component / Dynamic), hierarchical drill-down, and Stage Show view navigation from a single Structurizr DSL model
+description: Explore multi-view switching (System Landscape / System Context / Container / Component / Dynamic / Deployment), hierarchical drill-down, and Stage Show view navigation from a single Structurizr DSL model
 author: Lucivo
 tags: [Structurizr, C4 Model, Architecture]
 ---
@@ -361,15 +361,96 @@ workspace "Dynamic Order Checkout" "Dynamic view example for order checkout" {
 }
 ```
 
-## 6. Official Cookbook Patterns Including Unimplemented Syntax (Safe Skip & Warning Badge)
+## 6. `deployment` Views — Nested Infrastructure & Instance Relationship Replication (Official Cookbook)
 
-This example combines supported views (`Landscape` / `Containers` / `RequestPastOrders`) with [Structurizr DSL Cookbook](https://docs.structurizr.com/dsl/cookbook) constructs that Lucivo does not yet render: `deploymentEnvironment` / `deploymentNode` / `containerInstance`, `deployment` views, and external `theme` URLs.
+Using the official [Structurizr DSL Deployment View](https://docs.structurizr.com/dsl/cookbook/deployment-view/) and [Deployment Groups](https://docs.structurizr.com/dsl/cookbook/deployment-groups/) syntax, you can map containers and software systems onto cloud or on-premises runtime infrastructure.
+
+- Supports arbitrarily nested `deploymentNode` hierarchies (including `instances` count badges), `infrastructureNode` elements (load balancers, DNS, gateways), and `containerInstance` / `softwareSystemInstance` mappings.
+- Static model relationships are automatically replicated between instances sharing a `deploymentGroup` within the same environment, preserving target element tags/shapes (such as `Cylinder` for `Database`) and drill-down links to child Component views.
+
+```structurizr
+workspace "Cloud Deployment Architecture" "Production cloud deployment example" {
+  model {
+    shop = softwareSystem "E-Commerce Platform" {
+      web = container "Web Storefront" "Customer SPA" "TypeScript / Nginx" {
+        tags "WebBrowser"
+      }
+      api = container "Order API" "Order & inventory REST API" "Go" {
+        ctrl = component "Order Controller" "Order intake endpoints" "HTTP Handler"
+        repo = component "Order Repository" "Persistence adapter" "SQLx"
+        ctrl -> repo "Persists order records"
+      }
+      db = container "Order DB" "Orders & catalog master" "PostgreSQL 16" {
+        tags "Database"
+      }
+
+      web -> api "API requests" "JSON / HTTPS"
+      api -> db "Reads & writes" "SQL / TLS"
+    }
+
+    prod = deploymentEnvironment "Production" {
+      deploymentNode "AWS Cloud" "Production cloud account" "ap-northeast-1" {
+        alb = infrastructureNode "Application Load Balancer" "HTTPS termination & L7 routing" "AWS ALB"
+
+        deploymentNode "ECS Cluster (Web Tier)" "Frontend runtime" "AWS Fargate" "" 2 {
+          webInst = containerInstance web
+        }
+
+        deploymentNode "ECS Cluster (App Tier)" "API runtime" "AWS Fargate" "" 4 {
+          apiInst = containerInstance api
+        }
+
+        deploymentNode "Amazon RDS" "Managed RDBMS" "Multi-AZ" {
+          dbInst = containerInstance db
+        }
+
+        alb -> webInst "Routes traffic" "HTTPS"
+      }
+    }
+  }
+
+  views {
+    deployment shop prod "ProdDeployment" {
+      include *
+      title "E-Commerce Platform — Production Deployment"
+      autoLayout lr
+    }
+
+    component api "ApiComponents" {
+      include *
+      title "Order API — Components (Drill-Down Target)"
+      autoLayout tb
+    }
+
+    theme default
+
+    styles {
+      element "WebBrowser" {
+        shape WebBrowser
+      }
+      element "Database" {
+        shape Cylinder
+        background #2563eb
+        color #ffffff
+      }
+    }
+  }
+}
+```
+
+## 7. Official Cookbook Patterns Including Unimplemented Syntax (Safe Skip & Warning Badge)
+
+This example combines supported views (`Landscape` / `Containers` / `RequestPastOrders` / `DevelopmentDeployment`) with [Structurizr DSL Cookbook](https://docs.structurizr.com/dsl/cookbook) constructs that Lucivo intentionally skips for browser-only offline safety: `!include`, `!docs`, `animation`, and external `theme` URLs.
 
 Instead of failing the entire diagram, Lucivo safely skips unsupported constructs, renders the supported views, and shows a subtle warning badge (`⚠ Warnings`) in the corner so you can inspect skipped lines.
 
 ```structurizr view=Containers
 workspace "Cookbook Unimplemented Features" "Safe skip demonstration" {
+  !docs docs
+
   model {
+    !include shared-elements.dsl
+
     customer = person "Customer" "Searches and purchases books"
     onlineBookStore = softwareSystem "Online Book Store" "Online bookstore" {
       tags "Core"
@@ -401,6 +482,11 @@ workspace "Cookbook Unimplemented Features" "Safe skip demonstration" {
 
     container onlineBookStore "Containers" {
       include *
+      animation {
+        customer
+        webapp
+        database
+      }
       title "Online Book Store — Containers"
       autoLayout lr
     }
@@ -414,6 +500,7 @@ workspace "Cookbook Unimplemented Features" "Safe skip demonstration" {
 
     deployment * development "DevelopmentDeployment" {
       include *
+      title "Development Environment (Deployment View)"
       autoLayout lr
     }
 

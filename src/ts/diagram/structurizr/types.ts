@@ -8,7 +8,11 @@ export type ElementKind =
   | 'person'
   | 'softwareSystem'
   | 'container'
-  | 'component';
+  | 'component'
+  | 'deploymentNode'
+  | 'infrastructureNode'
+  | 'softwareSystemInstance'
+  | 'containerInstance';
 
 export type ViewKind =
   | 'systemLandscape'
@@ -16,6 +20,7 @@ export type ViewKind =
   | 'container'
   | 'component'
   | 'dynamic'
+  | 'deployment'
   | 'filtered';
 
 export type AutoLayoutDirection = 'tb' | 'bt' | 'lr' | 'rl';
@@ -55,6 +60,10 @@ export interface StructurizrElement {
   description?: string;
   technology?: string;
   parentId?: string;
+  environment?: string;
+  instanceOfId?: string;
+  instances?: string;
+  deploymentGroups?: string[];
   groupPath: string[];
   tags: string[];
   properties: Record<string, string>;
@@ -108,6 +117,7 @@ export interface StructurizrViewSpec {
   key: string;
   kind: ViewKind;
   scopeElementId?: string;
+  environment?: string;
   title?: string;
   description?: string;
   includes: string[];
@@ -211,7 +221,9 @@ export interface ResolvedBoundary {
   id: string;
   label: string;
   sublabel?: string;
-  kind: 'scope' | 'group';
+  kind: 'scope' | 'group' | 'deploymentNode';
+  element?: StructurizrElement;
+  instances?: string;
   parentBoundaryId?: string;
   sourceOrder: number;
 }

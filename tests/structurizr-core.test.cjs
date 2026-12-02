@@ -2,7 +2,7 @@
  * tests/structurizr-core.test.cjs
  *
  * Structurizr（C4 モデル）コアモジュール（info-string / lexer / parser / view-resolver /
- * text-metrics / layout-engine / elk-layout / svg-renderer）の単体テスト（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-001〜005, TC-STRUCTURIZR-020〜024）。
+ * text-metrics / layout-engine / elk-layout / svg-renderer）の単体テスト（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-001〜005, TC-STRUCTURIZR-020〜025）。
  * 実行: node tests/structurizr-core.test.cjs
  */
 'use strict';
@@ -118,6 +118,8 @@ workspace "E-Commerce" "オンラインストア構成" {
         containerInstance web
       }
     }
+
+    custom "LegacyDevice" "Hardware"
   }
 
   views {
@@ -162,9 +164,10 @@ workspace "E-Commerce" "オンラインストア構成" {
   const ws = parseStructurizrDsl(sampleDsl);
   assert.strictEqual(ws.name, 'E-Commerce');
   assert.strictEqual(ws.views.length, 5);
-  // 未対応構文が安全スキップされ警告収集されていること（dynamic は対応済みのため警告されない）
+  // 未対応構文が安全スキップされ警告収集されていること（dynamic / deploymentEnvironment は対応済みのため警告されない）
   assert.ok(ws.warnings.some(w => w.code === 'UNSUPPORTED_DIRECTIVE' && w.message.includes('!include')));
-  assert.ok(ws.warnings.some(w => w.code === 'UNSUPPORTED_SYNTAX' && w.message.includes('deploymentEnvironment')));
+  assert.ok(ws.warnings.some(w => w.code === 'UNSUPPORTED_SYNTAX' && w.message.includes('custom')));
+  assert.ok(!ws.warnings.some(w => w.message.includes('deploymentEnvironment')));
   assert.ok(!ws.warnings.some(w => w.message.includes('dynamic')));
   assert.ok(ws.warnings.some(w => w.code === 'THEME_IGNORED'));
   assert.strictEqual(ws.styles.elements.length, 1);
@@ -832,6 +835,142 @@ workspace "Dynamic Checkout" {
   const sysFlow = dynViews.SystemFlow;
   assert.deepStrictEqual(sysFlow.edges.map(e => e.stepOrder), ['1', '2']);
   assert.strictEqual(sysFlow.boundaries.length, 0);
+
+  // 16. Phase 2d (TC-STRUCTURIZR-025): deploymentEnvironment / deploymentGroup / deployment ビュー解決・式フィルタ・レイアウト検証
+  const deploymentDsl = `
+workspace "Cloud Deployment" {
+  model {
+    shop = softwareSystem "Shop" {
+      web = container "Web UI" "SPA" "TypeScript"
+      api = container "Order API" "REST" "Go" {
+        ctrl = component "OrderCtrl"
+      }
+      db = container "Order DB" "Data" "PostgreSQL" {
+        tags "Database"
+      }
+      web -> api "Calls API" "HTTPS"
+      api -> db "Queries" "SQL"
+    }
+    extPay = softwareSystem "Payment SaaS" {
+      tags "External"
+    }
+    api -> extPay "Charges card" "HTTPS"
+
+    prod = deploymentEnvironment "Production" {
+      az1 = deploymentGroup "AZ-1"
+      az2 = deploymentGroup "AZ-2"
+
+      aws = deploymentNode "AWS Cloud" "Cloud" "ap-northeast-1" {
+        alb = infrastructureNode "ALB" "Load Balancer" "AWS ALB"
+
+        webCluster = deploymentNode "Web Cluster" "" "ECS Fargate" "" 2 {
+          web1 = containerInstance web az1,az2
+        }
+
+        az1Node = deploymentNode "Subnet AZ-1" {
+          deploymentGroup az1
+          api1 = containerInstance api
+          db1 = containerInstance db
+        }
+
+        az2Node = deploymentNode "Subnet AZ-2" {
+          deploymentGroup az2
+          api2 = containerInstance api
+          db2 = containerInstance db
+        }
+
+        standbyHost = deploymentNode "Cold Standby Host" "Empty VM" "EC2" {
+          instances "1..2"
+        }
+
+        alb -> web1 "Forwards HTTPS" "HTTPS"
+      }
+
+      saasCloud = deploymentNode "Stripe Cloud" {
+        payInst = softwareSystemInstance extPay az1,az2
+      }
+    }
+  }
+
+  views {
+    deployment * prod "FullProd" {
+      include *
+      title "本番環境全体配置図"
+      autoLayout lr
+    }
+
+    deployment shop "Production" "ShopScoped" {
+      include *
+      exclude standbyHost
+      autoLayout tb
+    }
+
+    deployment * prod "InfraAndDbOnly" {
+      include "element.type==InfrastructureNode || element.tag==Database"
+      autoLayout lr
+    }
+
+    component api "ApiComponents" {
+      include *
+    }
+
+    styles {
+      element "Database" {
+        shape Cylinder
+        background #2563eb
+        color #ffffff
+      }
+      element "Deployment Node" {
+        border solid
+      }
+    }
+  }
+}
+`;
+  const depWs = parseStructurizrDsl(deploymentDsl);
+  assert.strictEqual(depWs.warnings.length, 0, `unexpected deployment warnings: ${JSON.stringify(depWs.warnings)}`);
+  const depViews = Object.fromEntries(resolveAllStructurizrViews(depWs).map(v => [v.spec.key, v]));
+
+  const fullProd = depViews.FullProd;
+  assert.ok(fullProd);
+  assert.strictEqual(fullProd.title, '本番環境全体配置図');
+  assert.strictEqual(fullProd.subtitle, 'Deployment (Production)');
+  // 複合 deploymentNode（AWS Cloud, Web Cluster, Subnet AZ-1, Subnet AZ-2, Stripe Cloud）が境界になること
+  const depBoundaries = fullProd.boundaries.filter(b => b.kind === 'deploymentNode');
+  assert.deepStrictEqual(
+    depBoundaries.map(b => b.label),
+    ['AWS Cloud', 'Web Cluster', 'Subnet AZ-1', 'Subnet AZ-2', 'Stripe Cloud']
+  );
+  // 子を持たない Cold Standby Host は葉ノード（ResolvedNode）として描画されること
+  assert.ok(fullProd.nodes.some(n => n.element.name === 'Cold Standby Host' && n.element.instances === '1..2'));
+  assert.ok(fullProd.nodes.some(n => n.element.kind === 'infrastructureNode' && n.element.name === 'ALB'));
+  // deploymentGroup 分離検証:
+  // alb->web1(1) + web1->api1(1) + web1->api2(1) + api1->db1(1, az1同士のみ!) + api2->db2(1, az2同士のみ!) + api1->payInst(1) + api2->payInst(1) = 計 7 本
+  // （api1 -> db2 や api2 -> db1 のクロス AZ 関係が生成されないこと！）
+  assert.strictEqual(fullProd.edges.length, 7, `expected 7 edges, got ${fullProd.edges.length}`);
+  // api1 インスタンスに ApiComponents へのドリルダウンが設定されていること
+  const apiInstNode = fullProd.nodes.find(n => n.element.name === 'Order API');
+  assert.strictEqual(apiInstNode.drillDownViewKey, 'ApiComponents');
+
+  // ELK 複合レイアウト + SVG 描画（c4-boundary-deployment・×2 バッジ・Cylinder 継承）
+  const fullProdLayout = await computeViewLayout(fullProd, depWs.styles, elkEngine);
+  const fullProdSvg = renderStructurizrSvg(fullProd, fullProdLayout, depWs.styles);
+  assert.ok(fullProdSvg.includes('c4-boundary-deployment'));
+  assert.ok(fullProdSvg.includes('data-instances="2"'));
+  assert.ok(fullProdSvg.includes('×2'));
+  assert.ok(fullProdSvg.includes('#2563eb'), 'Database tag style inherited by containerInstance');
+
+  // ShopScoped: standbyHost が除外され、外部システムインスタンス payInst は external=true として含まれること
+  const shopScoped = depViews.ShopScoped;
+  assert.ok(!shopScoped.nodes.some(n => n.element.name === 'Cold Standby Host'));
+  const extPayNode = shopScoped.nodes.find(n => n.element.kind === 'softwareSystemInstance');
+  assert.ok(extPayNode && extPayNode.external === true);
+
+  // InfraAndDbOnly: 式フィルタ element.type==InfrastructureNode || element.tag==Database で ALB と DB インスタンス＋それらの親 deploymentNode のみが残ること
+  const infraDb = depViews.InfraAndDbOnly;
+  assert.strictEqual(infraDb.nodes.length, 3); // ALB, db1, db2
+  assert.ok(infraDb.boundaries.some(b => b.label === 'AWS Cloud'));
+  assert.ok(!infraDb.boundaries.some(b => b.label === 'Web Cluster'));
 
   console.log('PASS: structurizr-core.test.cjs (all assertions passed)');
 }

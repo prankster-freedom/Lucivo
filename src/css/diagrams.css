@@ -207,6 +207,13 @@ body[data-appearance="light"] {
   --c4-edge-label-sub: #475569;
   --c4-step-badge-bg: #1168BD;
   --c4-step-badge-text: #FFFFFF;
+  --c4-deployment-bg: rgba(248, 250, 252, 0.85);
+  --c4-deployment-stroke: #64748B;
+  --c4-deployment-text: #1E293B;
+  --c4-deployment-sub: #475569;
+  --c4-infra-bg: #0F766E;
+  --c4-infra-stroke: #115E59;
+  --c4-infra-text: #FFFFFF;
 }
 
 body[data-appearance="dark"] {
@@ -236,6 +243,13 @@ body[data-appearance="dark"] {
   --c4-edge-label-sub: #CBD5E1;
   --c4-step-badge-bg: #38BDF8;
   --c4-step-badge-text: #0F172A;
+  --c4-deployment-bg: rgba(15, 23, 42, 0.62);
+  --c4-deployment-stroke: #64748B;
+  --c4-deployment-text: #E2E8F0;
+  --c4-deployment-sub: #94A3B8;
+  --c4-infra-bg: #134E4A;
+  --c4-infra-stroke: #2DD4BF;
+  --c4-infra-text: #F0FDFA;
 }
 
 /* Visual モード: スタイル・カスタムトーンの 4 色トークン（--vs-c1〜c4）に連動 */
@@ -261,6 +275,13 @@ body[data-appearance="dark"] {
   --c4-edge-label-text: var(--text-primary, #0F172A);
   --c4-step-badge-bg: color-mix(in oklab, var(--vs-c1, #2563EB) 84%, #0F172A);
   --c4-step-badge-text: #FFFFFF;
+  --c4-deployment-bg: color-mix(in oklab, var(--vs-card-bg, #FFFFFF) 76%, transparent);
+  --c4-deployment-stroke: var(--vs-card-border, #64748B);
+  --c4-deployment-text: var(--text-primary, #0F172A);
+  --c4-deployment-sub: var(--text-muted, #64748B);
+  --c4-infra-bg: color-mix(in oklab, var(--vs-c4, #059669) 28%, var(--vs-card-bg, #FFFFFF));
+  --c4-infra-stroke: var(--vs-c4, #059669);
+  --c4-infra-text: var(--text-primary, #0F172A);
 }
 
 .lucivo-structurizr-bar,

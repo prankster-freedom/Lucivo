@@ -142,8 +142,16 @@ export function wrapMixedText(text: string, maxWidth: number, fontSize: number, 
 export function formatElementMeta(node: ResolvedNode): string {
   const { kind, technology } = node.element;
   if (kind === 'person') return '[Person]';
-  if (kind === 'softwareSystem') return '[Software System]';
-  if (kind === 'container') return technology ? `[Container: ${technology}]` : '[Container]';
+  if (kind === 'softwareSystem' || kind === 'softwareSystemInstance') return '[Software System]';
+  if (kind === 'container' || kind === 'containerInstance') {
+    return technology ? `[Container: ${technology}]` : '[Container]';
+  }
+  if (kind === 'infrastructureNode') {
+    return technology ? `[Infrastructure Node: ${technology}]` : '[Infrastructure Node]';
+  }
+  if (kind === 'deploymentNode') {
+    return technology ? `[Deployment Node: ${technology}]` : '[Deployment Node]';
+  }
   return technology ? `[Component: ${technology}]` : '[Component]';
 }
 

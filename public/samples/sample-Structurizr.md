@@ -1,6 +1,6 @@
 ---
 title: Structurizr（C4 モデル）サンプル
-description: 1 つのモデルから複数ビュー（System Landscape / System Context / Container / Component / Dynamic）を切り替え、階層ドリルダウンやステージ発表でのビュー操作を試すサンプル
+description: 1 つのモデルから複数ビュー（System Landscape / System Context / Container / Component / Dynamic / Deployment）を切り替え、階層ドリルダウンやステージ発表でのビュー操作を試すサンプル
 author: Lucivo
 tags: [Structurizr, C4モデル, アーキテクチャ図]
 ---
@@ -361,15 +361,96 @@ workspace "Dynamic Order Checkout" "注文確定フローの動的ビュー例" 
 }
 ```
 
-## 6. 未対応構文を含む公式 Cookbook 例（安全スキップ＋警告バッジ）
+## 6. `deployment` ビュー — 多段入れ子デプロイ構成とインスタンス関係複製（公式 Cookbook 準拠）
 
-[Structurizr DSL Cookbook](https://docs.structurizr.com/dsl/cookbook) にある代表的な構文のうち、Lucivo がまだ対応していない機能（`deploymentEnvironment` / `deploymentNode` / `containerInstance`・`deployment` ビュー・外部 URL の `theme`）を含めた例です。
+[Structurizr DSL Deployment View](https://docs.structurizr.com/dsl/cookbook/deployment-view/) および [Deployment Groups](https://docs.structurizr.com/dsl/cookbook/deployment-groups/) の公式構文により、クラウド・オンプレミス等の実行環境構成を配置図として図示できます。
+
+- 多段入れ子の `deploymentNode`（`instances` バッジ対応）、`infrastructureNode`（ALB・DNS 等）、`containerInstance` / `softwareSystemInstance` に対応しています。
+- 静的モデルで定義した関係は、同じ環境・同じ `deploymentGroup` に属するインスタンス間へ自動的に複製され、参照先コンテナのスタイル（`Database` の `Cylinder` 等）や下位ビューへのドリルダウン導線も引き継がれます。
+
+```structurizr
+workspace "Cloud Deployment Architecture" "クラウド本番環境のデプロイ構成例" {
+  model {
+    shop = softwareSystem "EC プラットフォーム" {
+      web = container "Web ストア" "顧客向け SPA" "TypeScript / Nginx" {
+        tags "WebBrowser"
+      }
+      api = container "注文 API" "注文・在庫 REST API" "Go" {
+        ctrl = component "注文コントローラ" "注文受付エンドポイント" "HTTP Handler"
+        repo = component "注文リポジトリ" "永続化アダプタ" "SQLx"
+        ctrl -> repo "注文レコード保存"
+      }
+      db = container "注文 DB" "注文・在庫マスタ" "PostgreSQL 16" {
+        tags "Database"
+      }
+
+      web -> api "API リクエスト" "JSON / HTTPS"
+      api -> db "読み書き" "SQL / TLS"
+    }
+
+    prod = deploymentEnvironment "Production" {
+      deploymentNode "AWS Cloud" "本番クラウド基盤" "ap-northeast-1" {
+        alb = infrastructureNode "Application Load Balancer" "HTTPS 終端・L7 ルーティング" "AWS ALB"
+
+        deploymentNode "ECS Cluster (Web Tier)" "フロントエンド実行基盤" "AWS Fargate" "" 2 {
+          webInst = containerInstance web
+        }
+
+        deploymentNode "ECS Cluster (App Tier)" "API 実行基盤" "AWS Fargate" "" 4 {
+          apiInst = containerInstance api
+        }
+
+        deploymentNode "Amazon RDS" "マネージド RDBMS" "Multi-AZ" {
+          dbInst = containerInstance db
+        }
+
+        alb -> webInst "トラフィック振り分け" "HTTPS"
+      }
+    }
+  }
+
+  views {
+    deployment shop prod "ProdDeployment" {
+      include *
+      title "EC プラットフォーム 本番環境配置図（Deployment View）"
+      autoLayout lr
+    }
+
+    component api "ApiComponents" {
+      include *
+      title "注文 API コンポーネント構成（インスタンスからズームイン可）"
+      autoLayout tb
+    }
+
+    theme default
+
+    styles {
+      element "WebBrowser" {
+        shape WebBrowser
+      }
+      element "Database" {
+        shape Cylinder
+        background #2563eb
+        color #ffffff
+      }
+    }
+  }
+}
+```
+
+## 7. 未対応構文を含む公式 Cookbook 例（安全スキップ＋警告バッジ）
+
+[Structurizr DSL Cookbook](https://docs.structurizr.com/dsl/cookbook) にある構文のうち、ローカルファイル参照やネットワーク通信を伴うため Lucivo がオフライン・単体動作原則に基づき非対応としている機能（`!include`・`!docs`・`animation`・外部 URL の `theme`）を含めた例です。
 
 Lucivo は未対応の構文に出会っても描画全体を止めず、安全にスキップしたうえで図の隅に警告バッジ（`⚠ 未対応構文`）を表示します。バッジをクリックすると、スキップされた箇所と行番号の一覧を確認できます。
 
 ```structurizr view=Containers
 workspace "Cookbook Unimplemented Features" "未対応構文の安全スキップ確認" {
+  !docs docs
+
   model {
+    !include shared-elements.dsl
+
     customer = person "Customer" "書籍を検索・購入する顧客"
     onlineBookStore = softwareSystem "Online Book Store" "オンライン書店" {
       tags "Core"
@@ -401,6 +482,11 @@ workspace "Cookbook Unimplemented Features" "未対応構文の安全スキッ�
 
     container onlineBookStore "Containers" {
       include *
+      animation {
+        customer
+        webapp
+        database
+      }
       title "Online Book Store — Containers"
       autoLayout lr
     }
@@ -414,6 +500,7 @@ workspace "Cookbook Unimplemented Features" "未対応構文の安全スキッ�
 
     deployment * development "DevelopmentDeployment" {
       include *
+      title "Development Environment (Deployment View)"
       autoLayout lr
     }
 

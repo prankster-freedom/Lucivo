@@ -23,11 +23,12 @@ import {
   NODE_META_FONT_SIZE,
   NODE_TITLE_FONT_SIZE,
   measureEdgeLabel,
-  measureNodeBox
+  measureNodeBox,
+  measureTextWidth
 } from '../text-metrics';
 import { resolveMergedElementStyle } from '../layout/elk-layout';
 import { renderNodeShapeSvg } from './shapes';
-import { resolveEdgePaint, resolveNodePaint } from './theme-adapter';
+import { resolveEdgePaint, resolveNodePaint, sanitizeCssColor } from './theme-adapter';
 
 let svgInstanceSeq = 0;
 
@@ -105,7 +106,65 @@ function midpointOnPolyline(points: Point[]): Point {
   return points[0];
 }
 
-function renderBoundary(boundary: ResolvedBoundary, rect: BoxRect): string {
+function formatInstancesLabel(instances: string): string {
+  const trimmed = instances.trim();
+  return /^[0-9]+$/.test(trimmed) ? `×${trimmed}` : trimmed;
+}
+
+function renderInstancesBadge(instances: string | undefined, rect: BoxRect, strokeColor: string, textColor: string): string {
+  if (!instances || !instances.trim() || instances.trim() === '1') return '';
+  const text = formatInstancesLabel(instances);
+  const badgeW = Math.max(24, Math.ceil(measureTextWidth(text, 10, true) + 12));
+  const badgeH = 18;
+  const bx = rect.x + rect.width - badgeW - 10;
+  const by = rect.y + 8;
+  const cx = Math.round((bx + badgeW / 2) * 10) / 10;
+  return [
+    `<g class="c4-instances-badge" data-instances="${escapeHtml(instances.trim())}">`,
+    `<rect x="${bx}" y="${by}" width="${badgeW}" height="${badgeH}" rx="9" ry="9" fill="var(--c4-edge-label-bg, #FFFFFF)" stroke="${strokeColor}" stroke-width="1" />`,
+    `<text x="${cx}" y="${by + 12.5}" text-anchor="middle" font-size="10" font-weight="700" font-family="${C4_FONT_FAMILY}" fill="${textColor}">${escapeHtml(text)}</text>`,
+    '</g>'
+  ].join('');
+}
+
+function renderBoundary(boundary: ResolvedBoundary, rect: BoxRect, styles: StructurizrStyles): string {
+  if (boundary.kind === 'deploymentNode') {
+    const merged: { background?: string; stroke?: string; color?: string; border?: 'solid' | 'dashed' | 'dotted' } = {};
+    if (boundary.element) {
+      for (const s of styles.elements) {
+        if (s.tag.toLowerCase() === 'element') continue;
+        if (boundary.element.tags.some(t => t.toLowerCase() === s.tag.toLowerCase())) {
+          Object.assign(merged, s);
+        }
+      }
+    }
+    const fill = sanitizeCssColor(merged.background) || 'var(--c4-deployment-bg, rgba(248, 250, 252, 0.85))';
+    const stroke = sanitizeCssColor(merged.stroke) || 'var(--c4-deployment-stroke, #64748B)';
+    const textFill = sanitizeCssColor(merged.color) || 'var(--c4-deployment-text, #1E293B)';
+    const subFill = sanitizeCssColor(merged.color) || 'var(--c4-deployment-sub, #475569)';
+    const dashAttr = merged.border === 'dashed'
+      ? ' stroke-dasharray="6 4"'
+      : merged.border === 'dotted'
+        ? ' stroke-dasharray="2 4"'
+        : '';
+
+    const labelX = rect.x + 14;
+    const labelY = rect.y + rect.height - (boundary.sublabel ? 25 : 13);
+    const subSvg = boundary.sublabel
+      ? `<text x="${labelX}" y="${labelY + 14}" class="c4-boundary-sub" font-size="10.5" font-family="${C4_FONT_FAMILY}" fill="${subFill}">${escapeHtml(boundary.sublabel)}</text>`
+      : '';
+    const instBadge = renderInstancesBadge(boundary.instances, rect, stroke, textFill);
+
+    return [
+      `<g class="c4-boundary c4-boundary-deployment" data-boundary-id="${escapeHtml(boundary.id)}" data-element-id="${escapeHtml(boundary.id)}">`,
+      `<rect x="${rect.x}" y="${rect.y}" width="${rect.width}" height="${rect.height}" rx="10" ry="10" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${dashAttr} />`,
+      `<text x="${labelX}" y="${labelY}" class="c4-boundary-label" font-size="12.5" font-weight="700" font-family="${C4_FONT_FAMILY}" fill="${textFill}">${escapeHtml(boundary.label)}</text>`,
+      subSvg,
+      instBadge,
+      '</g>'
+    ].join('');
+  }
+
   const isScope = boundary.kind === 'scope';
   const strokeDash = isScope ? '7 5' : '4 4';
   const cls = isScope ? 'c4-boundary c4-boundary-scope' : 'c4-boundary c4-boundary-group';
@@ -265,6 +324,7 @@ function renderNode(node: ResolvedNode, rect: BoxRect, styles: StructurizrStyles
     ].join('');
   }
 
+  const instBadgeSvg = renderInstancesBadge(node.element.instances, rect, paint.stroke, paint.textColor);
   const drillAttr = node.drillDownViewKey
     ? ` data-drilldown-view="${escapeHtml(node.drillDownViewKey)}"`
     : '';
@@ -273,6 +333,7 @@ function renderNode(node: ResolvedNode, rect: BoxRect, styles: StructurizrStyles
     `<g class="c4-node ${paint.roleClass}${node.drillDownViewKey ? ' has-drilldown' : ''}" data-element-id="${escapeHtml(node.element.id)}" style="color: ${paint.textColor};"${drillAttr}>`,
     shapeSvg,
     ...textParts,
+    instBadgeSvg,
     drillBadgeSvg,
     '</g>'
   ].join('');
@@ -290,7 +351,7 @@ export function renderStructurizrSvg(
   const boundaryMarkup = view.boundaries
     .map(b => {
       const rect = layout.nodes[b.id];
-      return rect ? renderBoundary(b, rect) : '';
+      return rect ? renderBoundary(b, rect, styles) : '';
     })
     .join('');
 

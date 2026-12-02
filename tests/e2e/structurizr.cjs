@@ -587,6 +587,111 @@ workspace "Dynamic Demo" {
         && p2cState.exportClean
         && page.consoleErrors.length === 0;
       record('TC-STRUCTURIZR-017', ok50, JSON.stringify({ p2cState, errors: page.consoleErrors }));
+
+      // TC-STRUCTURIZR-018: Phase 2d（deployment ビュー・多段入れ子 deploymentNode・instances バッジ・関係複製・ドリルダウン）
+      const PHASE2D_MD = `# Phase 2d Deployment View
+
+\`\`\`structurizr
+workspace "Deployment E2E" {
+  model {
+    shop = softwareSystem "EC 基盤" {
+      web = container "Web ストア" "SPA" "TypeScript"
+      api = container "注文 API" "REST" "Go" {
+        ctrl = component "注文コントローラ" "HTTP Handler"
+      }
+      db = container "注文 DB" "PostgreSQL" "PostgreSQL" {
+        tags "Database"
+      }
+      web -> api "API 呼出" "HTTPS"
+      api -> db "SQL 実行" "TCP"
+    }
+
+    prod = deploymentEnvironment "Production" {
+      deploymentNode "AWS Cloud" "本番クラウド" "ap-northeast-1" {
+        alb = infrastructureNode "ALB" "L7 ロードバランサ" "AWS ALB"
+
+        deploymentNode "App Cluster" "" "ECS Fargate" "" 3 {
+          webInst = containerInstance web
+          apiInst = containerInstance api
+        }
+
+        deploymentNode "RDS" "" "Multi-AZ" {
+          dbInst = containerInstance db
+        }
+
+        alb -> webInst "HTTPS 転送" "HTTPS"
+      }
+    }
+  }
+
+  views {
+    deployment shop prod "ProdDeploy" {
+      include *
+      title "本番環境配置図"
+      autoLayout lr
+    }
+
+    component api "ApiComponents" {
+      include *
+      autoLayout tb
+    }
+
+    styles {
+      element "Database" {
+        shape Cylinder
+        background #2563eb
+        color #ffffff
+      }
+    }
+  }
+}
+\`\`\`
+`;
+      await setDocument(page, PHASE2D_MD);
+      await waitStructurizrReady(page);
+
+      const p2dInitial = await page.evaluate(() => {
+        const svg = document.querySelector('#standard-doc-container svg.lucivo-c4-svg');
+        const warnBadge = document.querySelector('#standard-doc-container .c4-warning-badge');
+        const depBoundaryCount = svg ? svg.querySelectorAll('g.c4-boundary-deployment').length : 0;
+        const instBadge = svg ? svg.querySelector('.c4-instances-badge[data-instances="3"]') : null;
+        const edgeCount = svg ? svg.querySelectorAll('g.c4-edge').length : 0;
+        const drillBadge = svg ? svg.querySelector('.c4-drilldown-badge[data-drilldown-view="ApiComponents"]') : null;
+        const exported = svg ? window.LucivoStructurizr.serializeExportSvg(svg) : '';
+        return {
+          viewKey: svg ? svg.getAttribute('data-c4-view-key') : null,
+          hasWarnBadge: Boolean(warnBadge),
+          depBoundaryCount,
+          hasInstBadge: Boolean(instBadge && (instBadge.textContent || '').includes('×3')),
+          edgeCount,
+          hasDbCylinderColor: svg ? svg.outerHTML.toLowerCase().includes('#2563eb') : false,
+          hasDrillBadge: Boolean(drillBadge),
+          exportClean: exported.includes('c4-boundary-deployment') && !/var\(--c4-/.test(exported)
+        };
+      });
+
+      // containerInstance から下位 Component ビューへドリルダウンできること
+      await page.click('#standard-doc-container .c4-drilldown-badge[data-drilldown-view="ApiComponents"]');
+      await page.waitForFunction(() => {
+        const svg = document.querySelector('#standard-doc-container svg.lucivo-c4-svg');
+        return svg && svg.getAttribute('data-c4-view-key') === 'ApiComponents';
+      });
+      const p2dDrilled = await page.evaluate(() => {
+        const svg = document.querySelector('#standard-doc-container svg.lucivo-c4-svg');
+        return Boolean(svg && (svg.textContent || '').includes('注文コントローラ'));
+      });
+
+      const ok51 = p2dInitial.viewKey === 'ProdDeploy'
+        && !p2dInitial.hasWarnBadge
+        && p2dInitial.depBoundaryCount === 3
+        && p2dInitial.hasInstBadge
+        && p2dInitial.edgeCount === 3
+        && p2dInitial.hasDbCylinderColor
+        && p2dInitial.hasDrillBadge
+        && p2dInitial.exportClean
+        && p2dDrilled
+        && page.consoleErrors.length === 0;
+      record('TC-STRUCTURIZR-018', ok51, JSON.stringify({ p2dInitial, p2dDrilled, errors: page.consoleErrors }));
     } finally {
       await page.close();
     }

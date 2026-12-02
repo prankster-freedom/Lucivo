@@ -31,7 +31,11 @@ const STANDARD_TAGS: Record<ElementKind, string[]> = {
   person: ['Element', 'Person'],
   softwareSystem: ['Element', 'Software System'],
   container: ['Element', 'Container'],
-  component: ['Element', 'Component']
+  component: ['Element', 'Component'],
+  deploymentNode: ['Element', 'Deployment Node'],
+  infrastructureNode: ['Element', 'Infrastructure Node'],
+  softwareSystemInstance: ['Element', 'Software System Instance'],
+  containerInstance: ['Element', 'Container Instance']
 };
 
 const VALID_SHAPES = new Set<string>([
@@ -53,6 +57,7 @@ interface RawRelationship {
   sourceRef?: string;
   destRef: string;
   scopePath: string[];
+  environment?: string;
   description?: string;
   technology?: string;
   tags: string[];
@@ -60,6 +65,16 @@ interface RawRelationship {
   line: number;
   column: number;
   sourceOrder: number;
+}
+
+interface RawInstanceTarget {
+  elementId: string;
+  environment: string;
+  expectedKind: 'softwareSystem' | 'container';
+  targetRef: RawRefToken;
+  rawDeploymentGroupRefs: string[];
+  inheritedDeploymentGroupRefs: string[];
+  extraTags: string[];
 }
 
 interface RawRefToken {
@@ -98,6 +113,7 @@ interface RawView {
   kind: ViewKind;
   scopeRef?: RawRefToken;
   scopeWildcard?: boolean;
+  environmentRef?: RawRefToken;
   title?: string;
   description?: string;
   rawRules: RawViewRule[];
@@ -138,6 +154,11 @@ class DslParser {
   private readonly immutableConstants = new Set<string>();
   private readonly elements: Record<string, StructurizrElement> = {};
   private readonly identifierMap = new Map<string, string>();
+  private readonly envIdentifierMaps = new Map<string, Map<string, string>>();
+  private readonly deploymentEnvById = new Map<string, string>();
+  private readonly deploymentEnvNames = new Map<string, string>();
+  private readonly envDeploymentGroupMaps = new Map<string, Map<string, string>>();
+  private readonly rawInstanceTargets: RawInstanceTarget[] = [];
   private readonly rawRelationships: RawRelationship[] = [];
   private readonly rawViews: RawView[] = [];
   private readonly themeElementStyles: ElementStyle[] = [];
@@ -462,6 +483,11 @@ class DslParser {
       return;
     }
 
+    if (lower === 'deploymentenvironment') {
+      this.parseDeploymentEnvironment(idTok, kw);
+      return;
+    }
+
     const kindMap: Record<string, ElementKind> = {
       person: 'person',
       softwaresystem: 'softwareSystem',
@@ -532,6 +558,402 @@ class DslParser {
     }
   }
 
+  private parseDeploymentEnvironment(idTok: Token | undefined, kw: Token): void {
+    const { args, hasBlock } = this.readLineTokens();
+    const rawName = args[0]?.value || idTok?.value || 'Default';
+    const existingCanonical = this.deploymentEnvNames.get(rawName.toLowerCase());
+    const envName = existingCanonical || rawName;
+    this.deploymentEnvNames.set(envName.toLowerCase(), envName);
+
+    if (!this.envIdentifierMaps.has(envName)) {
+      this.envIdentifierMaps.set(envName, new Map<string, string>());
+    }
+    if (!this.envDeploymentGroupMaps.has(envName)) {
+      this.envDeploymentGroupMaps.set(envName, new Map<string, string>());
+    }
+
+    if (idTok) {
+      if (this.identifierMap.has(idTok.value) || (this.deploymentEnvById.has(idTok.value) && this.deploymentEnvById.get(idTok.value) !== envName)) {
+        this.addWarning(idTok.line, idTok.column, 'DUPLICATE_IDENTIFIER', `識別子 "${idTok.value}" が重複しています`);
+      } else {
+        this.deploymentEnvById.set(idTok.value, envName);
+      }
+    }
+
+    const initialScope = (this.identifierMode === 'hierarchical' && idTok) ? [idTok.value] : [];
+    if (hasBlock) {
+      this.parseDeploymentBody(envName, undefined, [], initialScope, [], kw.line, kw.column);
+    } else {
+      this.skipNewlines();
+      if (this.peek().type === 'LBRACE') {
+        this.next();
+        this.parseDeploymentBody(envName, undefined, [], initialScope, [], kw.line, kw.column);
+      }
+    }
+  }
+
+  private parseDeploymentBody(
+    envName: string,
+    parentId: string | undefined,
+    groupPath: string[],
+    identifierScope: string[],
+    inheritedDeploymentGroups: string[],
+    openLine: number,
+    openCol: number
+  ): void {
+    let activeDeploymentGroups = [...inheritedDeploymentGroups];
+
+    while (true) {
+      this.skipNewlines();
+      const tok = this.peek();
+      if (tok.type === 'RBRACE') {
+        this.next();
+        return;
+      }
+      if (tok.type === 'EOF') {
+        throw new StructurizrSyntaxError('deployment ブロックが "}" で閉じられていません', openLine, openCol);
+      }
+      if (tok.type === 'WORD' && tok.value.startsWith('!')) {
+        this.handleDirective(this.next());
+        continue;
+      }
+
+      // ブロック内省略関係: -> dst "desc" "tech"
+      if (tok.type === 'ARROW') {
+        this.next();
+        this.parseRelationshipRest(parentId, undefined, identifierScope, tok.line, tok.column, undefined, envName);
+        continue;
+      }
+
+      // 変数束縛または関係束縛
+      if (tok.type === 'WORD' && this.peek(1).type === 'EQUALS') {
+        if (this.peek(2).type === 'ARROW') {
+          const idTok = this.next();
+          this.next(); // '='
+          this.next(); // '->'
+          this.parseRelationshipRest(parentId, undefined, identifierScope, idTok.line, idTok.column, idTok, envName);
+          continue;
+        }
+        if (this.peek(2).type === 'WORD' && this.peek(3).type === 'ARROW') {
+          const idTok = this.next();
+          this.next(); // '='
+          const srcTok = this.next();
+          this.next(); // '->'
+          this.parseRelationshipRest(undefined, srcTok.value, identifierScope, srcTok.line, srcTok.column, idTok, envName);
+          continue;
+        }
+        const idTok = this.next();
+        this.next(); // '='
+        const kw = this.next();
+        activeDeploymentGroups = this.parseDeploymentStatement(
+          envName,
+          idTok,
+          kw,
+          parentId,
+          groupPath,
+          identifierScope,
+          activeDeploymentGroups
+        );
+        continue;
+      }
+
+      // 明示的関係: src -> dst ...
+      if (tok.type === 'WORD' && this.peek(1).type === 'ARROW') {
+        const srcTok = this.next();
+        this.next(); // '->'
+        this.parseRelationshipRest(undefined, srcTok.value, identifierScope, srcTok.line, srcTok.column, undefined, envName);
+        continue;
+      }
+
+      const kw = this.next();
+      activeDeploymentGroups = this.parseDeploymentStatement(
+        envName,
+        undefined,
+        kw,
+        parentId,
+        groupPath,
+        identifierScope,
+        activeDeploymentGroups
+      );
+    }
+  }
+
+  private registerEnvElementIdentifier(envName: string, idTok: Token | undefined, identifierScope: string[], elementId: string): string | undefined {
+    if (!idTok) return undefined;
+    const envMap = this.envIdentifierMaps.get(envName)!;
+    const qualified = (this.identifierMode === 'hierarchical' && identifierScope.length > 0)
+      ? `${identifierScope.join('.')}.${idTok.value}`
+      : idTok.value;
+    if (envMap.has(qualified)) {
+      this.addWarning(idTok.line, idTok.column, 'DUPLICATE_IDENTIFIER', `環境 "${envName}" 内で識別子 "${qualified}" が重複しています`);
+      return undefined;
+    }
+    envMap.set(qualified, elementId);
+    if (!this.identifierMap.has(qualified)) {
+      this.identifierMap.set(qualified, elementId);
+    }
+    return qualified;
+  }
+
+  private parseDeploymentStatement(
+    envName: string,
+    idTok: Token | undefined,
+    kw: Token,
+    parentId: string | undefined,
+    groupPath: string[],
+    identifierScope: string[],
+    activeDeploymentGroups: string[]
+  ): string[] {
+    const lower = kw.value.toLowerCase();
+
+    if (lower === 'group') {
+      const { args, hasBlock } = this.readLineTokens();
+      const groupName = args[0]?.value || 'Group';
+      if (hasBlock) {
+        this.parseDeploymentBody(envName, parentId, [...groupPath, groupName], identifierScope, activeDeploymentGroups, kw.line, kw.column);
+      } else {
+        this.skipNewlines();
+        if (this.peek().type === 'LBRACE') {
+          this.next();
+          this.parseDeploymentBody(envName, parentId, [...groupPath, groupName], identifierScope, activeDeploymentGroups, kw.line, kw.column);
+        }
+      }
+      return activeDeploymentGroups;
+    }
+
+    if (lower === 'deploymentgroup') {
+      const { args, hasBlock } = this.readLineTokens();
+      const groupMap = this.envDeploymentGroupMaps.get(envName)!;
+      if (idTok) {
+        const gName = args[0]?.value || idTok.value;
+        groupMap.set(idTok.value, gName);
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+        return activeDeploymentGroups;
+      }
+      // deploymentNode ブロック内での `deploymentGroup <ref...>` 指定: 配下インスタンスへ継承する
+      const refs = splitTags(args.map(a => a.value));
+      if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      return refs.length > 0 ? refs : activeDeploymentGroups;
+    }
+
+    if (lower === 'deploymentnode') {
+      const { args, hasBlock } = this.readLineTokens();
+      const id = `el-${++this.elementSeq}`;
+      const name = args[0]?.value || idTok?.value || 'Deployment Node';
+      const description = args[1]?.value || undefined;
+      const technology = args[2]?.value || undefined;
+      const extraTags = args[3]?.value ? splitTags([args[3].value]) : [];
+      const instances = args[4]?.value ? args[4].value.trim() : undefined;
+      const qualified = this.registerEnvElementIdentifier(envName, idTok, identifierScope, id);
+
+      this.elements[id] = {
+        id,
+        identifier: qualified,
+        kind: 'deploymentNode',
+        name,
+        description,
+        technology,
+        parentId,
+        environment: envName,
+        instances,
+        groupPath: [...groupPath],
+        tags: mergeTags(STANDARD_TAGS.deploymentNode, extraTags),
+        properties: {},
+        sourceOrder: ++this.orderSeq
+      };
+
+      const childScope = (this.identifierMode === 'hierarchical' && idTok)
+        ? [...identifierScope, idTok.value]
+        : identifierScope;
+
+      if (hasBlock) {
+        this.parseDeploymentBody(envName, id, [], childScope, activeDeploymentGroups, kw.line, kw.column);
+      } else {
+        this.skipNewlines();
+        if (this.peek().type === 'LBRACE') {
+          this.next();
+          this.parseDeploymentBody(envName, id, [], childScope, activeDeploymentGroups, kw.line, kw.column);
+        }
+      }
+      return activeDeploymentGroups;
+    }
+
+    if (lower === 'infrastructurenode') {
+      const { args, hasBlock } = this.readLineTokens();
+      const id = `el-${++this.elementSeq}`;
+      const name = args[0]?.value || idTok?.value || 'Infrastructure Node';
+      const description = args[1]?.value || undefined;
+      const technology = args[2]?.value || undefined;
+      const extraTags = args[3]?.value ? splitTags([args[3].value]) : [];
+      const qualified = this.registerEnvElementIdentifier(envName, idTok, identifierScope, id);
+
+      this.elements[id] = {
+        id,
+        identifier: qualified,
+        kind: 'infrastructureNode',
+        name,
+        description,
+        technology,
+        parentId,
+        environment: envName,
+        groupPath: [...groupPath],
+        tags: mergeTags(STANDARD_TAGS.infrastructureNode, extraTags),
+        properties: {},
+        sourceOrder: ++this.orderSeq
+      };
+
+      const childScope = (this.identifierMode === 'hierarchical' && idTok)
+        ? [...identifierScope, idTok.value]
+        : identifierScope;
+
+      if (hasBlock) {
+        this.parseDeploymentBody(envName, id, [], childScope, activeDeploymentGroups, kw.line, kw.column);
+      } else {
+        this.skipNewlines();
+        if (this.peek().type === 'LBRACE') {
+          this.next();
+          this.parseDeploymentBody(envName, id, [], childScope, activeDeploymentGroups, kw.line, kw.column);
+        }
+      }
+      return activeDeploymentGroups;
+    }
+
+    if (lower === 'softwaresysteminstance' || lower === 'containerinstance') {
+      const { args, hasBlock } = this.readLineTokens();
+      const targetTok = args[0];
+      if (!targetTok) {
+        this.addWarning(kw.line, kw.column, 'UNKNOWN_REFERENCE', `${kw.value} の対象要素識別子が指定されていません`);
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+        return activeDeploymentGroups;
+      }
+      const kind: ElementKind = lower === 'softwaresysteminstance' ? 'softwareSystemInstance' : 'containerInstance';
+      const expectedKind = lower === 'softwaresysteminstance' ? 'softwareSystem' : 'container';
+      const id = `el-${++this.elementSeq}`;
+      const rawDeploymentGroupRefs = args[1]?.value ? splitTags([args[1].value]) : [];
+      const extraTags = args[2]?.value ? splitTags([args[2].value]) : [];
+      const qualified = this.registerEnvElementIdentifier(envName, idTok, identifierScope, id);
+
+      this.elements[id] = {
+        id,
+        identifier: qualified,
+        kind,
+        name: targetTok.value,
+        parentId,
+        environment: envName,
+        groupPath: [...groupPath],
+        tags: [...STANDARD_TAGS[kind], ...extraTags],
+        properties: {},
+        sourceOrder: ++this.orderSeq
+      };
+
+      const rawInst: RawInstanceTarget = {
+        elementId: id,
+        environment: envName,
+        expectedKind,
+        targetRef: { value: targetTok.value, line: targetTok.line, column: targetTok.column },
+        rawDeploymentGroupRefs,
+        inheritedDeploymentGroupRefs: [...activeDeploymentGroups],
+        extraTags
+      };
+      this.rawInstanceTargets.push(rawInst);
+
+      const childScope = (this.identifierMode === 'hierarchical' && idTok)
+        ? [...identifierScope, idTok.value]
+        : identifierScope;
+
+      if (hasBlock) {
+        this.parseInstanceBlock(rawInst, envName, id, childScope, kw.line, kw.column);
+      } else {
+        this.skipNewlines();
+        if (this.peek().type === 'LBRACE') {
+          this.next();
+          this.parseInstanceBlock(rawInst, envName, id, childScope, kw.line, kw.column);
+        }
+      }
+      return activeDeploymentGroups;
+    }
+
+    if (parentId) {
+      this.parseDeploymentElementProperty(parentId, kw);
+      return activeDeploymentGroups;
+    }
+
+    this.skipUnsupportedStatement(kw, 'UNSUPPORTED_SYNTAX', kw.value);
+    return activeDeploymentGroups;
+  }
+
+  private parseInstanceBlock(
+    rawInst: RawInstanceTarget,
+    envName: string,
+    elementId: string,
+    identifierScope: string[],
+    openLine: number,
+    openCol: number
+  ): void {
+    const el = this.elements[elementId];
+    while (true) {
+      this.skipNewlines();
+      const tok = this.peek();
+      if (tok.type === 'RBRACE') {
+        this.next();
+        return;
+      }
+      if (tok.type === 'EOF') {
+        throw new StructurizrSyntaxError('インスタンスブロックが "}" で閉じられていません', openLine, openCol);
+      }
+      if (tok.type === 'WORD' && tok.value.startsWith('!')) {
+        this.handleDirective(this.next());
+        continue;
+      }
+      if (tok.type === 'ARROW') {
+        this.next();
+        this.parseRelationshipRest(elementId, undefined, identifierScope, tok.line, tok.column, undefined, envName);
+        continue;
+      }
+      const kw = this.next();
+      const lower = kw.value.toLowerCase();
+      const { args, hasBlock } = this.readLineTokens();
+      if (lower === 'description' && args[0]) {
+        el.description = args[0].value;
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      } else if (lower === 'tags') {
+        const added = splitTags(args.map(a => a.value));
+        rawInst.extraTags = mergeTags(rawInst.extraTags, added);
+        el.tags = mergeTags(el.tags, added);
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      } else if (lower === 'deploymentgroups' || lower === 'deploymentgroup') {
+        const groups = splitTags(args.map(a => a.value));
+        rawInst.rawDeploymentGroupRefs = mergeTags(rawInst.rawDeploymentGroupRefs, groups);
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      } else if (lower === 'properties') {
+        if (hasBlock) {
+          this.parsePropertiesBlock(el.properties, kw.line, kw.column);
+        } else {
+          this.skipNewlines();
+          if (this.peek().type === 'LBRACE') {
+            this.next();
+            this.parsePropertiesBlock(el.properties, kw.line, kw.column);
+          }
+        }
+      } else {
+        this.addWarning(kw.line, kw.column, 'UNSUPPORTED_SYNTAX', `未対応構文 "${kw.value}" をスキップしました`);
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      }
+    }
+  }
+
+  private parseDeploymentElementProperty(elementId: string, kw: Token): void {
+    const el = this.elements[elementId];
+    const lower = kw.value.toLowerCase();
+    if (lower === 'instances') {
+      const { args, hasBlock } = this.readLineTokens();
+      if (args[0]) el.instances = args[0].value.trim();
+      if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      return;
+    }
+    this.parseElementProperty(elementId, kw);
+  }
+
   private parseElementProperty(elementId: string, kw: Token): void {
     const el = this.elements[elementId];
     const lower = kw.value.toLowerCase();
@@ -599,7 +1021,8 @@ class DslParser {
     identifierScope: string[],
     line: number,
     column: number,
-    idTok?: Token
+    idTok?: Token,
+    environment?: string
   ): void {
     const { args, hasBlock } = this.readLineTokens();
     const destTok = args[0];
@@ -614,6 +1037,7 @@ class DslParser {
       sourceRef,
       destRef: destTok.value,
       scopePath: [...identifierScope],
+      environment,
       description: args[1]?.value || undefined,
       technology: args[2]?.value || undefined,
       tags: mergeTags(['Relationship'], args[3]?.value ? splitTags([args[3].value]) : []),
@@ -699,6 +1123,8 @@ class DslParser {
         this.parseViewDef('component', kw, true);
       } else if (lower === 'dynamic') {
         this.parseDynamicViewDef(kw);
+      } else if (lower === 'deployment') {
+        this.parseDeploymentViewDef(kw);
       } else if (lower === 'filtered') {
         this.parseFilteredViewDef(kw);
       } else if (lower === 'styles') {
@@ -741,6 +1167,52 @@ class DslParser {
       key,
       kind,
       scopeRef,
+      description,
+      rawRules: [],
+      line: kw.line,
+      column: kw.column
+    };
+    if (hasBlock) {
+      this.parseViewBlock(rawView, kw.line, kw.column);
+    } else {
+      this.skipNewlines();
+      if (this.peek().type === 'LBRACE') {
+        this.next();
+        this.parseViewBlock(rawView, kw.line, kw.column);
+      }
+    }
+    this.rawViews.push(rawView);
+  }
+
+  private parseDeploymentViewDef(kw: Token): void {
+    const { args, hasBlock } = this.readLineTokens();
+    const scopeTok = args[0];
+    const envTok = args[1];
+    if (!scopeTok || !envTok) {
+      this.addWarning(
+        kw.line,
+        kw.column,
+        'UNSUPPORTED_SYNTAX',
+        'deployment ビューは "deployment <*|softwareSystem> <environment> [key] [description]" の形式で指定してください'
+      );
+      if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      return;
+    }
+
+    const scopeWildcard = scopeTok.value === '*';
+    const scopeRef: RawRefToken | undefined = scopeWildcard
+      ? undefined
+      : { value: scopeTok.value, line: scopeTok.line, column: scopeTok.column };
+    const environmentRef: RawRefToken = { value: envTok.value, line: envTok.line, column: envTok.column };
+    const key = args[2]?.value || undefined;
+    const description = args[3]?.value || undefined;
+
+    const rawView: RawView = {
+      key,
+      kind: 'deployment',
+      scopeRef,
+      scopeWildcard,
+      environmentRef,
       description,
       rawRules: [],
       line: kw.line,
@@ -1334,7 +1806,21 @@ class DslParser {
     }
   }
 
-  private resolveIdentifier(ref: string, scopePath: string[] = []): string | undefined {
+  private resolveIdentifier(ref: string, scopePath: string[] = [], environment?: string): string | undefined {
+    if (environment) {
+      const envMap = this.envIdentifierMaps.get(environment);
+      if (envMap) {
+        if (this.identifierMode === 'hierarchical' && scopePath.length > 0) {
+          for (let len = scopePath.length; len >= 1; len -= 1) {
+            const candidate = `${scopePath.slice(0, len).join('.')}.${ref}`;
+            const hit = envMap.get(candidate);
+            if (hit) return hit;
+          }
+        }
+        const directEnv = envMap.get(ref);
+        if (directEnv) return directEnv;
+      }
+    }
     if (this.identifierMode === 'hierarchical' && scopePath.length > 0) {
       for (let len = scopePath.length; len >= 1; len -= 1) {
         const candidate = `${scopePath.slice(0, len).join('.')}.${ref}`;
@@ -1346,6 +1832,53 @@ class DslParser {
   }
 
   private resolvePass2(): StructurizrWorkspace {
+    // 0. softwareSystemInstance / containerInstance の参照先要素・deploymentGroup を解決する
+    for (const rawInst of this.rawInstanceTargets) {
+      const instEl = this.elements[rawInst.elementId];
+      if (!instEl) continue;
+      const targetId = this.resolveIdentifier(rawInst.targetRef.value);
+      const targetEl = targetId ? this.elements[targetId] : undefined;
+      if (!targetEl) {
+        this.addWarning(
+          rawInst.targetRef.line,
+          rawInst.targetRef.column,
+          'UNKNOWN_REFERENCE',
+          `インスタンスの参照先 "${rawInst.targetRef.value}" が未定義のためスキップしました`
+        );
+        delete this.elements[rawInst.elementId];
+        continue;
+      }
+      if (targetEl.kind !== rawInst.expectedKind) {
+        this.addWarning(
+          rawInst.targetRef.line,
+          rawInst.targetRef.column,
+          'UNSUPPORTED_SYNTAX',
+          `"${rawInst.targetRef.value}" は ${rawInst.expectedKind} ではありません（実際: ${targetEl.kind}）`
+        );
+        delete this.elements[rawInst.elementId];
+        continue;
+      }
+
+      const groupMap = this.envDeploymentGroupMaps.get(rawInst.environment);
+      const rawRefs = rawInst.rawDeploymentGroupRefs.length > 0
+        ? rawInst.rawDeploymentGroupRefs
+        : rawInst.inheritedDeploymentGroupRefs;
+      const resolvedGroups = rawRefs.length > 0
+        ? rawRefs.map(r => groupMap?.get(r) || r)
+        : ['Default'];
+
+      instEl.instanceOfId = targetEl.id;
+      instEl.name = targetEl.name;
+      if (!instEl.description) instEl.description = targetEl.description;
+      instEl.technology = targetEl.technology;
+      instEl.deploymentGroups = resolvedGroups;
+      const instRoleTag = instEl.kind === 'containerInstance' ? 'Container Instance' : 'Software System Instance';
+      instEl.tags = mergeTags(targetEl.tags, [instRoleTag, ...rawInst.extraTags]);
+      if (Object.keys(targetEl.properties).length > 0) {
+        instEl.properties = { ...targetEl.properties, ...instEl.properties };
+      }
+    }
+
     const relationships: StructurizrRelationship[] = [];
     const relationshipMap = new Map<string, StructurizrRelationship>();
     let relSeq = 0;
@@ -1362,13 +1895,13 @@ class DslParser {
     };
 
     for (const raw of this.rawRelationships) {
-      const sourceId = raw.sourceId ?? (raw.sourceRef ? this.resolveIdentifier(raw.sourceRef, raw.scopePath) : undefined);
-      const destId = this.resolveIdentifier(raw.destRef, raw.scopePath);
-      if (!sourceId) {
+      const sourceId = raw.sourceId ?? (raw.sourceRef ? this.resolveIdentifier(raw.sourceRef, raw.scopePath, raw.environment) : undefined);
+      const destId = this.resolveIdentifier(raw.destRef, raw.scopePath, raw.environment);
+      if (!sourceId || !this.elements[sourceId]) {
         this.addWarning(raw.line, raw.column, 'UNKNOWN_REFERENCE', `未定義の識別子 "${raw.sourceRef || ''}" を参照しています`);
         continue;
       }
-      if (!destId) {
+      if (!destId || !this.elements[destId]) {
         this.addWarning(raw.line, raw.column, 'UNKNOWN_REFERENCE', `未定義の識別子 "${raw.destRef}" を参照しています`);
         continue;
       }
@@ -1410,6 +1943,7 @@ class DslParser {
       container: 0,
       component: 0,
       dynamic: 0,
+      deployment: 0,
       filtered: 0
     };
 
@@ -1429,7 +1963,7 @@ class DslParser {
       return key;
     };
 
-    // 1. 通常ビュー・dynamic ビューを先に解決して baseKey 参照テーブルを構築する
+    // 1. 通常ビュー・dynamic ビュー・deployment ビューを先に解決して baseKey 参照テーブルを構築する
     const resolvedByRaw = new Map<RawView, StructurizrViewSpec>();
     const baseKeyExact = new Map<string, string>();
     const baseKeyLower = new Map<string, string>();
@@ -1445,6 +1979,32 @@ class DslParser {
             raw.scopeRef.column,
             'UNKNOWN_REFERENCE',
             `ビューの対象識別子 "${raw.scopeRef.value}" が未定義のためスキップしました`
+          );
+          continue;
+        }
+      }
+
+      let resolvedEnvironment: string | undefined;
+      if (raw.kind === 'deployment') {
+        if (scopeElementId && this.elements[scopeElementId]?.kind !== 'softwareSystem') {
+          this.addWarning(
+            raw.scopeRef?.line ?? raw.line,
+            raw.scopeRef?.column ?? raw.column,
+            'UNSUPPORTED_SYNTAX',
+            `deployment ビューのスコープには "*" または softwareSystem を指定してください`
+          );
+          continue;
+        }
+        const envRef = raw.environmentRef;
+        resolvedEnvironment = envRef
+          ? (this.deploymentEnvById.get(envRef.value) ?? this.deploymentEnvNames.get(envRef.value.toLowerCase()))
+          : undefined;
+        if (!resolvedEnvironment) {
+          this.addWarning(
+            envRef?.line ?? raw.line,
+            envRef?.column ?? raw.column,
+            'UNKNOWN_REFERENCE',
+            `deployment ビューの対象環境 "${envRef?.value || ''}" が未定義のためスキップしました`
           );
           continue;
         }
@@ -1557,7 +2117,10 @@ class DslParser {
         }
 
         if (isFilterExpressionSyntax(ref.value)) {
-          const { normalized, issues } = normalizeFilterExpression(ref.value, id => this.resolveIdentifier(id));
+          const { normalized, issues } = normalizeFilterExpression(
+            ref.value,
+            id => this.resolveIdentifier(id, [], resolvedEnvironment)
+          );
           for (const issue of issues) {
             this.addWarning(ref.line, ref.column, issue.code, issue.message);
           }
@@ -1569,7 +2132,7 @@ class DslParser {
           continue;
         }
 
-        const resolved = this.resolveIdentifier(ref.value);
+        const resolved = this.resolveIdentifier(ref.value, [], resolvedEnvironment);
         if (!resolved) {
           this.addWarning(ref.line, ref.column, 'UNKNOWN_REFERENCE', `${rule.action} 対象 "${ref.value}" が未定義です`);
           continue;
@@ -1593,6 +2156,7 @@ class DslParser {
         key,
         kind: raw.kind,
         scopeElementId,
+        environment: resolvedEnvironment,
         title: raw.title,
         description: raw.description,
         includes: includes.length > 0 ? includes : ['*'],

@@ -17,7 +17,11 @@ import type {
   StructurizrStyles,
   ViewLayout
 } from '../types';
-import { measureEdgeLabel, measureNodeBox } from '../text-metrics';
+import {
+  measureEdgeLabel,
+  measureNodeBox,
+  measureTextWidth
+} from '../text-metrics';
 import type { LayoutEngine } from './layout-engine';
 
 const DIRECTION_MAP: Record<AutoLayoutDirection, string> = {
@@ -94,14 +98,21 @@ function buildCompoundTree(
   const boundaryMap = new Map<string, ElkNodeInput>();
   for (const b of boundaries) {
     // 境界ラベルは下端（または上端）に表示するため十分なパディングを確保する
-    const topPad = b.kind === 'scope' ? 28 : 34;
-    const bottomPad = b.kind === 'scope' ? 44 : 24;
+    const isBottomLabeled = b.kind === 'scope' || b.kind === 'deploymentNode';
+    const topPad = b.kind === 'deploymentNode' ? 28 : b.kind === 'scope' ? 28 : 34;
+    const bottomPad = isBottomLabeled ? 46 : 24;
+    const labelW = measureTextWidth(b.label, 12.5, true);
+    const subW = b.sublabel ? measureTextWidth(b.sublabel, 10.5, false) : 0;
+    const instExtraW = b.instances && b.instances !== '1' ? 44 : 0;
+    const minW = Math.max(180, Math.ceil(Math.max(labelW + instExtraW, subW) + 36));
     boundaryMap.set(b.id, {
       id: b.id,
       layoutOptions: {
         'org.eclipse.elk.padding': `[top=${topPad},left=24,bottom=${bottomPad},right=24]`,
         'org.eclipse.elk.spacing.nodeNode': String(Math.max(24, Math.round(nodeSep * 0.75))),
-        'org.eclipse.elk.layered.spacing.nodeNodeBetweenLayers': String(Math.max(36, Math.round(rankSep * 0.75)))
+        'org.eclipse.elk.layered.spacing.nodeNodeBetweenLayers': String(Math.max(36, Math.round(rankSep * 0.75))),
+        'org.eclipse.elk.nodeSize.constraints': 'MINIMUM_SIZE',
+        'org.eclipse.elk.nodeSize.minimum': `(${minW}, 96)`
       },
       children: []
     });

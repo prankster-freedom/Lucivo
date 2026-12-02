@@ -33,10 +33,14 @@ export interface ResolvedEdgePaint {
 
 const VALID_CSS_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|(?:rgb|hsl)a?\([^;{}<>]+\)|[a-zA-Z]{3,24})$/;
 
-function sanitizeColor(raw: string | undefined): string | undefined {
+export function sanitizeCssColor(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
   const trimmed = raw.trim();
   return VALID_CSS_COLOR_RE.test(trimmed) ? trimmed : undefined;
+}
+
+function sanitizeColor(raw: string | undefined): string | undefined {
+  return sanitizeCssColor(raw);
 }
 
 function borderToDashArray(border: ElementStyle['border']): string | undefined {
@@ -62,7 +66,23 @@ function defaultTokensForNode(node: ResolvedNode): { fill: string; stroke: strin
       roleClass: 'c4-role-external'
     };
   }
-  if (node.element.kind === 'softwareSystem') {
+  if (node.element.kind === 'deploymentNode') {
+    return {
+      fill: 'var(--c4-deployment-bg, #F8FAFC)',
+      stroke: 'var(--c4-deployment-stroke, #64748B)',
+      text: 'var(--c4-deployment-text, #1E293B)',
+      roleClass: 'c4-role-deployment'
+    };
+  }
+  if (node.element.kind === 'infrastructureNode') {
+    return {
+      fill: 'var(--c4-infra-bg, #0F766E)',
+      stroke: 'var(--c4-infra-stroke, #115E59)',
+      text: 'var(--c4-infra-text, #FFFFFF)',
+      roleClass: 'c4-role-infra'
+    };
+  }
+  if (node.element.kind === 'softwareSystem' || node.element.kind === 'softwareSystemInstance') {
     return {
       fill: 'var(--c4-system-bg, #1168BD)',
       stroke: 'var(--c4-system-stroke, #0E569E)',
@@ -70,7 +90,7 @@ function defaultTokensForNode(node: ResolvedNode): { fill: string; stroke: strin
       roleClass: 'c4-role-system'
     };
   }
-  if (node.element.kind === 'container') {
+  if (node.element.kind === 'container' || node.element.kind === 'containerInstance') {
     return {
       fill: 'var(--c4-container-bg, #438DD5)',
       stroke: 'var(--c4-container-stroke, #2E74B8)',
@@ -93,7 +113,15 @@ export function resolveNodePaint(node: ResolvedNode, styles: StructurizrStyles):
 
   const customFill = sanitizeColor(merged.background);
   const customStroke = sanitizeColor(merged.stroke);
-  const customColor = sanitizeColor(merged.color);
+  // deploymentNode は Element タグ由来の文字色（theme default の #ffffff 等）のみが当たって背景未指定のとき、明暗テーマ追従を保つ
+  const hasSpecificDeploymentStyle = node.element.kind !== 'deploymentNode'
+    || Boolean(customFill)
+    || styles.elements.some(s =>
+      s.tag.toLowerCase() !== 'element'
+      && Boolean(s.color)
+      && node.element.tags.some(t => t.toLowerCase() === s.tag.toLowerCase())
+    );
+  const customColor = hasSpecificDeploymentStyle ? sanitizeColor(merged.color) : undefined;
 
   return {
     shape,

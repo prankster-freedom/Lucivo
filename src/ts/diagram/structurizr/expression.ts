@@ -44,14 +44,14 @@ const ELEMENT_TYPE_MAP: Record<string, ElementKind> = {
   person: 'person',
   softwaresystem: 'softwareSystem',
   container: 'container',
-  component: 'component'
+  component: 'component',
+  deploymentnode: 'deploymentNode',
+  infrastructurenode: 'infrastructureNode',
+  softwaresysteminstance: 'softwareSystemInstance',
+  containerinstance: 'containerInstance'
 };
 
 const UNSUPPORTED_ELEMENT_TYPES = new Set<string>([
-  'deploymentnode',
-  'infrastructurenode',
-  'softwaresysteminstance',
-  'containerinstance',
   'custom'
 ]);
 
