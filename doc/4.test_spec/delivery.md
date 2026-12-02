@@ -6,18 +6,18 @@ tags: ["Lucivo", "テスト仕様", "DELIVERY", "オフライン", "配布"]
 
 # テスト仕様: 配布・オフライン動作（`DELIVERY`）
 
-要求: [1.SRS.md](../1.SRS.md)（`NFR-008`, `FR-MERMAID-004`）／詳細設計: [delivery.md](../3.sw_design_notes/features/delivery.md)（`DD-DELIVERY-*`）／アーキテクチャ: [2.ARCHITECTURE.md](../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-*`）／自動テスト: [tests/e2e/delivery.cjs](../../tests/e2e/delivery.cjs)・[tests/build-color-tone-tables.test.cjs](../../tests/build-color-tone-tables.test.cjs)・[tests/third-party-licenses.test.cjs](../../tests/third-party-licenses.test.cjs)
+要求: [1.SRS.md](../1.SRS.md)（`NFR-008`, `NFR-009`, `FR-MERMAID-004`）／詳細設計: [delivery.md](../3.sw_design_notes/features/delivery.md)（`DD-DELIVERY-*`）／アーキテクチャ: [2.ARCHITECTURE.md](../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-*`）／自動テスト: [tests/e2e/delivery.cjs](../../tests/e2e/delivery.cjs)・[tests/build-color-tone-tables.test.cjs](../../tests/build-color-tone-tables.test.cjs)・[tests/third-party-licenses.test.cjs](../../tests/third-party-licenses.test.cjs)・[tests/check-ci-changes.test.cjs](../../tests/check-ci-changes.test.cjs)
 
 ## 1. オフライン動作・同梱資産・書き出し制限
 
-ブラウザをオフラインにして `dist/index.html` を `file://` で開き、`notation_sample.md` を読み込んで確かめる。
+ブラウザをオフラインにして `dist/index.html` を `file://` で開き、`notation_sample.md` を読み込んで確かめる（Chromium の `test` ジョブおよび WebKit の `test-webkit` ジョブの双方で実行する）。
 
-| ID                | 観点         | 分類                 | 手順 | 期待結果 | 確認方法 | 対応 ID |
-| :---------------- | :----------- | :------------------- | :--- | :------- | :------- | :------ |
-| `TC-DELIVERY-010` | 外部への通信 | Integration Contract | 文書の読み込みから図と数式の描画までの通信とエラーを記録する | 図と数式が描画される。`file:` 以外への通信とコンソールのエラーがない | 自動 | `NFR-001`, `NFR-008`, `DD-DELIVERY-010` |
-| `TC-DELIVERY-011` | フォント同梱 | Integration Contract | Inter、Plus Jakarta Sans、Noto Sans JP、JetBrains Mono、KaTeX のフォントを読み込む | すべてローカル同梱から読み込める | 自動 | `NFR-008`, `DD-DELIVERY-011` |
+| ID                | 観点                      | 分類                 | 手順 | 期待結果 | 確認方法 | 対応 ID |
+| :---------------- | :------------------------ | :------------------- | :--- | :------- | :------- | :------ |
+| `TC-DELIVERY-010` | 外部への通信・2 エンジン `file://` 互換 | Integration Contract | Chromium と WebKit の双方で文書の読み込みから図と数式の描画までの通信とエラーを記録する | 図と数式が描画される。`file:` 以外への通信とコンソールのエラー（未同梱フォント参照エラーを含む）がない | 自動 | `NFR-001`, `NFR-008`, `NFR-009`, `ARC-DELIVERY-013`, `DD-DELIVERY-010`, `DD-DELIVERY-015` |
+| `TC-DELIVERY-011` | フォント同梱              | Integration Contract | Inter、Plus Jakarta Sans、Noto Sans JP、JetBrains Mono、KaTeX のフォントを読み込む | すべてローカル同梱から読み込める | 自動 | `NFR-008`, `NFR-009`, `DD-DELIVERY-011`, `DD-DELIVERY-015` |
 | `TC-DELIVERY-012` | HTML エクスポート（保留） | Integration Contract | `HTML` を押し、書き出された HTML を調べる | `./vendor/` への参照がなく、CDN の URL に置き換わっている | 保留（0.2.0 は HTML の書き出しを外したため実行しない。`CR-001` で見直す） | `DD-DELIVERY-012` |
-| `TC-DELIVERY-013` | HTML の書き出しの停止 | Boundary    | 起動した画面のヘッダーを調べる | `HTML` ボタン（`#btn-export-html`）がない | 自動 | `FR-MERMAID-004`, `DD-DELIVERY-014` |
+| `TC-DELIVERY-013` | HTML の書き出しの停止     | Boundary             | 起動した画面のヘッダーを調べる | `HTML` ボタン（`#btn-export-html`）がない | 自動 | `FR-MERMAID-004`, `DD-DELIVERY-014` |
 
 ## 2. 配布資産・カラートーン表生成（単体テスト）
 

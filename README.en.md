@@ -61,7 +61,7 @@ Choose the edition that best fits your workflow:
 > Because the Preview Edition may be unstable, please use the Official Release for everyday work.
 
 > [!TIP]
-> Chromium-based browsers (Google Chrome / Microsoft Edge) are recommended for the best experience.
+> Officially supported browsers are Google Chrome, Microsoft Edge, and Safari (automatic reloading on external local file changes and remembered folders are available on Chromium-based browsers only).
 
 ### Feature Comparison by Edition
 
@@ -209,8 +209,8 @@ Press `Ctrl+P` / `Cmd+P` (or use Print / Save as PDF) to export clean handouts w
 ## Known Limitations
 
 - **Relative Image Paths When Opening a Single Local File**: Due to browser security restrictions, relative image paths (`images/a.png`) cannot be resolved when opening a standalone local Markdown file via drag-and-drop. To display local relative images, drag and drop the entire folder onto the window (documents loaded from a public URL resolve relative paths against the source URL automatically).
-- **Re-Confirming Folder Permissions**: While Chrome and Edge remember the last opened folder, browser security policies require re-confirming folder access permission on subsequent launches.
-- **Browser Support for External File Reloading**: Automatic reloading when local files change externally relies on the File System Access API (`showOpenFilePicker` / `showDirectoryPicker`), supported in Chromium-based browsers such as Chrome and Edge. In other browsers, reopen the file manually to refresh.
+- **Re-Confirming Folder Permissions**: While Chrome and Edge remember the last opened folder, browser security policies require re-confirming folder access permission on subsequent launches (in Safari, select the folder each time).
+- **Browser Support for External File Reloading**: Automatic reloading when local files change externally relies on the File System Access API (`showOpenFilePicker` / `showDirectoryPicker`), available in Chromium-based browsers such as Chrome and Edge only. Safari and other browsers fall back to standard file selection, so reopen the file manually to refresh.
 
 ## Developer Documentation
 

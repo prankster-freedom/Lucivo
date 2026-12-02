@@ -37,17 +37,17 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 
 ## 実行方法
 
-- 初期設定: リポジトリ直下で `npm install` と `npx playwright install chromium` を実行する。
-- 自動確認（E2E）: リポジトリ直下で `npm test`（`node tests/e2e.cjs`）を実行する。`npm test` の前処理（`pretest`）がスタンドアロン版を `dist/` に作り、その `index.html` を `file://` で開いて Chromium（Playwright）で確認する。Web 版のテストは `public/` を手元のサーバーで配る。`node tests/e2e.cjs` を直接実行するときは、先に `npm run build:standalone`（Web 版も確認する場合は `npm run build:prod`）を実行する。
-- 部分実行: 特定の機能やテストケースだけを確かめるときは、`node tests/e2e.cjs <スイート名または TC ID>` を実行する（例: `node tests/e2e.cjs TC-WORKSPACE-035`、`node tests/e2e.cjs testCoverAndTables`）。`work/test/results.json` は、該当する TC の結果だけが差分更新される。
-- 単体テスト・静的検査: `npm run lint` で、制御文字・見えない空白の検査、文書の静的検査（`tools/check-doc-quality.cjs`。`TC-DELIVERY-022`）、ID のつながりの検査（`tools/check-traceability.cjs --strict=tc-no-impl,arc-no-dd`。`TC-DELIVERY-023`）、モード整合性検査、ESLint、TypeScript 型検査、`npm run test:unit`（Node 単体テスト 11 ファイル）を一括実行する。
+- 初期設定: リポジトリ直下で `npm install` と `npx playwright install chromium`（Safari 相当の WebKit も手元で回す場合は `npx playwright install webkit`）を実行する。
+- 自動確認（E2E）: リポジトリ直下で `npm test`（`node tests/e2e.cjs`）を実行する。`npm test` の前処理（`pretest`）がスタンドアロン版を `dist/` に作り、その `index.html` を `file://` で開いて Chromium（Playwright）で確認する。Safari 相当（WebKit）の検証は `E2E_BROWSER=webkit E2E_WEBKIT_SUITES_ONLY=1 E2E_OUT_DIR=work/test-webkit node tests/e2e.cjs` で実行する（CI では `test` と `test-webkit` の 2 ジョブを並列実行する。`ARC-DELIVERY-013`）。Web 版のテストは `public/` を手元のサーバーで配る。`node tests/e2e.cjs` を直接実行するときは、先に `npm run build:standalone`（Web 版も確認する場合は `npm run build:prod`）を実行する。
+- 部分実行: 特定の機能やテストケースだけを確かめるときは、`node tests/e2e.cjs <スイート名または TC ID>` を実行する（例: `node tests/e2e.cjs TC-WORKSPACE-035`、`E2E_BROWSER=webkit node tests/e2e.cjs testStructurizr`）。`work/test/results.json`（または `E2E_OUT_DIR` 配下）は、該当する TC の結果だけが差分更新される。
+- 単体テスト・静的検査: `npm run lint` で、制御文字・見えない空白の検査、文書の静的検査（`tools/check-doc-quality.cjs`。`TC-DELIVERY-022`）、ID のつながりの検査（`tools/check-traceability.cjs --strict=tc-no-impl,arc-no-dd,no-tc`。`TC-DELIVERY-023`）、モード整合性検査、トーン整合性検査、ESLint、TypeScript 型検査、`npm run test:unit`（Node 単体テスト）を一括実行する。
 - 出力: `work/test/results.json`（TC ごとの合否と詳細）、`work/test/shots/`（図・ゲラの画像）。いずれも git 管理外。
 - 目視確認: 「確認方法」が目視の TC は、`work/test/shots/` の画像で確認する。
 - 規模の目安: E2E 自動確認は並列（`workers=3`）で約 8 分、目視確認は 280 枚程度の画像。
 
 ## E2E テスト実装上の注意（`tests/e2e.cjs`）
 
-[tests/e2e.cjs](../../tests/e2e.cjs) は Playwright（Chromium）で `dist/index.html`（`file://`）および `public/`（ローカル HTTP サーバー）を検証するランナーである。リポジトリが `"type": "module"` の場合は拡張子を区別する必要があるため、CommonJS の `.cjs` としている。
+[tests/e2e.cjs](../../tests/e2e.cjs) は Playwright（Chromium および WebKit）で `dist/index.html`（`file://`）および `public/`（ローカル HTTP サーバー）を検証するランナーである。リポジトリが `"type": "module"` の場合は拡張子を区別する必要があるため、CommonJS の `.cjs` としている。
 
 - **`samples/notation_sample.md` への依存**: 図の並び（1 つ目がフローチャート）、数式・フロントマター・大きな図の内容や個数を前提にした判定がある。`samples/notation_sample.md` を変えたら、テストの判定とテスト仕様も見直す。
 - **`samples/visual-sample.md` への依存**: `STAGE`（旧 `TC-LIGHT-*` / `TC-SHOW-*`）は章番号と図の並び（9 章のフローチャートが 1 つ目、シーケンス図が 4 つ目）を前提にしている。`TC-VISUAL-023` は全スラブの雛形の並び（16 章が用語集、17 章がコールアウト）を、`TC-WORKSPACE-014` は 13・14 章の見出しを照合する。発表のシーン数は定数 `SHOWCASE_SCENES`（表紙＋前書き＋章の数）1 か所で持つため、章を増減したらこの定数を直す。

@@ -6,9 +6,9 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 
 # DELIVERY（配布とオフライン動作）の詳細設計
 
-要求: `NFR-008`（[1.SRS.md](../../1.SRS.md) 5 章）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-001`〜`012`）／主なソース: `tools/build-vendor.cjs`, `public/vendor/`, `tools/build-app.cjs`, `tools/check-doc-quality.cjs`, `tools/check-traceability.cjs`, `tools/doc-id-refs.cjs`
+要求: `NFR-008`, `NFR-009`（[1.SRS.md](../../1.SRS.md) 5 章）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-001`〜`013`）／主なソース: `tools/build-vendor.cjs`, `public/vendor/`, `tools/build-app.cjs`, `tools/check-ci-changes.cjs`, `tools/check-doc-quality.cjs`, `tools/check-traceability.cjs`, `tools/doc-id-refs.cjs`
 
-`DELIVERY` は 9 ドメインに属さない横断領域で、アーキテクチャ設計書の識別子と同じにしている。テストは [offline.md](../../4.test_spec/delivery.md) を参照する。
+`DELIVERY` は 9 ドメインに属さない横断領域で、アーキテクチャ設計書の識別子と同じにしている。テストは [delivery.md](../../4.test_spec/delivery.md) を参照する。
 
 ## 設計の 5 要素
 
@@ -16,6 +16,7 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 
 - Marked・DOMPurify・Mermaid・KaTeX と 5 種のフォントの同梱（`public/vendor/`）と、版の固定
 - 第三者ライセンスのまとめ、HTML の書き出し時の同梱パスから CDN の URL への置き換え
+- Chromium と Safari（WebKit）の 2 エンジンでスタンドアロン版・Web 版が動作する同梱資産および CI 検証基盤の維持
 
 ### Encapsulated Knowledge
 
@@ -40,7 +41,7 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 - ライブラリ・フォントの更新（`public/vendor/` と `EXPORT_URLS` の版をそろえる）
 - 同梱するフォントの追加、第三者ライセンスの表記
 
-## オフライン動作（同梱・フォント・ライセンス・HTML 書き出し）
+## オフライン動作とクロスブラウザ検証（同梱・フォント・ライセンス・HTML 書き出し・WebKit E2E）
 
 | ID              | 項目                  | 設計 |
 | :-------------- | :-------------------- | :--- |
@@ -49,6 +50,7 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 | DD-DELIVERY-012 | HTML エクスポート     | 書き出した HTML はアプリの外へ持ち出すため、同梱ファイルの相対パスを、同じ版の CDN の URL に置き換える（`EXPORT_URLS`）。書き出した HTML の表示にはインターネット接続が必要 |
 | DD-DELIVERY-013 | 第三者のライセンス    | 同梱するライブラリとフォントのライセンスを、`tools/build-vendor.cjs` で `public/THIRD_PARTY_LICENSES.txt` にまとめる |
 | DD-DELIVERY-014 | HTML の書き出しの停止 | 0.2.0 では、ヘッダーに `HTML` ボタン（`#btn-export-html`）を置かない。書き出しの処理（`DD-DELIVERY-012`）は、作り直す（`CR-001`）まで `app.js` に残し、ボタンがあるときだけつなぐ |
+| DD-DELIVERY-015 | Chromium・WebKit 両エンジン互換と CI 検証 | `tools/build-vendor.cjs` は KaTeX 同梱対象外の `.woff`・`.ttf` 参照を `katex.min.css` から除去し、Safari / WebKit の `file://` 実行で未同梱フォントへのローカル読込エラーが出ないようにする。E2E ランナー（`tests/e2e.cjs`, `tests/e2e/helpers.cjs`）は `E2E_BROWSER`（`chromium` / `webkit`）と `E2E_WEBKIT_SUITES_ONLY=1` を受け付け、CI の `test` と `test-webkit` の双方の成功を自動マージ・変更検知（`tools/check-ci-changes.cjs`）の必須条件とする（`NFR-009`, `ARC-DELIVERY-013`） |
 
 - **背景（DD-DELIVERY-014）**: `DD-DELIVERY-012` の書き出しはアプリの画面（`document.documentElement.outerHTML`）をそのまま保存するため、アプリ自身の CSS・JS・ロゴの相対パスが残り、持ち出した先でスタイルが外れる。CSS と JS が読める場所に置いても `app.js` が起動し直して書き出した誌面を消す。`file://` で開いたアプリは自分の CSS の中身を読み出せない（`cssRules` は SecurityError、`fetch` は失敗）ため、すぐには直せない。動かない機能を出さないよう、ボタンだけを外した。
   - 採らなかった案: アプリの CSS・JS も CDN の URL に置き換える案。`app.js` が書き出した誌面を消す問題が残る。
@@ -206,7 +208,7 @@ flowchart TD
 
 - 実行すると `public/vendor/` を消して作り直す。`public/vendor/` に手で置いたファイルは残らない。
 - ライブラリやフォントの版を変えたら、`npm install` のあとに実行し、`src/ts/` の `EXPORT_URLS`（`app.ts`・`ui/slab-export.ts`・`ui/state.ts`）の版も合わせる。
-- KaTeX のフォントは woff2 だけを同梱する。`katex.min.css` は woff・ttf も指定しているが、woff2 に対応するブラウザはそれらを読み込まない。
+- KaTeX のフォントは woff2 だけを同梱し、`tools/build-vendor.cjs` で `katex.min.css` から woff・ttf のフォールバック参照も取り除く（残っていると Safari / WebKit の `file://` 実行で未同梱ローカルフォントへのエラーが発生するため。`DD-DELIVERY-015`）。
 - `public/THIRD_PARTY_LICENSES.txt` には、`public/vendor/` のライブラリとフォントに加え、`js/formatter.js`（`tools/build-app.cjs` でビルドする Markdown の整形の部品）に同梱するパッケージのライセンスも載せる。同梱するパッケージは、esbuild の metafile から集める（`bundledPackages()`。手で一覧を持つと版の更新でずれるため。`DD-FILEIO-080`）。
 
 ### tools/capture-readme-shots.cjs
