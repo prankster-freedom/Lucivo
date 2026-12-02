@@ -8,7 +8,7 @@ import { ensureStyleFont } from './style-fonts';
 import { assetUrl } from './asset-url';
 import { setupMermaid } from '../diagram/mermaid-config';
 import { updateAllSlabSplits } from '../diagram/svg-postprocess';
-import { effectiveLayout, requestPageFit, normalizePageScale, PAGE_SCALE_IDS, PAGE_SCALE_KEY, type PageScale } from './page-fit';
+import { effectiveLayout, requestPageFit, resumePageFit, normalizePageScale, PAGE_SCALE_IDS, PAGE_SCALE_KEY, type PageScale } from './page-fit';
 import {
   VISUAL_STYLE_KEYS,
   COLOR_TONES,
@@ -556,6 +556,7 @@ export function setupViewModeControls() {
     }
     if (state.isVisualMode && mode !== 'editor') {
       updateAllSlabSplits(document.getElementById('visual-stage-container'));
+      resumePageFit();
     }
     syncUrlFromState();
   };

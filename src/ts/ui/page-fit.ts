@@ -49,6 +49,7 @@ let resizeTimer = 0;
 let resizePending = false;
 let resizeObserver: ResizeObserver | null = null;
 let splitsDirty = false;
+let deferredWhileHidden = false;
 
 function activeLayoutAttr(): string {
   return document.documentElement.dataset.visualLayout || 'slide';
@@ -855,8 +856,12 @@ function centerPage(page: HTMLElement) {
 
 function fitGroup(first: HTMLElement) {
   if (!first.isConnected) return;
+  if (!isPageBoxActive() || first.classList.contains('vs-endcard')) {
+    restoreGroup(first);
+    return;
+  }
+  if (!first.offsetWidth) return;
   restoreGroup(first);
-  if (!isPageBoxActive() || first.classList.contains('vs-endcard') || !first.offsetWidth) return;
   if (isEligibleTwoColSlab(first) && tryFitTwoColGroup(first)) {
     return;
   }
@@ -1116,8 +1121,16 @@ function refreshSplitsIfNeeded(wrap: HTMLElement | null) {
   updateAllSlabSplits(wrap.parentElement, true);
 }
 
+function isPreviewHidden(wrap: HTMLElement | null): boolean {
+  return Boolean(wrap && !wrap.clientWidth && !document.documentElement.classList.contains('is-stage-show') && !isPrinting());
+}
+
 function processQueue(budget: number) {
   const wrap = getWrap();
+  if (isPreviewHidden(wrap)) {
+    deferredWhileHidden = true;
+    return;
+  }
   refreshSplitsIfNeeded(wrap);
   applyPageLayout(wrap);
   if (wrap) updatePageSize(wrap);
@@ -1155,8 +1168,9 @@ function fitItems(budget: number) {
 function runFrame() {
   frameScheduled = false;
   processQueue(FRAME_BUDGET);
-  if (queue.size) scheduleFrame();
+  if (queue.size && !isPreviewHidden(getWrap())) scheduleFrame();
   else {
+    if (queue.size) deferredWhileHidden = true;
     setPendingFlag(false);
     document.dispatchEvent(new CustomEvent('lucivo:pagefit'));
   }
@@ -1187,11 +1201,35 @@ export function requestPageFit(scope: 'all' | Element | Element[] | null) {
       if (page && page.parentElement === wrap) queue.add(firstPageOf(page));
     });
   }
+  if (queue.size) {
+    if (isPreviewHidden(wrap)) {
+      deferredWhileHidden = true;
+      setPendingFlag(false);
+    } else {
+      deferredWhileHidden = false;
+      scheduleFrame();
+    }
+  }
+}
+
+// 非表示ビュー（Code）中に保留した組版を、プレビュー復帰時に再開する（DD-VISUAL-106）
+export function resumePageFit() {
+  const wrap = getWrap();
+  if (!wrap || isPreviewHidden(wrap)) return;
+  updatePageMaxWidth();
+  if (!deferredWhileHidden && !splitsDirty && !queue.size) return;
+  deferredWhileHidden = false;
+  if (splitsDirty) {
+    Array.from(wrap.children).forEach(el => {
+      if (isPage(el) && !el.classList.contains('is-continuation')) queue.add(el as HTMLElement);
+    });
+  }
   if (queue.size) scheduleFrame();
 }
 
 // 待ち行列を同期で処理しきる（ステージ発表の前後と印刷の前）
 export function flushPageFit() {
+  deferredWhileHidden = false;
   if (syncPageRatio()) {
     requestPageFit('all');
   }
