@@ -3,7 +3,14 @@
 // 出力: work/test/（結果 JSON と図の画像。git 管理外）
 const path = require('path');
 const fs = require('fs');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
+
+const E2E_BROWSER = (process.env.E2E_BROWSER || 'chromium').toLowerCase();
+if (E2E_BROWSER !== 'chromium' && E2E_BROWSER !== 'webkit') {
+  console.error(`未対応の E2E_BROWSER です: ${process.env.E2E_BROWSER}（chromium または webkit を指定してください）`);
+  process.exit(1);
+}
+const isWebKit = E2E_BROWSER === 'webkit';
 
 const ROOT_DIR = path.resolve(__dirname, '../..');
 // file:// で開く E2E はスタンドアロン版（dist/）を検査し、Web 版のテストは public/ をサーバーで配る（doc/2.ARCHITECTURE.md 6.1）
@@ -16,7 +23,7 @@ if (!fs.existsSync(path.join(APP_DIR, 'index.html'))) {
 const { pathToFileURL } = require('url');
 const APP_URL = pathToFileURL(path.join(APP_DIR, 'index.html')).href;
 const SAMPLE = path.join(APP_DIR, 'samples', 'notation_sample.md');
-const OUT_DIR = path.join(ROOT_DIR, 'work', 'test');
+const OUT_DIR = process.env.E2E_OUT_DIR ? path.resolve(ROOT_DIR, process.env.E2E_OUT_DIR) : path.join(ROOT_DIR, 'work', 'test');
 const SHOT_DIR = path.join(OUT_DIR, 'shots');
 const VISUAL_STYLES = ['shapes', 'cards', 'circles', 'editorial'];
 const MODES = [
@@ -62,7 +69,7 @@ async function gotoWithCrashRetry(context, createPageFn, targetUrl) {
 
 async function openApp(browser, opts = {}) {
   const context = await browser.newContext({
-    viewport: opts.viewport || { width: 1300, height: 16000 },
+    viewport: opts.viewport || { width: 1300, height: isWebKit ? 1200 : 16000 },
     locale: opts.locale || 'ja-JP'
   });
   const makePage = async () => {
@@ -271,6 +278,10 @@ async function waitForSettled(page, { selector = '#preview-scroll', frames = 3, 
 }
 
 module.exports = {
+  E2E_BROWSER,
+  isWebKit,
+  chromium,
+  webkit,
   gotoWithCrashRetry,
   selectScale,
   waitForSettled,

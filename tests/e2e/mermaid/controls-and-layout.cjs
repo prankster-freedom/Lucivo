@@ -27,7 +27,8 @@ const {
   FORMAT_FIXTURE,
   MD_MODES,
   startWebServer,
-  openWebPageWithSample
+  openWebPageWithSample,
+  isWebKit
 } = require('../helpers.cjs');
 
 
@@ -333,7 +334,7 @@ async function testVisualStageQuality(browser) {
   });
   // Mermaid の strict は、HTML タグを文字にせず、DOMPurify で危険な属性を取り除く。img 要素は残るが、イベント属性は残らない。
   // テストで書いた img（src=x）の読み込みエラーはコンソールに出るため、ここまでのエラーは集計から外す
-  page.consoleErrors = page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND/.test(e));
+  page.consoleErrors = page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND|Failed to load resource|Not allowed to load local resource/.test(e));
   record('TC-MERMAID-016', mermaidXss && mx.svg && mx.eventHandlers === 0 && mx.jsLinks === 0 && !mx.xss, JSON.stringify(mx));
 
   // TC-MERMAID-017 Visual Stage の見出しの文字は HTML として解釈されない
@@ -520,10 +521,15 @@ async function testVisualStageQuality(browser) {
     window.__measureSplitProse = title => measure(findSlab(new RegExp(title)));
     return { rem, state12: measure(findSlab(/^STAGE \d+状態遷移図$/)), flow9: measure(findSlab(/フローチャート$/)), bigFlow23: measure(findSlab(/大きなフローチャート/)) };
   });
-  // 画面より長い図（24 章）は、Canvas 表示の幅で 2 段組みになる。上の空きが上限で止まることを確かめる
+  // 画面より長い図（24 章）は、Canvas 表示の幅で 2 段組みになる。content-visibility: auto で画面外の間は 2 段組み再判定を省略するため、対象スラブへスクロールしてから確かめる
   await page.click('[data-view-mode="canvas"]');
   await waitRendered(page);
-  await page.waitForFunction(() => { const m = window.__measureSplitProse('大きな状態遷移図'); return !m.stacked && m.svgH > 0; }, null, { timeout: 10000 }).catch(() => {});
+  await page.evaluate(() => {
+    const slab = Array.from(document.querySelectorAll('#visual-stage-container .exhibition-slab'))
+      .find(s => /大きな状態遷移図/.test(s.querySelector('h2')?.textContent || ''));
+    if (slab) slab.scrollIntoView({ block: 'center' });
+  });
+  await page.waitForFunction(() => { const m = window.__measureSplitProse('大きな状態遷移図'); return !m.stacked && m.svgH > 0; }, null, { timeout: 30000 }).catch(() => {});
   proseFit.bigState24 = await page.evaluate(() => window.__measureSplitProse('大きな状態遷移図'));
   await page.click('[data-view-mode="split"]');
   await waitRendered(page);
@@ -554,14 +560,15 @@ async function testVisualStageQuality(browser) {
 
   // 縦スクロール（scroll）では画面幅 767px 以下で 1 段組み（上下配置）になる
   await setLayout038('scroll');
-  await page.setViewportSize({ width: 640, height: 16000 });
+  const viewH038 = isWebKit ? 1200 : 16000;
+  await page.setViewportSize({ width: 640, height: viewH038 });
   const narrowStacked = await page.evaluate(() => {
     const s = document.querySelector('#visual-stage-container #diagram-frame-0').closest('.exhibition-slab');
     const pr = s.querySelector('.exhibition-slab-prose').getBoundingClientRect();
     const fr = s.querySelector('.exhibition-slab-figure').getBoundingClientRect();
     return fr.top >= pr.bottom - 2;
   });
-  await page.setViewportSize({ width: 1300, height: 16000 });
+  await page.setViewportSize({ width: 1300, height: viewH038 });
   await setLayout038('slide');
 
   const splitOk = splitCheck.flow9.isSplit && !splitCheck.flow9.isStacked && splitCheck.flow9.sideBySide && !splitCheck.flow9.overflow

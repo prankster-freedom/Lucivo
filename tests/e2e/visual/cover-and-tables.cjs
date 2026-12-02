@@ -27,7 +27,8 @@ const {
   FORMAT_FIXTURE,
   MD_MODES,
   startWebServer,
-  openWebPageWithSample
+  openWebPageWithSample,
+  isWebKit
 } = require('../helpers.cjs');
 
 
@@ -750,7 +751,7 @@ async function testCoverAndTables(browser) {
       sameRow
     };
   });
-  const vtpl26Ok = vtpl26.wordBreak === 'auto-phrase' && vtpl26.textWrap === 'balance'
+  const vtpl26Ok = (isWebKit ? vtpl26.wordBreak === 'normal' : vtpl26.wordBreak === 'auto-phrase') && vtpl26.textWrap === 'balance'
     && vtpl26.coverPalt && vtpl26.h2Palt && !vtpl26.pPalt
     && vtpl26.pTextWrap === 'pretty' && vtpl26.liTextWrap === 'pretty'
     && vtpl26.fallbackListStyle === 'none' && vtpl26.olListStyle === 'none'

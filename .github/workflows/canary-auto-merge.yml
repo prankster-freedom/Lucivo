@@ -88,6 +88,16 @@ jobs:
             ;;
         esac
 
+        webkit_res=$(gh api "$api/commits/$head/check-runs?check_name=test-webkit" \
+          --jq '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion')
+        case "$webkit_res" in
+          success|skipped) ;;
+          *)
+            echo "test-webkit check is not success/skipped ($webkit_res). Skipping."
+            exit 0
+            ;;
+        esac
+
         git fetch origin "pull/$PR/head"
         if [ "$(git rev-parse FETCH_HEAD)" != "$head" ]; then
           echo "PR #$PR head commit changed. Skipping."

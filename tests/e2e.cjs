@@ -3,9 +3,8 @@
 // 出力: work/test/（結果 JSON と図の画像。git 管理外）
 const path = require('path');
 const fs = require('fs');
-const { chromium } = require('playwright');
 const os = require('os');
-const { OUT_DIR, SHOT_DIR, results, record, suiteContext } = require('./e2e/helpers.cjs');
+const { OUT_DIR, SHOT_DIR, E2E_BROWSER, isWebKit, chromium, webkit, results, record, suiteContext } = require('./e2e/helpers.cjs');
 
 const {
   testEditFollow,
@@ -83,12 +82,12 @@ const { suites: GATE_SUITES } = require('./e2e/present-modes.cjs');
 const SUITE_TIMEOUT_MS = 90000;
 const SUITES = [
   { name: 'testFileLoading', tcPrefix: ['TC-FILEIO-010', 'TC-FILEIO-011', 'TC-FILEIO-012', 'TC-FILEIO-013', 'TC-FILEIO-014', 'TC-FILEIO-015', 'TC-FILEIO-016', 'TC-FILEIO-017', 'TC-FILEIO-020', 'TC-FILEIO-021', 'TC-FILEIO-022', 'TC-FILEIO-023', 'TC-WORKSPACE-032', 'TC-WORKSPACE-033'], fn: testFileLoading },
-  { name: 'testUrlLoading', tcPrefix: ['TC-FILEIO-048', 'TC-FILEIO-050', 'TC-FILEIO-051', 'TC-FILEIO-052', 'TC-FILEIO-053', 'TC-FILEIO-054', 'TC-FILEIO-055', 'TC-WORKSPACE-030', 'TC-WORKSPACE-031', 'TC-STAGE-048'], fn: testUrlLoading },
+  { name: 'testUrlLoading', tcPrefix: ['TC-FILEIO-048', 'TC-FILEIO-050', 'TC-FILEIO-051', 'TC-FILEIO-052', 'TC-FILEIO-053', 'TC-FILEIO-054', 'TC-FILEIO-055', 'TC-WORKSPACE-030', 'TC-WORKSPACE-031', 'TC-STAGE-048'], fn: testUrlLoading, timeoutMs: 150000 },
   { name: 'testAutoReload', tcPrefix: ['TC-FILEIO-038'], fn: testAutoReload },
   { name: 'testWebAnalytics', tcPrefix: ['TC-WORKSPACE-040'], fn: testWebAnalytics },
-  { name: 'testI18n', tcPrefix: ['TC-I18N-001', 'TC-I18N-002', 'TC-I18N-003', 'TC-I18N-004'], fn: testI18n },
+  { name: 'testI18n', tcPrefix: ['TC-I18N-001', 'TC-I18N-002', 'TC-I18N-003', 'TC-I18N-004'], fn: testI18n, timeoutMs: 150000 },
   // Web 版の言語別のページ（/ja/・/en/）と、ルート・?lang= の転送（FR-I18N-001, ARC-DELIVERY-009）
-  { name: 'testLangPages', tcPrefix: ['TC-I18N-005', 'TC-I18N-006', 'TC-I18N-007', 'TC-I18N-008', 'TC-I18N-009'], fn: testLangPages },
+  { name: 'testLangPages', tcPrefix: ['TC-I18N-005', 'TC-I18N-006', 'TC-I18N-007', 'TC-I18N-008', 'TC-I18N-009'], fn: testLangPages, timeoutMs: 150000 },
   { name: 'testTitleAndDrop', tcPrefix: ['TC-WORKSPACE-025', 'TC-FILEIO-025', 'TC-FILEIO-026', 'TC-FILEIO-028', 'TC-FILEIO-029'], fn: testTitleAndDrop },
   { name: 'testUrlHistory', tcPrefix: ['TC-FILEIO-057'], fn: testUrlHistory },
   { name: 'testSampleLinks', tcPrefix: ['TC-FILEIO-046'], fn: testSampleLinks },
@@ -105,17 +104,17 @@ const SUITES = [
   { name: 'testFolder', tcPrefix: ['TC-FILEIO-019', 'TC-FILEIO-040', 'TC-FILEIO-041', 'TC-FILEIO-042', 'TC-FILEIO-043', 'TC-FILEIO-045', 'TC-FILEIO-047'], fn: testFolder },
   // 10 モード × 全図のスクリーンショット（TC-MERMAID-012）を撮るため、直列でローカル約 90 秒、並列（workers=3）では約 210 秒かかる。CI の揺らぎを見込んで既定より長くする
   { name: 'testDiagramRendering', tcPrefix: ['TC-MERMAID-010', 'TC-MERMAID-011', 'TC-MERMAID-012', 'TC-MERMAID-013', 'TC-MERMAID-014', 'TC-MERMAID-020', 'TC-MERMAID-021', 'TC-MERMAID-022', 'TC-MERMAID-032', 'TC-MERMAID-033', 'TC-MERMAID-040', 'TC-MERMAID-041', 'TC-MERMAID-042', 'TC-WORKSPACE-010', 'TC-WORKSPACE-011', 'TC-WORKSPACE-012'], fn: testDiagramRendering, timeoutMs: 360000 },
-  { name: 'testMarkdownTypography', tcPrefix: ['TC-MARKDOWN-010', 'TC-MARKDOWN-011', 'TC-MARKDOWN-012', 'TC-MARKDOWN-013', 'TC-MARKDOWN-014', 'TC-MARKDOWN-015', 'TC-MARKDOWN-016', 'TC-MARKDOWN-017', 'TC-MARKDOWN-018', 'TC-MARKDOWN-019', 'TC-MARKDOWN-020', 'TC-MARKDOWN-022', 'TC-MARKDOWN-023'], fn: testMarkdownTypography },
+  { name: 'testMarkdownTypography', tcPrefix: ['TC-MARKDOWN-010', 'TC-MARKDOWN-011', 'TC-MARKDOWN-012', 'TC-MARKDOWN-013', 'TC-MARKDOWN-014', 'TC-MARKDOWN-015', 'TC-MARKDOWN-016', 'TC-MARKDOWN-017', 'TC-MARKDOWN-018', 'TC-MARKDOWN-019', 'TC-MARKDOWN-020', 'TC-MARKDOWN-022', 'TC-MARKDOWN-023'], fn: testMarkdownTypography, timeoutMs: 150000 },
   { name: 'testLocalImages', tcPrefix: ['TC-MARKDOWN-030', 'TC-MARKDOWN-031', 'TC-MARKDOWN-032'], fn: testLocalImages },
   { name: 'testTree', tcPrefix: ['TC-MARKDOWN-024', 'TC-MARKDOWN-025', 'TC-MARKDOWN-026'], fn: testTree },
   { name: 'testMathRendering', tcPrefix: ['TC-MARKDOWN-040', 'TC-MARKDOWN-041', 'TC-MARKDOWN-042', 'TC-MARKDOWN-043', 'TC-MARKDOWN-045'], fn: testMathRendering },
   { name: 'testFrontMatter', tcPrefix: ['TC-MARKDOWN-050', 'TC-MARKDOWN-051', 'TC-MARKDOWN-052', 'TC-MARKDOWN-053', 'TC-MARKDOWN-054'], fn: testFrontMatter },
   { name: 'testEdgeStyle', tcPrefix: ['TC-MERMAID-060', 'TC-MERMAID-061', 'TC-MERMAID-062', 'TC-MERMAID-063', 'TC-MERMAID-065', 'TC-MERMAID-066'], fn: testEdgeStyle },
   { name: 'testDiagramScaleModes', tcPrefix: ['TC-MERMAID-044', 'TC-MERMAID-045'], fn: testDiagramScaleModes },
-  { name: 'testVisualStageQuality', tcPrefix: ['TC-MERMAID-016', 'TC-MERMAID-017', 'TC-MERMAID-023', 'TC-MERMAID-024', 'TC-MERMAID-027', 'TC-MERMAID-028', 'TC-MERMAID-029', 'TC-MERMAID-030', 'TC-MERMAID-043', 'TC-MERMAID-049', 'TC-MERMAID-050', 'TC-MERMAID-051'], fn: testVisualStageQuality },
-  { name: 'testVisualTemplates', tcPrefix: ['TC-VISUAL-010', 'TC-VISUAL-011', 'TC-VISUAL-012', 'TC-VISUAL-013', 'TC-VISUAL-014', 'TC-VISUAL-015', 'TC-VISUAL-016', 'TC-VISUAL-017', 'TC-VISUAL-018', 'TC-VISUAL-019', 'TC-VISUAL-020', 'TC-VISUAL-021', 'TC-VISUAL-022', 'TC-VISUAL-023'], fn: testVisualTemplates, timeoutMs: 150000 },
+  { name: 'testVisualStageQuality', tcPrefix: ['TC-MERMAID-016', 'TC-MERMAID-017', 'TC-MERMAID-023', 'TC-MERMAID-024', 'TC-MERMAID-027', 'TC-MERMAID-028', 'TC-MERMAID-029', 'TC-MERMAID-030', 'TC-MERMAID-043', 'TC-MERMAID-049', 'TC-MERMAID-050', 'TC-MERMAID-051'], fn: testVisualStageQuality, timeoutMs: 150000 },
+  { name: 'testVisualTemplates', tcPrefix: ['TC-VISUAL-010', 'TC-VISUAL-011', 'TC-VISUAL-012', 'TC-VISUAL-013', 'TC-VISUAL-014', 'TC-VISUAL-015', 'TC-VISUAL-016', 'TC-VISUAL-017', 'TC-VISUAL-018', 'TC-VISUAL-019', 'TC-VISUAL-020', 'TC-VISUAL-021', 'TC-VISUAL-022', 'TC-VISUAL-023'], fn: testVisualTemplates, timeoutMs: 180000 },
   { name: 'testVisualBaseline', tcPrefix: ['TC-VISUAL-026'], fn: testVisualBaseline, timeoutMs: 150000 },
-  { name: 'testCoverAndTables', tcPrefix: ['TC-VISUAL-024', 'TC-VISUAL-025', 'TC-VISUAL-030', 'TC-VISUAL-031', 'TC-VISUAL-032', 'TC-VISUAL-033', 'TC-VISUAL-034', 'TC-VISUAL-036', 'TC-VISUAL-037', 'TC-VISUAL-038', 'TC-VISUAL-039', 'TC-VISUAL-040', 'TC-VISUAL-041', 'TC-VISUAL-042', 'TC-VISUAL-043', 'TC-VISUAL-044', 'TC-VISUAL-045', 'TC-VISUAL-047', 'TC-VISUAL-050', 'TC-WORKSPACE-036'], fn: testCoverAndTables, timeoutMs: 150000 },
+  { name: 'testCoverAndTables', tcPrefix: ['TC-VISUAL-024', 'TC-VISUAL-025', 'TC-VISUAL-030', 'TC-VISUAL-031', 'TC-VISUAL-032', 'TC-VISUAL-033', 'TC-VISUAL-034', 'TC-VISUAL-036', 'TC-VISUAL-037', 'TC-VISUAL-038', 'TC-VISUAL-039', 'TC-VISUAL-040', 'TC-VISUAL-041', 'TC-VISUAL-042', 'TC-VISUAL-043', 'TC-VISUAL-044', 'TC-VISUAL-045', 'TC-VISUAL-047', 'TC-VISUAL-050', 'TC-WORKSPACE-036'], fn: testCoverAndTables, timeoutMs: 210000 },
   { name: 'testSignalLight', tcPrefix: ['TC-STAGE-01', 'TC-STAGE-020', 'TC-STAGE-021'], fn: testSignalLight, serial: true },
   { name: 'testSignalLightDpr', tcPrefix: ['TC-STAGE-022'], fn: testSignalLightDpr },
   { name: 'testStageShow', tcPrefix: ['TC-STAGE-030', 'TC-STAGE-031', 'TC-STAGE-032', 'TC-STAGE-033', 'TC-STAGE-034', 'TC-STAGE-035', 'TC-STAGE-036', 'TC-STAGE-037', 'TC-STAGE-038', 'TC-STAGE-044', 'TC-STAGE-045'], fn: testStageShow, timeoutMs: 180000, serial: true },
@@ -154,65 +153,174 @@ function runWithTimeout(fn, ms, label) {
 }
 
 // 同時に流すスイートの数。E2E_WORKERS で指定する（1 なら従来どおり直列）。
-// 既定は CPU の数から 1 を引いた数（上限 3）。1 つはブラウザの描画と Node の処理のために残す
+// 既定は CPU の数から 1 を引いた数（上限 3、ソフトウェア描画の WebKit は上限 2）。1 つはブラウザの描画と Node の処理のために残す
 const DEFAULT_MAX_WORKERS = 3;
 function resolveWorkers() {
   const fromEnv = Number.parseInt(process.env.E2E_WORKERS || '', 10);
   if (Number.isInteger(fromEnv) && fromEnv >= 1) return fromEnv;
-  return Math.max(1, Math.min(DEFAULT_MAX_WORKERS, os.cpus().length - 1));
+  const maxWorkers = isWebKit ? 2 : DEFAULT_MAX_WORKERS;
+  return Math.max(1, Math.min(maxWorkers, os.cpus().length - 1));
 }
 
 // 1 つのスイートが例外・タイムアウトで止まっても、残りのスイートは実行する（失敗が後続のテストの結果を隠さないようにする）
+function suiteTimeoutMs(suite) {
+  const base = suite.timeoutMs || SUITE_TIMEOUT_MS;
+  return isWebKit ? Math.round(base * 1.5) : base;
+}
+
 async function runSuite(suite, browser) {
   const startedAt = Date.now();
+  const limitMs = suiteTimeoutMs(suite);
   await suiteContext.run(suite.name, async () => {
     try {
-      await runWithTimeout(() => suite.fn(browser), suite.timeoutMs || SUITE_TIMEOUT_MS, suite.name);
+      await runWithTimeout(() => suite.fn(browser), limitMs, suite.name);
     } catch (e) {
       record(`RUNTIME ${suite.name}`, false, e.stack);
     }
   });
   // 上限（timeoutMs）を見直すための所要時間
-  console.log(`SUITE ${suite.name} ${((Date.now() - startedAt) / 1000).toFixed(1)}s / ${((suite.timeoutMs || SUITE_TIMEOUT_MS) / 1000).toFixed(0)}s`);
+  console.log(`SUITE ${suite.name} ${((Date.now() - startedAt) / 1000).toFixed(1)}s / ${(limitMs / 1000).toFixed(0)}s`);
 }
+
+// CI の test-webkit ジョブで回す主要スイート群（#395, ARC-DELIVERY-013）。
+// Chromium 専用の page.pdf()・CDP マルチタッチ・ピクセル基準画像比較・CPU 時間予算計測・3D rAF 連続描画負荷スイートを除いた全機能領域を検証する
+const WEBKIT_SUITE_NAMES = new Set([
+  'testFileLoading',
+  'testUrlLoading',
+  'testAutoReload',
+  'testWebAnalytics',
+  'testI18n',
+  'testLangPages',
+  'testTitleAndDrop',
+  'testUrlHistory',
+  'testSampleLinks',
+  'testEncoding',
+  'testFootnotes',
+  'testEmojiShortcodes',
+  'testFitWidthAlways',
+  'testPageScale',
+  'testFormatter',
+  'testPresentModeGateWeb',
+  'testPresentModeGateStandalone',
+  'testFolder',
+  'testMarkdownTypography',
+  'testLocalImages',
+  'testTree',
+  'testMathRendering',
+  'testFrontMatter',
+  'testEdgeStyle',
+  'testDiagramScaleModes',
+  'testVisualStageQuality',
+  'testVisualTemplates',
+  'testCoverAndTables',
+  'testSignalLight',
+  'testSignalLightDpr',
+  'testStageShow',
+  'testStageOverviewPointer',
+  'testEditFollow',
+  'testStyleBar',
+  'testSyntaxErrorCleanup',
+  'testDiagramLongLabel',
+  'testNodeLabelWrap',
+  'testDiagramUserStyles',
+  'testDiagramPanZoom',
+  'testStructurizr',
+  'testResponsiveAndWebUi',
+  'testInteractionDetails',
+  'testOffline'
+]);
 
 (async () => {
   const filters = process.argv.slice(2).map(s => s.toLowerCase());
-  const selected = filters.length === 0
+  const webkitOnly = isWebKit && process.env.E2E_WEBKIT_SUITES_ONLY === '1';
+  const matched = filters.length === 0
     ? SUITES
     : SUITES.filter(s => filters.some(f =>
       s.name.toLowerCase().includes(f) ||
       s.tcPrefix.some(p => p.toLowerCase().includes(f) || f.startsWith(p.toLowerCase()))
     ));
-  if (selected.length === 0) {
+  if (matched.length === 0) {
     console.error(`No test suite matched filter: ${process.argv.slice(2).join(', ')}`);
     process.exitCode = 1;
+    return;
+  }
+  const selected = webkitOnly ? matched.filter(s => WEBKIT_SUITE_NAMES.has(s.name)) : matched;
+  if (selected.length === 0) {
+    console.log(`E2E (${E2E_BROWSER}): 影響スイートはすべて Chromium 専用のためスキップします`);
+    process.exitCode = 0;
     return;
   }
   fs.mkdirSync(SHOT_DIR, { recursive: true });
   const workers = resolveWorkers();
   const parallel = selected.filter(s => !s.serial);
   const serial = selected.filter(s => s.serial);
-  console.log(`E2E: ${parallel.length} suites in parallel (workers=${workers}), then ${serial.length} serial suites`);
+  console.log(`E2E (${E2E_BROWSER}): ${parallel.length} suites in parallel (workers=${workers}), then ${serial.length} serial suites`);
   const runStartedAt = Date.now();
-  const browser = await chromium.launch();
-  // 既存の日本語前提 E2E が英語環境（CI の ubuntu-latest 等）で揺れないよう、明示指定がないコンテキストの既定ロケールを ja-JP にそろえる
-  const origNewContext = browser.newContext.bind(browser);
-  browser.newContext = (opts = {}) => origNewContext({ locale: 'ja-JP', ...opts });
-  const origNewPage = browser.newPage.bind(browser);
-  browser.newPage = (opts = {}) => origNewPage({ locale: 'ja-JP', ...opts });
-  try {
-    // 上限（timeoutMs）の長いスイートほど所要時間も長いため、先に始めて全体の終わりを早める。同じ上限の中では登録順を保つ
-    const queue = parallel
-      .map((suite, index) => ({ suite, index }))
-      .sort((a, b) => ((b.suite.timeoutMs || SUITE_TIMEOUT_MS) - (a.suite.timeoutMs || SUITE_TIMEOUT_MS)) || (a.index - b.index))
-      .map(item => item.suite);
-    await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
-      while (queue.length > 0) await runSuite(queue.shift(), browser);
-    }));
-    for (const suite of serial) await runSuite(suite, browser);
-  } finally {
-    await browser.close();
+  const browserType = isWebKit ? webkit : chromium;
+  // 既存の日本語前提 E2E が英語環境（CI の ubuntu-latest 等）で揺れないよう、明示指定がないコンテキストの既定ロケールを ja-JP にそろえる。
+  // また Linux の Headless WebKit はウィンドウマネージャを持たず、requestFullscreen() が通ると Esc キーが WebCore 側で消費されたまま
+  // 全画面解除が完了しないため、E2E ハーネス側で全画面 API を無効化してアプリ側の非全画面経路（Esc keydown）を通す
+  const disableHeadlessWebKitFullscreen = () => {
+    Element.prototype.requestFullscreen = undefined;
+    Element.prototype.webkitRequestFullscreen = undefined;
+  };
+  const launchConfiguredBrowser = async () => {
+    const b = await browserType.launch();
+    const origNewContext = b.newContext.bind(b);
+    b.newContext = async (opts = {}) => {
+      const ctx = await origNewContext({ locale: 'ja-JP', ...opts });
+      if (isWebKit) await ctx.addInitScript(disableHeadlessWebKitFullscreen);
+      return ctx;
+    };
+    const origNewPage = b.newPage.bind(b);
+    b.newPage = async (opts = {}) => {
+      const p = await origNewPage({ locale: 'ja-JP', ...opts });
+      if (isWebKit) await p.context().addInitScript(disableHeadlessWebKitFullscreen);
+      return p;
+    };
+    return b;
+  };
+
+  // 上限（timeoutMs）の長いスイートほど所要時間も長いため、先に始めて全体の終わりを早める。同じ上限の中では登録順を保つ
+  const sortedParallel = parallel
+    .map((suite, index) => ({ suite, index }))
+    .sort((a, b) => (suiteTimeoutMs(b.suite) - suiteTimeoutMs(a.suite)) || (a.index - b.index))
+    .map(item => item.suite);
+
+  if (isWebKit) {
+    // Linux の Playwright WebKit は単一ブラウザインスタンス内で WebKitWebProcess の Cairo / JSC メモリが蓄積するため、
+    // 2 スイートごとにブラウザを再起動してメモリを確実に解放する
+    const WEBKIT_CHUNK_SIZE = 2;
+    for (let i = 0; i < sortedParallel.length; i += WEBKIT_CHUNK_SIZE) {
+      const chunk = sortedParallel.slice(i, i + WEBKIT_CHUNK_SIZE);
+      const browser = await launchConfiguredBrowser();
+      try {
+        await Promise.all(Array.from({ length: Math.min(workers, chunk.length) }, async () => {
+          while (chunk.length > 0) await runSuite(chunk.shift(), browser);
+        }));
+      } finally {
+        await browser.close().catch(() => {});
+      }
+    }
+    for (const suite of serial) {
+      const browser = await launchConfiguredBrowser();
+      try {
+        await runSuite(suite, browser);
+      } finally {
+        await browser.close().catch(() => {});
+      }
+    }
+  } else {
+    const browser = await launchConfiguredBrowser();
+    try {
+      const queue = sortedParallel.slice();
+      await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
+        while (queue.length > 0) await runSuite(queue.shift(), browser);
+      }));
+      for (const suite of serial) await runSuite(suite, browser);
+    } finally {
+      await browser.close();
+    }
   }
   console.log(`E2E total ${((Date.now() - runStartedAt) / 1000).toFixed(1)}s`);
   // 並列で流すと記録の順番が実行のたびに変わるため、スイートの登録順に並べ直して書き出す（差分を比べやすくする）

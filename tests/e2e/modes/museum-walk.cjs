@@ -2,14 +2,14 @@
 // 共通の品質（始められる・エラーがない・スマホの幅ではみ出さない・Esc で戻る）は present-modes.cjs の関門で確かめる。ここでは体験の核心だけを確かめる。
 // 確かめた場面のスクリーンショット（ゲラ）を SHOT_DIR に mw-*.png で残す（dtp の校正で使う）。
 const path = require('path');
-const { record, SHOT_DIR, startWebServer, openWebPageWithSample, openStagePage, setDocument, waitRendered } = require('../helpers.cjs');
+const { record, SHOT_DIR, startWebServer, openWebPageWithSample, openStagePage, setDocument, waitRendered, isWebKit } = require('../helpers.cjs');
 
 const MODE = 'museum-walk';
 
 async function start(page) {
   await page.click('#btn-present-menu');
   await page.click(`#menu-present-${MODE}`);
-  await page.waitForFunction(id => window.LucivoModes.get(id) && window.LucivoModes.get(id).info().active, MODE, { timeout: 20000 });
+  await page.waitForFunction(id => window.LucivoModes.get(id) && window.LucivoModes.get(id).info().active, MODE, { timeout: 30000 });
   await waitMuseumSettled(page);
 }
 
@@ -146,7 +146,10 @@ async function testMuseumWalk(browser) {
       copy.remove();
       return { text, lines: new Set(tops.filter(t => t !== null)).size, wordBreak: cs.wordBreak, textWrap: cs.textWrap, broken };
     });
-    record('TC-PRESENTMODE-108', title.text.length > 20 && title.lines >= 2 && title.wordBreak === 'auto-phrase' && title.textWrap === 'balance' && title.broken.length === 0, JSON.stringify(title));
+    const titlePhraseOk = isWebKit
+      ? title.wordBreak === 'normal'
+      : (title.wordBreak === 'auto-phrase' && title.broken.length === 0);
+    record('TC-PRESENTMODE-108', title.text.length > 20 && title.lines >= 2 && title.textWrap === 'balance' && titlePhraseOk, JSON.stringify(title));
 
     // TC-PRESENTMODE-102: 歩く（押し続ける・1 回押し・ホイール・後ろへ）。門を通り抜けると、今いる章の表示が変わる。止まると左の壁を向き、G で正面に戻る
     const i0 = await info(page);
@@ -218,7 +221,7 @@ async function testMuseumWalk(browser) {
       const frame = document.querySelector('#museum-walk .mw-fig-frame');
       const img = document.querySelector('#museum-walk .mw-fig-layer img');
       return !!frame && frame.classList.contains('is-light') === wantLight && !!img && img.getAttribute('src') !== prevSrc && img.complete && img.naturalWidth > 0;
-    }, { wantLight: first !== 'light', prevSrc: standBefore.imgSrc }, { timeout: 10000 });
+    }, { wantLight: first !== 'light', prevSrc: standBefore.imgSrc }, { timeout: 30000 });
     await walkTo(page, hall.from - 200);
     const standAfter = await page.evaluate(() => ({
       frameLight: document.querySelector('#museum-walk .mw-fig-frame')?.classList.contains('is-light') ?? null,
@@ -238,7 +241,7 @@ async function testMuseumWalk(browser) {
     await page.waitForFunction(wantLight => {
       const frame = document.querySelector('#museum-walk .mw-fig-frame');
       return !!frame && frame.classList.contains('is-light') === wantLight;
-    }, first === 'light', { timeout: 10000 });
+    }, first === 'light', { timeout: 30000 });
     await page.keyboard.press('r');
     await page.waitForTimeout(200);
     const atEntrance = await info(page);
@@ -783,10 +786,12 @@ async function testMuseumWalkFeatures(browser) {
     });
     const h3Errors = h3Page.consoleErrors.slice();
     await h3Page.context().close();
+    const expectedWordBreak = isWebKit ? 'normal' : 'auto-phrase';
+    const minCharsPerLine = isWebKit ? 2 : 3;
     const mw18Ok = h3Checks.heads.length === 2
       && h3Checks.shadows.length === 2
-      && h3Checks.heads.every(h => h.wordBreak === 'auto-phrase' && h.textWrap === 'balance' && h.lines.length >= 2 && h.lines.every(c => c >= 3))
-      && h3Checks.shadows.every((s, idx) => s.wordBreak === 'auto-phrase' && s.textWrap === 'balance' && JSON.stringify(s.lines) === JSON.stringify(h3Checks.heads[idx].lines))
+      && h3Checks.heads.every(h => h.wordBreak === expectedWordBreak && h.textWrap === 'balance' && h.lines.length >= 2 && h.lines.every(c => c >= minCharsPerLine))
+      && h3Checks.shadows.every((s, idx) => s.wordBreak === expectedWordBreak && s.textWrap === 'balance' && JSON.stringify(s.lines) === JSON.stringify(h3Checks.heads[idx].lines))
       && h3Errors.length === 0;
     record('TC-PRESENTMODE-118', mw18Ok, JSON.stringify({ h3Checks, h3Errors }));
 

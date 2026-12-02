@@ -204,7 +204,7 @@ async function testFolder(browser) {
   await page.click('#menu-open-folder');
   const fellBack = await chooserPromise;
   const prefer = await page.evaluate(() => preferFolderInput);
-  const unexpected = page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND|Failed to load resource/.test(e));
+  const unexpected = page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND|Failed to load resource|Not allowed to load local resource/.test(e));
   record('TC-FILEIO-043', fellBack && prefer && unexpected.length === 0, JSON.stringify({ fellBack, prefer, errors: unexpected }));
 
   // TC-FILEIO-047: フォルダ内文書の横断全文検索と該当箇所への移動・強調（FR-FILEIO-012, #331）

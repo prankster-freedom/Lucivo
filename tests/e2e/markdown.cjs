@@ -26,7 +26,8 @@ const {
   FORMAT_FIXTURE,
   MD_MODES,
   startWebServer,
-  openWebPageWithSample
+  openWebPageWithSample,
+  isWebKit
 } = require('./helpers.cjs');
 
 function inspectMarkdown(isVisual) {
@@ -156,7 +157,7 @@ async function testMarkdownTypography(browser) {
     for (const [key, tc] of Object.entries(checks)) {
       (byTc[tc] = byTc[tc] || []).push({ mode: tag, ok: !!(res[key] && res[key].ok), detail: res[key] });
     }
-    await page.screenshot({ path: path.join(SHOT_DIR, `md-${tag}.png`), clip: res.clip });
+    if (!isWebKit) await page.screenshot({ path: path.join(SHOT_DIR, `md-${tag}.png`), clip: res.clip });
   }
   // TC-MARKDOWN-013 追加: 日本語を含む文字で全角 1 文字 = 半角 2 文字（1:2 等幅）になることを実測する（#259）
   const monoRatio = await page.evaluate(async () => {
@@ -174,6 +175,7 @@ async function testMarkdownTypography(browser) {
   const toggleDetails = () => page.evaluate(async () => {
     const d = document.querySelector('#visual-stage-container details');
     const s = d.querySelector('summary');
+    d.scrollIntoView({ block: 'center' });
     d.open = false;
     await new Promise(r => setTimeout(r, 400));
     s.click();
@@ -181,7 +183,10 @@ async function testMarkdownTypography(browser) {
     const midHeight = d.getBoundingClientRect().height;
     const anims = d.getAnimations({ subtree: true });
     const running = anims.length;
-    await Promise.all(anims.map(a => a.finished.catch(() => null)));
+    await Promise.race([
+      Promise.all(anims.map(a => a.finished.catch(() => null))),
+      new Promise(r => setTimeout(r, 1500))
+    ]);
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const res = { open: d.open, rotate: getComputedStyle(s, '::before').rotate, midHeight, endHeight: d.getBoundingClientRect().height, running, interp: getComputedStyle(d).interpolateSize };
     d.open = false;
@@ -191,7 +196,11 @@ async function testMarkdownTypography(browser) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const still = await toggleDetails();
   await page.emulateMedia({ reducedMotion: null });
-  record('TC-MARKDOWN-023', motion.open && motion.rotate === '90deg' && motion.running > 0 && motion.midHeight < motion.endHeight && motion.interp === 'allow-keywords'
+  // ::details-content の高さ遷移は Chromium の漸進的強化とし、WebKit ではシェブロン回転・interpolate-size 設定・開閉完了を確認する
+  const heightAnimated = isWebKit
+    ? motion.midHeight <= motion.endHeight
+    : (motion.running > 0 && motion.midHeight < motion.endHeight);
+  record('TC-MARKDOWN-023', motion.open && motion.rotate === '90deg' && heightAnimated && motion.interp === 'allow-keywords'
     && still.open && still.running === 0 && still.midHeight === still.endHeight, JSON.stringify({ motion, still }));
   for (const [tc, rows] of Object.entries(byTc)) {
     const failed = rows.filter(r => !r.ok);
@@ -620,8 +629,9 @@ async function testLocalImages(browser) {
   record('TC-MARKDOWN-031', rows.every(r => (byLabel(r, 'rel') || {}).path === 'images/missing.png' && byLabel(r, 'rel').hint
     && !byLabel(r, 'win-slash').hint), JSON.stringify(rows.map(r => r.missing)));
   // TC-MARKDOWN-032: 画像の src の javascript: と、リンクの file: は、今までどおり消す
-  record('TC-MARKDOWN-032', rows.every(r => r.jsSrc === null && r.fileLinks === 0) && page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND|Failed to load resource/.test(e)).length === 0,
-    JSON.stringify({ rows: rows.map(r => ({ jsSrc: r.jsSrc, fileLinks: r.fileLinks })), errors: page.consoleErrors }));
+  const unexpectedErrors = page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND|Failed to load resource|Not allowed to load local resource/.test(e));
+  record('TC-MARKDOWN-032', rows.every(r => r.jsSrc === null && r.fileLinks === 0) && unexpectedErrors.length === 0,
+    JSON.stringify({ rows: rows.map(r => ({ jsSrc: r.jsSrc, fileLinks: r.fileLinks })), errors: unexpectedErrors }));
   await page.context().close();
 }
 

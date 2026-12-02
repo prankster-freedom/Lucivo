@@ -27,7 +27,8 @@ const {
   FORMAT_FIXTURE,
   MD_MODES,
   startWebServer,
-  openWebPageWithSample
+  openWebPageWithSample,
+  isWebKit
 } = require('../helpers.cjs');
 
 
@@ -259,10 +260,11 @@ async function testVisualTemplates(browser) {
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await page.waitForTimeout(300);
   const canvas = await page.evaluate(inspectTemplateLayout);
-  await page.setViewportSize({ width: 480, height: 16000 });
+  const viewH = isWebKit ? 1200 : 16000;
+  await page.setViewportSize({ width: 480, height: viewH });
   await page.waitForTimeout(400);
   const narrow = await page.evaluate(inspectTemplateLayout);
-  await page.setViewportSize({ width: 1300, height: 16000 });
+  await page.setViewportSize({ width: 1300, height: viewH });
   await page.click('.view-mode-btn[data-view-mode="split"]');
   await chooseLayout('slide');
 

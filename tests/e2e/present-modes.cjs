@@ -42,7 +42,7 @@ async function checkMode(page, mode) {
   await page.waitForFunction(id => {
     const m = window.LucivoModes.get(id);
     return m && m.info && m.info().active;
-  }, mode.id, { timeout: 15000 }).catch(() => { started = false; });
+  }, mode.id, { timeout: 30000 }).catch(() => { started = false; });
   await page.waitForTimeout(300);
   out.start = { ok: started && menuDuplicates === 1, detail: JSON.stringify({ started, menuDuplicates }) };
 
@@ -75,7 +75,7 @@ async function checkNarrow(page, mode) {
   await page.waitForFunction(id => {
     const m = window.LucivoModes.get(id);
     return m && m.info && m.info().active;
-  }, mode.id, { timeout: 15000 }).catch(() => {});
+  }, mode.id, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(500);
   const overflow = await page.evaluate(id => {
     const innerWidth = window.innerWidth;

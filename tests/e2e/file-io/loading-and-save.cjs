@@ -27,7 +27,8 @@ const {
   MD_MODES,
   startWebServer,
   mockWebSamples,
-  openWebPageWithSample
+  openWebPageWithSample,
+  isWebKit
 } = require('../helpers.cjs');
 
 
@@ -738,6 +739,29 @@ async function testAutoReload(browser) {
   const page = await openApp(browser);
   await page.setViewportSize({ width: 1400, height: 900 });
   await waitRendered(page);
+
+  // FR-FILEIO-014 は File System Access API（showOpenFilePicker）を持つ Chromium 系限定。
+  // Safari / WebKit では API 非対応のため <input type="file"> へフォールバックし、エラーなく読み込めることを確かめる
+  if (isWebKit) {
+    const hasPicker = await page.evaluate(() => typeof window.showOpenFilePicker === 'function');
+    await page.click('#btn-file-menu');
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser', { timeout: 5000 }),
+      page.click('#menu-open-markdown')
+    ]);
+    await chooser.setFiles(SAMPLE);
+    await page.waitForFunction(() => document.title === 'notation_sample.md - Lucivo', null, { timeout: 10000 });
+    await waitRendered(page);
+    const fallbackState = await page.evaluate(async () => ({
+      watched: await window.checkWatchedFileNow(),
+      bannerHidden: document.getElementById('external-update-banner').classList.contains('hidden')
+    }));
+    record('TC-FILEIO-038',
+      !hasPicker && fallbackState.watched === false && fallbackState.bannerHidden && page.consoleErrors.length === 0,
+      JSON.stringify({ webkitFallback: true, hasPicker, fallbackState, errors: page.consoleErrors }));
+    await page.context().close();
+    return;
+  }
 
   // 擬似 FileSystemFileHandle で showOpenFilePicker をモック
   await page.evaluate(() => {

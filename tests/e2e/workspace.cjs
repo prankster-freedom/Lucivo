@@ -655,9 +655,9 @@ async function testInteractionDetails(browser) {
     return { props, origin: getComputedStyle(m).transformOrigin, right: getComputedStyle(document.getElementById('more-menu')).transformOrigin };
   });
   const menu = await openMenu();
-  // キーボードの操作の後に項目へ移ると :focus-visible になる
-  await page.keyboard.press('Shift');
-  await page.evaluate(() => document.getElementById('menu-open-markdown').focus());
+  // キーボードの Tab 操作でメニュー先頭の項目へ移ると Chromium・Safari 双方で :focus-visible になる
+  await page.evaluate(() => document.getElementById('btn-file-menu').focus());
+  await page.keyboard.press('Tab');
   const ring = await page.evaluate(() => {
     const el = document.activeElement;
     const s = getComputedStyle(el);

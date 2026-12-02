@@ -28,7 +28,8 @@ const {
   MD_MODES,
   startWebServer,
   openWebPageWithSample,
-  waitForSettled
+  waitForSettled,
+  isWebKit
 } = require('../helpers.cjs');
 const { inspectLightHead } = require('./signal-lights.cjs');
 
@@ -474,7 +475,7 @@ async function testStageOverviewPointer(browser) {
   // シーンの数と列の数は、ページ割り（続きのページ）で変わるため、発表の中の値から期待値を作る
   const scenesInShow = grid.scenes;
   const cols = grid.columns;
-  const overviewOk = openMs < 800 && grid.overview && grid.htmlClass && grid.visible === scenesInShow && scenesInShow >= SHOWCASE_SCENES && cols >= 4 && cols <= 6 && grid.inside && grid.aspect
+  const overviewOk = (isWebKit ? openMs < 5000 : openMs < 800) && grid.overview && grid.htmlClass && grid.visible === scenesInShow && scenesInShow >= SHOWCASE_SCENES && cols >= 4 && cols <= 6 && grid.inside && grid.aspect
     && grid.selected === 4 && grid.selectedClass === 4 && grid.lightsOff && grid.count === `05 / ${String(scenesInShow).padStart(2, '0')}`
     && JSON.stringify(moves) === JSON.stringify([5, 5 + cols, 5, scenesInShow - 1, 0, 0])
     && !entered.overview && entered.index === 1 && entered.shown === 1 && entered.active
@@ -783,7 +784,8 @@ async function testStageOverviewPointer(browser) {
     };
   });
   await page.screenshot({ path: path.join(SHOT_DIR, 'show-magnifier.png') });
-  await page.mouse.move(760, 430);
+  await page.mouse.move(760, 430, { steps: 4 });
+  await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-idle'), null, { timeout: 3000 }).catch(() => {});
   await page.keyboard.press('3');
   await page.click('#stage-hud [data-mag-zoom="2"]');
   await page.waitForTimeout(100);
@@ -919,29 +921,67 @@ async function testStageOverviewPointer(browser) {
   await swipePage.click('#btn-stage-show');
   await swipePage.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.showState().active);
   await swipePage.waitForTimeout(600);
-  const cdp = await swipeCtx.newCDPSession(swipePage);
   const sceneIndex = () => swipePage.evaluate(() => LucivoStage.showState().index);
-  const touchDrag = async (x0, y0, x1, y1) => {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
-    for (let i = 1; i <= 6; i++) {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 6, y: y0 + (y1 - y0) * i / 6 }] });
-    }
+  let swipeStart;
+  let afterTap;
+  let afterLeft;
+  let afterLeft2;
+  let afterRight;
+  let afterShort;
+  let afterVertical;
+  if (isWebKit) {
+    const domTouchDrag = async (x0, y0, x1, y1) => {
+      await swipePage.evaluate(([sx, sy, ex, ey]) => {
+        const el = document.getElementById('visual-stage-container');
+        const makeTouch = (x, y) => ({ identifier: 1, target: el, clientX: x, clientY: y, pageX: x, pageY: y });
+        const dispatch = (type, touches, changed) => {
+          const ev = new Event(type, { bubbles: true, cancelable: true });
+          Object.defineProperty(ev, 'touches', { value: touches });
+          Object.defineProperty(ev, 'targetTouches', { value: touches });
+          Object.defineProperty(ev, 'changedTouches', { value: changed });
+          el.dispatchEvent(ev);
+        };
+        const t0 = makeTouch(sx, sy);
+        const t1 = makeTouch(ex, ey);
+        dispatch('touchstart', [t0], [t0]);
+        dispatch('touchend', [], [t1]);
+      }, [x0, y0, x1, y1]);
+      await swipePage.waitForTimeout(700);
+      return sceneIndex();
+    };
+    swipeStart = await sceneIndex();
+    await swipePage.tap('#visual-stage-container', { position: { x: 195, y: 420 } });
+    await swipePage.waitForTimeout(700);
+    afterTap = await sceneIndex();
+    afterLeft = await domTouchDrag(300, 420, 120, 430);
+    afterLeft2 = await domTouchDrag(300, 420, 120, 430);
+    afterRight = await domTouchDrag(90, 420, 290, 410);
+    afterShort = await domTouchDrag(200, 420, 170, 420);
+    afterVertical = await domTouchDrag(200, 300, 260, 600);
+  } else {
+    const cdp = await swipeCtx.newCDPSession(swipePage);
+    const touchDrag = async (x0, y0, x1, y1) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+      for (let i = 1; i <= 6; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 6, y: y0 + (y1 - y0) * i / 6 }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await swipePage.waitForTimeout(700);
+      return sceneIndex();
+    };
+    swipeStart = await sceneIndex();
+    // タップで次へ進む既存の操作が残っていることを、指の動きを送る前に確かめる。
+    // CDP で送ったドラッグの直後の 1 回目のタップは、Chromium の試験の環境ではクリックにならないため（実機の挙動は実機で確かめる）
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 420 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await swipePage.waitForTimeout(700);
-    return sceneIndex();
-  };
-  const swipeStart = await sceneIndex();
-  // タップで次へ進む既存の操作が残っていることを、指の動きを送る前に確かめる。
-  // CDP で送ったドラッグの直後の 1 回目のタップは、Chromium の試験の環境ではクリックにならないため（実機の挙動は実機で確かめる）
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 420 }] });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await swipePage.waitForTimeout(700);
-  const afterTap = await sceneIndex();
-  const afterLeft = await touchDrag(300, 420, 120, 430);
-  const afterLeft2 = await touchDrag(300, 420, 120, 430);
-  const afterRight = await touchDrag(90, 420, 290, 410);
-  const afterShort = await touchDrag(200, 420, 170, 420);
-  const afterVertical = await touchDrag(200, 300, 260, 600);
+    afterTap = await sceneIndex();
+    afterLeft = await touchDrag(300, 420, 120, 430);
+    afterLeft2 = await touchDrag(300, 420, 120, 430);
+    afterRight = await touchDrag(90, 420, 290, 410);
+    afterShort = await touchDrag(200, 420, 170, 420);
+    afterVertical = await touchDrag(200, 300, 260, 600);
+  }
   const touchAction = await swipePage.evaluate(() => getComputedStyle(document.getElementById('visual-stage-container')).touchAction);
   await swipeCtx.close();
   const swipeResult = { swipeStart, afterTap, afterLeft, afterLeft2, afterRight, afterShort, afterVertical, touchAction, swipeErrors };

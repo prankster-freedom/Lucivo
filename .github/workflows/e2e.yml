@@ -96,3 +96,40 @@ jobs:
         name: e2e-results
         path: work/test/
         retention-days: 30
+  test-webkit:
+    needs: changes
+    if: ${{ !cancelled() }}
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+    - name: Skip WebKit E2E if only docs changed
+      if: ${{ needs.changes.outputs.e2e == 'false' }}
+      run: echo "Skipping WebKit E2E tests because only documentation was changed."
+    - uses: actions/checkout@v7.0.1
+      if: ${{ needs.changes.outputs.e2e != 'false' }}
+    - uses: actions/setup-node@v7.1.0
+      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      with:
+        node-version: 26
+        cache: npm
+    - name: Install dependencies
+      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      run: npm ci
+    - name: Cache Playwright WebKit browser
+      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      uses: actions/cache@v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-playwright-webkit-${{ hashFiles('package-lock.json') }}
+    - name: Install WebKit
+      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      run: npx playwright install --with-deps webkit
+    - name: Run WebKit E2E tests
+      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      run: npm run pretest && E2E_BROWSER=webkit E2E_WEBKIT_SUITES_ONLY=1 E2E_OUT_DIR=work/test-webkit node tests/e2e.cjs ${{ needs.changes.outputs.suites }}
+    - uses: actions/upload-artifact@v7.0.2
+      if: ${{ !cancelled() && needs.changes.outputs.e2e != 'false' }}
+      with:
+        name: e2e-results-webkit
+        path: work/test-webkit/
+        retention-days: 30

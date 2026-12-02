@@ -52,6 +52,13 @@ jobs:
           *) reject "$head の test が完了していないか、失敗しています（$result）。" ;;
         esac
 
+        webkit_result=$(gh api "$api/commits/$head/check-runs?check_name=test-webkit" \
+          --jq '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion')
+        case "$webkit_result" in
+          success|skipped) ;;
+          *) reject "$head の test-webkit が完了していないか、失敗しています（$webkit_result）。" ;;
+        esac
+
         current_head=$(gh api "$api/pulls/$PR" --jq '.head.sha')
         [ "$current_head" = "$head" ] || reject "PR の先頭コミットが変わりました。もう一度コメントしてください。"
         compare_status=$(gh api "$api/compare/main...$head" --jq '.status')

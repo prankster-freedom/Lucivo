@@ -12,6 +12,7 @@ const {
   isDocPath,
   isPackageVersionOnlyDiff,
   areAllFilesDocsOrVersion,
+  isCheckRunsAllPassed,
   evaluateE2E
 } = require('../tools/check-ci-changes.cjs');
 
@@ -38,6 +39,20 @@ async function runTests() {
   assert.strictEqual(isDocPath('tools/build-app.cjs'), false);
   assert.strictEqual(isDocPath('.github/workflows/e2e.yml'), false);
   console.log('  -> isDocPath passed.');
+
+  console.log('Testing isCheckRunsAllPassed...');
+  assert.strictEqual(isCheckRunsAllPassed([
+    { name: 'test', status: 'completed', conclusion: 'success' },
+    { name: 'test-webkit', status: 'completed', conclusion: 'success' }
+  ]), true);
+  assert.strictEqual(isCheckRunsAllPassed([
+    { name: 'test', status: 'completed', conclusion: 'success' }
+  ]), false);
+  assert.strictEqual(isCheckRunsAllPassed([
+    { name: 'test', status: 'completed', conclusion: 'success' },
+    { name: 'test-webkit', status: 'completed', conclusion: 'failure' }
+  ]), false);
+  console.log('  -> isCheckRunsAllPassed passed.');
 
   // 以降は過去のコミット（f56470a・e0a099d など）を参照する。浅いクローン（shallow clone）では
   // それらが存在せず失敗するため、CI の外（手元・AI のクラウド環境など）では履歴に依存するテストを省略する。

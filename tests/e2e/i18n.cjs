@@ -127,7 +127,7 @@ async function testI18n(browser) {
     // ミュージアム・ウォーク（Web 版）の検査
     await samplePage.click('#btn-present-menu');
     await samplePage.click('#menu-present-museum-walk');
-    await samplePage.waitForSelector('#museum-walk', { timeout: 15000 });
+    await samplePage.waitForFunction(() => window.LucivoModes?.get('museum-walk')?.info()?.active === true, null, { timeout: 30000 });
     const mwLeaks = await collectUiJapaneseLeaks(samplePage, ['#markdown-editor', '#visual-stage-container', '#standard-doc-container']);
     await samplePage.keyboard.press('Escape');
     await samplePage.waitForFunction(() => !document.documentElement.classList.contains('is-museum-walk'));

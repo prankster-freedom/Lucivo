@@ -62,6 +62,16 @@ function areAllFilesDocsOrVersion(fromCommit, toCommit) {
   }
 }
 
+const REQUIRED_E2E_CHECK_NAMES = ['test', 'test-webkit'];
+
+function isCheckRunsAllPassed(checkRuns) {
+  if (!Array.isArray(checkRuns)) return false;
+  return REQUIRED_E2E_CHECK_NAMES.every(name => {
+    const run = checkRuns.find(r => r.name === name);
+    return Boolean(run && run.status === 'completed' && run.conclusion === 'success');
+  });
+}
+
 async function checkPreviousCommitTestSuccess(repo, commitSha, token) {
   if (!repo || !commitSha || !token) {
     return false;
@@ -80,14 +90,15 @@ async function checkPreviousCommitTestSuccess(repo, commitSha, token) {
     }
     const data = await res.json();
     const checkRuns = data.check_runs || [];
-    const testRun = checkRuns.find(r => r.name === 'test');
-    if (!testRun) {
-      console.log(`Previous commit ${commitSha.slice(0, 7)} has no 'test' check-run.`);
-      return false;
+    for (const name of REQUIRED_E2E_CHECK_NAMES) {
+      const run = checkRuns.find(r => r.name === name);
+      if (!run) {
+        console.log(`Previous commit ${commitSha.slice(0, 7)} has no '${name}' check-run.`);
+      } else {
+        console.log(`Previous commit ${commitSha.slice(0, 7)} '${name}' status: ${run.status}, conclusion: ${run.conclusion}`);
+      }
     }
-    const isSuccess = testRun.status === 'completed' && testRun.conclusion === 'success';
-    console.log(`Previous commit ${commitSha.slice(0, 7)} 'test' status: ${testRun.status}, conclusion: ${testRun.conclusion}`);
-    return isSuccess;
+    return isCheckRunsAllPassed(checkRuns);
   } catch (err) {
     console.warn(`Failed to fetch check-runs: ${err.message}`);
     return false;
@@ -172,6 +183,7 @@ module.exports = {
   isDocPath,
   isPackageVersionOnlyDiff,
   areAllFilesDocsOrVersion,
+  isCheckRunsAllPassed,
   checkPreviousCommitTestSuccess,
   evaluateE2E
 };

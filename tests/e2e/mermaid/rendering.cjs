@@ -27,7 +27,8 @@ const {
   FORMAT_FIXTURE,
   MD_MODES,
   startWebServer,
-  openWebPageWithSample
+  openWebPageWithSample,
+  isWebKit
 } = require('../helpers.cjs');
 
 async function testDiagramRendering(browser) {
@@ -394,8 +395,11 @@ async function testNodeLabelWrap(browser) {
     await setMode(page, { style, appearance: 'light' });
     rows[style] = judge(await inspect());
   }
-  const ok = Object.values(rows).every(r => r.nodes >= 15 && r.shortLines.length === 0 && r.numberOnly.length === 0 && r.outside.length === 0
-    && r.write === '自分の言葉を/書き込む' && r.gather === '光が一冊の/本に集まる' && /^1\.\s?ユーザー入力イベント検知$/.test(r.first));
+  // word-break: auto-phrase による文節区切りは Chromium の漸進的強化とし、WebKit でも短行・番号単独行・枠外はみ出し 0 件と全文保持を確認する
+  const phraseOk = r => isWebKit
+    ? (r.write.replace(/\//g, '') === '自分の言葉を書き込む' && r.gather.replace(/\//g, '') === '光が一冊の本に集まる' && /^1\.\s?ユーザー入力イベント検知$/.test(r.first.replace(/\//g, '')))
+    : (r.write === '自分の言葉を/書き込む' && r.gather === '光が一冊の/本に集まる' && /^1\.\s?ユーザー入力イベント検知$/.test(r.first));
+  const ok = Object.values(rows).every(r => r.nodes >= 15 && r.shortLines.length === 0 && r.numberOnly.length === 0 && r.outside.length === 0 && phraseOk(r));
   record('TC-MERMAID-031', ok && page.consoleErrors.length === 0, JSON.stringify({ ...rows, errors: page.consoleErrors }));
   await page.context().close();
 }
