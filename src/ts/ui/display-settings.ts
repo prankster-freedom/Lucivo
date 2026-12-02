@@ -1,7 +1,8 @@
-import { state, runtime } from './state';
+import { state, runtime, setModalOpen } from './state';
 import { showToast } from './toast';
 import { toggleStageLights } from './stage-host';
 import { isAnalyticsOptedOut, setAnalyticsOptedOut } from './analytics';
+import { APP_VERSION } from './update-check';
 import { onLangChange, t } from '../i18n';
 
 // フロントマターの表示 ON / OFF。モードにかかわらず効き、モードを切り替えても状態を保つ（DD-MARKDOWN-083）
@@ -98,5 +99,23 @@ export function setupAnalyticsOptOutToggle(): void {
   toggle.addEventListener('change', () => {
     setAnalyticsOptedOut(!toggle.checked);
     showToast(toggle.checked ? t('settings.analyticsOnToast') : t('settings.analyticsOffToast'));
+  });
+}
+
+// 「Lucivo について」モーダル（FR-WORKSPACE-011, DD-WORKSPACE-051）
+export function setupAboutModal(): void {
+  const versionEl = document.getElementById('about-version');
+  if (versionEl) versionEl.textContent = APP_VERSION;
+
+  document.getElementById('btn-open-about')?.addEventListener('click', () => {
+    setModalOpen('settings-modal', false);
+    setModalOpen('about-modal', true);
+  });
+  document.getElementById('btn-close-about')?.addEventListener('click', () => {
+    setModalOpen('about-modal', false);
+  });
+  const modal = document.getElementById('about-modal');
+  modal?.addEventListener('click', event => {
+    if (event.target === modal) setModalOpen('about-modal', false);
   });
 }

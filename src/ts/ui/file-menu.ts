@@ -140,6 +140,10 @@ export function setupMobileMenus() {
     closeHeaderMenus();
     checkForUpdate();
   });
+  document.getElementById('menu-more-about')?.addEventListener('click', () => {
+    closeHeaderMenus();
+    document.getElementById('btn-open-about')?.click();
+  });
 }
 
 export function setupFileMenu() {

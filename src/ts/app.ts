@@ -73,7 +73,8 @@ import {
   setupFrontMatterToggle,
   setupAnimationToggle,
   setupAmbientEffectsToggle,
-  setupAnalyticsOptOutToggle
+  setupAnalyticsOptOutToggle,
+  setupAboutModal
 } from './ui/display-settings';
 import { takePresentFromUrl, startPendingPresent } from './ui/present-modes';
 import { setupMuseumLightSetting } from './ui/museum-light-setting';
@@ -125,6 +126,14 @@ function setupKeyboardShortcuts() {
   document.getElementById('shortcut-close-btn')?.addEventListener('click', closeShortcutModal);
 
   registerEscapeHandler('modals', 70, () => {
+    if (isModalOpen('about-modal')) {
+      setModalOpen('about-modal', false);
+      return true;
+    }
+    if (isModalOpen('settings-modal')) {
+      setModalOpen('settings-modal', false);
+      return true;
+    }
     if (isModalOpen('shortcut-modal')) {
       closeShortcutModal();
       return true;
@@ -431,6 +440,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setupAnimationToggle();
   setupAmbientEffectsToggle();
   setupAnalyticsOptOutToggle();
+  setupAboutModal();
   setupMuseumLightSetting();
   setupFormatter();
   setupDocumentLinks();
