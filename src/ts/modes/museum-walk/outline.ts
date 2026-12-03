@@ -13,6 +13,27 @@ export interface Block {
   listId?: number;
   // 図の番号（Outline.figures の添字）
   figure?: number;
+  // ページ割りで行の途中から分けた段落・項目の続き（data-pf-split。DD-VISUAL-104）。直前の同じ種類のブロックにつなげる
+  joinPrev?: boolean;
+}
+
+// ブロックを足す。分けた段落・項目の続きは、直前のブロックにつなげて 1 つに戻す
+// keepMark が真なら、つなぐ先のない続きの印を残す（章の続きのページの先頭は、前のページの最後につなぐため）
+function pushBlocks(target: Block[], blocks: Block[], keepMark = false) {
+  for (const b of blocks) {
+    const prev = target[target.length - 1];
+    if (b.joinPrev && prev && prev.kind === b.kind) {
+      prev.html += b.html;
+      continue;
+    }
+    if (keepMark) {
+      target.push(b);
+      continue;
+    }
+    const rest = { ...b };
+    delete rest.joinPrev;
+    target.push(rest);
+  }
 }
 
 export interface Chapter { no: string; title: string; blocks: Block[]; }
@@ -73,10 +94,10 @@ function readBlocks(slab: Element, figures: SVGSVGElement[]): Block[] {
       if (!hasContent(el)) continue;
       const list = el.parentElement as Element;
       if (!lists.has(list)) lists.set(list, lists.size + 1);
-      blocks.push({ kind: 'bullet', html: cleanClone(el).innerHTML, listId: lists.get(list) });
+      pushBlocks(blocks, [{ kind: 'bullet', html: cleanClone(el).innerHTML, listId: lists.get(list), joinPrev: el.hasAttribute('data-pf-split') }], true);
     } else if (tag === 'P') {
       if (!hasContent(el)) continue;
-      blocks.push({ kind: 'body', html: cleanClone(el).innerHTML });
+      pushBlocks(blocks, [{ kind: 'body', html: cleanClone(el).innerHTML, joinPrev: el.hasAttribute('data-pf-split') }], true);
     }
   }
   return blocks;
@@ -102,19 +123,20 @@ export function readOutline(root: HTMLElement): Outline {
   wrap.querySelectorAll(':scope > .exhibition-slab').forEach(slab => {
     const h2 = slab.querySelector('h2');
     const blocks = readBlocks(slab, outline.figures);
-    // 続きのページ（版面の比率で分けた章。ARC-VISUAL-012）は、直前の章の展示に足す
+    // 続きのページ（版面の比率で分けた章。ARC-VISUAL-012）は、直前の章の展示に足す。行の途中で分けた段落は 1 つに戻す
     if (slab.classList.contains('is-continuation')) {
       const prev = outline.chapters[outline.chapters.length - 1];
-      if (prev) prev.blocks.push(...blocks);
-      else outline.intro.push(...blocks);
+      pushBlocks(prev ? prev.blocks : outline.intro, blocks);
       return;
     }
     if (!h2) {
-      outline.intro.push(...blocks);
+      pushBlocks(outline.intro, blocks);
       return;
     }
     count++;
-    outline.chapters.push({ no: String(count).padStart(2, '0'), title: chapterTitle(h2), blocks });
+    const own: Block[] = [];
+    pushBlocks(own, blocks);
+    outline.chapters.push({ no: String(count).padStart(2, '0'), title: chapterTitle(h2), blocks: own });
   });
   return outline;
 }

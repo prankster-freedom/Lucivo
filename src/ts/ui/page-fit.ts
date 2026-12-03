@@ -31,6 +31,11 @@ const VIEWPORT_PAD = 24;
 const FIGURE_MIN_RATIO = 0.4;
 // 1 コマで使う時間（ms。DD-VISUAL-106）
 const FRAME_BUDGET = 12;
+// 段落を行の途中で分けるとき、前後それぞれに残す最少の行数（孤立行を避ける。DD-VISUAL-104）
+const SPLIT_MIN_LINES = 2;
+// 画像を縮めてページ下に残すときの、元の高さに対する最小の比と最小の高さ（px。DD-VISUAL-104）
+const IMAGE_MIN_KEEP = 0.6;
+const IMAGE_MIN_PX = 48;
 const TOLERANCE = 0.5;
 
 const BODY_EXCLUDE = new Set(['H2']);
@@ -354,6 +359,83 @@ function splitText(el: HTMLElement, limit: number, target: HTMLElement): boolean
   return true;
 }
 
+// 1 ページに収まる段落・リスト項目でも、行の途中で分ければページ下の空きを埋められるかを見る（DD-VISUAL-104）。
+// 収まる側・送る側ともに SPLIT_MIN_LINES 行以上残るときだけ分け、1 行だけ取り残される組み（孤立行）を避ける
+// 戻り値は splitText() に渡す分け目の高さ（収める最後の行の字面の下端）。分けないときは null。
+// 行の箱は字面より行間の半分だけ下へ広がるため、字面の下端に行間の半分を足した位置が limit を超えない行までを収める
+function lineSplitLimit(el: HTMLElement, rect: DOMRect, limit: number, minLines: number): number | null {
+  if (el.tagName !== 'P' && el.tagName !== 'LI') return null;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const lines: { top: number; bottom: number }[] = [];
+  Array.from(range.getClientRects()).forEach(r => {
+    if (r.height <= 0 || r.width <= 0) return;
+    const mid = (r.top + r.bottom) / 2;
+    const line = lines.find(l => mid >= l.top && mid <= l.bottom);
+    if (line) {
+      line.top = Math.min(line.top, r.top);
+      line.bottom = Math.max(line.bottom, r.bottom);
+    } else {
+      lines.push({ top: r.top, bottom: r.bottom });
+    }
+  });
+  lines.sort((a, b) => a.top - b.top);
+  const n = lines.length;
+  if (n < minLines * 2) return null;
+  const lineH = rect.height / n;
+  let fit = 0;
+  for (let i = 0; i < n; i++) {
+    const half = Math.max(0, (lineH - (lines[i].bottom - lines[i].top)) / 2);
+    if (lines[i].bottom + half > limit) break;
+    fit = i + 1;
+  }
+  if (n - fit < minLines) fit = n - minLines;
+  if (fit < minLines) return null;
+  return lines[fit - 1].bottom + 0.5;
+}
+
+// 画像だけの要素（HTML の <img>、または文字を持たず画像 1 枚だけの段落）なら、その画像を返す
+function soleImage(el: HTMLElement): HTMLImageElement | null {
+  if (el.tagName === 'IMG') return el as HTMLImageElement;
+  if (el.tagName !== 'P' || (el.textContent || '').trim()) return null;
+  const imgs = el.querySelectorAll('img');
+  return imgs.length === 1 ? imgs[0] as HTMLImageElement : null;
+}
+
+function clearImageFit(scope: HTMLElement) {
+  scope.querySelectorAll('img[data-pf-img-fit]').forEach(n => {
+    const img = n as HTMLImageElement;
+    delete img.dataset.pfImgFit;
+    ['width', 'height', 'max-height'].forEach(p => img.style.removeProperty(p));
+    if (!img.getAttribute('style')) img.removeAttribute('style');
+  });
+}
+
+// ページ下に残る高さへ画像を縮めて収める（DD-VISUAL-104）。画像を丸ごと次のページへ送ると前のページの下が大きく空くため、
+// 元の高さの IMAGE_MIN_KEEP 以上で収まるときは縦横比を保って縮め、このページに残す
+function fitImageInto(el: HTMLElement, limit: number): boolean {
+  const img = soleImage(el);
+  const page = el.closest('.exhibition-slab') as HTMLElement | null;
+  if (!img || !page) return false;
+  const ir = img.getBoundingClientRect();
+  if (!ir.height || !ir.width) return false;
+  const k = pageScale(page) || 1;
+  const z = zoomOf(page) || 1;
+  const room = limit - ir.top - 1;
+  if (room < ir.height * IMAGE_MIN_KEEP || room < IMAGE_MIN_PX * k) return false;
+  const s = Math.min(1, room / ir.height);
+  img.dataset.pfImgFit = '1';
+  img.style.setProperty('width', `${Math.floor((ir.width * s) / (k * z))}px`);
+  img.style.setProperty('height', 'auto');
+  img.style.setProperty('max-height', `${Math.floor(room / (k * z))}px`);
+  if (el.getBoundingClientRect().bottom > limit + TOLERANCE) {
+    delete img.dataset.pfImgFit;
+    ['width', 'height', 'max-height'].forEach(p => img.style.removeProperty(p));
+    return false;
+  }
+  return true;
+}
+
 function continueListNumbers(orig: HTMLElement, clone: HTMLElement) {
   const name = orig.classList.contains('vs-points') ? 'vs-point'
     : orig.classList.contains('vs-steps') ? 'vs-step'
@@ -370,22 +452,29 @@ function moveFrom(items: HTMLElement[], start: number, target: HTMLElement) {
   for (let i = start; i < items.length; i++) target.appendChild(items[i]);
 }
 
-function splitIn(items: HTMLElement[], limit: number, target: HTMLElement, bodyH: number): boolean {
+function splitIn(items: HTMLElement[], limit: number, target: HTMLElement, bodyH: number, fitImages = true): boolean {
   const idx = items.findIndex(el => el.getBoundingClientRect().bottom > limit + TOLERANCE);
   if (idx < 0) return false;
   const el = items[idx];
   const rect = el.getBoundingClientRect();
   const partFits = rect.top < limit - 8;
+  if (partFits && fitImages && fitImageInto(el, limit)) {
+    if (idx + 1 >= items.length) return false;
+    moveFrom(items, idx + 1, target);
+    return true;
+  }
   if (partFits) {
     const sub = descendInto(el);
-    if (sub && splitIn(sub.items, limit, sub.target, bodyH)) {
+    if (sub && splitIn(sub.items, limit, sub.target, bodyH, fitImages)) {
       target.appendChild(sub.clone);
       if (el.tagName === 'OL' || el.tagName === 'UL') continueListNumbers(el, sub.clone);
       moveFrom(items, idx + 1, target);
       return true;
     }
     const tooTall = rect.height > bodyH - 1;
-    if (isTextBlock(el) && (el.tagName === 'PRE' || tooTall) && splitText(el, limit, target)) {
+    const lineLimit = isTextBlock(el) ? lineSplitLimit(el, rect, limit, tooTall ? 1 : SPLIT_MIN_LINES) : null;
+    const textLimit = el.tagName === 'PRE' ? limit : (lineLimit ?? (tooTall ? limit : null));
+    if (isTextBlock(el) && textLimit !== null && splitText(el, textLimit, target)) {
       moveFrom(items, idx + 1, target);
       return true;
     }
@@ -527,6 +616,7 @@ function clearPageMarks(page: HTMLElement) {
   ['--page-zoom', '--page-zoom-extra', '--page-body-height', '--page-center-pad'].forEach(p => page.style.removeProperty(p));
   if (!page.getAttribute('style')) page.removeAttribute('style');
   page.querySelectorAll('.exhibition-viewport, .diagram-viewport').forEach(vp => (vp as HTMLElement).style.removeProperty('--fit-area-height'));
+  clearImageFit(page);
 }
 
 function restoreGroup(first: HTMLElement) {
@@ -624,6 +714,7 @@ function createTwoColGrid(): { grid: HTMLElement; colLeft: HTMLElement; colRight
 function resetTwoColSinglePage(page: HTMLElement, grid: HTMLElement) {
   const [colLeft, colRight] = Array.from(grid.children) as [HTMLElement, HTMLElement];
   if (!colRight || !colRight.childNodes.length) return;
+  clearImageFit(page);
   const aliases: Aliases = new Map();
   Array.from(colRight.childNodes).forEach(node => mergeNode(node, colLeft, page, aliases));
   colLeft.querySelectorAll('[data-pf-id]').forEach(n => delete (n as HTMLElement).dataset.pfId);
@@ -646,7 +737,7 @@ function balanceTwoColPage(page: HTMLElement, grid: HTMLElement): boolean {
   if (totalH <= bodyH * 2.05) {
     if (totalH > 52 * k) {
       const balLimit = Math.min(colLimit, colTop + totalH * 0.54);
-      splitIn(leftKids, balLimit, colRight, Math.max(1, balLimit - colTop));
+      splitIn(leftKids, balLimit, colRight, Math.max(1, balLimit - colTop), false);
       if (fits(page)) return true;
       resetTwoColSinglePage(page, grid);
     } else if (fits(page)) {
@@ -770,6 +861,12 @@ function tryFitTwoColGroup(first: HTMLElement): boolean {
     const rKids = Array.from(colRight.children) as HTMLElement[];
     const rBodyH = Math.max(1, limit - colRight.getBoundingClientRect().top);
     if (!splitIn(rKids, limit, cGrid.colLeft, rBodyH)) {
+      // 右段の最後の画像を縮めて収めたとき（fitImageInto）は、送るものがない
+      if (rKids[rKids.length - 1].getBoundingClientRect().bottom <= limit + TOLERANCE) {
+        if (overflowOf(page) > TOLERANCE * pageScale(page)) shrinkToFit(page);
+        i++;
+        continue;
+      }
       moveFrom(rKids, 0, cGrid.colLeft);
     }
     if (overflowOf(page) > TOLERANCE * pageScale(page)) {
