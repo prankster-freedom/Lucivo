@@ -12,7 +12,9 @@
 - サンプル: `public/samples/layout_check1.md`〜`4.md`（104 パターン）、画像 `public/samples/images/layout-check/*.svg`、生成 `tools/build-layout-check-samples.cjs`
 - 作業ブランチ: `feature/Claude-Code-layout-check`（`canary` から分岐）。`canary` へ fast-forward で push してカナリアリリースする
 - カナリアリリース 1 回目（03:50 JST、Deploy 成功）: 段落の行分割（前後 2 行以上）、画像の縮小（元の 0.6 倍まで）、ミュージアム・ウォークで分けた段落を 1 つに戻す、TC-VISUAL-076
-- カナリアリリース 2 回目（準備中）: 読み込み中の画像の load / error で章を組み直す、段の先頭の小見出しの上余白 0、TC-VISUAL-077
+- カナリアリリース 2 回目（04:20 JST、Deploy 成功、E2E 289/289 合格）: 読み込み中の画像の load / error で章を組み直す、段の先頭の小見出しの上余白 0、TC-VISUAL-077
+- カナリアリリース 3 回目（04:30 JST）: サンプル 4 の見出しの末尾の空白を除去（読み込み時の記法整形が出ないように）
+- Canary URL（`/preview/`）で `layout_check4.md` を開き、行分割・画像縮小が働くことを確認済み
 - 結果: 続きのページの下の空き 15% 超は 89 件 → 23 件（残りは画像が元の 0.6 倍未満でないと収まらない場合や見出しと本文を離さない規則による、意図どおりのもの）
 
 ## 確認の道具（`work/layout-check/`、git 管理外）
@@ -30,4 +32,5 @@
 
 ## 次の 1 手
 
-- 2 回目のカナリアリリースの Deploy 完了を確かめ、`canary` 上で Canary URL の表示を確認する
+- ユーザーが Canary URL で `layout_check1〜4.md` を確認し、残課題（スライドの縦長画像の横置き）に着手するかを決める
+- 着手する場合は dtp（設計）から: 本文＋縦長画像 1 枚の章を解説＋図版型のように横並びにする条件（画像の縦横比は読み込み後にしか分からない点に注意）
