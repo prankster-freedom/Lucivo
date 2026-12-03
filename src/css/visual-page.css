@@ -231,6 +231,11 @@ html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-pag
 .pf-col > :last-child {
   margin-bottom: 0;
 }
+/* 段（.pf-col）や長文の本文の箱（.vs-two-col-body）の先頭に来た小見出しは、上の余白を付けない。
+   用途別の小見出しの余白（上の規則）より強くし、左右の段の上端と、続きのページの本文の上端をそろえる（DD-VISUAL-116） */
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab :is(.pf-col, .vs-two-col-body) > :is(h1, h3, h4, h5, h6):first-child {
+  margin-top: 0;
+}
 .pf-col table {
   min-width: 0 !important;
 }

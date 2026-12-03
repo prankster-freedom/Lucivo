@@ -951,6 +951,23 @@ function centerPage(page: HTMLElement) {
   if (free > 1) page.style.setProperty('--page-center-pad', `${Math.round(free / 2)}px`);
 }
 
+// 読み込み中の画像は高さが決まらないため、読み込み（または失敗）を待ってその章を決め直す（DD-VISUAL-106）。
+// 決め直さないと、後から高さを得た画像でページの箱からあふれ、overflow: clip で切れて見えなくなる
+const watchedImages = new WeakSet<HTMLImageElement>();
+function watchPendingImages(first: HTMLElement) {
+  first.querySelectorAll('img').forEach(node => {
+    const img = node as HTMLImageElement;
+    if (img.complete || watchedImages.has(img)) return;
+    watchedImages.add(img);
+    const done = () => {
+      watchedImages.delete(img);
+      if (img.isConnected && isPageBoxActive()) requestPageFit(img);
+    };
+    img.addEventListener('load', done, { once: true });
+    img.addEventListener('error', done, { once: true });
+  });
+}
+
 function fitGroup(first: HTMLElement) {
   if (!first.isConnected) return;
   if (!isPageBoxActive() || first.classList.contains('vs-endcard')) {
@@ -959,6 +976,7 @@ function fitGroup(first: HTMLElement) {
   }
   if (!first.offsetWidth) return;
   restoreGroup(first);
+  watchPendingImages(first);
   if (isEligibleTwoColSlab(first) && tryFitTwoColGroup(first)) {
     return;
   }
