@@ -230,7 +230,7 @@ function file4() {
   // 短い章の連続（1 ページに収まる章が続くとき）
   for (const n of [100, 200, 100]) parts.push(`## ${id()} 短い章の連続 / 本文 ${n}\n\n${body(n)}`);
   // 長い章（続きページが複数）
-  parts.push(`## ${id()} 長い章 H3×4（本文 1600+画像） \n\n${[1, 2, 3, 4].map(i => `### H3 の節 ${i}\n\n${paragraphs(1600)}\n\n${img(i % 2 ? '16x10' : '1x2', 400)}`).join('\n\n')}`);
+  parts.push(`## ${id()} 長い章 H3×4（本文 1600+画像）\n\n${[1, 2, 3, 4].map(i => `### H3 の節 ${i}\n\n${paragraphs(1600)}\n\n${img(i % 2 ? '16x10' : '1x2', 400)}`).join('\n\n')}`);
   return parts.join('\n\n') + '\n';
 }
 
