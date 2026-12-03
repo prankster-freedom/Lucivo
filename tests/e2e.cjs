@@ -57,6 +57,7 @@ const { testPageRatio } = require('./e2e/visual/page-ratio.cjs');
 const { testPageRatioPortrait } = require('./e2e/visual/page-ratio-portrait.cjs');
 const { testPageScale, testFitWidthAlways } = require('./e2e/visual/page-scale.cjs');
 const { testPageLayoutConstant, testModeStateTransitions } = require('./e2e/visual/page-layout.cjs');
+const { testPageFill } = require('./e2e/visual/page-fill.cjs');
 const { testPrintBrandLink } = require('./e2e/visual/print-brand.cjs');
 
 const { testSignalLight, testSignalLightDpr } = require('./e2e/stage/signal-lights.cjs');
@@ -99,6 +100,7 @@ const SUITES = [
   { name: 'testPageScale', tcPrefix: ['TC-VISUAL-069', 'TC-VISUAL-070', 'TC-VISUAL-071'], fn: testPageScale },
   { name: 'testPageLayoutConstant', tcPrefix: ['TC-VISUAL-073'], fn: testPageLayoutConstant, timeoutMs: 180000 },
   { name: 'testModeStateTransitions', tcPrefix: ['TC-VISUAL-075'], fn: testModeStateTransitions, timeoutMs: 120000 },
+  { name: 'testPageFill', tcPrefix: ['TC-VISUAL-076'], fn: testPageFill },
   { name: 'testFormatter', tcPrefix: ['TC-FILEIO-033', 'TC-FILEIO-034', 'TC-FILEIO-035', 'TC-FILEIO-036', 'TC-FILEIO-037'], fn: testFormatter },
   ...MODE_SUITES,
   ...GATE_SUITES,
