@@ -96,4 +96,42 @@ async function testPageFill(browser) {
   await page.context().close();
 }
 
-module.exports = { testPageFill };
+// TC-VISUAL-077 読み込みの遅い画像の章を、読み込み後に決め直す（DD-VISUAL-106）
+async function testSlowImageRefit(browser) {
+  const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 } });
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900"><rect width="1200" height="900" fill="#7DD3FC"/></svg>';
+  await page.route('https://slow-image.test/**', async route => {
+    await new Promise(r => setTimeout(r, 2500));
+    await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg });
+  });
+  const md = ['# 遅い画像', '', '## 遅い画像の章', '', para(200, 6), '', '<img src="https://slow-image.test/a.svg" width="800" alt="遅い画像">', '', para(220, 6), ''].join('\n');
+  await setDocument(page, md);
+  if (!(await page.evaluate(() => state.isVisualMode))) {
+    await page.click('#btn-visual-mode');
+    await waitRendered(page);
+  }
+  await page.evaluate(() => {
+    document.querySelector('[data-view-mode="canvas"]')?.click();
+    document.querySelector('#layout-menu [data-layout-id="slide"]')?.click();
+  });
+  await page.waitForTimeout(500);
+  await waitPageFit(page);
+  const before = await page.evaluate(() => {
+    const img = document.querySelector('#visual-stage-container img[alt="遅い画像"]');
+    return { complete: img ? img.complete : null };
+  });
+  await page.waitForFunction(() => {
+    const img = document.querySelector('#visual-stage-container img[alt="遅い画像"]');
+    return img && img.complete && img.naturalWidth > 0;
+  }, null, { timeout: 15000 });
+  await page.waitForTimeout(300);
+  await waitPageFit(page);
+  const pages = (await page.evaluate(inspect)).filter(p => p.title.includes('遅い画像の章'));
+  const imgH = await page.evaluate(() => document.querySelector('#visual-stage-container img[alt="遅い画像"]').getBoundingClientRect().height);
+  const ok = before.complete === false && imgH > 50 && pages.length >= 2 && pages.every(p => p.over <= 1)
+    && page.consoleErrors.filter(e => !/slow-image\.test/.test(e)).length === 0;
+  record('TC-VISUAL-077', ok, JSON.stringify({ before, imgH: Math.round(imgH), pages: pages.map(p => `${p.no || 1}/${p.count || 1} over${Math.round(p.over)} gap${Math.round(p.gap * 100)}%`), errors: page.consoleErrors.slice(0, 3) }));
+  await page.context().close();
+}
+
+module.exports = { testPageFill, testSlowImageRefit };
