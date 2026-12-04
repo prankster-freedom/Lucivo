@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4モデル"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.0.0`
+- **Version**: `1.1.0`
 - **Language**: 日本語 | [English](README.en.md)
 
 Lucivo（ルシーヴォ）は、Markdown 文書・Mermaid ダイアグラム・Structurizr DSL による C4 モデル図をブラウザ単体で表示するビューアーです。ローカルの Markdown ファイルをそのまま開くだけで、「読むための軽快な仕様書」と「見せるための展示・講演品質」の 2 つの表示モードを瞬時に切り替えられます。
@@ -235,6 +235,10 @@ Visualモードでは、上部のスタイルバーから 4 種類のデザイ�
 
 直近の 2 版を載せています。過去のすべての版は [release-notes.md](release-notes.md) をご覧ください。
 
+### 1.1.0（2026-12-04）
+
+- feat(visual): Visualモードのレイアウトを改善し、段落の途中改行や画像の自動縮小によるページ下部余白の削減、冊子レイアウト（A4縦 1段・A4縦 2段・A4横 2段）での短い章の前の章への追い込み、読み込みが遅い画像の再配置、段先頭の小見出し上余白の整理に対応しました
+
 ### 1.0.0（2026-12-03）
 
 - feat(diagram): Web 版の Structurizr DSL で、`dynamic` ビュー（ステップ番号付きの相互作用フロー図）および `deploymentEnvironment` / `deployment` ビュー（配置図）に対応しました
@@ -244,7 +248,3 @@ Visualモードでは、上部のスタイルバーから 4 種類のデザイ�
 - fix(visual): Code ビューで編集後に Canvas へ戻ると A4 2 段組み表示が解除される不具合を修正しました
 - fix(museum-walk): ミュージアム・ウォークで、壁の画像読み込み完了を待ってから配置するようにし、壁の小見出し折り返しと広間手前層の遠近表示を改善しました
 - fix(security): 公開 URL 読み込みおよび画面描画まわりのセキュリティ検証・サニタイズを強化しました
-
-### 0.20.0（2026-12-02）
-
-- feat!(visual): Visualモードの誌面メニューを用途別の 5 選択肢（`スライド（16:10）`・`縦スクロール`・`A4縦 冊子（1段）`・`A4縦 冊子（2段）`・`A4横 冊子（2段）`）へ刷新しました。ページ区切りの 4 用途では PC・タブレット・スマートフォン・印刷で同じページ割り・段組みを保ち、冊子 2 段組みやステージ発表時のスライド自動連動にも対応しました。あわせて URL パラメータの `ratio` および旧 `layout=page` / `layout=single` を廃止し、`layout=slide|scroll|a4-portrait-1col|a4-portrait-2col|a4-landscape-2col` に統一しました（互換性のない変更）

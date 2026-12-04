@@ -2,6 +2,10 @@
 
 Lucivo の全版のリリースノートです。最新の 2 版は [README.md](README.md#リリースノート) にも載せています。（[English](release-notes.en.md)）
 
+## 1.1.0（2026-12-04）
+
+- feat(visual): Visualモードのレイアウトを改善し、段落の途中改行や画像の自動縮小によるページ下部余白の削減、冊子レイアウト（A4縦 1段・A4縦 2段・A4横 2段）での短い章の前の章への追い込み、読み込みが遅い画像の再配置、段先頭の小見出し上余白の整理に対応しました
+
 ## 1.0.0（2026-12-03）
 
 - feat(diagram): Web 版の Structurizr DSL で、`dynamic` ビュー（ステップ番号付きの相互作用フロー図）および `deploymentEnvironment` / `deployment` ビュー（配置図）に対応しました

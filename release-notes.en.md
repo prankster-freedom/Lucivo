@@ -2,6 +2,10 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.1.0 (2026-12-04)
+
+- feat(visual): Improved Visual mode layouts by reducing trailing bottom whitespace via paragraph splitting and automatic image scaling, tucking short chapters into the remaining space of the previous chapter in booklet layouts (A4 Portrait 1-col / 2-col and A4 Landscape 2-col), re-laying out chapters after slow images load, and removing top margins on subheadings at the top of columns
+
 ## 1.0.0 (2026-12-03)
 
 - feat(diagram): Added Web Edition support in Structurizr DSL for `dynamic` views (step-numbered interaction flow diagrams) and `deploymentEnvironment` / `deployment` views
