@@ -87,8 +87,15 @@ async function testPageTuck(browser) {
     await selectLayout(page, layout);
     results[layout] = await page.evaluate(inspect);
   }
-  // 冊子で短い章の本文を書き換えても、追い込みを保ち、章を重複させない
+  // 印刷: 追い込んだページも画面のページと 1 対 1 で刷る（PDF のページの数が画面のページの数と同じ。FR-VISUAL-016）
   await selectLayout(page, 'a4-portrait-2col');
+  const screenPages = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)').length);
+  await page.emulateMedia({ media: 'print' });
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  await page.emulateMedia({ media: 'screen' });
+  await waitPageFit(page);
+  const pdfPages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  // 冊子で短い章の本文を書き換えても、追い込みを保ち、章を重複させない
   await setDocument(page, buildFixture('短い章 A（改）'));
   await page.waitForTimeout(800);
   await waitPageFit(page);
@@ -118,10 +125,11 @@ async function testPageTuck(browser) {
   const slideOk = tuckedTitles(results.slide).length === 0 && results.slide.h2Count === 7;
   const editedTitles = tuckedTitles(edited);
   const editOk = editedTitles.includes('短い章 A（改）') && editedTitles.includes('短い章 B') && edited.h2Count === 7 && edited.pages.every(p => p.over <= 1);
-  const ok = bookletOk && twoColOk && slideOk && editOk && outlineCount === 7 && page.consoleErrors.length === 0;
+  const printOk = pdfPages === screenPages && tuckedTitles(results['a4-portrait-2col']).length > 0;
+  const ok = bookletOk && twoColOk && slideOk && editOk && printOk && outlineCount === 7 && page.consoleErrors.length === 0;
   record('TC-VISUAL-078', ok, JSON.stringify({
     layouts: Object.fromEntries(Object.entries(results).map(([k, r]) => [k, r.pages.map(p => `${p.title}[${p.tpl.replace('vs-tpl-', '')} s${p.step} over${Math.round(p.over)}]${p.tucked.map(t => ` +${t.title}(h2 ${Math.round(t.h2)}/${Math.round(r.normalH2)} gap${Math.round(t.gap)}${t.grid ? ' 2col' : ''} wm:${t.watermark})`).join('')}`)])),
-    edited: editedTitles, outlineCount, errors: page.consoleErrors.slice(0, 3)
+    edited: editedTitles, outlineCount, pdfPages, screenPages, errors: page.consoleErrors.slice(0, 3)
   }));
   await page.context().close();
 }
