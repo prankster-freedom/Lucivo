@@ -1,6 +1,6 @@
 # レイアウト確認と余白改善の作業計画書
 
-最終更新: 2026-12-04 09:10 JST（Claude Code / Opus 5.5）
+最終更新: 2026-12-04 09:30 JST（Claude Code / Opus 5.5）
 
 ## 依頼
 
@@ -25,7 +25,7 @@
   - swe3 実装（65ebedc）: `src/ts/ui/page-fit.ts`（`runTuckPass()`・`tryTuck()`・`releaseTucked()` 等。スラブごと `.is-pf-tucked` で受けるページへ入れ子にする）、`src/css/visual-page.css`、`src/ts/ui/render-pipeline.ts`（差分描画の前に追い込みを戻す）、`src/ts/modes/museum-walk/outline.ts`
   - test: TC-VISUAL-078（`tests/e2e/visual/page-tuck.cjs`、8aea4f0・435871e）、詳細設計 DD-VISUAL-117・テスト仕様（5e5ad56・27f9e15）
   - dtp 校正: 校正記録 `work/dtp_review/2026-12-04-visual-tuck.md`（git 管理外）。赤字なし、所見 1 件（2 段組みの短い章の左右の高さ。下の残課題と同種）
-- 残り: `npm test` 全体の結果確認 → `canary` へ fast-forward push → Deploy 監視
+- 4 回目のカナリアリリース完了: `npm test` は 289/290（TC-VISUAL-074 は追い込みで広幅表の章を別の章として数えていたため、テストを直して be23fdc、該当 suite 6/6）。`canary` を be23fdc へ fast-forward push し、Deploy（run 47236095441）成功。テスト用 URL（`/preview/`）の `app.js` に build id 47236095441 を確認
 - 注意: `canary` は `main` の v1.0.0（a1013d4）と AGENTS.md の更新（9e9adf7）を含んでいない。`main` 向け PR の前に `canary` を `main` の上へ載せ直す必要がある
 - これまでのカナリアリリース（1〜3 回目、行分割・画像縮小・画像読み込み後の組み直しなど）は `canary` に反映済み
 
@@ -41,4 +41,4 @@
 
 ## 次の 1 手
 
-- `npm test` が通っていれば `git push origin ccr-0d91e8fe-itm8ni:canary`（fast-forward）→ Deploy（`deploy.yml`）の完了を監視し、テスト用 URL（`/preview/`）の build id を確かめる
+- ユーザーがテスト用 URL（`/preview/`）の冊子 3 種で追い込みを確かめ、フィードバックを受けて次を決める（残課題の 2 件、または `canary` を `main` の上へ載せ直して `main` 向け PR）
