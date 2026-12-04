@@ -1,6 +1,6 @@
 # レイアウト確認と余白改善の作業計画書
 
-最終更新: 2026-12-04 08:50 JST（Claude Code / Opus 5.5）
+最終更新: 2026-12-04 09:10 JST（Claude Code / Opus 5.5）
 
 ## 依頼
 
@@ -19,15 +19,20 @@
 
 ## 状態
 
-- dtp（設計）: 手順 3 承認済み。手順 4 の WP 反映を作業ブランチで実施済み（未コミット。コンテナの作り直しで一度消え、`origin/canary` e65bf3d から作業ブランチを作り直して再作成した）。手順 5【承認】待ち
-  - `doc/0.DTP/features/visual.md`（DTP-VTPL-150 に「短い章の追い込み」、表の縦配置欄、採らなかった案、印刷の版面、冒頭の採用したラフ）
-  - 再作成時に足した判断（手順 5 で確認する）: 追い込んだ後もページに残りがあれば次の章も同じ条件で続けて追い込む。前後の章が全幅 1 段フォールバックでも章ごとに 1 段・2 段を保つ
-  - `doc/0.DTP/roughs/adopted/visual-templates.md`（RGH-924 を新設）、`roughs/stock/visual-templates.md`（RGH-924 を削除し RGH-927 を新設）、`roughs/README.md`
+- ブランチ: ユーザー指示により、セッション指定の `ccr-0d91e8fe-itm8ni`（`origin/canary` e65bf3d から分岐）に適宜コミット・push している（`feature/Claude-Code-layout-check` は使っていない）
+- dtp（設計）〜 swe1・swe2・swe3・test まで完了しコミット済み（ユーザーから「カナリーまで進めて」の指示があり、途中の承認工程は省略）
+  - dtp 設計 WP（5aea41f）、swe1 FR-VISUAL-015 / 016（9947912）、swe2 ARC-VISUAL-014（75e1d11）
+  - swe3 実装（65ebedc）: `src/ts/ui/page-fit.ts`（`runTuckPass()`・`tryTuck()`・`releaseTucked()` 等。スラブごと `.is-pf-tucked` で受けるページへ入れ子にする）、`src/css/visual-page.css`、`src/ts/ui/render-pipeline.ts`（差分描画の前に追い込みを戻す）、`src/ts/modes/museum-walk/outline.ts`
+  - test: TC-VISUAL-078（`tests/e2e/visual/page-tuck.cjs`、8aea4f0・435871e）、詳細設計 DD-VISUAL-117・テスト仕様（5e5ad56・27f9e15）
+  - dtp 校正: 校正記録 `work/dtp_review/2026-12-04-visual-tuck.md`（git 管理外）。赤字なし、所見 1 件（2 段組みの短い章の左右の高さ。下の残課題と同種）
+- 残り: `npm test` 全体の結果確認 → `canary` へ fast-forward push → Deploy 監視
+- 注意: `canary` は `main` の v1.0.0（a1013d4）と AGENTS.md の更新（9e9adf7）を含んでいない。`main` 向け PR の前に `canary` を `main` の上へ載せ直す必要がある
 - これまでのカナリアリリース（1〜3 回目、行分割・画像縮小・画像読み込み後の組み直しなど）は `canary` に反映済み
 
 ## 確認の道具
 
-- `work/layout-check/`（measure.cjs・analyze.cjs・montage.py・debug.cjs）は git 管理外のため、コンテナの作り直しで消えた。必要なら作り直す
+- `work/layout-check/tuck-shots.cjs`（git 管理外）: 冊子 3 種で受けるページを撮り、追い込みの一覧を出す。`node work/layout-check/tuck-shots.cjs <出力先> [Markdown]`、`DARK=1` で Dark
+- プロジェクトの Playwright（1.65.1）が求める Chromium がコンテナにないため、`PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright npx playwright install chromium` で別の場所へ入れ、テストも同じ環境変数で実行する（`/opt/pw-browsers` は触らない）
 
 ## 残課題・提案（未着手）
 
@@ -36,5 +41,4 @@
 
 ## 次の 1 手
 
-- dtp 手順 5 の承認後、swe1（`doc/1.SRS/features/visual.md` FR-VISUAL-015）→ swe2（`doc/2.ARCHITECTURE.md` 5.6〜5.8）→ swe3（`doc/3.sw_design_notes/features/visual/page-fit.md`、`src/ts/ui/page-fit.ts`、`src/css/visual-page.css`）→ test（E2E 追加、`npm test`）→ dtp（校正）→ commit → `canary` へ push・Deploy 監視
-- 実装の要点: 受けるページの章を決めた後（`fitGroup` の最後）に、次のスラブの見出しと本文を受けるページの中へ移して `fits` を試す。入らなければ戻す。決め直し（`restoreGroup`）で追い込んだ章を元のスラブへ戻す。追い込んだ後の空のスラブは画面・印刷で表示しない。見出しの id とリンク、編集時の部分再描画、画面に近い章から組む待ち行列との順序に注意
+- `npm test` が通っていれば `git push origin ccr-0d91e8fe-itm8ni:canary`（fast-forward）→ Deploy（`deploy.yml`）の完了を監視し、テスト用 URL（`/preview/`）の build id を確かめる
