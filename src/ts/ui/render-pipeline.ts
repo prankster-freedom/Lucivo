@@ -45,7 +45,7 @@ import {
   resetStageLights,
   unmountStageLights
 } from './stage-host';
-import { requestPageFit, removePageWithContinuations } from './page-fit';
+import { requestPageFit, removePageWithContinuations, releaseTucked } from './page-fit';
 import { rebuildFollowIndex, rebuildFollowIndexFromEntries, scheduleFollow } from './editor-follow';
 import { resolveFolderImages } from '../markdown/local-images';
 import { renderMath } from '../markdown/math-and-headings';
@@ -759,6 +759,12 @@ export function renderApp() {
           if (prev[i].el) anchorNode = prev[i].el;
         }
         if (!anchorNode && endCardEl) anchorNode = endCardEl;
+
+        // 冊子で追い込んだ章（ARC-VISUAL-014）を、変更区間とその前後で先に元の位置へ戻す。
+        // 受けるページを除くと追い込んだ未変更の章も消え、追い込んだ章を基準ノードにすると挿入できないため
+        for (let i = Math.max(0, removedStart - 1); i <= Math.min(prev.length - 1, removedEnd); i++) {
+          releaseTucked(prev[i].el);
+        }
 
         // 変更区間の旧スラブのみライト解除＆DOM 除去
         for (let i = removedStart; i < removedEnd; i++) {

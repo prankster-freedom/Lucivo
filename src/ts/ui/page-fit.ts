@@ -55,6 +55,10 @@ let resizePending = false;
 let resizeObserver: ResizeObserver | null = null;
 let splitsDirty = false;
 let deferredWhileHidden = false;
+// 冊子で前の章のページへ追い込んだ章のスラブに付ける印（DD-VISUAL-117）
+const TUCKED = 'is-pf-tucked';
+// 追い込みを見直す章（決め直した章の先頭ページ）
+const tuckDirty = new Set<HTMLElement>();
 
 function activeLayoutAttr(): string {
   return document.documentElement.dataset.visualLayout || 'slide';
@@ -620,6 +624,8 @@ function clearPageMarks(page: HTMLElement) {
 }
 
 function restoreGroup(first: HTMLElement) {
+  // 追い込んだ章を先に元の位置へ戻す（受けるページの組みを戻すため。DD-VISUAL-117）
+  releaseTuckedIn([first, ...continuationsOf(first)]);
   const wrap = first.parentElement;
   const conts = continuationsOf(first);
   const firstGrid = first.querySelector(':scope > .pf-two-col-grid') as HTMLElement | null;
@@ -700,6 +706,20 @@ function isEligibleTwoColSlab(page: HTMLElement): boolean {
     && !page.querySelector(':scope > .vs-single-image-wrap, :scope > .vs-list-grid, .lucivo-structurizr-card');
 }
 
+// 段の幅を超える多列の表・横長の図版があるか（あれば 1 段組みへフォールバックする）
+function hasWideContent(col: HTMLElement): boolean {
+  const colW = col.clientWidth;
+  const hasWideTable = Array.from(col.querySelectorAll('table')).some(tb => {
+    const parentW = tb.parentElement ? tb.parentElement.clientWidth : colW;
+    return parentW > 0 && tb.scrollWidth > parentW + 1;
+  });
+  if (hasWideTable) return true;
+  return Array.from(col.querySelectorAll('.exhibition-viewport > svg, .diagram-viewport > svg')).some(svg => {
+    const rw = Number((svg as SVGElement).dataset.readableWidth || 0);
+    return colW > 0 && rw > colW + 1;
+  });
+}
+
 function createTwoColGrid(): { grid: HTMLElement; colLeft: HTMLElement; colRight: HTMLElement } {
   const grid = document.createElement('div');
   grid.className = 'pf-two-col-grid';
@@ -766,16 +786,7 @@ function tryFitTwoColGroup(first: HTMLElement): boolean {
   applyStep(first, 0);
   fitTwoColMath(first);
 
-  const colW = firstLeft.clientWidth;
-  const hasWideTable = Array.from(firstLeft.querySelectorAll('table')).some(tb => {
-    const parentW = tb.parentElement ? tb.parentElement.clientWidth : colW;
-    return parentW > 0 && tb.scrollWidth > parentW + 1;
-  });
-  const hasWideDiagram = Array.from(firstLeft.querySelectorAll('.exhibition-viewport > svg, .diagram-viewport > svg')).some(svg => {
-    const rw = Number((svg as SVGElement).dataset.readableWidth || 0);
-    return colW > 0 && rw > colW + 1;
-  });
-  if (hasWideTable || hasWideDiagram) {
+  if (hasWideContent(firstLeft)) {
     restoreGroup(first);
     return false;
   }
@@ -970,6 +981,8 @@ function watchPendingImages(first: HTMLElement) {
 
 function fitGroup(first: HTMLElement) {
   if (!first.isConnected) return;
+  // 追い込んだ章を単独で決め直すときは、先に元の位置へ戻す（DD-VISUAL-117）
+  if (isTucked(first)) untuckFrom(first);
   if (!isPageBoxActive() || first.classList.contains('vs-endcard')) {
     restoreGroup(first);
     return;
@@ -1043,6 +1056,165 @@ function fitGroup(first: HTMLElement) {
     if (overflowOf(page) > TOLERANCE * pageScale(page)) shrinkToFit(page);
   });
   if (pages.length === 1) centerPage(pages[0]);
+}
+
+/* ==========================================================================
+   冊子の短い章の追い込み（DD-VISUAL-117）
+   ========================================================================== */
+function isBooklet(): boolean {
+  const l = activeLayoutAttr();
+  return l === 'a4-portrait-1col' || l === 'a4-portrait-2col' || l === 'a4-landscape-2col';
+}
+
+function isTucked(el: Element | null): el is HTMLElement {
+  return Boolean(el && el.classList.contains(TUCKED));
+}
+
+function tuckedIn(page: HTMLElement): HTMLElement[] {
+  return Array.from(page.querySelectorAll(`:scope > .exhibition-slab.${TUCKED}`)) as HTMLElement[];
+}
+
+// 追い込んだ章を、after の直後（元の位置）へ戻し、単独の組みに戻して待ち行列に入れる
+function untuck(slab: HTMLElement, after: Element) {
+  slab.classList.remove(TUCKED);
+  after.after(slab);
+  restoreGroup(slab);
+  queue.add(slab);
+  tuckDirty.add(slab);
+}
+
+// 追い込んだ章と、同じページでその後に追い込んだ章を、文書の順のまま戻す
+function untuckFrom(slab: HTMLElement) {
+  const recv = slab.parentElement as HTMLElement;
+  const list = tuckedIn(recv);
+  let anchor: Element = recv;
+  list.slice(Math.max(0, list.indexOf(slab))).forEach(s => {
+    untuck(s, anchor);
+    anchor = s;
+  });
+}
+
+// 章のページ（先頭と続き）に追い込んだ章を、文書の順のまま章の最後のページの直後へ戻す
+function releaseTuckedIn(pages: HTMLElement[]) {
+  const last = pages[pages.length - 1];
+  let anchor: Element = last;
+  pages.forEach(page => {
+    tuckedIn(page).forEach(slab => {
+      untuck(slab, anchor);
+      anchor = slab;
+    });
+  });
+}
+
+// 受けるページになれるか: 冊子の上詰めの章の最後のページで、収めるために縮めていないもの
+function canReceive(page: HTMLElement): boolean {
+  if (!page.classList.contains('exhibition-slab')) return false;
+  if (['vs-endcard', 'vs-tpl-statement', 'vs-tpl-lead', TUCKED].some(c => page.classList.contains(c))) return false;
+  const next = page.nextElementSibling;
+  if (isPage(next) && next.classList.contains('is-continuation')) return false;
+  return !page.style.getPropertyValue('--page-zoom-extra') && !page.style.getPropertyValue('--page-center-pad');
+}
+
+// 追い込める章か: 1 ページで収まった標準型の章
+function canTuck(el: Element | null): el is HTMLElement {
+  if (!isPage(el) || !el.classList.contains('exhibition-slab')) return false;
+  if (!el.classList.contains('vs-tpl-standard')) return false;
+  if (['vs-endcard', 'vs-svg-hero', 'is-continuation', TUCKED].some(c => el.classList.contains(c))) return false;
+  if (!el.querySelector(':scope > h2')) return false;
+  const next = el.nextElementSibling;
+  if (isPage(next) && next.classList.contains('is-continuation')) return false;
+  return !el.style.getPropertyValue('--page-zoom-extra');
+}
+
+// 受けるページの残りに入りそうか（測った高さからの見積もり。最後は fits() で確かめる）
+function mayFit(recv: HTMLElement, slab: HTMLElement): boolean {
+  const kids = bodyChildren(recv);
+  const own = bodyChildren(slab);
+  const h2 = slab.querySelector(':scope > h2');
+  if (!kids.length || !own.length || !h2) return false;
+  const free = contentLimit(recv) - kids[kids.length - 1].getBoundingClientRect().bottom;
+  const head = own[0].getBoundingClientRect().top - h2.getBoundingClientRect().top;
+  const body = own[own.length - 1].getBoundingClientRect().bottom - own[0].getBoundingClientRect().top;
+  // 見出しの上のアキ（約 2 行）は、見出しの高さで見込む
+  return free > 0 && head * 2 + body * (zoomOf(recv) / zoomOf(slab)) <= free * 1.05;
+}
+
+// 追い込んだ章の本文を、改めて左右 2 段でそろえる（段の幅を超える表・図があれば 1 段のまま）
+function layoutTuckedTwoCol(recv: HTMLElement, slab: HTMLElement) {
+  const origWrap = slab.querySelector(':scope > .vs-two-col-body') as HTMLElement | null;
+  if (origWrap) {
+    while (origWrap.firstChild) origWrap.before(origWrap.firstChild);
+    origWrap.remove();
+    slab.dataset.pfTwoColWrap = '1';
+  }
+  const items = bodyChildren(slab).filter(el => !el.classList.contains('lucivo-footnotes'));
+  if (!items.length) return;
+  const { grid, colLeft, colRight } = createTwoColGrid();
+  items[0].before(grid);
+  items.forEach(el => colLeft.appendChild(el));
+  fitTwoColMath(slab);
+  if (hasWideContent(colLeft)) {
+    restoreGroup(slab);
+    return;
+  }
+  setFigureAreas(recv);
+  const leftKids = Array.from(colLeft.children) as HTMLElement[];
+  const colTop = grid.getBoundingClientRect().top;
+  const totalH = leftKids[leftKids.length - 1].getBoundingClientRect().bottom - colTop;
+  if (totalH > 52 * (pageScale(recv) || 1)) {
+    const balLimit = colTop + totalH * 0.54;
+    splitIn(leftKids, balLimit, colRight, Math.max(1, balLimit - colTop), false);
+  }
+}
+
+// 次の章を受けるページへ丸ごと移して収まるか確かめる。収まらなければ元へ戻して単独で決め直す
+function tryTuck(recv: HTMLElement, slab: HTMLElement): boolean {
+  if (!mayFit(recv, slab)) return false;
+  restoreGroup(slab);
+  slab.classList.add(TUCKED);
+  recv.insertBefore(slab, recv.querySelector(':scope > .slab-actions'));
+  if (isTwoColBooklet() && isEligibleTwoColSlab(slab)) layoutTuckedTwoCol(recv, slab);
+  if (fits(recv)) return true;
+  slab.classList.remove(TUCKED);
+  recv.after(slab);
+  restoreGroup(slab);
+  fitGroup(slab);
+  setFigureAreas(recv);
+  return false;
+}
+
+// 待ち行列の章をすべて決め終えた後、決め直した章の前後で追い込みを見直す（文書の順）
+function runTuckPass(wrap: HTMLElement) {
+  if (!tuckDirty.size) return;
+  const dirty = new Set(tuckDirty);
+  tuckDirty.clear();
+  if (!isBooklet() || !isPageBoxActive()) return;
+  const anchor = captureScrollAnchor(wrap);
+  let changed = false;
+  const tops = Array.from(wrap.children).filter(isPage) as HTMLElement[];
+  tops.forEach(page => {
+    if (page.parentElement !== wrap || !canReceive(page)) return;
+    const ownerDirty = dirty.has(firstPageOf(page));
+    let cand = page.nextElementSibling;
+    while (canTuck(cand)) {
+      // 受ける章も次の章も決め直していなければ、前回の判定のまま
+      if (!ownerDirty && !dirty.has(cand)) break;
+      if (!tryTuck(page, cand)) break;
+      changed = true;
+      cand = page.nextElementSibling;
+    }
+  });
+  if (changed && anchor) restoreScrollAnchor(anchor);
+}
+
+// 差分描画で DOM を差し替える前に、指定の章にかかわる追い込みを戻す（ARC-VISUAL-014）
+export function releaseTucked(el: HTMLElement | null) {
+  if (!el || !el.isConnected) return;
+  if (isTucked(el)) {
+    untuckFrom(el);
+    return;
+  }
+  if (isPage(el) && !el.classList.contains('is-continuation')) releaseTuckedIn([el, ...continuationsOf(el)]);
 }
 
 /* ==========================================================================
@@ -1258,6 +1430,7 @@ function processQueue(budget: number) {
   if (measuringHidden) wrap.classList.add('is-page-measuring');
   try {
     fitItems(budget);
+    if (wrap && !queue.size) runTuckPass(wrap);
   } finally {
     if (measuringHidden) wrap.classList.remove('is-page-measuring');
   }
@@ -1269,15 +1442,24 @@ function processQueue(budget: number) {
 
 function fitItems(budget: number) {
   const t0 = performance.now();
-  const items = Array.from(queue).filter(el => el.isConnected);
-  queue.clear();
-  if (budget !== Infinity) items.sort((a, b) => distanceToViewport(a) - distanceToViewport(b));
-  let i = 0;
-  for (; i < items.length; i++) {
-    if (budget !== Infinity && i > 0 && performance.now() - t0 > budget) break;
-    fitGroup(items[i]);
+  let done = 0;
+  // 決め直しで元へ戻した追い込みの章（DD-VISUAL-117）は待ち行列に足されるため、空になるまで回す
+  while (queue.size) {
+    const items = Array.from(queue).filter(el => el.isConnected);
+    queue.clear();
+    if (budget !== Infinity) items.sort((a, b) => distanceToViewport(a) - distanceToViewport(b));
+    let i = 0;
+    for (; i < items.length; i++) {
+      if (budget !== Infinity && done > 0 && performance.now() - t0 > budget) break;
+      fitGroup(items[i]);
+      tuckDirty.add(items[i]);
+      done++;
+    }
+    if (i < items.length) {
+      for (; i < items.length; i++) queue.add(items[i]);
+      return;
+    }
   }
-  for (; i < items.length; i++) queue.add(items[i]);
 }
 
 function runFrame() {
@@ -1312,7 +1494,9 @@ export function requestPageFit(scope: 'all' | Element | Element[] | null) {
     });
   } else if (scope) {
     (Array.isArray(scope) ? scope : [scope]).forEach(el => {
-      const page = el && (el as Element).closest ? (el as Element).closest('.exhibition-slab, .exhibition-hero') as HTMLElement | null : null;
+      let page = el && (el as Element).closest ? (el as Element).closest('.exhibition-slab, .exhibition-hero') as HTMLElement | null : null;
+      // 追い込んだ章の中の依頼は、受けるページの章へ振り替える（DD-VISUAL-117）
+      if (isTucked(page) && isPage(page.parentElement)) page = page.parentElement;
       if (page && page.parentElement === wrap) queue.add(firstPageOf(page));
     });
   }
