@@ -135,6 +135,7 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 | `DD-VISUAL-114` | PDF のロゴのリンク                       | [印刷・PDF](visual/export-and-print.md)                 |
 | `DD-VISUAL-115` | 画面の大きさによらない組み               | [用途別誌面とページ割り](visual/page-fit.md)            |
 | `DD-VISUAL-116` | 冊子 2 段組みの順次組版とバランス        | [用途別誌面とページ割り](visual/page-fit.md)            |
+| `DD-VISUAL-117` | 冊子の短い章の追い込み                   | [用途別誌面とページ割り](visual/page-fit.md)            |
 
 ## 実装上の注意
 
