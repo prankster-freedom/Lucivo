@@ -1,4 +1,4 @@
-import { t, getLang, resolveSampleFileName, getReadmeViewerUrl, type I18nKey } from '../i18n';
+import { t, getLang, resolveSampleFileName, getHomeUrl, type I18nKey } from '../i18n';
 import { hasBundledSamples, samplesRawUrl, isPresentModeAvailable } from './sample-source';
 import { assetUrl } from './asset-url';
 
@@ -78,12 +78,12 @@ export function getSampleCardsHtml(): string {
 }
 
 export function getEmptyGuideHtml(): string {
-  const readmeAttrs = `href="${getReadmeViewerUrl()}" target="_blank" rel="noopener noreferrer"`;
+  const homeAttrs = `href="${getHomeUrl()}" target="_blank" rel="noopener noreferrer"`;
   const urlIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>';
   return `
 <div class="empty-guide">
   <div class="empty-guide-logo">
-    <a class="brand-link" ${readmeAttrs} title="${t('brand.openReadmeTitle')}">
+    <a class="brand-link" ${homeAttrs} title="${t('brand.openHomeTitle')}">
       <img class="brand-logo-light" src="${assetUrl('assets/logos/light/logo_full.svg')}" alt="${t('brand.fullLogoAlt')}" width="264" height="72" />
       <img class="brand-logo-dark" src="${assetUrl('assets/logos/dark/logo_full.svg')}" alt="${t('brand.fullLogoAlt')}" width="264" height="72" />
     </a>

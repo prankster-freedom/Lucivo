@@ -1,7 +1,7 @@
 // 日本語 UI 辞書（FR-I18N-001, FR-I18N-002, ARC-I18N-002）
 export const ja = {
   // ブランド・ヘルプ
-  'brand.openReadmeTitle': 'Lucivo で README を開く（インターネットに接続します）',
+  'brand.openHomeTitle': 'Lucivo の正式版トップページを開く（インターネットに接続します）',
   'brand.logoAlt': 'Lucivo（公開リポジトリを開く）',
   'brand.fullLogoAlt': 'Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —（公開リポジトリを開く）',
   'header.helpAria': 'ヘルプ（README）を開く',

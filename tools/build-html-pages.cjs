@@ -15,6 +15,9 @@ const ANALYTICS_PATTERN = /[ \t]*<!-- LUCIVO_WEB_ANALYTICS_START -->[\s\S]*?<!--
 // README への導線（FR-WORKSPACE-008・009）。ひな形は日本語版の URL を書き、英語版のページでは英語版の README を開く URL に置き換える
 const README_URL_JA = 'Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md';
 const README_URL_EN = 'Lucivo/preview/en/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.en.md';
+// ロゴが開く正式版のトップページ（FR-WORKSPACE-008）。ひな形は日本語版、英語版のページでは英語版に置き換える
+const HOME_URL_JA = 'href="https://prankster-freedom.github.io/Lucivo/ja/"';
+const HOME_URL_EN = 'href="https://prankster-freedom.github.io/Lucivo/en/"';
 
 // 言語別のページの説明文と OGP（FR-I18N-001、#443 の方針 12）。日本語版を正とし、日本語版を変えたら英語版も合わせて訳す
 // （AGENTS.repo.md 12 章）。タイトル（<title>・og:title）は、ひな形の <title> を両方の言語でそのまま使う
@@ -127,7 +130,10 @@ function buildLanguagePage(template, lang, target) {
   let html = template
     .replace(/<html lang="[a-z]+">/, `<html lang="${lang}" data-page-lang="${lang}" data-asset-base="../">`)
     .replace(/(\s(?:src|href))="\.\//g, '$1="../');
-  if (lang === 'en') html = html.split(README_URL_JA).join(README_URL_EN);
+  if (lang === 'en') {
+    html = html.split(README_URL_JA).join(README_URL_EN);
+    html = html.split(HOME_URL_JA).join(HOME_URL_EN);
+  }
   return insertAfterCharset(html, head);
 }
 

@@ -104,15 +104,15 @@ async function testFileLoading(browser) {
     && darkLogo.headerDarkVisible && darkLogo.headerLightHidden && darkLogo.guideDarkVisible && darkLogo.guideLightHidden,
     JSON.stringify({ init, darkLogo }));
 
-  // TC-WORKSPACE-032 ヘッダーと案内のロゴが Lucivo の公開 URL で README を開き、案内の「最新版はこちら」が公開リポジトリへのリンクになっている（#298）
+  // TC-WORKSPACE-032 ヘッダーと案内のロゴが正式版のトップページを開き、案内の「最新版はこちら」が公開リポジトリへのリンクになっている（#298）
   const repoLinks = await page.evaluate(() => {
     const repoUrl = 'https://github.com/prankster-freedom/Lucivo';
-    const readmeUrl = 'https://prankster-freedom.github.io/Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md&view=canvas&layout=scroll&tone=spring-mist&mode=visual';
+    const homeUrl = 'https://prankster-freedom.github.io/Lucivo/ja/';
     const describe = (a, expected) => a && { href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel'), ok: a.getAttribute('href') === expected && a.getAttribute('target') === '_blank' && /\bnoopener\b/.test(a.getAttribute('rel') || '') && /\bnoreferrer\b/.test(a.getAttribute('rel') || '') };
     const latest = document.querySelector('#standard-doc-container .empty-guide-latest');
     return {
-      header: describe(document.querySelector('#header-brand-logo a.brand-link'), readmeUrl),
-      guideLogo: describe(document.querySelector('#standard-doc-container .empty-guide-logo a.brand-link'), readmeUrl),
+      header: describe(document.querySelector('#header-brand-logo a.brand-link'), homeUrl),
+      guideLogo: describe(document.querySelector('#standard-doc-container .empty-guide-logo a.brand-link'), homeUrl),
       latestText: latest ? latest.textContent.trim() : null,
       latest: describe(latest && latest.querySelector('a'), repoUrl)
     };

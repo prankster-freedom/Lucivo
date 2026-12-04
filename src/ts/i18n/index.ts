@@ -125,6 +125,11 @@ export function getReadmeViewerUrl(lang: Lang = getLang()): string {
   return `https://prankster-freedom.github.io/Lucivo/preview/${lang}/?url=${encodeURIComponent(rawBlob)}&view=canvas&layout=scroll&tone=spring-mist&mode=visual`;
 }
 
+// ロゴが開く正式版のトップページ（FR-WORKSPACE-008）。言語のディレクトリで表す
+export function getHomeUrl(lang: Lang = getLang()): string {
+  return `https://prankster-freedom.github.io/Lucivo/${lang}/`;
+}
+
 export function resolveSampleFileName(baseFileName: string, lang: Lang = getLang()): string {
   const normalized = baseFileName.replace(/\.en\.md$/i, '.md');
   if (lang === 'en' && /\.md$/i.test(normalized)) {
@@ -167,10 +172,14 @@ export function applyStaticI18n(root: ParentNode = document): void {
     if (key) el.alt = t(key);
   });
 
-  // README への導線リンクを現在の言語に合わせる
+  // README・トップページへの導線リンクを現在の言語に合わせる
   const readmeUrl = getReadmeViewerUrl();
-  root.querySelectorAll<HTMLAnchorElement>('.brand-link, #btn-header-help, #setting-analytics-readme-link, #about-readme-link').forEach(a => {
+  root.querySelectorAll<HTMLAnchorElement>('#btn-header-help, #setting-analytics-readme-link, #about-readme-link').forEach(a => {
     a.href = readmeUrl;
+  });
+  const homeUrl = getHomeUrl();
+  root.querySelectorAll<HTMLAnchorElement>('.brand-link').forEach(a => {
+    a.href = homeUrl;
   });
 
   // 同梱サンプルメニュー項目の表記（ファイル名つき）を更新
