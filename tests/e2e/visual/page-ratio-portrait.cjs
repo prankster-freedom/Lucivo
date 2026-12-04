@@ -387,9 +387,12 @@ async function testPageRatioPortrait(browser) {
         return last && ((last.getBoundingClientRect().bottom - r.bottom) / k + pad) > 1.5;
       }).length;
 
-      const groupOf = title => Array.from(wrap.querySelectorAll(':scope > .exhibition-slab')).filter(
+      // 冊子で前の章のページへ追い込んだ章（.is-pf-tucked、DD-VISUAL-117）も、その章のページとして数える
+      const groupOf = title => Array.from(wrap.querySelectorAll(':scope > .exhibition-slab, :scope > .exhibition-slab > .exhibition-slab.is-pf-tucked')).filter(
         s => (s.querySelector(':scope > h2 > span:last-of-type')?.textContent || '').trim() === title
       );
+      // 章のページの中の要素のうち、追い込んだ別の章の中のものを除く
+      const own = (s, sel) => Array.from(s.querySelectorAll(sel)).filter(el => el.closest('.exhibition-slab') === s);
 
       // 1. 1ページ収容の標準章: 左右2段とも非空でバランスしている
       const singleGrp = groupOf('1ページ収容の標準章');
@@ -403,7 +406,7 @@ async function testPageRatioPortrait(browser) {
       // 2. 複数ページ連続の標準章: 2ページ以上に分かれ、<ol start>、<table> thead、コード全文コピー、長文数式段幅収容
       const multiGrp = groupOf('複数ページ連続の標準章');
       const multiAllTwoCol = multiGrp.length >= 2 && multiGrp.every(s => s.querySelectorAll(':scope > .pf-two-col-grid > .pf-col').length === 2);
-      const ols = multiGrp.flatMap(s => Array.from(s.querySelectorAll('ol')));
+      const ols = multiGrp.flatMap(s => own(s, 'ol'));
       const olStarts = ols.map(ol => Number(ol.getAttribute('start') || 1));
       const olCounts = ols.map(ol => ol.querySelectorAll(':scope > li:not(.is-pf-split-item)').length);
       const expectedOlStarts = [];
@@ -411,16 +414,16 @@ async function testPageRatioPortrait(browser) {
       olCounts.forEach((n, idx) => { expectedOlStarts.push(idx === 0 ? 1 : acc); acc += n; });
       const olOk = olCounts.reduce((a, b) => a + b, 0) === 36 && JSON.stringify(olStarts) === JSON.stringify(expectedOlStarts);
 
-      const tables = multiGrp.flatMap(s => Array.from(s.querySelectorAll('table')));
+      const tables = multiGrp.flatMap(s => own(s, 'table'));
       const tableOk = tables.length >= 1 && tables.every(t => t.querySelectorAll('thead').length === 1)
         && tables.reduce((n, t) => n + t.querySelectorAll('tbody > tr').length, 0) === 28;
 
-      const math = multiGrp.map(s => s.querySelector('.lucivo-math[data-display="true"]')).find(Boolean);
+      const math = multiGrp.map(s => own(s, '.lucivo-math[data-display="true"]')[0]).find(Boolean);
       const katex = math?.querySelector('.katex');
       const mathFits = Boolean(math && katex && katex.scrollWidth <= math.clientWidth + 1);
 
       let copied = '';
-      const pres = multiGrp.flatMap(s => Array.from(s.querySelectorAll('pre')));
+      const pres = multiGrp.flatMap(s => own(s, 'pre'));
       const lastPre = pres[pres.length - 1];
       const origWrite = navigator.clipboard && navigator.clipboard.writeText;
       if (navigator.clipboard) navigator.clipboard.writeText = t => { copied = t; return Promise.resolve(); };
