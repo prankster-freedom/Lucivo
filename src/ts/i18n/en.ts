@@ -3,7 +3,7 @@ import type { I18nDict } from './ja';
 
 export const en: I18nDict = {
   // Brand & Help
-  'brand.openReadmeTitle': 'Open README in Lucivo (connects to the internet)',
+  'brand.openHomeTitle': 'Open the official Lucivo home page (connects to the internet)',
   'brand.logoAlt': 'Lucivo (Open public repository)',
   'brand.fullLogoAlt': 'Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer — (Open public repository)',
   'header.helpAria': 'Open Help (README)',
