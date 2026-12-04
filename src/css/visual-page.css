@@ -97,7 +97,8 @@ html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab[d
   line-height: 1.58;
 }
 /* 背の低い章（DTP-VTPL-150）: slide では見出し下に --page-center-pad を足して本文を上下中央にする（冊子では 0px） */
-html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 {
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2,
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > .is-pf-tucked > h2 {
   margin-bottom: calc(1rem + var(--page-center-pad, 0px));
 }
 
@@ -171,7 +172,8 @@ html[data-visual-layout="a4-portrait-2col"] .exhibition-wrap:not(.is-single-page
 html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"]) .exhibition-wrap:not(.is-single-page) .vs-cover-title {
   font-size: 2.05rem;
 }
-html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"]) .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 {
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"]) .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2,
+html:is([data-visual-layout="a4-portrait-1col"], [data-visual-layout="a4-portrait-2col"]) .exhibition-wrap:not(.is-single-page) > .exhibition-slab > .is-pf-tucked > h2 {
   font-size: 1.2rem;
   line-height: 1.35;
   padding-bottom: 0.6rem;
@@ -197,7 +199,8 @@ html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-pag
 html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-page) .vs-cover-title {
   font-size: 2.2rem;
 }
-html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2 {
+html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > h2,
+html[data-visual-layout="a4-landscape-2col"] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > .is-pf-tucked > h2 {
   font-size: 1.25rem;
   padding-bottom: 0.6rem;
   margin-bottom: calc(0.85rem + var(--page-center-pad, 0px));
@@ -248,8 +251,35 @@ html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab >
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-hero > * {
   zoom: var(--page-zoom, 1);
 }
-html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab[data-fit-step]:not([data-fit-step="0"]) > h2 {
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab[data-fit-step]:not([data-fit-step="0"]) > h2,
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab[data-fit-step]:not([data-fit-step="0"]) > .is-pf-tucked > h2 {
   margin-bottom: calc(0.6rem + var(--page-center-pad, 0px));
+}
+/* 冊子で前の章のページへ追い込んだ章（DTP-VTPL-150, DD-VISUAL-117）: スラブの箱を消して受けるページの本文の流れに置き、
+   見出しの上に本文の約 2 行分のアキを取る。章番号の透かしは受ける章の分だけにする。
+   受けるページの本文の zoom（同じ詰め段階）は章全体に掛かるため、見出しだけ打ち消して改ページした章と同じ大きさにする */
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > .exhibition-slab.is-pf-tucked {
+  margin: 3.2em 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  isolation: auto;
+  aspect-ratio: auto;
+  height: auto;
+  min-height: 0;
+  contain: none;
+}
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > .exhibition-slab.is-pf-tucked::after {
+  content: none;
+}
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > .is-pf-tucked > .vs-watermark-num {
+  display: none;
+}
+html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > .exhibition-slab > .is-pf-tucked > h2 {
+  zoom: calc(1 / var(--page-zoom, 1));
 }
 /* 表紙・ステートメント型・リード型は、全体を上下中央に置く */
 html[data-page-ratio] .exhibition-wrap:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab.vs-tpl-statement, .exhibition-slab.vs-tpl-lead) {

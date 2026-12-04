@@ -71,6 +71,8 @@ function readBlocks(slab: Element, figures: SVGSVGElement[]): Block[] {
   const lists = new Map<Element, number>();
   const picked = Array.from(slab.querySelectorAll(PICK)).filter(el => {
     if (el.closest(SKIP_AREA)) return false;
+    // 冊子で追い込んだ章（.is-pf-tucked、ARC-VISUAL-014）の中身は、その章として読む
+    if (el.closest('.exhibition-slab') !== slab) return false;
     const outer = el.parentElement?.closest(PICK);
     return !(outer && slab.contains(outer));
   });
@@ -120,7 +122,8 @@ export function readOutline(root: HTMLElement): Outline {
     figures: []
   };
   let count = 0;
-  wrap.querySelectorAll(':scope > .exhibition-slab').forEach(slab => {
+  // 冊子で追い込んだ章（ARC-VISUAL-014）は受けるページの中にあるが、文書の順のまま独立した章として読む
+  wrap.querySelectorAll(':scope > .exhibition-slab, :scope > .exhibition-slab > .exhibition-slab.is-pf-tucked').forEach(slab => {
     const h2 = slab.querySelector('h2');
     const blocks = readBlocks(slab, outline.figures);
     // 続きのページ（版面の比率で分けた章。ARC-VISUAL-012）は、直前の章の展示に足す。行の途中で分けた段落は 1 つに戻す
