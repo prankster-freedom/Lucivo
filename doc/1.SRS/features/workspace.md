@@ -123,18 +123,16 @@ tags: ["Lucivo", "SRS", "workspace"]
 - 計測対象は次の操作とし、起動時の既定値や URL パラメータによる初期適用、および発表モード・ステージ発表による内部の自動状態切替では送信しないこと。
   - デザインスタイルの選択（`design_style_select`、パラメータ `design_style`）
   - カラートーンの選択（`tone_select`、パラメータ `tone`、不変の集計用 ID `tone_id`、および外観 `appearance`: `'light'` / `'dark'`）
-  - 発表モードの選択（`present_mode_select`、パラメータ `present_mode`、モードを読み込む `loadMode` 時点）
+  - 発表モードの選択（`present_mode_select`、パラメータ `present_mode`: ステージ発表は `'stage-show'`、拡張発表モードは各モード ID）
   - その他の主要 UI 操作（共通イベント `ui_action`、パラメータ `ui_feature`・`ui_value`）:
     - 誌面用途の選択（`visual_layout`: `'slide'` / `'scroll'` / `'a4-portrait-1col'` / `'a4-portrait-2col'` / `'a4-landscape-2col'`）
     - 誌面の表示倍率の選択（`page_scale`: `'fit'` / `'1:n'` / `'n:1'`）
     - 閲覧モードの切替（`stage_mode`: `'fast'` / `'visual'`）
     - 表示ペインの切替（`view_mode`: `'split'` / `'canvas'` / `'editor'`）
     - 閲覧／編集ロックの切替（`editor_lock`: `'edit'` / `'readonly'`）
-    - 印刷／PDF 保存の実行（`print`: `'menu'`）
+    - 印刷／PDF 保存の実行（`print`: 印刷時のモード／誌面 `'fast'` / `'slide'` / `'scroll'` / `'a4-portrait-1col'` / `'a4-portrait-2col'` / `'a4-landscape-2col'`）
     - 表示言語の切替（`language`: `'ja'` / `'en'`）
     - 外観（ライト／ダーク）の切替（`appearance`: `'light'` / `'dark'`）
-    - ステージ発表の開始（`stage_show`: `'enter'`）
-    - ファイル操作種別（`file_action`: `'open_file'` / `'open_folder'` / `'open_sample'` / `'open_url'` / `'save_markdown'` / `'export_html'`）
     - 各種表示設定の切替（`front_matter`: `'on'` / `'off'`、`animation`: `'on'` / `'off'`、`ambient_effects`: `'on'` / `'off'`）
 - カラートーンの集計用 ID（`tone_id`）は、`000-default`（スタイル準拠）および `doc/0.DTP/assets/color-tones/` の通し番号・ID に紐づく `NNN-<id>`（3 桁ゼロ埋め番号＋ケバブケース ID、例: `001-morning-window`）とし、今後の追加・廃止において一度割り当てた番号・ID・集計用 ID は永久欠番として再利用しないこと。重複および廃止済み ID の再利用は自動検査で検出すること。
 - すべてのイベントに配布種別パラメータ `release_channel`（正式版: `production`、プレビュー版: `preview`）を付与すること。判定は URL パスではなく、ビルド時に埋め込まれるバージョン文字列（`-canary` の有無および `(build id:` の有無）で行うこと。
