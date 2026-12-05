@@ -204,7 +204,7 @@ Press `Ctrl+P` / `Cmd+P` (or use Print / Save as PDF) to export clean handouts w
 - **DOMPurify Sanitization**: HTML generated from Markdown is strictly sanitized with DOMPurify before rendering.
 - **Strict Mermaid Rendering**: Enforces Mermaid's `securityLevel: strict` to block malicious script execution inside diagrams.
 - **Safe Local Image Referencing**: Supports rendering `file://` URLs and Windows local paths (`C:\…`) in images while neutralizing local protocol links for security.
-- **Usage Analytics (Web Edition Only)**: The Web Edition uses Google Analytics (via Google Tag Manager) solely to understand which design styles, color tones, and presentation modes are most popular. Only the selected style, tone, presentation mode, and distribution type (Official / Preview) are recorded—filenames and document contents are never transmitted. You can disable analytics at any time from **Settings (App Preferences)** in the Web Edition. The Standalone Edition (ZIP) contains zero analytics or tracking code.
+- **Usage Analytics (Web Edition Only)**: The Web Edition uses Google Analytics (via Google Tag Manager) solely to understand which design styles, color tones, presentation modes, layouts, and UI controls (such as view modes, printing, and language switching) are most popular. Only fixed feature identifiers and the distribution type (Official / Preview) are recorded—filenames, URLs, and document contents are never transmitted. You can disable analytics at any time from **Settings (App Preferences)** in the Web Edition. The Standalone Edition (ZIP) contains zero analytics or tracking code.
 
 ## Known Limitations
 

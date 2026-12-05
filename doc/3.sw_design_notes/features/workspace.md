@@ -119,14 +119,20 @@ flowchart TD
 
 ### DD-WORKSPACE-050 Web 版の利用状況計測（`FR-WORKSPACE-010`, `ARC-WORKSPACE-007`〜`010`）
 
-- `src/ts/ui/analytics.ts` に `getReleaseChannel(version)`、`resolveReleaseChannel(env)`、`isAnalyticsOptedOut(storage)`、`setAnalyticsOptedOut(optedOut)`、`trackWebEvent(eventName, params, env)` を配置し、`display-settings.ts` に `setupAnalyticsOptOutToggle()` を配置する。
+- `src/ts/ui/analytics.ts` に `getReleaseChannel(version)`、`resolveReleaseChannel(env)`、`isAnalyticsOptedOut(storage)`、`setAnalyticsOptedOut(optedOut)`、`trackWebEvent(eventName, params, env)`、`trackUiAction(feature, value, env)`、`runWithoutUiTracking(fn)` を配置し、`display-settings.ts` に `setupAnalyticsOptOutToggle()` を配置する。
 - オプトアウト状態は `localStorage` キー `'lucivo-analytics-opt-out'`（`'1'` で計測オフ、未設定または `'0'` でオン）に保存する。`trackWebEvent()` は `isAnalyticsOptedOut()` が `true` の場合も送信を抑止し、`setAnalyticsOptedOut(true)` では `window['ga-disable-G-WJ131YM4CX'] = true` も設定する。
 - 「その他（アプリ設定）」モーダル（`#settings-modal`）内に Web 版専用の `#setting-analytics-section`（初期 `hidden`、`window.location.protocol !== 'file:'` のとき表示）を設け、トグル（`#setting-analytics-enabled`）、簡潔な計測説明、README のプライバシー節リンク（`#setting-analytics-readme-link`、言語切替に追従）および Google のデータ使用説明リンクを配置する。
 - `getReleaseChannel(version)` は `APP_VERSION`（`__LUCIVO_VERSION__`）に `'(build id:'` が含まれない場合 `null`、`'-canary'` が含まれる場合 `'preview'`、それ以外を `'production'` と判定する。`resolveReleaseChannel()` はさらに `window.location.protocol !== 'https:'`・`window.location.hostname !== 'prankster-freedom.github.io'`・`navigator.webdriver === true`・オプトアウト時を `null` とし、ローカル開発・スタンドアロン版・E2E・他ホストでのイベント送信を抑止する。
-- 送信箇所は次の 3 か所とし、起動時の `applyInitialDisplayStateFromUrl()` からは呼び出さない。
+- 送信箇所は次の 4 系統とし、起動時の `applyInitialDisplayStateFromUrl()`・`setupViewModeControls()` 初期適用、および `present-modes.ts` / `stage-host.ts` からの内部自動状態切替（`runWithoutUiTracking()` で囲む）からは送信しない。
   1. `src/ts/ui/view-controls.ts` の `selectInfographicStyle(style)`: `trackWebEvent('design_style_select', { design_style: style })`
   2. `src/ts/ui/view-controls.ts` の `selectTone(toneId)`: `getToneEntry(toneId)` から不変の集計用 ID `analyticsId`（`000-default` または `NNN-<id>` 形式）を取得し、`trackWebEvent('tone_select', { tone: toneEntry.id, tone_id: toneEntry.analyticsId, appearance: state.appearance })` を送信する
   3. `src/ts/ui/present-modes.ts` の `loadMode(id)`: `trackWebEvent('present_mode_select', { present_mode: id })`
+  4. その他の主要 UI 操作（`trackUiAction(feature, value)` → `trackWebEvent('ui_action', { ui_feature: feature, ui_value: value })`）:
+     - `view-controls.ts`: `selectVisualLayout`（`visual_layout`）、`selectPageScale`（`page_scale`）、`setStageMode`（`stage_mode`: `'fast'` / `'visual'`）、`.view-mode-btn` クリック（`view_mode`: `'split'` / `'canvas'` / `'editor'`）、`toggleAppearance`（`appearance`: `'light'` / `'dark'`）
+     - `file-menu.ts`: `#btn-edit-unlock` / `#btn-edit-lock`（`editor_lock`: `'edit'` / `'readonly'`）、`#menu-print`（`print`: `'menu'`）、`#lang-menu` / `#menu-more-language`（`language`: `'ja'` / `'en'`）、ファイル・フォルダ・サンプル・公開 URL 読込および Markdown 保存（`file_action`: `'open_file'` / `'open_folder'` / `'open_sample'` / `'open_url'` / `'save_markdown'`）
+     - `stage-host.ts`: `enterStageShow()`（`stage_show`: `'enter'`）
+     - `app.ts`: `#btn-export-html`（`file_action`: `'export_html'`）
+     - `display-settings.ts`: フロントマター表示（`front_matter`）、アニメーション（`animation`）、背景・前景演出（`ambient_effects`）の各 `'on'` / `'off'`
 - **カラートーン集計用 ID の一意性管理**: `src/ts/ui/state.ts` の `ColorToneSpec` に `analyticsId` を持たせ、廃止済みトーンの番号・ID・`analyticsId` は `doc/0.DTP/assets/color-tones/retired.json` に永久予約する。`tools/check-tones.cjs`（`npm run lint` に組み込み）により、ストック文書（`doc/0.DTP/assets/color-tones/`）内の番号・ID 重複、`retired.json` との重複・再利用、および製品 `COLOR_TONES` の `analyticsId` とストック番号・ID の整合を自動検査する。
 - すべてのイベントに `{ event, release_channel, ...params }` のみを `window.dataLayer.push()` する。HTML のひな形 `src/index.html`（Web 版の言語別のページの元。転送用のページには入れない。`ARC-DELIVERY-009`）の `LUCIVO_WEB_ANALYTICS_START`〜`END` では `localStorage` の `'lucivo-analytics-opt-out'` が `'1'` の場合に `window['ga-disable-G-WJ131YM4CX'] = true` を設定して即終了し、さらに `window.location.protocol === 'https:'` かつ `window.location.hostname === 'prankster-freedom.github.io'` かつ `!navigator.webdriver` を満たす場合のみ `{ 'gtm.start': new Date().getTime(), event: 'gtm.js' }` を `dataLayer` へ積んで `gtm.js?id=GTM-KMQ3KLNT` を動的に読み込む。
 
@@ -199,10 +205,10 @@ flowchart TD
 - **head に書かないライブラリ**: Mermaid と KaTeX は、`app.js` の `LIBRARIES` が必要になったときに読み込む（版もそこで固定している）。
 - **初期値で隠す要素**: スタイルバー（`#style-bar`）は `.is-hidden`、エディタの「閲覧 / 編集」の切り替え（`#editor-lock`）は `.hidden` を初期値に持ち、`app.js` が表示する（`DD-WORKSPACE-070`、`DD-FILEIO-025`）。どちらも Tailwind の `flex` などと同じ要素に付くため、`style.css` の詳細度の高い規則で隠している。初期値のクラスを外すと、起動直後に表示される。
 - **Web 版の利用状況計測（GTM / GA4、`DD-WORKSPACE-050`）**: ひな形 `src/index.html` の `LUCIVO_WEB_ANALYTICS_START`〜`END` は `gtm.js?id=GTM-KMQ3KLNT` 読み込み前に `gtm.start`（`event: 'gtm.js'`）を `dataLayer` へ積み、スタンドアロン版ビルド（`tools/build-app.cjs --channel standalone`）では除去される。GTM / GA4 側の設定および確認手順は次のとおり。
-  - **GTM の変数（データレイヤー変数）**: `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode` の 6 つをデータレイヤー変数として作成する。
-  - **GTM のトリガー（カスタムイベント）**: イベント名 `design_style_select`、`tone_select`、`present_mode_select` に対応するカスタムイベントトリガーを作成する（`.*` 正規表現一致で `^(design_style_select|tone_select|present_mode_select)$` にまとめることも可）。
-  - **GTM のタグ（GA4 イベント）**: 対象イベントごとに GA4 イベントタグを作成し、イベントパラメータに `release_channel` と該当パラメータ（`design_style` / `tone`・`tone_id`・`appearance` / `present_mode`）を割り当てて公開する。
-  - **GA4 のカスタムディメンション**: GA4 管理画面（カスタム定義）で `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode` をイベントスコープのカスタムディメンションとして登録する。
+  - **GTM の変数（データレイヤー変数）**: `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode`、`ui_feature`、`ui_value` の 8 つをデータレイヤー変数として作成する。
+  - **GTM のトリガー（カスタムイベント）**: イベント名 `design_style_select`、`tone_select`、`present_mode_select`、`ui_action` に対応するカスタムイベントトリガーを作成する。
+  - **GTM のタグ（GA4 イベント）**: 対象イベントごとに GA4 イベントタグを作成し、イベントパラメータに `release_channel` と該当パラメータ（`design_style` / `tone`・`tone_id`・`appearance` / `present_mode` / `ui_feature`・`ui_value`）を割り当てて公開する。
+  - **GA4 のカスタムディメンション**: GA4 管理画面（カスタム定義）で `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode`、`ui_feature`、`ui_value` をイベントスコープのカスタムディメンションとして登録する。
   - **動作確認（GTM Preview / GA4 リアルタイム）**:
     1. GTM の「プレビュー」でカナリー版（`/preview/`）または正式版を開き、Tag Assistant のタイムライン先頭に `Container Loaded`（`gtm.js` / `gtm.start`）が発火していることを確認する。
     2. デザインスタイル・トーン・発表モード（メニュー選択時）を切り替え、それぞれのカスタムイベントが発火して `release_channel` がプレビュー版で `preview`、正式版で `production` になっていることを確認する。
