@@ -243,7 +243,7 @@ export const ja = {
   'settings.museumLightDesc': '門や壁の文字が欠けたり、描かれなかったりするときは、軽い段階を選びます。変更は、次にミュージアム・ウォークを始めるときから効きます。',
   'settings.museumLightToast': 'ミュージアム・ウォークの描画の軽さ: {label}',
   'settings.analyticsSection': '利用状況の計測（Web 版のみ）',
-  'settings.analyticsToggle': '利用状況の匿名計測を有効にする（スタイル・トーン・発表モードの選択回数のみ）',
+  'settings.analyticsToggle': '利用状況の匿名計測を有効にする（スタイル・トーン・発表モード・主要 UI 操作の回数のみ）',
   'settings.analyticsDesc': 'Google Analytics（Google Tag Manager 経由）を利用しています。文書内容やファイル名は送信しません。オフにすると以降の送信を停止します（完全な読み込み停止は次回表示から反映されます）。',
   'settings.analyticsReadmeLink': '安全性とプライバシー（README）',
   'settings.analyticsGoogleLink': 'Google によるデータ使用について',

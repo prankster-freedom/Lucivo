@@ -4,7 +4,7 @@
 import { state } from './state';
 import { showToast } from './toast';
 import { toggleStageLights } from './stage-host';
-import { trackWebEvent } from './analytics';
+import { runWithoutUiTracking, trackWebEvent } from './analytics';
 import { parseDisplayStateParams } from './url-loader';
 import { assetUrl } from './asset-url';
 import { getLang, onLangChange, t, type Lang } from '../i18n';
@@ -88,9 +88,11 @@ const host: ModeHost = {
       lights: state.signalLightsEnabled !== false,
       appearance: state.appearance
     };
-    if (!state.isVisualMode) clickById('btn-visual-mode');
-    if (state.viewMode !== 'canvas') (document.querySelector('[data-view-mode="canvas"]') as HTMLButtonElement | null)?.click();
-    if (opts?.appearance && state.appearance !== opts.appearance) clickById('btn-theme-toggle');
+    runWithoutUiTracking(() => {
+      if (!state.isVisualMode) clickById('btn-visual-mode');
+      if (state.viewMode !== 'canvas') (document.querySelector('[data-view-mode="canvas"]') as HTMLButtonElement | null)?.click();
+      if (opts?.appearance && state.appearance !== opts.appearance) clickById('btn-theme-toggle');
+    });
     // Visualモードへ切り替えた直後は、図の描画が終わるまで待つ
     await waitFrames(2);
     const container = document.getElementById('visual-stage-container');
@@ -101,9 +103,11 @@ const host: ModeHost = {
     const r = remembered;
     if (!r) return;
     remembered = null;
-    if (state.appearance !== r.appearance) clickById('btn-theme-toggle');
-    if (state.viewMode !== r.viewMode) (document.querySelector(`[data-view-mode="${r.viewMode}"]`) as HTMLButtonElement | null)?.click();
-    if (state.isVisualMode !== r.isVisualMode) clickById(r.isVisualMode ? 'btn-visual-mode' : 'btn-mode-fast');
+    runWithoutUiTracking(() => {
+      if (state.appearance !== r.appearance) clickById('btn-theme-toggle');
+      if (state.viewMode !== r.viewMode) (document.querySelector(`[data-view-mode="${r.viewMode}"]`) as HTMLButtonElement | null)?.click();
+      if (state.isVisualMode !== r.isVisualMode) clickById(r.isVisualMode ? 'btn-visual-mode' : 'btn-mode-fast');
+    });
     toggleLights(r.lights);
     const scroller = document.getElementById('preview-scroll');
     if (scroller) scroller.scrollTop = r.scrollTop;
@@ -118,7 +122,7 @@ const host: ModeHost = {
   },
   async setAppearance(appearance) {
     if (state.appearance !== appearance) {
-      clickById('btn-theme-toggle');
+      runWithoutUiTracking(() => clickById('btn-theme-toggle'));
       await waitFrames(2);
     }
     const container = document.getElementById('visual-stage-container');

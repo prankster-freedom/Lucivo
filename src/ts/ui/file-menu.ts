@@ -8,6 +8,7 @@ import { extractDroppedUrl } from './url-loader';
 import { watchFile } from './file-watch';
 import { applyUpdateCheckState, checkForUpdate } from './update-check';
 import { setupPresentModes } from './present-modes';
+import { trackUiAction } from './analytics';
 import { DROPPABLE_FILE_PATTERN, runtime } from './state';
 import { makeInputFolder, scanEntryDirectory } from './folder-store';
 import {
@@ -89,6 +90,7 @@ export function saveMarkdownFile() {
   const text = document.getElementById('markdown-editor').value;
   downloadBlob(text, runtime.currentFileName, 'text/markdown;charset=utf-8');
   runtime.lastLoadedMarkdown = text;
+  trackUiAction('file_action', 'save_markdown');
   // ブラウザは UTF-8 でしか書き出せないため、元の文字コードと違うときは知らせる（DD-FILEIO-061）
   showToast(isUtf8Family(runtime.currentFileEncoding)
     ? t('file.savedToast', { name: runtime.currentFileName })
@@ -134,6 +136,7 @@ export function setupMobileMenus() {
     closeHeaderMenus();
     const next = getLang() === 'ja' ? 'en' : 'ja';
     setLang(next);
+    trackUiAction('language', next);
     showToast(t('lang.toastSwitched'));
   });
   document.getElementById('menu-more-update')?.addEventListener('click', () => {
@@ -164,21 +167,27 @@ export function setupFileMenu() {
   const fileMenu = document.getElementById('file-menu');
   document.getElementById('menu-open-markdown').onclick = () => {
     closeHeaderMenus();
+    trackUiAction('file_action', 'open_file');
     void openMarkdownFileWithPicker(input);
   };
   document.getElementById('menu-open-folder').onclick = () => {
     closeHeaderMenus();
+    trackUiAction('file_action', 'open_folder');
     openFolder();
   };
   document.getElementById('menu-open-recent-folder').onclick = () => {
     closeHeaderMenus();
+    trackUiAction('file_action', 'open_folder');
     reopenRecentFolder();
   };
   fileMenu.querySelectorAll('[data-sample-file]').forEach((btn: any) => {
     btn.onclick = () => {
       const fileName = btn.getAttribute('data-sample-file');
       closeHeaderMenus();
-      if (fileName) loadBundledSample(fileName);
+      if (fileName) {
+        trackUiAction('file_action', 'open_sample');
+        loadBundledSample(fileName);
+      }
     };
   });
   // 起動画面（.empty-guide）の同梱サンプルのカード（FR-FILEIO-001, FR-I18N-003）。href はコピーや別タブのためで、通常のクリックはアプリ内で読み込む。
@@ -192,6 +201,7 @@ export function setupFileMenu() {
     if (!fileName) return;
     event.preventDefault();
     const visualMode = target.getAttribute('data-empty-mode') === 'visual';
+    trackUiAction('file_action', 'open_sample');
     void loadBundledSample(fileName, { pushHistory: true, visualMode });
   });
   // 起動画面（.empty-guide）の公開 URL 貼り付けフォーム（FR-FILEIO-013, #373）
@@ -209,6 +219,7 @@ export function setupFileMenu() {
     }
     if (submitBtn?.disabled) return;
     if (submitBtn) submitBtn.disabled = true;
+    trackUiAction('file_action', 'open_url');
     void loadMarkdownFromPublicUrl(rawUrl, { pushHistory: true }).finally(() => {
       if (submitBtn) submitBtn.disabled = false;
     });
@@ -219,11 +230,13 @@ export function setupFileMenu() {
       const next = btn.getAttribute('data-lang-option') === 'en' ? 'en' : 'ja';
       closeHeaderMenus();
       setLang(next);
+      trackUiAction('language', next);
       showToast(t('lang.toastSwitched'));
     };
   });
   document.getElementById('menu-print').onclick = async () => {
     closeHeaderMenus();
+    trackUiAction('print', 'menu');
     if (window.LucivoStructurizr && typeof window.LucivoStructurizr.ensureAllViewsRendered === 'function') {
       try {
         await window.LucivoStructurizr.ensureAllViewsRendered();
@@ -248,9 +261,13 @@ export function setupFileMenu() {
   setupMobileMenus();
   document.getElementById('btn-edit-unlock').onclick = () => {
     setEditorReadOnly(false);
+    trackUiAction('editor_lock', 'edit');
     document.getElementById('markdown-editor').focus();
   };
-  document.getElementById('btn-edit-lock').onclick = () => setEditorReadOnly(true);
+  document.getElementById('btn-edit-lock').onclick = () => {
+    setEditorReadOnly(true);
+    trackUiAction('editor_lock', 'readonly');
+  };
   input.onchange = () => {
     const file = input.files && input.files[0];
     input.value = '';

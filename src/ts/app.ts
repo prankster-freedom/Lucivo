@@ -6,6 +6,7 @@ import { showToast } from './ui/toast';
 import { assetUrl } from './ui/asset-url';
 import { initI18n, applyStaticI18n, onLangChange, t, getSampleBaseFileName } from './i18n';
 import { applyUpdateCheckState, setupUpdateCheck } from './ui/update-check';
+import { trackUiAction } from './ui/analytics';
 import { registerEscapeHandler, registerShortcutAction, renderShortcutModalList, setupGlobalKeymap } from './ui/keymap';
 import { setupDiagramPanZoom, findScrollParent } from './diagram/pan-zoom';
 import { scalePickerHtml, setScaleMode, bindScaleMenus, type ScaleAction } from './diagram/scale-mode';
@@ -385,6 +386,7 @@ function setupEventListeners() {
       document.documentElement.outerHTML
     );
     downloadBlob(fullHtml, 'lucivo-architecture-export.html', 'text/html');
+    trackUiAction('file_action', 'export_html');
     showToast(t('export.htmlToast'));
   };
 

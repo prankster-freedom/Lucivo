@@ -245,7 +245,7 @@ export const en: I18nDict = {
   'settings.museumLightDesc': 'If gate titles or wall text are cut off or missing, choose a lighter level. The change takes effect the next time you start Museum Walk.',
   'settings.museumLightToast': 'Museum Walk rendering weight: {label}',
   'settings.analyticsSection': 'Usage Analytics (Web Edition Only)',
-  'settings.analyticsToggle': 'Enable anonymous usage analytics (style, tone, and presentation mode selections only)',
+  'settings.analyticsToggle': 'Enable anonymous usage analytics (style, tone, presentation mode, and main UI actions only)',
   'settings.analyticsDesc': 'Uses Google Analytics (via Google Tag Manager). Document contents and filenames are never sent. Turning this off stops further events immediately (script loading is skipped on next page load).',
   'settings.analyticsReadmeLink': 'Security & Privacy (README)',
   'settings.analyticsGoogleLink': 'How Google uses data',

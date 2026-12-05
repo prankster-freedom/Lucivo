@@ -15,6 +15,7 @@ import {
   state
 } from './state';
 import { setAppearance, setStageMode } from './view-controls';
+import { runWithoutUiTracking, trackUiAction } from './analytics';
 
 const stageHost: StageHost = {
   getSnapshot() {
@@ -27,7 +28,7 @@ const stageHost: StageHost = {
     };
   },
   setVisualMode(isVisual: boolean) {
-    setStageMode(isVisual);
+    runWithoutUiTracking(() => setStageMode(isVisual));
   },
   setViewMode(mode: string) {
     if (state.viewMode === mode) return;
@@ -111,6 +112,7 @@ export async function enterStageShow(): Promise<void> {
   const stage = await ensureStageLoaded();
   if (!stage) return;
   stage.toggleLights(state.signalLightsEnabled);
+  trackUiAction('stage_show', 'enter');
   stage.enterShow();
 }
 

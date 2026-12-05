@@ -1,5 +1,5 @@
 // Web 版の利用状況計測（FR-WORKSPACE-010, ARC-WORKSPACE-007〜010）
-// 正式版・プレビュー版でのデザインスタイル・トーン・発表モードの選択回数のみを dataLayer へ送信する。
+// 正式版・プレビュー版でのデザインスタイル・トーン・発表モードおよび主要 UI 操作の回数のみを dataLayer へ送信する。
 // ローカル開発ビルド、スタンドアロン版（file://）、E2E 自動テスト（webdriver）では送信しない。
 import { APP_VERSION } from './update-check';
 
@@ -8,6 +8,35 @@ export const GA_MEASUREMENT_ID = 'G-WJ131YM4CX';
 export const ANALYTICS_ALLOWED_HOST = 'prankster-freedom.github.io';
 
 export type ReleaseChannel = 'production' | 'preview';
+
+export type UiFeature =
+  | 'visual_layout'
+  | 'page_scale'
+  | 'stage_mode'
+  | 'view_mode'
+  | 'editor_lock'
+  | 'print'
+  | 'language'
+  | 'appearance'
+  | 'stage_show'
+  | 'file_action'
+  | 'front_matter'
+  | 'animation'
+  | 'ambient_effects';
+
+let uiTrackingSuppressDepth = 0;
+
+/**
+ * 発表モードやステージ発表の内部自動切替中に、UI 操作イベントが誤送信されないよう一時抑止する。
+ */
+export function runWithoutUiTracking<T>(fn: () => T): T {
+  uiTrackingSuppressDepth += 1;
+  try {
+    return fn();
+  } finally {
+    uiTrackingSuppressDepth = Math.max(0, uiTrackingSuppressDepth - 1);
+  }
+}
 
 export interface AnalyticsEnv {
   version: string;
@@ -104,4 +133,19 @@ export function trackWebEvent(
     ...params
   });
   return true;
+}
+
+/**
+ * その他の主要 UI 操作を共通イベント `ui_action`（`ui_feature` / `ui_value`）として送信する。
+ * 固定の識別子のみを扱い、ファイル名・文書内容・URL 等は一切送信しない。
+ */
+export function trackUiAction(
+  feature: UiFeature,
+  value: string,
+  env?: AnalyticsEnv
+): boolean {
+  if (uiTrackingSuppressDepth > 0) {
+    return false;
+  }
+  return trackWebEvent('ui_action', { ui_feature: feature, ui_value: value }, env);
 }

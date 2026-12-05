@@ -1,7 +1,7 @@
 import { state, runtime, setModalOpen } from './state';
 import { showToast } from './toast';
 import { toggleStageLights } from './stage-host';
-import { isAnalyticsOptedOut, setAnalyticsOptedOut } from './analytics';
+import { isAnalyticsOptedOut, setAnalyticsOptedOut, trackUiAction } from './analytics';
 import { APP_VERSION } from './update-check';
 import { onLangChange, t } from '../i18n';
 
@@ -13,6 +13,7 @@ export function setupFrontMatterToggle(): void {
     state.showFrontMatter = !state.showFrontMatter;
     btn.setAttribute('aria-pressed', String(state.showFrontMatter));
     btn.classList.toggle('is-active', state.showFrontMatter);
+    trackUiAction('front_matter', state.showFrontMatter ? 'on' : 'off');
     runtime.renderApp();
   });
 }
@@ -41,6 +42,7 @@ export function setupAnimationToggle(): void {
     state.signalLightsEnabled = !state.signalLightsEnabled;
     syncAnimationToggleUi();
     toggleStageLights(state.signalLightsEnabled);
+    trackUiAction('animation', state.signalLightsEnabled ? 'on' : 'off');
     showToast(state.signalLightsEnabled ? t('tools.animationOnToast') : t('tools.animationOffToast'));
   });
 }
@@ -78,6 +80,7 @@ export function setupAmbientEffectsToggle(): void {
   toggle.checked = initial;
   toggle.addEventListener('change', () => {
     setAmbientEffectsEnabled(toggle.checked);
+    trackUiAction('ambient_effects', toggle.checked ? 'on' : 'off');
     showToast(toggle.checked ? t('settings.ambientOnToast') : t('settings.ambientOffToast'));
   });
 }
