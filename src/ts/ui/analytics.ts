@@ -9,7 +9,7 @@ export const ANALYTICS_ALLOWED_HOST = 'prankster-freedom.github.io';
 
 export type ReleaseChannel = 'production' | 'preview';
 
-export type UiFeature =
+export type FeatureName =
   | 'visual_layout'
   | 'page_scale'
   | 'stage_mode'
@@ -22,17 +22,17 @@ export type UiFeature =
   | 'animation'
   | 'ambient_effects';
 
-let uiTrackingSuppressDepth = 0;
+let featureTrackingSuppressDepth = 0;
 
 /**
- * 発表モードやステージ発表の内部自動切替中に、UI 操作イベントが誤送信されないよう一時抑止する。
+ * 発表モードやステージ発表の内部自動切替中に、機能選択イベントが誤送信されないよう一時抑止する。
  */
-export function runWithoutUiTracking<T>(fn: () => T): T {
-  uiTrackingSuppressDepth += 1;
+export function runWithoutFeatureTracking<T>(fn: () => T): T {
+  featureTrackingSuppressDepth += 1;
   try {
     return fn();
   } finally {
-    uiTrackingSuppressDepth = Math.max(0, uiTrackingSuppressDepth - 1);
+    featureTrackingSuppressDepth = Math.max(0, featureTrackingSuppressDepth - 1);
   }
 }
 
@@ -134,16 +134,16 @@ export function trackWebEvent(
 }
 
 /**
- * その他の主要 UI 操作を共通イベント `ui_action`（`ui_feature` / `ui_value`）として送信する。
+ * その他の主要機能の選択を共通イベント `feature_select`（`feature_name` / `feature_value`）として送信する。
  * 固定の識別子のみを扱い、ファイル名・文書内容・URL 等は一切送信しない。
  */
-export function trackUiAction(
-  feature: UiFeature,
+export function trackFeatureSelect(
+  feature: FeatureName,
   value: string,
   env?: AnalyticsEnv
 ): boolean {
-  if (uiTrackingSuppressDepth > 0) {
+  if (featureTrackingSuppressDepth > 0) {
     return false;
   }
-  return trackWebEvent('ui_action', { ui_feature: feature, ui_value: value }, env);
+  return trackWebEvent('feature_select', { feature_name: feature, feature_value: value }, env);
 }

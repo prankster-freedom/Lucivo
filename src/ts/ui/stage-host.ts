@@ -15,7 +15,7 @@ import {
   state
 } from './state';
 import { setAppearance, setStageMode } from './view-controls';
-import { runWithoutUiTracking, trackWebEvent } from './analytics';
+import { runWithoutFeatureTracking, trackWebEvent } from './analytics';
 
 const stageHost: StageHost = {
   getSnapshot() {
@@ -28,7 +28,7 @@ const stageHost: StageHost = {
     };
   },
   setVisualMode(isVisual: boolean) {
-    runWithoutUiTracking(() => setStageMode(isVisual));
+    runWithoutFeatureTracking(() => setStageMode(isVisual));
   },
   setViewMode(mode: string) {
     if (state.viewMode === mode) return;

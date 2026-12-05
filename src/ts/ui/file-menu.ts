@@ -8,7 +8,7 @@ import { extractDroppedUrl } from './url-loader';
 import { watchFile } from './file-watch';
 import { applyUpdateCheckState, checkForUpdate } from './update-check';
 import { setupPresentModes } from './present-modes';
-import { trackUiAction } from './analytics';
+import { trackFeatureSelect } from './analytics';
 import { DROPPABLE_FILE_PATTERN, normalizeVisualLayout, runtime, state } from './state';
 import { makeInputFolder, scanEntryDirectory } from './folder-store';
 import {
@@ -135,7 +135,7 @@ export function setupMobileMenus() {
     closeHeaderMenus();
     const next = getLang() === 'ja' ? 'en' : 'ja';
     setLang(next);
-    trackUiAction('language', next);
+    trackFeatureSelect('language', next);
     showToast(t('lang.toastSwitched'));
   });
   document.getElementById('menu-more-update')?.addEventListener('click', () => {
@@ -221,13 +221,13 @@ export function setupFileMenu() {
       const next = btn.getAttribute('data-lang-option') === 'en' ? 'en' : 'ja';
       closeHeaderMenus();
       setLang(next);
-      trackUiAction('language', next);
+      trackFeatureSelect('language', next);
       showToast(t('lang.toastSwitched'));
     };
   });
   document.getElementById('menu-print').onclick = async () => {
     closeHeaderMenus();
-    trackUiAction('print', state.isVisualMode ? normalizeVisualLayout(state.visualLayout) : 'fast');
+    trackFeatureSelect('print', state.isVisualMode ? normalizeVisualLayout(state.visualLayout) : 'fast');
     if (window.LucivoStructurizr && typeof window.LucivoStructurizr.ensureAllViewsRendered === 'function') {
       try {
         await window.LucivoStructurizr.ensureAllViewsRendered();
@@ -252,12 +252,12 @@ export function setupFileMenu() {
   setupMobileMenus();
   document.getElementById('btn-edit-unlock').onclick = () => {
     setEditorReadOnly(false);
-    trackUiAction('editor_lock', 'edit');
+    trackFeatureSelect('editor_lock', 'edit');
     document.getElementById('markdown-editor').focus();
   };
   document.getElementById('btn-edit-lock').onclick = () => {
     setEditorReadOnly(true);
-    trackUiAction('editor_lock', 'readonly');
+    trackFeatureSelect('editor_lock', 'readonly');
   };
   input.onchange = () => {
     const file = input.files && input.files[0];

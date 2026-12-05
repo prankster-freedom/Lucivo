@@ -2,7 +2,7 @@
 // ビュー制御・モード／スタイル／トーン／レイアウト切替・Split リサイザー・URL 状態同期（FR-WORKSPACE-001, FR-MERMAID-002, FR-WORKSPACE-004, FR-WORKSPACE-002, FR-WORKSPACE-007）
 import { hexToRgba, mixHex, pickContrastInk } from '../utils/color';
 import { showToast } from './toast';
-import { trackUiAction, trackWebEvent } from './analytics';
+import { trackFeatureSelect, trackWebEvent } from './analytics';
 import { parseDisplayStateParams, syncBrowserUrl } from './url-loader';
 import { ensureStyleFont } from './style-fonts';
 import { assetUrl } from './asset-url';
@@ -252,7 +252,7 @@ export function selectPageScale(id: string) {
   setScaleMenuOpen(false);
   syncScaleUi();
   requestPageFit('all');
-  trackUiAction('page_scale', next);
+  trackFeatureSelect('page_scale', next);
   showToast(t('toast.scaleApplied', { label: getScaleLabel(next) }));
 }
 
@@ -407,7 +407,7 @@ export function selectVisualLayout(layoutId: string) {
   applyToneToVisualStage(document.getElementById('visual-stage-container'));
   requestPageFit('all');
   syncUrlFromState();
-  trackUiAction('visual_layout', next);
+  trackFeatureSelect('visual_layout', next);
   showToast(t('toast.layoutApplied', { label: getLayoutLabel(next) }));
 }
 
@@ -430,7 +430,7 @@ export function setAppearance(next: 'light' | 'dark') {
 export function toggleAppearance() {
   const next = state.appearance === 'light' ? 'dark' : 'light';
   setAppearance(next);
-  trackUiAction('appearance', next);
+  trackFeatureSelect('appearance', next);
 }
 
 export function setStageMode(isVisual: boolean) {
@@ -444,7 +444,7 @@ export function setStageMode(isVisual: boolean) {
   }
   runtime.renderApp();
   syncUrlFromState();
-  trackUiAction('stage_mode', isVisual ? 'visual' : 'fast');
+  trackFeatureSelect('stage_mode', isVisual ? 'visual' : 'fast');
   if (isVisual) void ensureStyleFont(state.infographicStyle);
 }
 
@@ -579,7 +579,7 @@ export function setupViewModeControls() {
       const mode = btn.getAttribute('data-view-mode');
       if (mode) {
         setViewMode(mode);
-        trackUiAction('view_mode', mode);
+        trackFeatureSelect('view_mode', mode);
       }
     };
   });

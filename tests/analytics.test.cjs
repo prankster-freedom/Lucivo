@@ -283,60 +283,60 @@ function loadAnalyticsModule(versionString) {
   assert.strictEqual(optedOutRes.win['ga-disable-G-WJ131YM4CX'], true);
 }
 
-// 9. trackUiAction（ui_action）の送信・runWithoutUiTracking の抑止・各 UI ハンドラ結線確認
+// 9. trackFeatureSelect（feature_select）の送信・runWithoutFeatureTracking の抑止・各 UI ハンドラ結線確認
 {
   const { exports: mod, window: win } = loadAnalyticsModule('1.1.0-canary (build id: 777)');
-  assert.strictEqual(mod.trackUiAction('visual_layout', 'a4-portrait-2col'), true);
-  assert.strictEqual(mod.trackUiAction('editor_lock', 'edit'), true);
-  assert.strictEqual(mod.trackUiAction('print', 'a4-portrait-2col'), true);
-  assert.strictEqual(mod.trackUiAction('language', 'en'), true);
+  assert.strictEqual(mod.trackFeatureSelect('visual_layout', 'a4-portrait-2col'), true);
+  assert.strictEqual(mod.trackFeatureSelect('editor_lock', 'edit'), true);
+  assert.strictEqual(mod.trackFeatureSelect('print', 'a4-portrait-2col'), true);
+  assert.strictEqual(mod.trackFeatureSelect('language', 'en'), true);
 
-  // runWithoutUiTracking 内は ui_action を抑止し、ネストや例外後も正常復帰する
-  const suppressedResult = mod.runWithoutUiTracking(() => {
-    const inner = mod.runWithoutUiTracking(() => mod.trackUiAction('view_mode', 'canvas'));
+  // runWithoutFeatureTracking 内は feature_select を抑止し、ネストや例外後も正常復帰する
+  const suppressedResult = mod.runWithoutFeatureTracking(() => {
+    const inner = mod.runWithoutFeatureTracking(() => mod.trackFeatureSelect('view_mode', 'canvas'));
     assert.strictEqual(inner, false);
-    return mod.trackUiAction('appearance', 'dark');
+    return mod.trackFeatureSelect('appearance', 'dark');
   });
   assert.strictEqual(suppressedResult, false);
 
   assert.throws(() => {
-    mod.runWithoutUiTracking(() => {
-      assert.strictEqual(mod.trackUiAction('stage_mode', 'visual'), false);
+    mod.runWithoutFeatureTracking(() => {
+      assert.strictEqual(mod.trackFeatureSelect('stage_mode', 'visual'), false);
       throw new Error('boom');
     });
   }, /boom/);
 
   // 例外終了後は通常どおり送信可能に戻る
-  assert.strictEqual(mod.trackUiAction('stage_mode', 'visual'), true);
+  assert.strictEqual(mod.trackFeatureSelect('stage_mode', 'visual'), true);
 
   assert.deepStrictEqual(JSON.parse(JSON.stringify(win.dataLayer)), [
-    { event: 'ui_action', release_channel: 'preview', ui_feature: 'visual_layout', ui_value: 'a4-portrait-2col' },
-    { event: 'ui_action', release_channel: 'preview', ui_feature: 'editor_lock', ui_value: 'edit' },
-    { event: 'ui_action', release_channel: 'preview', ui_feature: 'print', ui_value: 'a4-portrait-2col' },
-    { event: 'ui_action', release_channel: 'preview', ui_feature: 'language', ui_value: 'en' },
-    { event: 'ui_action', release_channel: 'preview', ui_feature: 'stage_mode', ui_value: 'visual' }
+    { event: 'feature_select', release_channel: 'preview', feature_name: 'visual_layout', feature_value: 'a4-portrait-2col' },
+    { event: 'feature_select', release_channel: 'preview', feature_name: 'editor_lock', feature_value: 'edit' },
+    { event: 'feature_select', release_channel: 'preview', feature_name: 'print', feature_value: 'a4-portrait-2col' },
+    { event: 'feature_select', release_channel: 'preview', feature_name: 'language', feature_value: 'en' },
+    { event: 'feature_select', release_channel: 'preview', feature_name: 'stage_mode', feature_value: 'visual' }
   ]);
 
   // 各 UI モジュールに想定どおりの計測呼び出しと内部切替抑止が入っていること
   const vcSrc = fs.readFileSync(path.join(ROOT, 'src', 'ts', 'ui', 'view-controls.ts'), 'utf8');
-  assert.ok(vcSrc.includes("trackUiAction('visual_layout', next)"));
-  assert.ok(vcSrc.includes("trackUiAction('page_scale', next)"));
-  assert.ok(vcSrc.includes("trackUiAction('appearance', next)"));
-  assert.ok(vcSrc.includes("trackUiAction('stage_mode', isVisual ? 'visual' : 'fast')"));
-  assert.ok(vcSrc.includes("trackUiAction('view_mode', mode)"));
+  assert.ok(vcSrc.includes("trackFeatureSelect('visual_layout', next)"));
+  assert.ok(vcSrc.includes("trackFeatureSelect('page_scale', next)"));
+  assert.ok(vcSrc.includes("trackFeatureSelect('appearance', next)"));
+  assert.ok(vcSrc.includes("trackFeatureSelect('stage_mode', isVisual ? 'visual' : 'fast')"));
+  assert.ok(vcSrc.includes("trackFeatureSelect('view_mode', mode)"));
 
   const fmSrc = fs.readFileSync(path.join(ROOT, 'src', 'ts', 'ui', 'file-menu.ts'), 'utf8');
-  assert.ok(fmSrc.includes("trackUiAction('editor_lock', 'edit')"));
-  assert.ok(fmSrc.includes("trackUiAction('editor_lock', 'readonly')"));
-  assert.ok(fmSrc.includes("trackUiAction('print', state.isVisualMode ? normalizeVisualLayout(state.visualLayout) : 'fast')"));
-  assert.ok(fmSrc.includes("trackUiAction('language', next)"));
+  assert.ok(fmSrc.includes("trackFeatureSelect('editor_lock', 'edit')"));
+  assert.ok(fmSrc.includes("trackFeatureSelect('editor_lock', 'readonly')"));
+  assert.ok(fmSrc.includes("trackFeatureSelect('print', state.isVisualMode ? normalizeVisualLayout(state.visualLayout) : 'fast')"));
+  assert.ok(fmSrc.includes("trackFeatureSelect('language', next)"));
   assert.ok(!fmSrc.includes("'file_action'"));
 
   const pmSrc = fs.readFileSync(path.join(ROOT, 'src', 'ts', 'ui', 'present-modes.ts'), 'utf8');
-  assert.ok(pmSrc.includes('runWithoutUiTracking('));
+  assert.ok(pmSrc.includes('runWithoutFeatureTracking('));
 
   const shSrc = fs.readFileSync(path.join(ROOT, 'src', 'ts', 'ui', 'stage-host.ts'), 'utf8');
-  assert.ok(shSrc.includes('runWithoutUiTracking('));
+  assert.ok(shSrc.includes('runWithoutFeatureTracking('));
   assert.ok(shSrc.includes("trackWebEvent('present_mode_select', { present_mode: 'stage-show' })"));
 }
 

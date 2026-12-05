@@ -4,7 +4,7 @@
 import { state } from './state';
 import { showToast } from './toast';
 import { toggleStageLights } from './stage-host';
-import { runWithoutUiTracking, trackWebEvent } from './analytics';
+import { runWithoutFeatureTracking, trackWebEvent } from './analytics';
 import { parseDisplayStateParams } from './url-loader';
 import { assetUrl } from './asset-url';
 import { getLang, onLangChange, t, type Lang } from '../i18n';
@@ -88,7 +88,7 @@ const host: ModeHost = {
       lights: state.signalLightsEnabled !== false,
       appearance: state.appearance
     };
-    runWithoutUiTracking(() => {
+    runWithoutFeatureTracking(() => {
       if (!state.isVisualMode) clickById('btn-visual-mode');
       if (state.viewMode !== 'canvas') (document.querySelector('[data-view-mode="canvas"]') as HTMLButtonElement | null)?.click();
       if (opts?.appearance && state.appearance !== opts.appearance) clickById('btn-theme-toggle');
@@ -103,7 +103,7 @@ const host: ModeHost = {
     const r = remembered;
     if (!r) return;
     remembered = null;
-    runWithoutUiTracking(() => {
+    runWithoutFeatureTracking(() => {
       if (state.appearance !== r.appearance) clickById('btn-theme-toggle');
       if (state.viewMode !== r.viewMode) (document.querySelector(`[data-view-mode="${r.viewMode}"]`) as HTMLButtonElement | null)?.click();
       if (state.isVisualMode !== r.isVisualMode) clickById(r.isVisualMode ? 'btn-visual-mode' : 'btn-mode-fast');
@@ -122,7 +122,7 @@ const host: ModeHost = {
   },
   async setAppearance(appearance) {
     if (state.appearance !== appearance) {
-      runWithoutUiTracking(() => clickById('btn-theme-toggle'));
+      runWithoutFeatureTracking(() => clickById('btn-theme-toggle'));
       await waitFrames(2);
     }
     const container = document.getElementById('visual-stage-container');
