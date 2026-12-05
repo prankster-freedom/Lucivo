@@ -119,15 +119,15 @@ flowchart TD
 
 ### DD-WORKSPACE-050 Web 版の利用状況計測（`FR-WORKSPACE-010`, `ARC-WORKSPACE-007`〜`010`）
 
-- `src/ts/ui/analytics.ts` に `getReleaseChannel(version)`、`resolveReleaseChannel(env)`、`isAnalyticsOptedOut(storage)`、`setAnalyticsOptedOut(optedOut)`、`trackWebEvent(eventName, params, env)`、`trackUiAction(feature, value, env)`、`runWithoutUiTracking(fn)` を配置し、`display-settings.ts` に `setupAnalyticsOptOutToggle()` を配置する。
+- `src/ts/ui/analytics.ts` に `getReleaseChannel(version)`、`resolveReleaseChannel(env)`、`isAnalyticsOptedOut(storage)`、`setAnalyticsOptedOut(optedOut)`、`trackWebEvent(eventName, params, env)`、`trackFeatureSelect(feature, value, env)`、`runWithoutFeatureTracking(fn)` を配置し、`display-settings.ts` に `setupAnalyticsOptOutToggle()` を配置する。
 - オプトアウト状態は `localStorage` キー `'lucivo-analytics-opt-out'`（`'1'` で計測オフ、未設定または `'0'` でオン）に保存する。`trackWebEvent()` は `isAnalyticsOptedOut()` が `true` の場合も送信を抑止し、`setAnalyticsOptedOut(true)` では `window['ga-disable-G-WJ131YM4CX'] = true` も設定する。
 - 「その他（アプリ設定）」モーダル（`#settings-modal`）内に Web 版専用の `#setting-analytics-section`（初期 `hidden`、`window.location.protocol !== 'file:'` のとき表示）を設け、トグル（`#setting-analytics-enabled`）、簡潔な計測説明、README のプライバシー節リンク（`#setting-analytics-readme-link`、言語切替に追従）および Google のデータ使用説明リンクを配置する。
 - `getReleaseChannel(version)` は `APP_VERSION`（`__LUCIVO_VERSION__`）に `'(build id:'` が含まれない場合 `null`、`'-canary'` が含まれる場合 `'preview'`、それ以外を `'production'` と判定する。`resolveReleaseChannel()` はさらに `window.location.protocol !== 'https:'`・`window.location.hostname !== 'prankster-freedom.github.io'`・`navigator.webdriver === true`・オプトアウト時を `null` とし、ローカル開発・スタンドアロン版・E2E・他ホストでのイベント送信を抑止する。
-- 送信箇所は次の 4 系統とし、起動時の `applyInitialDisplayStateFromUrl()`・`setupViewModeControls()` 初期適用、および `present-modes.ts` / `stage-host.ts` からの内部自動状態切替（`runWithoutUiTracking()` で囲む）からは送信しない。
+- 送信箇所は次の 4 系統とし、起動時の `applyInitialDisplayStateFromUrl()`・`setupViewModeControls()` 初期適用、および `present-modes.ts` / `stage-host.ts` からの内部自動状態切替（`runWithoutFeatureTracking()` で囲む）からは送信しない。
   1. `src/ts/ui/view-controls.ts` の `selectInfographicStyle(style)`: `trackWebEvent('design_style_select', { design_style: style })`
   2. `src/ts/ui/view-controls.ts` の `selectTone(toneId)`: `getToneEntry(toneId)` から不変の集計用 ID `analyticsId`（`000-default` または `NNN-<id>` 形式）を取得し、`trackWebEvent('tone_select', { tone: toneEntry.id, tone_id: toneEntry.analyticsId, appearance: state.appearance })` を送信する
   3. `src/ts/ui/present-modes.ts` の `loadMode(id)`: `trackWebEvent('present_mode_select', { present_mode: id })`、および `src/ts/ui/stage-host.ts` の `enterStageShow()`: `trackWebEvent('present_mode_select', { present_mode: 'stage-show' })`
-  4. その他の主要 UI 操作（`trackUiAction(feature, value)` → `trackWebEvent('ui_action', { ui_feature: feature, ui_value: value })`）:
+  4. その他の主要 UI 操作（`trackFeatureSelect(feature, value)` → `trackWebEvent('feature_select', { feature_name: feature, feature_value: value })`）:
      - `view-controls.ts`: `selectVisualLayout`（`visual_layout`）、`selectPageScale`（`page_scale`）、`setStageMode`（`stage_mode`: `'fast'` / `'visual'`）、`.view-mode-btn` クリック（`view_mode`: `'split'` / `'canvas'` / `'editor'`）、`toggleAppearance`（`appearance`: `'light'` / `'dark'`）
      - `file-menu.ts`: `#btn-edit-unlock` / `#btn-edit-lock`（`editor_lock`: `'edit'` / `'readonly'`）、`#menu-print`（`print`: 印刷時のモード／誌面 `'fast'` / `'slide'` / `'scroll'` / `'a4-portrait-1col'` / `'a4-portrait-2col'` / `'a4-landscape-2col'`）、`#lang-menu` / `#menu-more-language`（`language`: `'ja'` / `'en'`）
      - `display-settings.ts`: フロントマター表示（`front_matter`）、アニメーション（`animation`）、背景・前景演出（`ambient_effects`）の各 `'on'` / `'off'`
@@ -203,10 +203,10 @@ flowchart TD
 - **head に書かないライブラリ**: Mermaid と KaTeX は、`app.js` の `LIBRARIES` が必要になったときに読み込む（版もそこで固定している）。
 - **初期値で隠す要素**: スタイルバー（`#style-bar`）は `.is-hidden`、エディタの「閲覧 / 編集」の切り替え（`#editor-lock`）は `.hidden` を初期値に持ち、`app.js` が表示する（`DD-WORKSPACE-070`、`DD-FILEIO-025`）。どちらも Tailwind の `flex` などと同じ要素に付くため、`style.css` の詳細度の高い規則で隠している。初期値のクラスを外すと、起動直後に表示される。
 - **Web 版の利用状況計測（GTM / GA4、`DD-WORKSPACE-050`）**: ひな形 `src/index.html` の `LUCIVO_WEB_ANALYTICS_START`〜`END` は `gtm.js?id=GTM-KMQ3KLNT` 読み込み前に `gtm.start`（`event: 'gtm.js'`）を `dataLayer` へ積み、スタンドアロン版ビルド（`tools/build-app.cjs --channel standalone`）では除去される。GTM / GA4 側の設定および確認手順は次のとおり。
-  - **GTM の変数（データレイヤー変数）**: `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode`、`ui_feature`、`ui_value` の 8 つをデータレイヤー変数として作成する。
-  - **GTM のトリガー（カスタムイベント）**: イベント名 `design_style_select`、`tone_select`、`present_mode_select`、`ui_action` に対応するカスタムイベントトリガーを作成する。
-  - **GTM のタグ（GA4 イベント）**: 対象イベントごとに GA4 イベントタグを作成し、イベントパラメータに `release_channel` と該当パラメータ（`design_style` / `tone`・`tone_id`・`appearance` / `present_mode` / `ui_feature`・`ui_value`）を割り当てて公開する。
-  - **GA4 のカスタムディメンション**: GA4 管理画面（カスタム定義）で `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode`、`ui_feature`、`ui_value` をイベントスコープのカスタムディメンションとして登録する。
+  - **GTM の変数（データレイヤー変数）**: `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode`、`feature_name`、`feature_value` の 8 つをデータレイヤー変数として作成する。
+  - **GTM のトリガー（カスタムイベント）**: イベント名 `design_style_select`、`tone_select`、`present_mode_select`、`feature_select` に対応するカスタムイベントトリガーを作成する。
+  - **GTM のタグ（GA4 イベント）**: 対象イベントごとに GA4 イベントタグを作成し、イベントパラメータに `release_channel` と該当パラメータ（`design_style` / `tone`・`tone_id`・`appearance` / `present_mode` / `feature_name`・`feature_value`）を割り当てて公開する。
+  - **GA4 のカスタムディメンション**: GA4 管理画面（カスタム定義）で `release_channel`、`design_style`、`tone`、`tone_id`、`appearance`、`present_mode`、`feature_name`、`feature_value` をイベントスコープのカスタムディメンションとして登録する。
   - **動作確認（GTM Preview / GA4 リアルタイム）**:
     1. GTM の「プレビュー」でカナリー版（`/preview/`）または正式版を開き、Tag Assistant のタイムライン先頭に `Container Loaded`（`gtm.js` / `gtm.start`）が発火していることを確認する。
     2. デザインスタイル・トーン・発表モード（メニュー選択時）を切り替え、それぞれのカスタムイベントが発火して `release_channel` がプレビュー版で `preview`、正式版で `production` になっていることを確認する。

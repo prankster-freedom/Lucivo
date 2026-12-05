@@ -124,7 +124,7 @@ tags: ["Lucivo", "SRS", "workspace"]
   - デザインスタイルの選択（`design_style_select`、パラメータ `design_style`）
   - カラートーンの選択（`tone_select`、パラメータ `tone`、不変の集計用 ID `tone_id`、および外観 `appearance`: `'light'` / `'dark'`）
   - 発表モードの選択（`present_mode_select`、パラメータ `present_mode`: ステージ発表は `'stage-show'`、拡張発表モードは各モード ID）
-  - その他の主要 UI 操作（共通イベント `ui_action`、パラメータ `ui_feature`・`ui_value`）:
+  - その他の主要 UI 操作（共通イベント `feature_select`、パラメータ `feature_name`・`feature_value`）:
     - 誌面用途の選択（`visual_layout`: `'slide'` / `'scroll'` / `'a4-portrait-1col'` / `'a4-portrait-2col'` / `'a4-landscape-2col'`）
     - 誌面の表示倍率の選択（`page_scale`: `'fit'` / `'1:n'` / `'n:1'`）
     - 閲覧モードの切替（`stage_mode`: `'fast'` / `'visual'`）
