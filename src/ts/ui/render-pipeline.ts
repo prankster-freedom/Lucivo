@@ -1101,155 +1101,159 @@ async function processDirtyBlocks(dirtyBlocks, target) {
   updateStatus(`Rendering ${dirtyBlocks.length} diagrams...`, 'warning');
   const isStale = () => target.generation !== runtime.renderGeneration;
 
-  const hasMermaid = dirtyBlocks.some(b => b.kind !== 'structurizr' && b.kind !== 'plantuml');
-  const hasStructurizr = dirtyBlocks.some(b => b.kind === 'structurizr');
-  const hasPlantUml = dirtyBlocks.some(b => b.kind === 'plantuml');
+  try {
+    const hasMermaid = dirtyBlocks.some(b => b.kind !== 'structurizr' && b.kind !== 'plantuml');
+    const hasStructurizr = dirtyBlocks.some(b => b.kind === 'structurizr');
+    const hasPlantUml = dirtyBlocks.some(b => b.kind === 'plantuml');
 
-  // Mermaid / Structurizr / PlantUML は、それぞれの図が初めて現れたときに遅延読み込みする（NFR-006, ARC-STRUCTURIZR-002, ARC-PLANTUML-002）
-  const [mermaidReady, structurizrReady, plantUmlReady] = await Promise.all([
-    hasMermaid ? loadLibrary('mermaid') : Promise.resolve(true),
-    hasStructurizr ? loadLibrary('structurizr') : Promise.resolve(true),
-    hasPlantUml ? loadLibrary('plantuml') : Promise.resolve(true)
-  ]);
-  if (isStale()) return;
-
-  if (hasMermaid && !mermaidReady) {
-    dirtyBlocks.filter(b => b.kind !== 'structurizr' && b.kind !== 'plantuml').forEach(block => {
-      const vp = target.container.querySelector(`[data-stage-index="${block.index}"]`);
-      if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">Mermaid を読み込めませんでした（ネットワークの接続を確認してください）</div>';
-    });
-  }
-  if (hasStructurizr && !structurizrReady) {
-    dirtyBlocks.filter(b => b.kind === 'structurizr').forEach(block => {
-      const vp = target.container.querySelector(`[data-stage-index="${block.index}"]`);
-      if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">Structurizr 描画エンジンを読み込めませんでした</div>';
-    });
-  }
-  if (hasPlantUml && !plantUmlReady) {
-    dirtyBlocks.filter(b => b.kind === 'plantuml').forEach(block => {
-      const vp = target.container.querySelector(`[data-stage-index="${block.index}"]`);
-      if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">PlantUML ユースケース図エンジンを読み込めませんでした</div>';
-    });
-  }
-
-  const scroller = document.getElementById('preview-scroll');
-  const remaining = dirtyBlocks.filter(b => {
-    if (b.kind === 'structurizr') return structurizrReady;
-    if (b.kind === 'plantuml') return plantUmlReady;
-    return mermaidReady;
-  });
-
-  while (remaining.length > 0) {
+    // Mermaid / Structurizr / PlantUML は、それぞれの図が初めて現れたときに遅延読み込みする（NFR-006, ARC-STRUCTURIZR-002, ARC-PLANTUML-002）
+    const [mermaidReady, structurizrReady, plantUmlReady] = await Promise.all([
+      hasMermaid ? loadLibrary('mermaid') : Promise.resolve(true),
+      hasStructurizr ? loadLibrary('structurizr') : Promise.resolve(true),
+      hasPlantUml ? loadLibrary('plantuml') : Promise.resolve(true)
+    ]);
     if (isStale()) return;
-    const nextIdx = pickNextDirtyBlockIndex(remaining, target.container, scroller);
-    const [block] = remaining.splice(nextIdx, 1);
-    const stageViewport = target.container.querySelector(`[data-stage-index="${block.index}"]`);
 
-    if (block.kind === 'structurizr') {
-      const frameEl = stageViewport ? stageViewport.closest(`#diagram-frame-${block.index}`) : null;
-      if (stageViewport && frameEl && window.LucivoStructurizr) {
-        await window.LucivoStructurizr.mountBlock({
-          frameEl,
-          viewportEl: stageViewport,
-          code: block.code,
-          initialViewKey: block.initialViewKey,
-          isVisual: target.isVisual,
-          onRendered: (svgEl, viewKey) => {
-            if (isStale()) return;
-            applyReadableFit(svgEl, `${block.cacheKey}:${viewKey}`);
-            mountStage(stageViewport);
-            if (target.isVisual) linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
-            updatePannable(stageViewport);
-          }
-        });
-        if (isStale()) return;
-      }
-      if (remaining.length > 0) {
-        await yieldToMain();
-        if (isStale()) return;
-      }
-      continue;
+    if (hasMermaid && !mermaidReady) {
+      dirtyBlocks.filter(b => b.kind !== 'structurizr' && b.kind !== 'plantuml').forEach(block => {
+        const vp = target.container.querySelector(`[data-stage-index="${block.index}"]`);
+        if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">Mermaid を読み込めませんでした（ネットワークの接続を確認してください）</div>';
+      });
+    }
+    if (hasStructurizr && !structurizrReady) {
+      dirtyBlocks.filter(b => b.kind === 'structurizr').forEach(block => {
+        const vp = target.container.querySelector(`[data-stage-index="${block.index}"]`);
+        if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">Structurizr 描画エンジンを読み込めませんでした</div>';
+      });
+    }
+    if (hasPlantUml && !plantUmlReady) {
+      dirtyBlocks.filter(b => b.kind === 'plantuml').forEach(block => {
+        const vp = target.container.querySelector(`[data-stage-index="${block.index}"]`);
+        if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">PlantUML ユースケース図エンジンを読み込めませんでした</div>';
+      });
     }
 
-    if (block.kind === 'plantuml') {
-      const frameEl = stageViewport ? stageViewport.closest(`#diagram-frame-${block.index}`) : null;
-      if (stageViewport && frameEl && window.LucivoPlantUml) {
-        window.LucivoPlantUml.mountBlock({
-          frameEl,
-          viewportEl: stageViewport,
-          code: block.code,
-          isVisual: target.isVisual,
-          onRendered: svgEl => {
-            if (isStale()) return;
-            applyReadableFit(svgEl, block.cacheKey);
-            mountStage(stageViewport);
-            if (target.isVisual) {
-              linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
-              requestPageFit(stageViewport);
-            }
-            updatePannable(stageViewport);
-          }
-        });
-      }
-      if (remaining.length > 0) {
-        await yieldToMain();
-        if (isStale()) return;
-      }
-      continue;
-    }
+    const scroller = document.getElementById('preview-scroll');
+    const remaining = dirtyBlocks.filter(b => {
+      if (b.kind === 'structurizr') return structurizrReady;
+      if (b.kind === 'plantuml') return plantUmlReady;
+      return mermaidReady;
+    });
 
-    const renderId = `mermaid-render-${block.index}-${Date.now()}`;
-    const lkgKey = `${block.index}-${block.modeTag}`;
-    try {
-      let finalSvg = svgCache.get(block.cacheKey);
-      if (!finalSvg) {
-        setupMermaid(target.isVisual, block.curve || 'smooth', getMermaidLayout(block.code, block.curve), block.code);
-        const { svg } = await mermaid.render(renderId, prepareMermaidSource(block.code));
-        if (isStale()) return;
-        finalSvg = postProcessSvg(svg, target.isVisual);
-        svgCache.set(block.cacheKey, finalSvg);
-      }
-      lkgCache.set(lkgKey, finalSvg);
-
-      if (stageViewport) {
-        stageViewport.innerHTML = finalSvg;
-        applyReadableFit(stageViewport.querySelector(':scope > svg'), block.cacheKey);
-        mountStage(stageViewport);
-        if (target.isVisual) {
-          linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
-          requestPageFit(stageViewport);
-        }
-      }
-    } catch (err) {
-      // Mermaid が描画のために body に置いた一時的な要素が残っていれば消す（DD-MERMAID-030）
-      document.getElementById(`d${renderId}`)?.remove();
-      console.error(`Mermaid render failed for block ${block.index}:`, err);
+    while (remaining.length > 0) {
       if (isStale()) return;
-      const fallback = lkgCache.get(lkgKey);
-      if (stageViewport) {
-        if (fallback) {
-          stageViewport.innerHTML = fallback;
-          applyReadableFit(stageViewport.querySelector(':scope > svg'));
+      const nextIdx = pickNextDirtyBlockIndex(remaining, target.container, scroller);
+      const [block] = remaining.splice(nextIdx, 1);
+      const stageViewport = target.container.querySelector(`[data-stage-index="${block.index}"]`);
+
+      if (block.kind === 'structurizr') {
+        const frameEl = stageViewport ? stageViewport.closest(`#diagram-frame-${block.index}`) : null;
+        if (stageViewport && frameEl && window.LucivoStructurizr) {
+          await window.LucivoStructurizr.mountBlock({
+            frameEl,
+            viewportEl: stageViewport,
+            code: block.code,
+            initialViewKey: block.initialViewKey,
+            isVisual: target.isVisual,
+            onRendered: (svgEl, viewKey) => {
+              if (isStale()) return;
+              applyReadableFit(svgEl, `${block.cacheKey}:${viewKey}`);
+              mountStage(stageViewport);
+              if (target.isVisual) linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+              updatePannable(stageViewport);
+            }
+          });
+          if (isStale()) return;
+        }
+        if (remaining.length > 0) {
+          await yieldToMain();
+          if (isStale()) return;
+        }
+        continue;
+      }
+
+      if (block.kind === 'plantuml') {
+        const frameEl = stageViewport ? stageViewport.closest(`#diagram-frame-${block.index}`) : null;
+        if (stageViewport && frameEl && window.LucivoPlantUml) {
+          window.LucivoPlantUml.mountBlock({
+            frameEl,
+            viewportEl: stageViewport,
+            code: block.code,
+            isVisual: target.isVisual,
+            onRendered: svgEl => {
+              if (isStale()) return;
+              applyReadableFit(svgEl, block.cacheKey);
+              mountStage(stageViewport);
+              if (target.isVisual) {
+                linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+                requestPageFit(stageViewport);
+              }
+              updatePannable(stageViewport);
+            }
+          });
+        }
+        if (remaining.length > 0) {
+          await yieldToMain();
+          if (isStale()) return;
+        }
+        continue;
+      }
+
+      const renderId = `mermaid-render-${block.index}-${Date.now()}`;
+      const lkgKey = `${block.index}-${block.modeTag}`;
+      try {
+        let finalSvg = svgCache.get(block.cacheKey);
+        if (!finalSvg) {
+          setupMermaid(target.isVisual, block.curve || 'smooth', getMermaidLayout(block.code, block.curve), block.code);
+          const { svg } = await mermaid.render(renderId, prepareMermaidSource(block.code));
+          if (isStale()) return;
+          finalSvg = postProcessSvg(svg, target.isVisual);
+          svgCache.set(block.cacheKey, finalSvg);
+        }
+        lkgCache.set(lkgKey, finalSvg);
+
+        if (stageViewport) {
+          stageViewport.innerHTML = finalSvg;
+          applyReadableFit(stageViewport.querySelector(':scope > svg'), block.cacheKey);
           mountStage(stageViewport);
           if (target.isVisual) {
             linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
             requestPageFit(stageViewport);
           }
-          showToast('構文エラーのため直前の正常状態を表示');
-        } else {
-          stageViewport.innerHTML = `<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">構文エラー: 正しいMermaid記法を入力してください</div>`;
+        }
+      } catch (err) {
+        // Mermaid が描画のために body に置いた一時的な要素が残っていれば消す（DD-MERMAID-030）
+        document.getElementById(`d${renderId}`)?.remove();
+        console.error(`Mermaid render failed for block ${block.index}:`, err);
+        if (isStale()) return;
+        const fallback = lkgCache.get(lkgKey);
+        if (stageViewport) {
+          if (fallback) {
+            stageViewport.innerHTML = fallback;
+            applyReadableFit(stageViewport.querySelector(':scope > svg'));
+            mountStage(stageViewport);
+            if (target.isVisual) {
+              linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+              requestPageFit(stageViewport);
+            }
+            showToast('構文エラーのため直前の正常状態を表示');
+          } else {
+            stageViewport.innerHTML = `<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">構文エラー: 正しいMermaid記法を入力してください</div>`;
+          }
         }
       }
+      if (remaining.length > 0) {
+        await yieldToMain();
+        if (isStale()) return;
+      }
     }
-    if (remaining.length > 0) {
-      await yieldToMain();
-      if (isStale()) return;
+  } finally {
+    if (runtime.stdPendingGeneration === target.generation) runtime.stdPendingGeneration = 0;
+    if (runtime.visPendingGeneration === target.generation) runtime.visPendingGeneration = 0;
+    if (!isStale()) {
+      updateStatus(`• All Diagrams Verified`, 'success');
     }
   }
-
-  if (runtime.stdPendingGeneration === target.generation) runtime.stdPendingGeneration = 0;
-  if (runtime.visPendingGeneration === target.generation) runtime.visPendingGeneration = 0;
-  updateStatus(`• All Diagrams Verified`, 'success');
 }
 
 /* ==========================================================================
