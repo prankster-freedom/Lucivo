@@ -6,8 +6,13 @@
 import { fnv1aHash } from '../utils/hash';
 import { treeTokenFor } from './tree';
 import { parseStructurizrInfoString } from '../diagram/structurizr/info-string';
+import { isPlantUmlInfoString, isPlantUmlUseCaseDiagram } from '../diagram/plantuml/detector';
+import {
+  isPlantUmlSequenceDiagram,
+  convertPlantUmlSequenceToMermaid
+} from '../diagram/plantuml/sequence-converter';
 
-export type DiagramKind = 'mermaid' | 'structurizr';
+export type DiagramKind = 'mermaid' | 'structurizr' | 'plantuml';
 
 export interface DiagramSpec {
   index: number;
@@ -112,6 +117,7 @@ function buildBlocksFromLexed(
     let outToken: any = rawToken;
     let diagram: DiagramSpec | null = null;
     const structurizrInfo = rawToken.type === 'code' ? parseStructurizrInfoString(rawToken.lang) : null;
+    const isPlantUml = rawToken.type === 'code' && isPlantUmlInfoString(rawToken.lang);
     if (rawToken.type === 'code' && (rawToken.lang || '').trim().toLowerCase() === 'mermaid') {
       const code = (rawToken.text || '').trim();
       const contentHash = fnv1aHash(code);
@@ -149,6 +155,38 @@ function buildBlocksFromLexed(
         __structurizr: { index: diagIdx, contentHash, initialViewKey: structurizrInfo.initialViewKey }
       };
       diagIdx++;
+    } else if (isPlantUml) {
+      const code = (rawToken.text || '').trim();
+      if (isPlantUmlUseCaseDiagram(code)) {
+        const contentHash = fnv1aHash(code);
+        diagram = { index: diagIdx, kind: 'plantuml', code, contentHash };
+        diagrams.push(diagram);
+        outToken = {
+          type: 'lucivoDiagram',
+          raw,
+          kind: 'plantuml',
+          index: diagIdx,
+          code,
+          contentHash,
+          __plantuml: { index: diagIdx, contentHash }
+        };
+        diagIdx++;
+      } else if (isPlantUmlSequenceDiagram(code)) {
+        // PlantUML シーケンス図は Mermaid 変換可否を判定してトークンへ付与する（FR-PLANTUML-004, DD-PLANTUML-015）
+        const conv = convertPlantUmlSequenceToMermaid(code);
+        outToken = {
+          ...rawToken,
+          plantUmlFallback: true,
+          plantUmlSequence: {
+            codeHash: fnv1aHash(code),
+            convertible: conv.convertible,
+            unsupported: conv.unsupported
+          }
+        };
+      } else {
+        // ユースケース図・シーケンス図以外の PlantUML は通常コードブロックへ安全フォールバック（FR-PLANTUML-002, ARC-PLANTUML-001）
+        outToken = { ...rawToken, plantUmlFallback: true };
+      }
     } else {
       const treeTok = treeTokenFor(rawToken);
       if (treeTok) {
@@ -163,7 +201,11 @@ function buildBlocksFromLexed(
     }
 
     const key = diagram
-      ? (diagram.kind === 'structurizr' ? `s:${diagram.contentHash}` : `m:${diagram.contentHash}`)
+      ? (diagram.kind === 'structurizr'
+        ? `s:${diagram.contentHash}`
+        : diagram.kind === 'plantuml'
+          ? `p:${diagram.contentHash}`
+          : `m:${diagram.contentHash}`)
       : `${outToken.type}:${fnv1aHash(raw)}`;
     blocks.push({
       type: outToken.type,

@@ -2,7 +2,10 @@
 // メイン描画パイプライン（高速モード差分ブロック描画 #235、Visual モード差分スラブ描画 #251、非同期 Mermaid 描画）と図ビューポート操作
 import { fnv1aHash } from '../utils/hash';
 import { downloadBlob } from '../utils/download';
+import { t } from '../i18n';
 import { showToast, updateStatus } from './toast';
+import { setEditorReadOnly } from './document-session';
+import { convertPlantUmlSequenceToMermaid } from '../diagram/plantuml/sequence-converter';
 import { applyUpdateCheckState } from './update-check';
 import { splitFrontMatter, buildFrontMatterHtml } from '../markdown/front-matter';
 import { noteRawHtmlBlocks } from '../markdown/block-renderers';
@@ -196,6 +199,18 @@ function parseMarkdownAndMermaidSlots(rawMarkdown: string, body: string) {
         __structurizr: { index: idx, hash, contentHash: token.contentHash, initialViewKey }
       };
     }
+    if (token.type === 'lucivoDiagram' && token.__plantuml) {
+      const idx = token.index;
+      const code = token.code;
+      const hash = fnv1aHash(
+        `${code}\0${state.appearance}\0${state.palette}\0${state.tone}\0${state.infographicStyle}\0${state.isVisualMode ? 'vis' : 'std'}`
+      );
+      mermaidBlocks[idx] = { index: idx, kind: 'plantuml', code, hash };
+      return {
+        ...token,
+        __plantuml: { index: idx, hash, contentHash: token.contentHash }
+      };
+    }
     return token;
   });
 
@@ -260,12 +275,17 @@ function buildStdBlockGroups(
       const stable = `s:${s.index}:${s.contentHash}:${s.initialViewKey || ''}`;
       stableParts.push(stable);
       matchParts.push(stable);
+    } else if (token.__plantuml) {
+      const p = token.__plantuml;
+      const stable = `p:${p.index}:${p.contentHash}`;
+      stableParts.push(stable);
+      matchParts.push(stable);
     } else {
       const part = `${token.type}:${token.raw}${fnSig}`;
       stableParts.push(part);
       matchParts.push(part);
     }
-    if (token.type === 'html' && !token.__mermaid && !token.__structurizr && !token.__isTree && !token.__isFootnotes) {
+    if (token.type === 'html' && !token.__mermaid && !token.__structurizr && !token.__plantuml && !token.__isTree && !token.__isFootnotes) {
       htmlDepth += htmlTagBalance(token.raw || '');
       if (htmlDepth < 0) return null;
     }
@@ -384,7 +404,7 @@ function buildVisSlabGroups(
   };
 
   for (const token of tokensToKeep) {
-    if (token.type === 'html' && !token.__mermaid && !token.__structurizr && !token.__isTree && !token.__isFootnotes) {
+    if (token.type === 'html' && !token.__mermaid && !token.__structurizr && !token.__plantuml && !token.__isTree && !token.__isFootnotes) {
       // 生 HTML 内に見出しが含まれる場合は DOM 分割とずれうるため全体描画へフォールバック
       if (/<h[12]\b/i.test(token.raw || '')) return null;
       htmlDepth += htmlTagBalance(token.raw || '');
@@ -429,6 +449,11 @@ function buildVisSlabGroups(
     } else if (token.__structurizr) {
       const s = token.__structurizr;
       const stable = `s:${s.index}:${s.contentHash}:${s.initialViewKey || ''}`;
+      curStable.push(stable);
+      curMatch.push(stable);
+    } else if (token.__plantuml) {
+      const p = token.__plantuml;
+      const stable = `p:${p.index}:${p.contentHash}`;
       curStable.push(stable);
       curMatch.push(stable);
     } else {
@@ -1021,18 +1046,20 @@ async function processDirtyBlocks(dirtyBlocks, target) {
   updateStatus(`Rendering ${dirtyBlocks.length} diagrams...`, 'warning');
   const isStale = () => target.generation !== runtime.renderGeneration;
 
-  const hasMermaid = dirtyBlocks.some(b => b.kind !== 'structurizr');
+  const hasMermaid = dirtyBlocks.some(b => b.kind !== 'structurizr' && b.kind !== 'plantuml');
   const hasStructurizr = dirtyBlocks.some(b => b.kind === 'structurizr');
+  const hasPlantUml = dirtyBlocks.some(b => b.kind === 'plantuml');
 
-  // Mermaid / Structurizr は、それぞれの図が初めて現れたときに遅延読み込みする（NFR-006, ARC-STRUCTURIZR-002）
-  const [mermaidReady, structurizrReady] = await Promise.all([
+  // Mermaid / Structurizr / PlantUML は、それぞれの図が初めて現れたときに遅延読み込みする（NFR-006, ARC-STRUCTURIZR-002, ARC-PLANTUML-002）
+  const [mermaidReady, structurizrReady, plantUmlReady] = await Promise.all([
     hasMermaid ? loadLibrary('mermaid') : Promise.resolve(true),
-    hasStructurizr ? loadLibrary('structurizr') : Promise.resolve(true)
+    hasStructurizr ? loadLibrary('structurizr') : Promise.resolve(true),
+    hasPlantUml ? loadLibrary('plantuml') : Promise.resolve(true)
   ]);
   if (isStale()) return;
 
   if (hasMermaid && !mermaidReady) {
-    dirtyBlocks.filter(b => b.kind !== 'structurizr').forEach(block => {
+    dirtyBlocks.filter(b => b.kind !== 'structurizr' && b.kind !== 'plantuml').forEach(block => {
       const vp = target.container.querySelector(`[data-stage-index="${block.index}"]`);
       if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">Mermaid を読み込めませんでした（ネットワークの接続を確認してください）</div>';
     });
@@ -1043,9 +1070,19 @@ async function processDirtyBlocks(dirtyBlocks, target) {
       if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">Structurizr 描画エンジンを読み込めませんでした</div>';
     });
   }
+  if (hasPlantUml && !plantUmlReady) {
+    dirtyBlocks.filter(b => b.kind === 'plantuml').forEach(block => {
+      const vp = target.container.querySelector(`[data-stage-index="${block.index}"]`);
+      if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">PlantUML ユースケース図エンジンを読み込めませんでした</div>';
+    });
+  }
 
   const scroller = document.getElementById('preview-scroll');
-  const remaining = dirtyBlocks.filter(b => (b.kind === 'structurizr' ? structurizrReady : mermaidReady));
+  const remaining = dirtyBlocks.filter(b => {
+    if (b.kind === 'structurizr') return structurizrReady;
+    if (b.kind === 'plantuml') return plantUmlReady;
+    return mermaidReady;
+  });
 
   while (remaining.length > 0) {
     if (isStale()) return;
@@ -1071,6 +1108,33 @@ async function processDirtyBlocks(dirtyBlocks, target) {
           }
         });
         if (isStale()) return;
+      }
+      if (remaining.length > 0) {
+        await yieldToMain();
+        if (isStale()) return;
+      }
+      continue;
+    }
+
+    if (block.kind === 'plantuml') {
+      const frameEl = stageViewport ? stageViewport.closest(`#diagram-frame-${block.index}`) : null;
+      if (stageViewport && frameEl && window.LucivoPlantUml) {
+        window.LucivoPlantUml.mountBlock({
+          frameEl,
+          viewportEl: stageViewport,
+          code: block.code,
+          isVisual: target.isVisual,
+          onRendered: svgEl => {
+            if (isStale()) return;
+            applyReadableFit(svgEl, block.cacheKey);
+            mountStage(stageViewport);
+            if (target.isVisual) {
+              linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+              requestPageFit(stageViewport);
+            }
+            updatePannable(stageViewport);
+          }
+        });
       }
       if (remaining.length > 0) {
         await yieldToMain();
@@ -1144,6 +1208,13 @@ function serializeDiagramSvgForExport(svgEl: SVGElement): string {
   ) {
     return window.LucivoStructurizr.serializeExportSvg(svgEl);
   }
+  if (
+    svgEl.classList.contains('lucivo-puml-svg')
+    && window.LucivoPlantUml
+    && typeof window.LucivoPlantUml.serializeExportSvg === 'function'
+  ) {
+    return window.LucivoPlantUml.serializeExportSvg(svgEl);
+  }
   return new XMLSerializer().serializeToString(svgEl);
 }
 
@@ -1190,6 +1261,41 @@ function applyZoomModalSvgMetrics(zoomSvg: SVGSVGElement | null, zoomCanvas: HTM
 // scope: 新規にバインドする範囲、rootContainer: 表示中の全体コンテナ
 export function bindViewportInteractions(scope, rootContainer = scope) {
   bindDiagramPanZoom(scope);
+
+  // PlantUML シーケンス図 → Mermaid 変換ボタン（FR-PLANTUML-004, DD-PLANTUML-015）
+  scope.querySelectorAll('.lucivo-puml-convert-btn').forEach(btn => {
+    btn.onclick = () => {
+      const targetHash = btn.getAttribute('data-puml-seq-hash') || '';
+      const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement | null;
+      if (!editor || !targetHash) return;
+
+      if (editor.readOnly) {
+        const ok = window.confirm(t('render.plantumlConvertConfirmEdit'));
+        if (!ok) return;
+        setEditorReadOnly(false);
+      }
+
+      const src = editor.value;
+      const fenceRe = /(^[ \t]{0,3})(`{3,}|~{3,})[ \t]*(?:plantuml|puml)[^\r\n]*\r?\n([\s\S]*?)^[ \t]{0,3}\2[ \t]*$/gim;
+      let replaced = false;
+      const nextSrc = src.replace(fenceRe, (match, indent: string, fence: string, body: string) => {
+        if (replaced) return match;
+        const trimmedBody = body.trim();
+        if (fnv1aHash(trimmedBody) !== targetHash) return match;
+        const conv = convertPlantUmlSequenceToMermaid(trimmedBody);
+        if (!conv.convertible || !conv.mermaidCode) return match;
+        replaced = true;
+        return `${indent}${fence}mermaid\n${conv.mermaidCode}\n${indent}${fence}`;
+      });
+
+      if (replaced && nextSrc !== src) {
+        editor.value = nextSrc;
+        renderApp();
+        showToast(t('render.plantumlConvertedToast'));
+      }
+    };
+  });
+
   // 矢印の形状を選ぶと、その図だけキャッシュのキーが変わり、描き直される（DD-MERMAID-086）
   scope.querySelectorAll('.edge-curve-btn').forEach(btn => {
     btn.onclick = () => {

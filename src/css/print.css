@@ -408,5 +408,8 @@
   .exhibition-wrap .lucivo-structurizr-print-item > svg {
     max-height: 105mm !important;
   }
+  .lucivo-puml-warnings-wrap {
+    display: none !important;
+  }
 }
 

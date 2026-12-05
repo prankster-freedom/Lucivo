@@ -66,7 +66,9 @@ export const LIBRARIES: Record<string, LibrarySpec> = {
   // 絵文字ショートコードの対応表（FR-MARKDOWN-009, DD-MARKDOWN-069〜071）。ショートコードを含む文書を描くときだけ読み込む（NFR-006）
   emoji: { script: './js/emoji.js', global: 'LucivoEmoji' },
   // Structurizr（C4 モデル）描画エンジン（FR-STRUCTURIZR-001〜004, ARC-STRUCTURIZR-002）。Web 版のみビルドし、対象ブロックを含む文書でのみ読み込む
-  structurizr: { script: './js/structurizr.js', global: 'LucivoStructurizr' }
+  structurizr: { script: './js/structurizr.js', global: 'LucivoStructurizr' },
+  // PlantUML ユースケース図描画エンジン（FR-PLANTUML-001, ARC-PLANTUML-002）。対象ブロックを含む文書でのみ遅延読み込みする
+  plantuml: { script: './js/plantuml.js', global: 'LucivoPlantUml' }
 };
 export const libraryLoads = new Map<string, Promise<boolean>>();
 

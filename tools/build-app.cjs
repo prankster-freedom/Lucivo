@@ -71,7 +71,9 @@ const LAZY_ENTRIES = [
   // Structurizr（C4 モデル）描画エンジン（FR-STRUCTURIZR-001, ARC-STRUCTURIZR-002）。Web 版のみビルドし elkjs を同梱する
   ...(channel === 'web'
     ? [{ entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'structurizr', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'structurizr.js') }]
-    : [])
+    : []),
+  // PlantUML ユースケース図描画エンジン（FR-PLANTUML-001, ARC-PLANTUML-002）。依存ゼロのため Web 版・スタンドアロン版の双方でビルドする
+  { entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'plantuml', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'plantuml.js') }
 ];
 
 function copyPublicToStandalone() {

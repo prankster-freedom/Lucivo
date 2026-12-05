@@ -377,5 +377,11 @@ export const en: I18nDict = {
   'render.slabSavedToast': 'Image saved',
   'render.slabExportedToast': 'Slab image saved',
   'render.slabExportFailedToast': 'Failed to export image',
-  'render.structurizrWebOnly': 'Structurizr DSL — Diagram rendering is available in the Web edition'
+  'render.structurizrWebOnly': 'Structurizr DSL — Diagram rendering is available in the Web edition',
+  'render.plantumlUseCaseOnly': 'PlantUML — Only use case diagrams are rendered',
+  'render.plantumlSeqConvertible': 'PlantUML sequence diagram — Can be converted to Mermaid for rendering',
+  'render.plantumlConvertToMermaid': 'Convert to Mermaid',
+  'render.plantumlSeqUnsupported': '⚠ Cannot convert: {count} PlantUML directive(s) are unsupported in Mermaid',
+  'render.plantumlConvertConfirmEdit': 'The document is currently read-only. Switch to edit mode and convert this block to Mermaid?',
+  'render.plantumlConvertedToast': 'Converted to Mermaid sequence diagram'
 };

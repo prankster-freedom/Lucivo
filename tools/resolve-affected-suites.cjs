@@ -119,7 +119,8 @@ const DIRECT_SUITE_MAP = [
       'testNodeLabelWrap',
       'testDiagramUserStyles',
       'testDiagramPanZoom',
-      'testStructurizr'
+      'testStructurizr',
+      'testPlantUml'
     ]
   },
   {

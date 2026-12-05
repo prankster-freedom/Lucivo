@@ -84,6 +84,9 @@ export function setupMarkedBlocks(): void {
             }
             return `${createDiagramFrameHtml(token.index, state.isVisualMode, null, 'structurizr')}\n`;
           }
+          if (token.kind === 'plantuml') {
+            return `${createDiagramFrameHtml(token.index, state.isVisualMode, null, 'plantuml')}\n`;
+          }
           return `${createDiagramFrameHtml(token.index, state.isVisualMode, token.curve)}\n`;
         }
       }
@@ -113,7 +116,28 @@ export function setupMarkedBlocks(): void {
         const safeLang = rawLang.replace(/[^a-zA-Z0-9_+-]/g, '');
         const classAttr = safeLang ? ` class="language-${escapeHtml(safeLang)}"` : '';
         const text = String(token.text || '').replace(/\n$/, '');
-        return `<pre><code${classAttr}>${highlightCodeSyntax(text, safeLang)}\n</code></pre>\n`;
+        const preHtml = `<pre><code${classAttr}>${highlightCodeSyntax(text, safeLang)}\n</code></pre>\n`;
+        const seqInfo = (token as any).plantUmlSequence;
+        if (seqInfo) {
+          if (seqInfo.convertible) {
+            const label = escapeHtml(t('render.plantumlSeqConvertible'));
+            const btnLabel = escapeHtml(t('render.plantumlConvertToMermaid'));
+            const hashAttr = escapeHtml(seqInfo.codeHash);
+            return `<div class="lucivo-plantuml-fallback lucivo-plantuml-seq-convertible" data-puml-seq-hash="${hashAttr}"><div class="lucivo-plantuml-fallback-bar" role="note"><span class="lucivo-plantuml-fallback-text">${label}</span><button type="button" class="lucivo-puml-convert-btn" data-puml-seq-hash="${hashAttr}">${btnLabel}</button></div>${preHtml}</div>\n`;
+          }
+          if (Array.isArray(seqInfo.unsupported) && seqInfo.unsupported.length > 0) {
+            const summary = escapeHtml(t('render.plantumlSeqUnsupported', { count: String(seqInfo.unsupported.length) }));
+            const itemsHtml = seqInfo.unsupported
+              .map((item: { line: number; message: string }) => `<li><span class="puml-warn-line">L${item.line}</span> ${escapeHtml(item.message)}</li>`)
+              .join('');
+            return `<div class="lucivo-plantuml-fallback lucivo-plantuml-seq-unsupported"><div class="lucivo-plantuml-fallback-bar is-warning" role="note"><details class="lucivo-puml-unsupported-details"><summary class="lucivo-puml-unsupported-summary">${summary}</summary><ul class="lucivo-puml-unsupported-list">${itemsHtml}</ul></details></div>${preHtml}</div>\n`;
+          }
+        }
+        if ((token as any).plantUmlFallback) {
+          const notice = escapeHtml(t('render.plantumlUseCaseOnly'));
+          return `<div class="lucivo-plantuml-fallback"><div class="lucivo-plantuml-fallback-notice" role="note">${notice}</div>${preHtml}</div>\n`;
+        }
+        return preHtml;
       }
     }
   });

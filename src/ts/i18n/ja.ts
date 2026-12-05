@@ -375,7 +375,13 @@ export const ja = {
   'render.slabSavedToast': '画像を保存しました',
   'render.slabExportedToast': 'スラブ画像を保存しました',
   'render.slabExportFailedToast': '画像のエクスポートに失敗しました',
-  'render.structurizrWebOnly': 'Structurizr DSL — 図の表示は Web 版で対応'
+  'render.structurizrWebOnly': 'Structurizr DSL — 図の表示は Web 版で対応',
+  'render.plantumlUseCaseOnly': 'PlantUML — ユースケース図のみ図描画に対応',
+  'render.plantumlSeqConvertible': 'PlantUML シーケンス図 — Mermaid に変換して描画できます',
+  'render.plantumlConvertToMermaid': 'Mermaid に変換',
+  'render.plantumlSeqUnsupported': '⚠ Mermaid 未対応の PlantUML 文法が {count} 件あるため変換できません',
+  'render.plantumlConvertConfirmEdit': '現在読み取り専用です。編集モードに切り替えて Mermaid に変換しますか？',
+  'render.plantumlConvertedToast': 'Mermaid シーケンス図に変換しました'
 } as const;
 
 export type I18nKey = keyof typeof ja;
