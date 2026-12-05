@@ -49,6 +49,7 @@ const {
 } = require('./e2e/mermaid/controls-and-layout.cjs');
 
 const { testStructurizr } = require('./e2e/structurizr.cjs');
+const { testPlantUml } = require('./e2e/plantuml.cjs');
 
 const { testVisualTemplates } = require('./e2e/visual/templates.cjs');
 const { testCoverAndTables } = require('./e2e/visual/cover-and-tables.cjs');
@@ -138,6 +139,7 @@ const SUITES = [
   { name: 'testDiagramUserStyles', tcPrefix: ['TC-MERMAID-019', 'TC-MERMAID-026'], fn: testDiagramUserStyles },
   { name: 'testDiagramPanZoom', tcPrefix: ['TC-MERMAID-046', 'TC-MERMAID-047', 'TC-MERMAID-048'], fn: testDiagramPanZoom },
   { name: 'testStructurizr', tcPrefix: ['TC-STRUCTURIZR-01'], fn: testStructurizr },
+  { name: 'testPlantUml', tcPrefix: ['TC-PLANTUML-01'], fn: testPlantUml },
   // 時間を測るスイートと、アニメーションの終わりを決め打ちの時間で待つスイート（testStageShow、testMuseumWalk）は serial: true にし、
   // 並列の分が終わった後に 1 つずつ流す（他のスイートの負荷で値が乱れたり、アニメーションが待ち時間内に終わらなかったりしないようにする）
   { name: 'testStartupAndCache', tcPrefix: ['TC-PERFORMANCE-001', 'TC-PERFORMANCE-002', 'TC-PERFORMANCE-003', 'TC-PERFORMANCE-004', 'TC-PERFORMANCE-005', 'TC-PERFORMANCE-006', 'TC-PERFORMANCE-007'], fn: testStartupAndCache, serial: true },
