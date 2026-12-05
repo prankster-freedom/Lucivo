@@ -18,27 +18,27 @@ import type {
   UseCaseRelation
 } from './types';
 
-const FONT_SIZE_UC = 13;
-const FONT_SIZE_ACTOR = 13;
-const FONT_SIZE_LABEL = 11.5;
-const FONT_SIZE_NOTE = 12;
-const FONT_SIZE_TITLE = 17;
-const LINE_HEIGHT_RATIO = 1.38;
+const FONT_SIZE_UC = 14;
+const FONT_SIZE_ACTOR = 14;
+const FONT_SIZE_LABEL = 12;
+const FONT_SIZE_NOTE = 12.5;
+const FONT_SIZE_TITLE = 18;
+const LINE_HEIGHT_RATIO = 1.32;
 
-const ACTOR_ICON_W = 40;
+const ACTOR_ICON_W = 42;
 const ACTOR_ICON_H = 54;
-const UC_MAX_TEXT_W = 240;
-const NOTE_MAX_TEXT_W = 200;
-const LABEL_MAX_TEXT_W = 160;
+const UC_MAX_TEXT_W = 300;
+const NOTE_MAX_TEXT_W = 210;
+const LABEL_MAX_TEXT_W = 170;
 
 const CONTAINER_PAD_X = 28;
-const CONTAINER_PAD_TOP = 42;
-const CONTAINER_PAD_BOTTOM = 24;
-const ITEM_GAP_Y = 24;
+const CONTAINER_PAD_TOP = 38;
+const CONTAINER_PAD_BOTTOM = 18;
+const ITEM_GAP_Y = 14;
 const ITEM_GAP_X = 48;
-const COLUMN_GAP_LR = 92;
-const ROW_GAP_TB = 76;
-const MARGIN = 28;
+const COLUMN_GAP_LR = 112;
+const ROW_GAP_TB = 68;
+const MARGIN = 24;
 
 function isWideChar(code: number): boolean {
   return (
@@ -82,6 +82,39 @@ export function wrapText(text: string, maxWidth: number, fontSize: number): stri
     if (estimateTextWidth(trimmed, fontSize) <= maxWidth) {
       out.push(trimmed);
       continue;
+    }
+
+    // 2 行に収まる長さの場合は均等分割して 1〜2 文字の寡婦行を防ぐ
+    const totalW = estimateTextWidth(trimmed, fontSize);
+    if (totalW <= maxWidth * 1.85) {
+      const targetW = totalW / 2;
+      let bestIdx = -1;
+      let bestScore = Infinity;
+      let accW = 0;
+      for (let k = 0; k < trimmed.length - 1; k++) {
+        accW += estimateTextWidth(trimmed[k], fontSize);
+        const leftLen = k + 1;
+        const rightLen = trimmed.length - leftLen;
+        if (leftLen < 3 || rightLen < 3) continue;
+        const ch = trimmed[k];
+        const nextCh = trimmed[k + 1];
+        // スペースや記号の直後を優先して区切る
+        const isBreakChar = ch === ' ' || ch === '・' || ch === '／' || ch === '/' || ch === '、' || ch === '（' || nextCh === '（';
+        const dist = Math.abs(accW - targetW);
+        const score = isBreakChar ? dist * 0.45 : dist;
+        if (score < bestScore) {
+          bestScore = score;
+          bestIdx = nextCh === '（' ? k + 1 : k + 1;
+        }
+      }
+      if (bestIdx > 0) {
+        const line1 = trimmed.slice(0, bestIdx).trim();
+        const line2 = trimmed.slice(bestIdx).trim();
+        if (line1 && line2) {
+          out.push(line1, line2);
+          continue;
+        }
+      }
     }
 
     let current = '';
@@ -141,9 +174,9 @@ function measureElement(el: UseCaseElement): { width: number; height: number; li
   const stereoH = el.stereotype ? 16 : 0;
   const contentH = lines.length * Math.ceil(FONT_SIZE_UC * LINE_HEIGHT_RATIO) + stereoH;
 
-  // 楕円の内接矩形に収まるよう √2 相当の余白を持たせる
-  const width = Math.max(136, Math.ceil(contentW * 1.24 + 44));
-  const height = Math.max(50, Math.ceil(contentH * 1.26 + 24));
+  // 楕円の内接矩形に収まるよう横方向をゆとり取り、縦方向はスリムに抑えて全体の縦長化を防ぐ
+  const width = Math.max(148, Math.ceil(contentW * 1.18 + 48));
+  const height = Math.max(44, Math.ceil(contentH * 1.15 + 18));
   return { width, height, lines };
 }
 
@@ -544,51 +577,32 @@ export function layoutPlantUmlUseCase(model: PlantUmlUseCaseModel): UseCaseLayou
     }
     centerH = cursorY > 0 ? cursorY - ITEM_GAP_Y : 0;
 
-    // 2. 主アクター（左）・副アクター（右）の配置
+    // 2. 主アクター（左）・副アクター（右）を接続先ユースケースの重心（Barycenter）に沿って配置
     const { primary, secondary } = classifyActors(freeActors, model.relations);
 
     const primaryColW = primary.length > 0 ? Math.max(...primary.map(a => measured.get(a.id)!.width)) : 0;
     const primaryTotalH = primary.length > 0
-      ? primary.reduce((sum, a) => sum + measured.get(a.id)!.height, 0) + ITEM_GAP_Y * (primary.length - 1)
+      ? primary.reduce((sum, a) => sum + measured.get(a.id)!.height, 0) + 32 * (primary.length - 1)
       : 0;
-
     const secondaryTotalH = secondary.length > 0
-      ? secondary.reduce((sum, a) => sum + measured.get(a.id)!.height, 0) + ITEM_GAP_Y * (secondary.length - 1)
+      ? secondary.reduce((sum, a) => sum + measured.get(a.id)!.height, 0) + 32 * (secondary.length - 1)
       : 0;
-
     const totalH = Math.max(centerH, primaryTotalH, secondaryTotalH);
 
-    // 左カラム配置（垂直中央揃え）
-    if (primary.length > 0) {
-      let ay = Math.round((totalH - primaryTotalH) / 2);
-      for (const a of primary) {
-        const m = measured.get(a.id)!;
-        const x = Math.round((primaryColW - m.width) / 2);
-        placedElements.push({
-          element: a,
-          x,
-          y: ay,
-          width: m.width,
-          height: m.height,
-          cx: x + m.width / 2,
-          cy: ay + m.height / 2,
-          lines: m.lines
-        });
-        ay += m.height + ITEM_GAP_Y;
-      }
-    }
-
-    // 中央エリア配置
+    // 中央エリアを先に確定
     const centerOffsetX = primary.length > 0 ? primaryColW + COLUMN_GAP_LR : 0;
     const centerOffsetY = Math.round((totalH - centerH) / 2);
+    const centerCyMap = new Map<string, number>();
     for (const pe of centerElements) {
-      placedElements.push({
+      const shifted: PositionedElement = {
         ...pe,
         x: pe.x + centerOffsetX,
         y: pe.y + centerOffsetY,
         cx: pe.cx + centerOffsetX,
         cy: pe.cy + centerOffsetY
-      });
+      };
+      placedElements.push(shifted);
+      centerCyMap.set(pe.element.id, shifted.cy);
     }
     for (const pc of centerContainers) {
       placedContainers.push({
@@ -598,26 +612,58 @@ export function layoutPlantUmlUseCase(model: PlantUmlUseCaseModel): UseCaseLayou
       });
     }
 
-    // 右カラム配置
+    const placeActorColumn = (actors: UseCaseElement[], colX: number, colW: number) => {
+      if (actors.length === 0) return;
+      const gap = 36;
+      const entries = actors.map(a => {
+        const m = measured.get(a.id)!;
+        const connectedYs: number[] = [];
+        for (const rel of model.relations) {
+          if (rel.from === a.id && centerCyMap.has(rel.to)) connectedYs.push(centerCyMap.get(rel.to)!);
+          else if (rel.to === a.id && centerCyMap.has(rel.from)) connectedYs.push(centerCyMap.get(rel.from)!);
+        }
+        const desiredCy = connectedYs.length > 0
+          ? connectedYs.reduce((s, v) => s + v, 0) / connectedYs.length
+          : totalH / 2;
+        return { actor: a, m, desiredCy, y: Math.round(desiredCy - m.height / 2) };
+      });
+      entries.sort((a, b) => a.desiredCy - b.desiredCy || a.actor.order - b.actor.order);
+
+      // 重なりを解消（上から下へ押し広げ、下端超過分を上へ戻す）
+      for (let i = 1; i < entries.length; i++) {
+        const minY = entries[i - 1].y + entries[i - 1].m.height + gap;
+        if (entries[i].y < minY) entries[i].y = minY;
+      }
+      const last = entries[entries.length - 1];
+      if (last.y + last.m.height > totalH) {
+        const overflow = last.y + last.m.height - totalH;
+        for (const e of entries) e.y -= overflow;
+        if (entries[0].y < 0) {
+          const shift = -entries[0].y;
+          for (const e of entries) e.y += shift;
+        }
+      }
+
+      for (const e of entries) {
+        const x = colX + Math.round((colW - e.m.width) / 2);
+        placedElements.push({
+          element: e.actor,
+          x,
+          y: e.y,
+          width: e.m.width,
+          height: e.m.height,
+          cx: x + e.m.width / 2,
+          cy: e.y + e.m.height / 2,
+          lines: e.m.lines
+        });
+      }
+    };
+
+    placeActorColumn(primary, 0, primaryColW);
     if (secondary.length > 0) {
       const secColW = Math.max(...secondary.map(a => measured.get(a.id)!.width));
       const secOffsetX = centerOffsetX + centerW + (centerW > 0 ? COLUMN_GAP_LR : 0);
-      let ay = Math.round((totalH - secondaryTotalH) / 2);
-      for (const a of secondary) {
-        const m = measured.get(a.id)!;
-        const x = secOffsetX + Math.round((secColW - m.width) / 2);
-        placedElements.push({
-          element: a,
-          x,
-          y: ay,
-          width: m.width,
-          height: m.height,
-          cx: x + m.width / 2,
-          cy: ay + m.height / 2,
-          lines: m.lines
-        });
-        ay += m.height + ITEM_GAP_Y;
-      }
+      placeActorColumn(secondary, secOffsetX, secColW);
     }
   } else {
     // TB モード: 上段にアクター、下段にコンテナ＋境界外ユースケース
@@ -842,12 +888,31 @@ export function layoutPlantUmlUseCase(model: PlantUmlUseCaseModel): UseCaseLayou
       ? { x: toEl.cx, y: toEl.cy }
       : { x: toCont!.x + toCont!.width / 2, y: toCont!.y + toCont!.height / 2 };
 
-    const p1 = fromEl
-      ? clipPointToElement(fromEl, toCenter.x, toCenter.y)
-      : clipPointToBox(fromCont!, toCenter.x, toCenter.y);
-    const p2 = toEl
-      ? clipPointToElement(toEl, fromCenter.x, fromCenter.y)
-      : clipPointToBox(toCont!, fromCenter.x, fromCenter.y);
+    const isLrActorUseCase = model.direction === 'LR'
+      && fromEl && toEl
+      && fromEl.element.kind !== toEl.element.kind
+      && Math.abs(toCenter.x - fromCenter.x) > 40;
+
+    let p1: { x: number; y: number };
+    let p2: { x: number; y: number };
+    if (isLrActorUseCase && fromEl && toEl) {
+      const leftToRight = fromEl.cx < toEl.cx;
+      // 楕円は左右端、アクターは胴体左右から水平に接続し他楕円へのめり込みを防ぐ
+      const actorPortY = (el: PositionedElement) => el.y + 28;
+      p1 = fromEl.element.kind === 'actor'
+        ? { x: leftToRight ? fromEl.cx + 22 : fromEl.cx - 22, y: actorPortY(fromEl) }
+        : { x: leftToRight ? fromEl.x + fromEl.width + 2 : fromEl.x - 2, y: fromEl.cy };
+      p2 = toEl.element.kind === 'actor'
+        ? { x: leftToRight ? toEl.cx - 22 : toEl.cx + 22, y: actorPortY(toEl) }
+        : { x: leftToRight ? toEl.x - 2 : toEl.x + toEl.width + 2, y: toEl.cy };
+    } else {
+      p1 = fromEl
+        ? clipPointToElement(fromEl, toCenter.x, toCenter.y)
+        : clipPointToBox(fromCont!, toCenter.x, toCenter.y);
+      p2 = toEl
+        ? clipPointToElement(toEl, fromCenter.x, fromCenter.y)
+        : clipPointToBox(toCont!, fromCenter.x, fromCenter.y);
+    }
 
     const key = [rel.from, rel.to].sort().join('\0');
     const count = pairGroups.get(key) ?? 1;
@@ -869,7 +934,7 @@ export function layoutPlantUmlUseCase(model: PlantUmlUseCaseModel): UseCaseLayou
       && fromEl.element.kind === 'usecase'
       && toEl.element.kind === 'usecase'
       && Math.abs(fromEl.cx - toEl.cx) < 20
-      && Math.abs(fromEl.cy - toEl.cy) > 120
+      && Math.abs(fromEl.cy - toEl.cy) > 100
     ) {
       bend = 42;
     }
@@ -879,9 +944,24 @@ export function layoutPlantUmlUseCase(model: PlantUmlUseCaseModel): UseCaseLayou
     const cx = midX + nx * bend;
     const cy = midY + ny * bend;
 
-    // 二次ベジェ曲線の中点（t=0.5）
-    const labelX = 0.25 * p1.x + 0.5 * cx + 0.25 * p2.x;
-    const labelY = 0.25 * p1.y + 0.5 * cy + 0.25 * p2.y;
+    // LR モードのアクター ⇔ ユースケース間は滑らかな S 字 3 次ベジェ曲線で描画
+    let c1x: number | undefined;
+    let c1y: number | undefined;
+    let c2x: number | undefined;
+    let c2y: number | undefined;
+    let labelX = 0.25 * p1.x + 0.5 * cx + 0.25 * p2.x;
+    let labelY = 0.25 * p1.y + 0.5 * cy + 0.25 * p2.y;
+    let curved = Math.abs(bend) > 0.5;
+
+    if (isLrActorUseCase && count === 1 && Math.abs(dy) > 8) {
+      c1x = Math.round((p1.x + dx * 0.46) * 10) / 10;
+      c1y = Math.round(p1.y * 10) / 10;
+      c2x = Math.round((p2.x - dx * 0.46) * 10) / 10;
+      c2y = Math.round(p2.y * 10) / 10;
+      labelX = 0.125 * p1.x + 0.375 * c1x + 0.375 * c2x + 0.125 * p2.x;
+      labelY = 0.125 * p1.y + 0.375 * c1y + 0.375 * c2y + 0.125 * p2.y;
+      curved = true;
+    }
 
     const labelLines = formatRelationLabel(rel.label);
     const labelWidth = labelLines.length > 0
@@ -899,12 +979,16 @@ export function layoutPlantUmlUseCase(model: PlantUmlUseCaseModel): UseCaseLayou
       y2: Math.round(p2.y * 10) / 10,
       cx: Math.round(cx * 10) / 10,
       cy: Math.round(cy * 10) / 10,
+      c1x,
+      c1y,
+      c2x,
+      c2y,
       labelX: Math.round(labelX * 10) / 10,
       labelY: Math.round(labelY * 10) / 10,
       labelLines,
       labelWidth,
       labelHeight,
-      curved: Math.abs(bend) > 0.5
+      curved
     });
   }
 

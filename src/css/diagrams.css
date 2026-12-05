@@ -520,13 +520,14 @@ body[data-appearance="dark"] {
 }
 
 .exhibition-diagram-card.lucivo-plantuml-card {
-  --puml-boundary-bg: color-mix(in oklab, var(--vs-card-bg, #FFFFFF) 48%, transparent);
-  --puml-boundary-stroke: var(--vs-card-border, #94A3B8);
+  --puml-boundary-bg: color-mix(in oklab, var(--vs-card-bg, #FFFFFF) 78%, transparent);
+  --puml-boundary-stroke: color-mix(in oklab, var(--vs-c1, #2563EB) 42%, var(--vs-card-border, #64748B));
   --puml-boundary-title: var(--text-primary, #0F172A);
   --puml-actor-stroke: var(--vs-c1, #2563EB);
   --puml-actor-fill: var(--vs-card-bg, #FFFFFF);
-  --puml-uc-bg: color-mix(in oklab, var(--vs-c1, #2563EB) 14%, var(--vs-card-bg, #FFFFFF));
+  --puml-uc-bg: color-mix(in oklab, var(--vs-c1, #2563EB) 10%, var(--vs-card-bg, #FFFFFF));
   --puml-uc-stroke: var(--vs-c1, #2563EB);
+  --puml-edge-stroke: color-mix(in oklab, var(--text-primary, #1E293B) 72%, transparent);
   --puml-edge-label-bg: var(--vs-card-bg, #FFFFFF);
   --puml-edge-label-border: var(--vs-card-border, #CBD5E1);
   --puml-edge-label-text: var(--text-primary, #0F172A);

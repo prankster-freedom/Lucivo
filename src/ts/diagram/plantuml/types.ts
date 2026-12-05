@@ -115,6 +115,10 @@ export interface PositionedRelation {
   y2: number;
   cx: number;
   cy: number;
+  c1x?: number;
+  c1y?: number;
+  c2x?: number;
+  c2y?: number;
   labelX: number;
   labelY: number;
   labelLines: string[];

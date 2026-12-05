@@ -190,6 +190,47 @@ User -- L
   const xssSvg = renderPlantUmlUseCaseSvg(xssModel, layoutPlantUmlUseCase(xssModel), 'xss');
   assert.ok(!xssSvg.includes('<script>'), 'HTML tags in labels must be escaped');
 
+  // 均等折り返し（1 文字落ち防止）とアクター重心配置・S 字ベジェ曲線
+  const kumieModel = parsePlantUmlUseCase(`
+@startuml
+left to right direction
+actor 開発者 as Dev
+actor "AI エージェント" as Agent
+actor "Git リモート" as Remote
+rectangle Kumie {
+  usecase "リポジトリを登録する\\n（ベア＋パーシャルクローン）" as UC1
+  usecase "Worktree を作成・削除する" as UC2
+  usecase "スパースチェックアウトを編集・適用する" as UC3
+  usecase "作業主体・タスク・状態を割り当てる" as UC4
+  usecase "作業状況を一望する" as UC5
+  usecase "自分の状態を申告する" as UC6
+  usecase "作業文脈を取得する" as UC7
+  usecase "共有掲示板を読み書きする" as UC8
+  usecase "Orphan ブランチを閲覧する" as UC9
+}
+Dev --> UC1
+Dev --> UC2
+Dev --> UC3
+Dev --> UC4
+Dev --> UC5
+Agent --> UC6
+Agent --> UC7
+Agent --> UC8
+UC1 --> Remote
+UC5 --> Remote
+UC9 --> Remote
+@enduml
+`);
+  const kumieLayout = layoutPlantUmlUseCase(kumieModel);
+  const uc3Pos = kumieLayout.elements.find(e => e.element.id === 'UC3');
+  assert.ok(uc3Pos && uc3Pos.lines.every(l => l.length >= 3), 'wrapped lines should not leave orphan 1-2 char tail');
+  const devPos = kumieLayout.elements.find(e => e.element.id === 'Dev');
+  const agentPos = kumieLayout.elements.find(e => e.element.id === 'Agent');
+  const remotePos = kumieLayout.elements.find(e => e.element.id === 'Remote');
+  assert.ok(devPos && agentPos && remotePos);
+  assert.ok(devPos.cy < agentPos.cy, 'Dev connected to upper UCs should be placed above Agent');
+  assert.ok(kumieLayout.relations.some(r => r.c1x !== undefined && r.c2x !== undefined), 'LR actor-usecase edges should use cubic S-curves');
+
   console.log('plantuml-core.test.cjs: ALL PASS');
 }
 

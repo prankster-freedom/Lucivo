@@ -61,11 +61,11 @@ function renderContainer(pc: PositionedContainer): string {
     );
   } else {
     parts.push(
-      `<rect x="${pc.x}" y="${pc.y}" width="${pc.width}" height="${pc.height}" rx="12" ry="12" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`
+      `<rect x="${pc.x}" y="${pc.y}" width="${pc.width}" height="${pc.height}" rx="12" ry="12" fill="${fill}" stroke="${stroke}" stroke-width="1.75"/>`
     );
     const labelText = c.stereotype ? `${c.label} «${c.stereotype}»` : c.label;
     parts.push(
-      `<text x="${pc.x + 16}" y="${pc.y + 24}" fill="${titleColor}" font-size="13.5" font-weight="700" class="puml-container-title">${escapeHtml(labelText)}</text>`
+      `<text x="${pc.x + 16}" y="${pc.y + 24}" fill="${titleColor}" font-size="14.5" font-weight="700" class="puml-container-title">${escapeHtml(labelText)}</text>`
     );
   }
 
@@ -91,16 +91,16 @@ function renderActor(pe: PositionedElement): string {
   const parts: string[] = [];
   parts.push(`<g class="puml-actor" data-element-id="${escapeHtml(el.id)}">`);
   // スティックフィギュア
-  parts.push(`<circle cx="${cx}" cy="${headCy}" r="${headR}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`);
-  parts.push(`<line x1="${cx}" y1="${neckY}" x2="${cx}" y2="${hipY}" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`);
-  parts.push(`<line x1="${cx - 14}" y1="${armY}" x2="${cx + 14}" y2="${armY}" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`);
-  parts.push(`<line x1="${cx}" y1="${hipY}" x2="${cx - 12}" y2="${footY}" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`);
-  parts.push(`<line x1="${cx}" y1="${hipY}" x2="${cx + 12}" y2="${footY}" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`);
+  parts.push(`<circle cx="${cx}" cy="${headCy}" r="${headR}" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>`);
+  parts.push(`<line x1="${cx}" y1="${neckY}" x2="${cx}" y2="${hipY}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>`);
+  parts.push(`<line x1="${cx - 14}" y1="${armY}" x2="${cx + 14}" y2="${armY}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>`);
+  parts.push(`<line x1="${cx}" y1="${hipY}" x2="${cx - 12}" y2="${footY}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>`);
+  parts.push(`<line x1="${cx}" y1="${hipY}" x2="${cx + 12}" y2="${footY}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>`);
 
-  let textStartY = footY + 18;
+  let textStartY = footY + 19;
   if (el.stereotype) {
     parts.push(
-      `<text x="${cx}" y="${textStartY}" text-anchor="middle" fill="${textColor}" font-size="11" font-style="italic" opacity="0.82">«${escapeHtml(el.stereotype)}»</text>`
+      `<text x="${cx}" y="${textStartY}" text-anchor="middle" fill="${textColor}" font-size="11.5" font-style="italic" opacity="0.82">«${escapeHtml(el.stereotype)}»</text>`
     );
     textStartY += 16;
   }
@@ -109,8 +109,8 @@ function renderActor(pe: PositionedElement): string {
       pe.lines,
       cx,
       textStartY,
-      18,
-      `text-anchor="middle" fill="${textColor}" font-size="13" font-weight="600" class="puml-actor-label"`
+      19,
+      `text-anchor="middle" fill="${textColor}" font-size="14" font-weight="700" class="puml-actor-label"`
     )
   );
   parts.push('</g>');
@@ -126,19 +126,19 @@ function renderUseCase(pe: PositionedElement): string {
 
   const rx = Math.round((pe.width / 2) * 10) / 10;
   const ry = Math.round((pe.height / 2) * 10) / 10;
-  const lineHeight = 18;
+  const lineHeight = 19;
   const stereoOffset = el.stereotype ? 15 : 0;
   const totalTextH = pe.lines.length * lineHeight + stereoOffset;
-  let startY = Math.round(pe.cy - totalTextH / 2 + 13);
+  let startY = Math.round(pe.cy - totalTextH / 2 + 14);
 
   const parts: string[] = [];
   parts.push(`<g class="puml-usecase" data-element-id="${escapeHtml(el.id)}">`);
   parts.push(
-    `<ellipse cx="${pe.cx}" cy="${pe.cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="1.75"/>`
+    `<ellipse cx="${pe.cx}" cy="${pe.cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`
   );
   if (el.stereotype) {
     parts.push(
-      `<text x="${pe.cx}" y="${startY}" text-anchor="middle" fill="${textColor}" font-size="11" font-style="italic" opacity="0.78">«${escapeHtml(el.stereotype)}»</text>`
+      `<text x="${pe.cx}" y="${startY}" text-anchor="middle" fill="${textColor}" font-size="11.5" font-style="italic" opacity="0.78">«${escapeHtml(el.stereotype)}»</text>`
     );
     startY += 16;
   }
@@ -148,7 +148,7 @@ function renderUseCase(pe: PositionedElement): string {
       pe.cx,
       startY,
       lineHeight,
-      `text-anchor="middle" fill="${textColor}" font-size="13" font-weight="500" class="puml-usecase-label"`
+      `text-anchor="middle" fill="${textColor}" font-size="14" font-weight="600" class="puml-usecase-label"`
     )
   );
   parts.push('</g>');
@@ -211,14 +211,16 @@ function renderRelation(pr: PositionedRelation, scopeId: string): string {
       ? ` marker-end="url(#${scopeId}-tri-end)"`
       : '';
 
-  const d = pr.curved
-    ? `M ${pr.x1} ${pr.y1} Q ${pr.cx} ${pr.cy} ${pr.x2} ${pr.y2}`
-    : `M ${pr.x1} ${pr.y1} L ${pr.x2} ${pr.y2}`;
+  const d = pr.c1x !== undefined && pr.c1y !== undefined && pr.c2x !== undefined && pr.c2y !== undefined
+    ? `M ${pr.x1} ${pr.y1} C ${pr.c1x} ${pr.c1y}, ${pr.c2x} ${pr.c2y}, ${pr.x2} ${pr.y2}`
+    : pr.curved
+      ? `M ${pr.x1} ${pr.y1} Q ${pr.cx} ${pr.cy} ${pr.x2} ${pr.y2}`
+      : `M ${pr.x1} ${pr.y1} L ${pr.x2} ${pr.y2}`;
 
   const parts: string[] = [];
   parts.push(`<g class="puml-relation puml-relation-${rel.style}" data-relation-id="${escapeHtml(rel.id)}">`);
   parts.push(
-    `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="1.6"${dashAttr}${markerStart}${markerEnd}/>`
+    `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="1.75"${dashAttr}${markerStart}${markerEnd}/>`
   );
 
   if (pr.labelLines.length > 0) {
