@@ -84,6 +84,9 @@ export function setupMarkedBlocks(): void {
             }
             return `${createDiagramFrameHtml(token.index, state.isVisualMode, null, 'structurizr')}\n`;
           }
+          if (token.kind === 'plantuml') {
+            return `${createDiagramFrameHtml(token.index, state.isVisualMode, null, 'plantuml')}\n`;
+          }
           return `${createDiagramFrameHtml(token.index, state.isVisualMode, token.curve)}\n`;
         }
       }
@@ -113,7 +116,12 @@ export function setupMarkedBlocks(): void {
         const safeLang = rawLang.replace(/[^a-zA-Z0-9_+-]/g, '');
         const classAttr = safeLang ? ` class="language-${escapeHtml(safeLang)}"` : '';
         const text = String(token.text || '').replace(/\n$/, '');
-        return `<pre><code${classAttr}>${highlightCodeSyntax(text, safeLang)}\n</code></pre>\n`;
+        const preHtml = `<pre><code${classAttr}>${highlightCodeSyntax(text, safeLang)}\n</code></pre>\n`;
+        if ((token as any).plantUmlFallback) {
+          const notice = escapeHtml(t('render.plantumlUseCaseOnly'));
+          return `<div class="lucivo-plantuml-fallback"><div class="lucivo-plantuml-fallback-notice" role="note">${notice}</div>${preHtml}</div>\n`;
+        }
+        return preHtml;
       }
     }
   });

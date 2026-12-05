@@ -377,5 +377,6 @@ export const en: I18nDict = {
   'render.slabSavedToast': 'Image saved',
   'render.slabExportedToast': 'Slab image saved',
   'render.slabExportFailedToast': 'Failed to export image',
-  'render.structurizrWebOnly': 'Structurizr DSL — Diagram rendering is available in the Web edition'
+  'render.structurizrWebOnly': 'Structurizr DSL — Diagram rendering is available in the Web edition',
+  'render.plantumlUseCaseOnly': 'PlantUML — Only use case diagrams are rendered'
 };

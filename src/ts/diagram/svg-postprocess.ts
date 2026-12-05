@@ -425,17 +425,21 @@ export function createDiagramFrameHtml(
   index: number,
   isVisual: boolean,
   curve: string | null = null,
-  kind: 'mermaid' | 'structurizr' = 'mermaid'
+  kind: 'mermaid' | 'structurizr' | 'plantuml' = 'mermaid'
 ): string {
   const isC4 = kind === 'structurizr';
+  const isPuml = kind === 'plantuml';
   const cardClass = (isVisual ? `exhibition-diagram-card infographic-bg-${state.infographicStyle}` : 'diagram-frame')
-    + (isC4 ? ' lucivo-structurizr-card' : '');
+    + (isC4 ? ' lucivo-structurizr-card' : '')
+    + (isPuml ? ' lucivo-plantuml-card' : '');
   const headerClass = isVisual ? 'exhibition-diagram-header' : 'diagram-frame-header';
   const viewportClass = isVisual ? 'exhibition-viewport' : 'diagram-viewport';
   const badgeLabel = isC4
     ? (isVisual ? `C4 ARCHITECTURE // 0${index + 1}` : `STRUCTURIZR 0${index + 1}`)
-    : (isVisual ? `INFOGRAPHIC // 0${index + 1}` : `DIAGRAM 0${index + 1}`);
-  const curvePicker = (!isC4 && curve)
+    : isPuml
+      ? (isVisual ? `USE CASE // 0${index + 1}` : `PLANTUML 0${index + 1}`)
+      : (isVisual ? `INFOGRAPHIC // 0${index + 1}` : `DIAGRAM 0${index + 1}`);
+  const curvePicker = (!isC4 && !isPuml && curve)
     ? `<div class="pill-container mr-1.5" role="group" aria-label="${t('curve.groupAria')}">${Object.keys(CURVE_LABELS).map(key =>
         `<button type="button" data-curve="${key}" data-index="${index}" aria-pressed="${key === curve}" class="edge-curve-btn pill-btn text-[10px]${key === curve ? ' is-active' : ''}">${t(`curve.${key}` as any)}</button>`).join('')}</div>`
     : '';

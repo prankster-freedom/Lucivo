@@ -375,7 +375,8 @@ export const ja = {
   'render.slabSavedToast': '画像を保存しました',
   'render.slabExportedToast': 'スラブ画像を保存しました',
   'render.slabExportFailedToast': '画像のエクスポートに失敗しました',
-  'render.structurizrWebOnly': 'Structurizr DSL — 図の表示は Web 版で対応'
+  'render.structurizrWebOnly': 'Structurizr DSL — 図の表示は Web 版で対応',
+  'render.plantumlUseCaseOnly': 'PlantUML — ユースケース図のみ図描画に対応'
 } as const;
 
 export type I18nKey = keyof typeof ja;

@@ -485,3 +485,141 @@ body[data-appearance="dark"] .c4-error-title {
   white-space: nowrap;
 }
 
+/* ==========================================================================
+   PlantUML ユースケース図（FR-PLANTUML-001〜003, ARC-PLANTUML-003）
+   ========================================================================== */
+:root {
+  --puml-bg: transparent;
+  --puml-boundary-bg: rgba(148, 163, 184, 0.08);
+  --puml-boundary-stroke: #64748B;
+  --puml-boundary-title: var(--text-primary, #0F172A);
+  --puml-actor-stroke: var(--accent, #2563EB);
+  --puml-actor-fill: var(--panel-bg, #FFFFFF);
+  --puml-actor-text: var(--text-primary, #0F172A);
+  --puml-uc-bg: color-mix(in oklab, var(--accent, #2563EB) 8%, var(--panel-bg, #FFFFFF));
+  --puml-uc-stroke: var(--accent, #2563EB);
+  --puml-uc-text: var(--text-primary, #0F172A);
+  --puml-edge-stroke: #475569;
+  --puml-edge-label-bg: var(--panel-bg, #FFFFFF);
+  --puml-edge-label-border: var(--border-subtle, #CBD5E1);
+  --puml-edge-label-text: var(--text-secondary, #334155);
+  --puml-marker-bg: var(--panel-bg, #FFFFFF);
+  --puml-note-bg: #FEF9C3;
+  --puml-note-stroke: #CA8A04;
+  --puml-note-text: #422006;
+  --puml-title-text: var(--text-primary, #0F172A);
+}
+
+body[data-appearance="dark"] {
+  --puml-boundary-bg: rgba(148, 163, 184, 0.09);
+  --puml-boundary-stroke: #94A3B8;
+  --puml-edge-stroke: #94A3B8;
+  --puml-note-bg: rgba(234, 179, 8, 0.16);
+  --puml-note-stroke: #EAB308;
+  --puml-note-text: #FEF08A;
+}
+
+.exhibition-diagram-card.lucivo-plantuml-card {
+  --puml-boundary-bg: color-mix(in oklab, var(--vs-card-bg, #FFFFFF) 48%, transparent);
+  --puml-boundary-stroke: var(--vs-card-border, #94A3B8);
+  --puml-boundary-title: var(--text-primary, #0F172A);
+  --puml-actor-stroke: var(--vs-c1, #2563EB);
+  --puml-actor-fill: var(--vs-card-bg, #FFFFFF);
+  --puml-uc-bg: color-mix(in oklab, var(--vs-c1, #2563EB) 14%, var(--vs-card-bg, #FFFFFF));
+  --puml-uc-stroke: var(--vs-c1, #2563EB);
+  --puml-edge-label-bg: var(--vs-card-bg, #FFFFFF);
+  --puml-edge-label-border: var(--vs-card-border, #CBD5E1);
+  --puml-edge-label-text: var(--text-primary, #0F172A);
+  --puml-marker-bg: var(--vs-card-bg, #FFFFFF);
+}
+
+.lucivo-puml-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.lucivo-puml-warnings-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in oklab, var(--panel-sub) 78%, transparent);
+}
+
+.puml-warning-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: rgba(245, 158, 11, 0.12);
+  color: #B45309;
+  cursor: pointer;
+}
+body[data-appearance="dark"] .puml-warning-badge {
+  color: #FCD34D;
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.puml-warning-list {
+  width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--panel-bg);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.puml-warn-line {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #B45309;
+  margin-right: 6px;
+}
+body[data-appearance="dark"] .puml-warn-line {
+  color: #FCD34D;
+}
+
+.puml-error-panel {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+.puml-error-title {
+  font-weight: 700;
+  color: #DC2626;
+  margin-bottom: 4px;
+}
+body[data-appearance="dark"] .puml-error-title {
+  color: #F87171;
+}
+.puml-error-message {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.lucivo-plantuml-fallback {
+  margin: 1rem 0;
+}
+.lucivo-plantuml-fallback-notice {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--panel-sub);
+  color: var(--text-secondary);
+}
+
