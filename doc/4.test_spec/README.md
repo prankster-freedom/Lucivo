@@ -8,18 +8,19 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 
 テスト仕様は、要求・アーキテクチャ・詳細設計と同じ **9 ドメイン＋横断 2 領域（`DELIVERY`・`PERFORMANCE`）** で分ける（[doc/README.md](../README.md) 4.2）。各テストケースには `design` スキルの 4 分類（`Unit` / `Integration Contract` / `Boundary` / `Behavior`）および上流 ID（`FR-*` / `NFR-*` / `ARC-*` / `DD-*` / `DTP-*`）を紐付ける。
 
-| ドメイン / 領域 | テスト仕様                         | 対応する詳細設計                                                 | 主なテストコード                                       |
-| :-------------- | :--------------------------------- | :--------------------------------------------------------------- | :----------------------------------------------------- |
-| `WORKSPACE`     | [workspace.md](workspace.md)       | [workspace.md](../3.sw_design_notes/features/workspace.md)       | `tests/e2e/workspace.cjs`, `tests/analytics.test.cjs`  |
-| `FILEIO`        | [file-io.md](file-io.md)           | [file-io.md](../3.sw_design_notes/features/file-io.md)           | `tests/e2e/file-io/*.cjs`, `tests/url-loader.test.cjs` |
-| `MARKDOWN`      | [markdown.md](markdown.md)         | [markdown.md](../3.sw_design_notes/features/markdown.md)         | `tests/e2e/markdown.cjs`, `tests/document-model.test.cjs` |
-| `MERMAID`       | [mermaid.md](mermaid.md)           | [mermaid.md](../3.sw_design_notes/features/mermaid.md)           | `tests/e2e/mermaid/*.cjs`                              |
-| `STRUCTURIZR`   | [structurizr.md](structurizr.md)   | [structurizr.md](../3.sw_design_notes/features/structurizr.md)   | `tests/e2e/structurizr.cjs`, `tests/structurizr-core.test.cjs` |
-| `VISUAL`        | [visual.md](visual.md)             | [visual.md](../3.sw_design_notes/features/visual.md)             | `tests/e2e/visual/*.cjs`                               |
-| `STAGE`         | [stage.md](stage.md)               | [stage.md](../3.sw_design_notes/features/stage.md)               | `tests/e2e/stage/*.cjs`                                |
+| ドメイン / 領域 | テスト仕様                       | 対応する詳細設計                                           | 主なテストコード                                       |
+| :-------------- | :------------------------------- | :--------------------------------------------------------- | :----------------------------------------------------- |
+| `WORKSPACE`     | [workspace.md](workspace.md)     | [workspace.md](../3.sw_design_notes/features/workspace.md) | `tests/e2e/workspace.cjs`, `tests/analytics.test.cjs`  |
+| `FILEIO`        | [file-io.md](file-io.md)         | [file-io.md](../3.sw_design_notes/features/file-io.md)     | `tests/e2e/file-io/*.cjs`, `tests/url-loader.test.cjs` |
+| `MARKDOWN`      | [markdown.md](markdown.md)       | [markdown.md](../3.sw_design_notes/features/markdown.md)   | `tests/e2e/markdown.cjs`, `tests/document-model.test.cjs` |
+| `MERMAID`       | [mermaid.md](mermaid.md)         | [mermaid.md](../3.sw_design_notes/features/mermaid.md)     | `tests/e2e/mermaid/*.cjs`                              |
+| `STRUCTURIZR`   | [structurizr.md](structurizr.md) | [structurizr.md](../3.sw_design_notes/features/structurizr.md) | `tests/e2e/structurizr.cjs`, `tests/structurizr-core.test.cjs` |
+| `PLANTUML`      | [plantuml.md](plantuml.md)       | [plantuml.md](../3.sw_design_notes/features/plantuml.md)   | `tests/e2e/plantuml.cjs`, `tests/plantuml-core.test.cjs` |
+| `VISUAL`        | [visual.md](visual.md)           | [visual.md](../3.sw_design_notes/features/visual.md)       | `tests/e2e/visual/*.cjs`                               |
+| `STAGE`         | [stage.md](stage.md)             | [stage.md](../3.sw_design_notes/features/stage.md)         | `tests/e2e/stage/*.cjs`                                |
 | `PRESENTMODE`   | [modes/README.md](modes/README.md) | [modes/README.md](../3.sw_design_notes/features/modes/README.md) | `tests/e2e/present-modes.cjs`, `tests/e2e/modes/*.cjs` |
-| `I18N`          | [i18n.md](i18n.md)                 | [i18n.md](../3.sw_design_notes/features/i18n.md)                 | `tests/e2e/i18n.cjs`, `tests/build-html-pages.test.cjs` |
-| `DELIVERY`（横断） | [delivery.md](delivery.md)      | [delivery.md](../3.sw_design_notes/features/delivery.md)         | `tests/e2e/delivery.cjs`, `tests/build-color-tone-tables.test.cjs`, `tests/check-doc-quality.test.cjs`, `tests/check-traceability.test.cjs` |
+| `I18N`          | [i18n.md](i18n.md)               | [i18n.md](../3.sw_design_notes/features/i18n.md)           | `tests/e2e/i18n.cjs`, `tests/build-html-pages.test.cjs` |
+| `DELIVERY`（横断） | [delivery.md](delivery.md)    | [delivery.md](../3.sw_design_notes/features/delivery.md)   | `tests/e2e/delivery.cjs`, `tests/build-color-tone-tables.test.cjs`, `tests/check-doc-quality.test.cjs`, `tests/check-traceability.test.cjs` |
 | `PERFORMANCE`（横断） | [performance.md](performance.md) | [workspace.md](../3.sw_design_notes/features/workspace.md), [markdown.md](../3.sw_design_notes/features/markdown.md) | `tests/e2e/performance/*.cjs` |
 
 - 旧 TC ID との対応表: [tc-id-migration.md](tc-id-migration.md)
