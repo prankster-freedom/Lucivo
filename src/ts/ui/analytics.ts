@@ -18,8 +18,6 @@ export type UiFeature =
   | 'print'
   | 'language'
   | 'appearance'
-  | 'stage_show'
-  | 'file_action'
   | 'front_matter'
   | 'animation'
   | 'ambient_effects';

@@ -9,7 +9,7 @@ import { watchFile } from './file-watch';
 import { applyUpdateCheckState, checkForUpdate } from './update-check';
 import { setupPresentModes } from './present-modes';
 import { trackUiAction } from './analytics';
-import { DROPPABLE_FILE_PATTERN, runtime } from './state';
+import { DROPPABLE_FILE_PATTERN, normalizeVisualLayout, runtime, state } from './state';
 import { makeInputFolder, scanEntryDirectory } from './folder-store';
 import {
   HEADER_MENUS,
@@ -90,7 +90,6 @@ export function saveMarkdownFile() {
   const text = document.getElementById('markdown-editor').value;
   downloadBlob(text, runtime.currentFileName, 'text/markdown;charset=utf-8');
   runtime.lastLoadedMarkdown = text;
-  trackUiAction('file_action', 'save_markdown');
   // ブラウザは UTF-8 でしか書き出せないため、元の文字コードと違うときは知らせる（DD-FILEIO-061）
   showToast(isUtf8Family(runtime.currentFileEncoding)
     ? t('file.savedToast', { name: runtime.currentFileName })
@@ -167,27 +166,21 @@ export function setupFileMenu() {
   const fileMenu = document.getElementById('file-menu');
   document.getElementById('menu-open-markdown').onclick = () => {
     closeHeaderMenus();
-    trackUiAction('file_action', 'open_file');
     void openMarkdownFileWithPicker(input);
   };
   document.getElementById('menu-open-folder').onclick = () => {
     closeHeaderMenus();
-    trackUiAction('file_action', 'open_folder');
     openFolder();
   };
   document.getElementById('menu-open-recent-folder').onclick = () => {
     closeHeaderMenus();
-    trackUiAction('file_action', 'open_folder');
     reopenRecentFolder();
   };
   fileMenu.querySelectorAll('[data-sample-file]').forEach((btn: any) => {
     btn.onclick = () => {
       const fileName = btn.getAttribute('data-sample-file');
       closeHeaderMenus();
-      if (fileName) {
-        trackUiAction('file_action', 'open_sample');
-        loadBundledSample(fileName);
-      }
+      if (fileName) loadBundledSample(fileName);
     };
   });
   // 起動画面（.empty-guide）の同梱サンプルのカード（FR-FILEIO-001, FR-I18N-003）。href はコピーや別タブのためで、通常のクリックはアプリ内で読み込む。
@@ -201,7 +194,6 @@ export function setupFileMenu() {
     if (!fileName) return;
     event.preventDefault();
     const visualMode = target.getAttribute('data-empty-mode') === 'visual';
-    trackUiAction('file_action', 'open_sample');
     void loadBundledSample(fileName, { pushHistory: true, visualMode });
   });
   // 起動画面（.empty-guide）の公開 URL 貼り付けフォーム（FR-FILEIO-013, #373）
@@ -219,7 +211,6 @@ export function setupFileMenu() {
     }
     if (submitBtn?.disabled) return;
     if (submitBtn) submitBtn.disabled = true;
-    trackUiAction('file_action', 'open_url');
     void loadMarkdownFromPublicUrl(rawUrl, { pushHistory: true }).finally(() => {
       if (submitBtn) submitBtn.disabled = false;
     });
@@ -236,7 +227,7 @@ export function setupFileMenu() {
   });
   document.getElementById('menu-print').onclick = async () => {
     closeHeaderMenus();
-    trackUiAction('print', 'menu');
+    trackUiAction('print', state.isVisualMode ? normalizeVisualLayout(state.visualLayout) : 'fast');
     if (window.LucivoStructurizr && typeof window.LucivoStructurizr.ensureAllViewsRendered === 'function') {
       try {
         await window.LucivoStructurizr.ensureAllViewsRendered();

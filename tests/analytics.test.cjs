@@ -288,7 +288,7 @@ function loadAnalyticsModule(versionString) {
   const { exports: mod, window: win } = loadAnalyticsModule('1.1.0-canary (build id: 777)');
   assert.strictEqual(mod.trackUiAction('visual_layout', 'a4-portrait-2col'), true);
   assert.strictEqual(mod.trackUiAction('editor_lock', 'edit'), true);
-  assert.strictEqual(mod.trackUiAction('print', 'menu'), true);
+  assert.strictEqual(mod.trackUiAction('print', 'a4-portrait-2col'), true);
   assert.strictEqual(mod.trackUiAction('language', 'en'), true);
 
   // runWithoutUiTracking 内は ui_action を抑止し、ネストや例外後も正常復帰する
@@ -312,7 +312,7 @@ function loadAnalyticsModule(versionString) {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(win.dataLayer)), [
     { event: 'ui_action', release_channel: 'preview', ui_feature: 'visual_layout', ui_value: 'a4-portrait-2col' },
     { event: 'ui_action', release_channel: 'preview', ui_feature: 'editor_lock', ui_value: 'edit' },
-    { event: 'ui_action', release_channel: 'preview', ui_feature: 'print', ui_value: 'menu' },
+    { event: 'ui_action', release_channel: 'preview', ui_feature: 'print', ui_value: 'a4-portrait-2col' },
     { event: 'ui_action', release_channel: 'preview', ui_feature: 'language', ui_value: 'en' },
     { event: 'ui_action', release_channel: 'preview', ui_feature: 'stage_mode', ui_value: 'visual' }
   ]);
@@ -328,17 +328,16 @@ function loadAnalyticsModule(versionString) {
   const fmSrc = fs.readFileSync(path.join(ROOT, 'src', 'ts', 'ui', 'file-menu.ts'), 'utf8');
   assert.ok(fmSrc.includes("trackUiAction('editor_lock', 'edit')"));
   assert.ok(fmSrc.includes("trackUiAction('editor_lock', 'readonly')"));
-  assert.ok(fmSrc.includes("trackUiAction('print', 'menu')"));
+  assert.ok(fmSrc.includes("trackUiAction('print', state.isVisualMode ? normalizeVisualLayout(state.visualLayout) : 'fast')"));
   assert.ok(fmSrc.includes("trackUiAction('language', next)"));
-  assert.ok(fmSrc.includes("trackUiAction('file_action', 'open_file')"));
-  assert.ok(fmSrc.includes("trackUiAction('file_action', 'save_markdown')"));
+  assert.ok(!fmSrc.includes("'file_action'"));
 
   const pmSrc = fs.readFileSync(path.join(ROOT, 'src', 'ts', 'ui', 'present-modes.ts'), 'utf8');
   assert.ok(pmSrc.includes('runWithoutUiTracking('));
 
   const shSrc = fs.readFileSync(path.join(ROOT, 'src', 'ts', 'ui', 'stage-host.ts'), 'utf8');
   assert.ok(shSrc.includes('runWithoutUiTracking('));
-  assert.ok(shSrc.includes("trackUiAction('stage_show', 'enter')"));
+  assert.ok(shSrc.includes("trackWebEvent('present_mode_select', { present_mode: 'stage-show' })"));
 }
 
 console.log('analytics.test.cjs: all assertions passed');
