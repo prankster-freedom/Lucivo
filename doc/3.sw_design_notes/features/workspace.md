@@ -65,10 +65,10 @@ flowchart TD
 
 ## 描画先の管理
 
-| ID               | 項目           | 設計                                                                                                                                | 対応する要求                                   |
-| :--------------- | :------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------- |
-| DD-WORKSPACE-010 | 非表示側の破棄 | `renderApp()` は、表示しない側のコンテナ（高速モードの `#standard-doc-container` または `#visual-stage-container`）の中身を空にする | `FR-MARKDOWN-001`, `FR-MERMAID-002`, `NFR-004` |
-| DD-WORKSPACE-011 | 描画世代       | `renderApp()` を呼ぶたびに `renderGeneration` を 1 増やし、`processDirtyBlocks()` に描画開始時の世代・コンテナ・モードを渡す。`mermaid.render()` の前後で世代が変わっていれば、結果を DOM にもキャッシュにも反映せずに終了する | `FR-MARKDOWN-001`, `FR-MERMAID-002`, `NFR-002` |
+| ID               | 項目                 | 設計 | 対応する要求 |
+| :--------------- | :------------------- | :--- | :----------- |
+| DD-WORKSPACE-010 | 非表示側の破棄       | `renderApp()` は、表示しない側のコンテナ（高速モードの `#standard-doc-container` または `#visual-stage-container`）の中身を空にする（高速モード切替時は描画完了済みの `prevVisCache` を DOM から切り離した状態でメモリに保持し、Visual 再切替時に再接続・差分利用できるようにする） | `FR-MARKDOWN-001`, `FR-MERMAID-002`, `NFR-004`, `NFR-007` |
+| DD-WORKSPACE-011 | 描画世代             | `renderApp()` を呼ぶたびに `renderGeneration` を 1 増やし、`processDirtyBlocks()` に描画開始時の世代・コンテナ・モードを渡す。`mermaid.render()` の前後で世代が変わっていれば、結果を DOM にもキャッシュにも反映せずに終了する | `FR-MARKDOWN-001`, `FR-MERMAID-002`, `NFR-002` |
 | DD-WORKSPACE-012 | 書き込み先の探索範囲 | 描画結果の書き込み先と、カードのボタン（Fit / 1:1 / PNG / SVG / Expand）の操作対象は、描画開始時のコンテナの中から探す（`document` 全体から探さない） | `FR-MARKDOWN-001`, `FR-MERMAID-002`, `FR-MERMAID-004` |
 
 - **背景（不具合の原因）**: 以前は表示しない側のコンテナに図が残っていた。このため、`document.querySelector('[data-stage-index=N]')` が非表示側のカードを先に見つけ、Visualモードへの初回の切り替えで、描画結果が非表示の高速モード側に書き込まれていた。その結果、Visualモード側のカードが「描画中」のまま残った。DD-WORKSPACE-010 と DD-WORKSPACE-012 で再発を防ぐ。
@@ -169,7 +169,7 @@ flowchart TD
 | DD-WORKSPACE-080 | 表示領域に近い図の優先描画       | `processDirtyBlocks()` は未描画ブロックの配列から、毎図の描画前に `#preview-scroll` の表示領域と交差している図（上から順）、次いで表示領域の中心に近い図を選んで描画する（`pickNextDirtyBlockIndex()`）。途中でスクロールされても次の 1 図から新しい可視領域が優先される |
 | DD-WORKSPACE-081 | メインスレッドへの譲歩           | 図を 1 つ描くごとに `yieldToMain()`（`scheduler.yield()`、未対応ブラウザは `setTimeout(0)`）でブラウザへ制御を返し、長いタスクを分割して入力・スクロールを止めない。譲歩の前後で描画世代（`isStale()`）を検査し、再描画・モード切替が起きたら古い描画を中断する |
 | DD-WORKSPACE-082 | 画面外ブロックの描画省略（#238） | 高速モードで直下の要素が 200 ブロック以上の長い文書のみ `#standard-doc-container` に `.has-content-visibility` を付与し、初期表示領域（先頭 24 要素）を除く `:nth-child(n+25)` に `content-visibility: auto` と `contain-intrinsic-size: auto none auto <高さ>`（通常 80px・表/コード 200px・図 360px）を適用する。印刷時（`@media print`）は `content-visibility: visible !important` に戻し、Split 追従時は実高さ確定後に 1 フレーム補正を行う |
-| DD-WORKSPACE-083 | 高速モード・Visualモードの差分再描画（#235, #251, #329） | 高速モードでは `buildStdBlockGroups()` で HTML タグ開閉の均衡を保った論理ブロック単位へ、Visualモードでは `buildVisSlabGroups()` で `h2` 区切りの章（スラブ）単位へ分け、脚注を含む文書でも先頭・末尾の未変更グループ（`prefix` / `suffix`）の DOM ノードを残したまま、変更があった中央区間だけを HTML 化・サニタイズ・後処理して差し替える。脚注参照に割り当てられた番号（`num:occ:seg`）は差分キーに含め、章・末尾の脚注一覧トークン（`__isFootnotes`）は閉じタグのない `<hr>` を含む自己完結ブロックとして扱う。各ブロック／スラブ生成時に `[data-src-line]` 見出し要素配列（`headingEls`）をキャッシュし、後続見出しの行番号更新と追従目次（`followIndex`）の再構築を全文 DOM 走査（`querySelectorAll`）なしで行う。Visualモードの見出しテキスト抽出（`headingTokenText()`）はインライン記法を含まない見出しで DOMPurify・DOM 生成を省略し、H2 改題時は表紙（`.exhibition-hero`）の DOM を作り直さず目次項目の文字列のみ更新する。参照リンク定義（`parsed.links`）変化・図数変化・未完了図あり・モード/外観切替・HTML タグ不均衡時は全体再描画へフォールバックする。入力デバウンスは前回の描画時間に応じて 120〜250ms に適応させる |
+| DD-WORKSPACE-083 | 高速モード・Visualモードの差分再描画（#235, #251, #329, #559） | 高速モードでは `buildStdBlockGroups()` で HTML タグ開閉の均衡を保った論理ブロック単位へ、Visualモードでは `buildVisSlabGroups()` で `h2` 区切りの章（スラブ）単位へ分け、脚注を含む文書でも先頭・末尾の未変更グループ（`prefix` / `suffix`）の DOM ノードを残したまま、変更があった中央区間だけを HTML 化・サニタイズ・後処理して差し替える。Visualモードの複数スラブ構築時はセパレータ付き 1 回の一括 `DOMPurify.sanitize` と HTML 再パースを介さない直接 DOM 構築（`buildVisualSlabElementFromContainer()`）を用い、高速モードとの往復時も切り離した完了済み `prevVisCache` を再接続して未変更スラブを再利用する（冊子で追い込み中のスラブも `releaseTucked()` を基準ノード探索前に呼んで差分適用を維持し、本文のみ変更時は未変更表紙のページ割り再計算を省く）。脚注参照に割り当てられた番号（`num:occ:seg`）は差分キーに含め、章・末尾の脚注一覧トークン（`__isFootnotes`）は閉じタグのない `<hr>` を含む自己完結ブロックとして扱う。各ブロック／スラブ生成時に `[data-src-line]` 見出し要素配列（`headingEls`）をキャッシュし、後続見出しの行番号更新と追従目次（`followIndex`）の再構築を全文 DOM 走査（`querySelectorAll`）なしで行う。Visualモードの見出しテキスト抽出（`headingTokenText()`）はインライン記法を含まない見出しで DOMPurify・DOM 生成を省略し、H2 改題時は表紙（`.exhibition-hero`）の DOM を作り直さず目次項目の文字列のみ更新する。参照リンク定義（`parsed.links`）変化・図数変化・未完了図あり・外観/スタイル/トーン/言語切替・HTML タグ不均衡時は全体再描画へフォールバックする。入力デバウンスは前回の描画時間に応じて 120〜250ms に適応させる |
 
 ## 通常閲覧画面のキーボードナビゲーション
 
