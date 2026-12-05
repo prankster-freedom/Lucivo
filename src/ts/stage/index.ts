@@ -67,6 +67,8 @@ const fallbackHost: StageHost = {
   setViewMode: () => {},
   setAppearance: () => {},
   restoreVisualLayout: () => {},
+  enterShowView: () => {},
+  restoreShowView: () => {},
   getPalette: () => {
     const dark = typeof document !== 'undefined' && document.body?.dataset.appearance === 'dark';
     return (dark ? FALLBACK_LIGHT_COLORS_DARK : FALLBACK_LIGHT_COLORS).shapes;
@@ -747,18 +749,15 @@ function enterShow(): void {
     scrollTop: scroller ? scroller.scrollTop : 0,
     fullscreen: false
   };
-  if (!snap.isVisualMode) host.setVisualMode(true);
-  if (host.getSnapshot().viewMode !== 'canvas') host.setViewMode('canvas');
-  // 舞台は暗転から始める。Dark の加算で光が本来の輝きになる（DTP-SHOW-010）
-  if (host.getSnapshot().appearance !== 'dark') host.setAppearance('dark');
-
-  // どの誌面用途を閲覧中でも、ステージ発表中は実効レイアウトを slide（16:10）に切り替えて組版する（DTP-SHOW-020, DD-VISUAL-107）
+  // どの誌面用途を閲覧中でも、ステージ発表中は実効レイアウトを slide（16:10）に切り替えて組版する（DTP-SHOW-020, DD-VISUAL-107）。
+  // 先に is-stage-show を付与したうえで Visual + Canvas + Dark へ一括遷移し、二重 renderApp() と旧レイアウトでの無駄な組版を防ぐ
   document.documentElement.classList.add('is-stage-show');
+  host.enterShowView();
   show.scenes = collectScenes();
   if (!show.scenes.length) {
     document.documentElement.classList.remove('is-stage-show');
-    host.flushPageFit();
     restoreView();
+    host.flushPageFit();
     host.toast(isEn() ? 'No chapters to present' : '発表する章がありません');
     return;
   }
@@ -819,10 +818,7 @@ function onPageFit(): void {
 function restoreView(): void {
   if (!show.restore) return;
   const { appearance, viewMode, isVisualMode, visualLayout } = show.restore;
-  if (visualLayout) host.restoreVisualLayout(visualLayout);
-  if (host.getSnapshot().appearance !== appearance) host.setAppearance(appearance);
-  if (host.getSnapshot().viewMode !== viewMode) host.setViewMode(viewMode);
-  if (host.getSnapshot().isVisualMode !== isVisualMode) host.setVisualMode(isVisualMode);
+  host.restoreShowView({ appearance, viewMode, isVisualMode, visualLayout });
 }
 
 function exitShow(): void {
@@ -875,9 +871,10 @@ function exitShow(): void {
     scene.querySelectorAll<SVGSVGElement>('.exhibition-viewport > svg').forEach(svg => svg.style.removeProperty('--scene-width'));
   });
   restoreView();
-  host.flushPageFit();
-  // 発表を終えた章を、通常の表示でも見える位置に出す
-  const target: Element | undefined = host.getSnapshot().isVisualMode
+  const afterSnap = host.getSnapshot();
+  if (afterSnap.viewMode === 'editor') return;
+  // 発表を終えた章を、通常の表示でも見える位置に出す（Visual 時は collectScenes 内で flushPageFit を 1 回だけ行う）
+  const target: Element | undefined = afterSnap.isVisualMode
     ? (collectScenes()[lastIndex] || lastScene)
     : (() => {
         const std = document.getElementById('standard-doc-container');
@@ -885,7 +882,9 @@ function exitShow(): void {
         return h2s[Math.max(0, lastIndex - 1)] || h2s[0];
       })();
   if (target && target.isConnected) target.scrollIntoView({ block: 'start' });
-  host.updateAllSlabSplits(stageContainer());
+  if (afterSnap.isVisualMode && !isPageMode()) {
+    host.updateAllSlabSplits(stageContainer());
+  }
 }
 
 function mount(container: ParentNode): void {

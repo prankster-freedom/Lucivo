@@ -778,6 +778,133 @@ async function testPerfOptimizations(browser) {
     JSON.stringify({ fastFnInc, visFnInc, consoleErrors: p17.consoleErrors })
   );
   await p17.close();
+
+  // TC-PERFORMANCE-018 (#559): モード往復のスラブ DOM 再利用、表示倍率切替の再組版ゼロ、図カードヘッダー静的塗り、ステージ発表の単一描画
+  const p18 = await openApp(browser);
+  await p18.setViewportSize({ width: 1440, height: 900 });
+  await selectVisualStyle(p18, 'shapes');
+  const perf18Md = [
+    '# 応答性最適化テスト',
+    '',
+    '## 1. 図のある章',
+    '',
+    '解説の本文です。',
+    '',
+    '```mermaid',
+    'flowchart LR',
+    '  A[入力] --> B[処理] --> C[出力]',
+    '```',
+    '',
+    '## 2. 要点の章',
+    '',
+    '- 項目 A: 高速化',
+    '- 項目 B: 再組版抑止',
+    '- 項目 C: 単一描画',
+    '',
+    '## 3. 標準の章',
+    '',
+    '段落テキストです。モード往復でもスラブの DOM 参照を保持します。'
+  ].join('\n');
+  await p18.evaluate(text => {
+    const editor = document.getElementById('markdown-editor');
+    editor.value = text;
+    lastLoadedMarkdown = text;
+    renderApp();
+  }, perf18Md);
+  await p18.waitForFunction(() => !/Rendering/.test(document.getElementById('telemetry-status').textContent), null, { timeout: 60000 });
+  await p18.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
+
+  // (1) 図カードヘッダーの backdrop-filter が none で静的塗りになっていること
+  // (2) 表示倍率（fit -> width -> height -> fit）切替で data-page-fit 待ち行列が発生せずページ DOM が保持されること
+  const scaleAndHeaderCheck = await p18.evaluate(() => {
+    const header = document.querySelector('#visual-stage-container .exhibition-diagram-header');
+    const headerBlur = header ? getComputedStyle(header).backdropFilter : null;
+    const host = document.getElementById('visual-stage-container');
+    const pagesBefore = Array.from(host.querySelectorAll('.exhibition-wrap > :is(.exhibition-hero, .exhibition-slab)'));
+    let pageFitEvents = 0;
+    const onPageFit = () => { pageFitEvents++; };
+    document.addEventListener('lucivo:pagefit', onPageFit);
+    let sawPending = false;
+    for (const sc of ['width', 'height', 'fit']) {
+      document.querySelector(`#scale-menu [data-scale-id="${sc}"]`)?.click();
+      if (document.documentElement.dataset.pageFit) sawPending = true;
+    }
+    document.removeEventListener('lucivo:pagefit', onPageFit);
+    const pagesAfter = Array.from(host.querySelectorAll('.exhibition-wrap > :is(.exhibition-hero, .exhibition-slab)'));
+    const samePages = pagesBefore.length === pagesAfter.length && pagesBefore.every((el, idx) => el === pagesAfter[idx]);
+    return {
+      headerBlur,
+      sawPending,
+      pageFitEvents,
+      samePages,
+      pageCount: pagesAfter.length
+    };
+  });
+
+  // (3) 高速モード往復で非表示中は #visual-stage-container が空になり、Visual 復帰時に未変更スラブ参照が再利用されること
+  const modeRoundTrip = await p18.evaluate(() => {
+    const vis = document.getElementById('visual-stage-container');
+    const slabsBefore = Array.from(vis.querySelectorAll('.exhibition-wrap > .exhibition-slab[data-stage-no]'));
+    document.getElementById('btn-mode-fast').click();
+    const hiddenVisChildren = vis.children.length;
+    document.getElementById('btn-visual-mode').click();
+    const slabsAfter = Array.from(vis.querySelectorAll('.exhibition-wrap > .exhibition-slab[data-stage-no]'));
+    const sameSlabs = slabsBefore.length === 3 && slabsBefore.length === slabsAfter.length
+      && slabsBefore.every((el, idx) => el === slabsAfter[idx]);
+    return { hiddenVisChildren, sameSlabs };
+  });
+  await p18.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
+
+  // (4) 高速モード + Light + Split からのステージ発表開始・終了で一括サニタイズ描画（DOMPurify.sanitize）が各 1 回のみで完了し元の表示へ戻ること
+  await p18.click('#btn-mode-fast');
+  await p18.click('[data-view-mode="split"]');
+  await p18.evaluate(() => {
+    window.__sanitizeCount18 = 0;
+    const orig = DOMPurify.sanitize.bind(DOMPurify);
+    window.__origSanitize18 = DOMPurify.sanitize;
+    DOMPurify.sanitize = function (...args) {
+      window.__sanitizeCount18++;
+      return orig(...args);
+    };
+  });
+  await p18.click('#btn-stage-show');
+  await p18.waitForFunction(() => document.documentElement.classList.contains('is-stage-show') && window.LucivoStage?.showState().active, null, { timeout: 30000 });
+  const enterSanitizeCount = await p18.evaluate(() => window.__sanitizeCount18);
+  await p18.evaluate(() => { window.__sanitizeCount18 = 0; });
+  await p18.keyboard.press('Escape');
+  await p18.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 30000 });
+  const exitCheck = await p18.evaluate(() => {
+    const exitSanitizeCount = window.__sanitizeCount18;
+    if (window.__origSanitize18) {
+      DOMPurify.sanitize = window.__origSanitize18;
+      delete window.__origSanitize18;
+    }
+    delete window.__sanitizeCount18;
+    return {
+      exitSanitizeCount,
+      isVisual: Boolean(state.isVisualMode),
+      appearance: state.appearance,
+      viewMode: state.viewMode
+    };
+  });
+
+  record('TC-PERFORMANCE-018',
+    scaleAndHeaderCheck.headerBlur === 'none' &&
+    !scaleAndHeaderCheck.sawPending &&
+    scaleAndHeaderCheck.pageFitEvents === 0 &&
+    scaleAndHeaderCheck.samePages &&
+    scaleAndHeaderCheck.pageCount >= 4 &&
+    modeRoundTrip.hiddenVisChildren === 0 &&
+    modeRoundTrip.sameSlabs &&
+    enterSanitizeCount === 1 &&
+    exitCheck.exitSanitizeCount === 1 &&
+    !exitCheck.isVisual &&
+    exitCheck.appearance === 'light' &&
+    exitCheck.viewMode === 'split' &&
+    p18.consoleErrors.length === 0,
+    JSON.stringify({ scaleAndHeaderCheck, modeRoundTrip, enterSanitizeCount, exitCheck, consoleErrors: p18.consoleErrors })
+  );
+  await p18.close();
 }
 
 

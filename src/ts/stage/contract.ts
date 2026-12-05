@@ -13,12 +13,21 @@ export interface StageViewSnapshot {
   infographicStyle: string;
 }
 
+export interface StageRestoreTarget {
+  appearance: StageAppearance;
+  viewMode: string;
+  isVisualMode: boolean;
+  visualLayout: string;
+}
+
 export interface StageHost {
   getSnapshot(): StageViewSnapshot;
   setVisualMode(isVisual: boolean): void;
   setViewMode(mode: string): void;
   setAppearance(appearance: StageAppearance): void;
   restoreVisualLayout(layout: string): void;
+  enterShowView(): void;
+  restoreShowView(target: StageRestoreTarget): void;
   getPalette(): string[];
   isDocumentEmpty(): boolean;
   updateSlabSplit(slab: Element): void;

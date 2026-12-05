@@ -167,33 +167,43 @@ export function lineStartOffset(text: string, targetLine: number) {
   return offset;
 }
 
+let cachedMirror: HTMLDivElement | null = null;
+let cachedMarker: HTMLSpanElement | null = null;
+let cachedPrefixSpan: HTMLSpanElement | null = null;
+
 // textarea 内の prefix（先頭から対象行頭まで）の折り返しを考慮した上端 Y 座標を測る
 export function measureEditorLineTop(editor: HTMLTextAreaElement, prefix: string) {
   const cs = getComputedStyle(editor);
-  const mirror = document.createElement('div');
-  mirror.style.cssText = 'position:fixed;top:-9999px;left:-9999px;visibility:hidden;pointer-events:none;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;box-sizing:border-box;';
-  mirror.style.width = `${editor.clientWidth}px`;
+  if (!cachedMirror || !cachedMarker || !cachedPrefixSpan) {
+    cachedMirror = document.createElement('div');
+    cachedMirror.style.cssText = 'position:fixed;top:-9999px;left:-9999px;visibility:hidden;pointer-events:none;contain:layout style paint;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;box-sizing:border-box;';
+    cachedPrefixSpan = document.createElement('span');
+    cachedMarker = document.createElement('span');
+    cachedMarker.style.display = 'inline-block';
+    cachedMarker.style.width = '0';
+    cachedMarker.textContent = 'x';
+    cachedMirror.append(cachedPrefixSpan, cachedMarker);
+  }
+  const mirror = cachedMirror;
+  if (!mirror.isConnected) document.body.appendChild(mirror);
+  const nextWidth = `${editor.clientWidth}px`;
+  if (mirror.style.width !== nextWidth) mirror.style.width = nextWidth;
   if (cs.font) {
-    mirror.style.font = cs.font;
+    if (mirror.style.font !== cs.font) mirror.style.font = cs.font;
   } else {
     mirror.style.fontFamily = cs.fontFamily;
     mirror.style.fontSize = cs.fontSize;
     mirror.style.fontWeight = cs.fontWeight;
     mirror.style.fontStyle = cs.fontStyle;
   }
-  mirror.style.lineHeight = cs.lineHeight;
-  mirror.style.letterSpacing = cs.letterSpacing;
-  mirror.style.padding = `${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}`;
-  mirror.style.tabSize = cs.tabSize;
-  mirror.textContent = prefix;
-  const marker = document.createElement('span');
-  marker.style.display = 'inline-block';
-  marker.style.width = '0';
-  marker.textContent = 'x';
-  mirror.appendChild(marker);
-  document.body.appendChild(mirror);
-  const top = marker.offsetTop;
-  mirror.remove();
+  if (mirror.style.lineHeight !== cs.lineHeight) mirror.style.lineHeight = cs.lineHeight;
+  if (mirror.style.letterSpacing !== cs.letterSpacing) mirror.style.letterSpacing = cs.letterSpacing;
+  const nextPad = `${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}`;
+  if (mirror.style.padding !== nextPad) mirror.style.padding = nextPad;
+  if (mirror.style.tabSize !== cs.tabSize) mirror.style.tabSize = cs.tabSize;
+  cachedPrefixSpan.textContent = prefix;
+  const top = cachedMarker.offsetTop;
+  cachedPrefixSpan.textContent = '';
   return top;
 }
 

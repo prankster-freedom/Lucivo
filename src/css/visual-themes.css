@@ -145,13 +145,12 @@ body[data-appearance="dark"] .exhibition-slab :is(th, td) {
   row-gap: 6px;
   align-items: center;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid rgba(148, 163, 184, 0.25);
 }
 /* Dark ではヘッダーの文字が明るい色になるため、ヘッダーの背景を暗くする */
 body[data-appearance="dark"] .exhibition-diagram-header {
-  background: rgba(30, 41, 59, 0.92);
+  background: rgba(30, 41, 59, 0.96);
 }
 /* 札（INFOGRAPHIC // 01）は 1 行に固定し、幅が足りないときは操作バーの側を次の行へ回す（#153） */
 .exhibition-diagram-header > div:first-child {

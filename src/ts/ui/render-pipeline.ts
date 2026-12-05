@@ -2,7 +2,7 @@
 // メイン描画パイプライン（高速モード差分ブロック描画 #235、Visual モード差分スラブ描画 #251、非同期 Mermaid 描画）と図ビューポート操作
 import { fnv1aHash } from '../utils/hash';
 import { downloadBlob } from '../utils/download';
-import { t } from '../i18n';
+import { getLang, t } from '../i18n';
 import { showToast, updateStatus } from './toast';
 import { setEditorReadOnly } from './document-session';
 import { convertPlantUmlSequenceToMermaid } from '../diagram/plantuml/sequence-converter';
@@ -26,12 +26,13 @@ import {
 import { setScaleMode, type ScaleAction } from '../diagram/scale-mode';
 import {
   applyReadableFit,
+  batchUpdateSlabSplits,
   updateSlabSplit,
   postProcessSvg
 } from '../diagram/svg-postprocess';
 import { linkSplitTerms } from './split-term-links';
 import {
-  buildSingleVisualSlabHtml,
+  buildVisualSlabElementFromContainer,
   buildVisualHeroAndEndCard,
   buildVisualStageHtml,
   enhanceSingleSvgHero
@@ -468,39 +469,50 @@ function buildVisSlabGroups(
   return { groups, h1Title, agenda };
 }
 
-function renderVisualSlabElement(
-  group: VisSlabGroup,
+function renderVisualSlabElementsBatch(
+  targetGroups: VisSlabGroup[],
   links: Record<string, any>,
+  sepAttrValue: string,
   mermaidBlocks: any[],
   dirtyBlocks: any[],
   cachedKeys: Map<number, string>,
   modeTag: string,
   visContainer: HTMLElement
-): HTMLElement | null {
-  const slice: any = [...group.tokens];
-  slice.links = links;
-  const rawHtml = (group.frontMatterHtml || '') + marked.parser(slice);
+): (HTMLElement | null)[] {
+  if (targetGroups.length === 0) return [];
+  const sep = `<span data-lucivo-blk-sep="${sepAttrValue}"></span>`;
+  const rawHtml = targetGroups.map(group => {
+    const slice: any = [...group.tokens];
+    slice.links = links;
+    return (group.frontMatterHtml || '') + marked.parser(slice);
+  }).join(sep);
   const cleanHtml = sanitizeMarkdownHtml(rawHtml);
-  const slabHtml = buildSingleVisualSlabHtml(cleanHtml, group.stageNo, group.stripFirstH1);
-  if (!slabHtml) return null;
+  const batchHolder = document.createElement('div');
+  batchHolder.innerHTML = cleanHtml;
+  const buckets = splitContainerNodesBySep(batchHolder, targetGroups.length, sepAttrValue);
+  const slabTemp = document.createElement('div');
 
-  const holder = document.createElement('div');
-  holder.innerHTML = slabHtml;
-  const slabEl = holder.firstElementChild as HTMLElement | null;
-  if (!slabEl) return null;
-
-  postProcessDetachedFragment(slabEl, {
-    isVisual: true,
-    modeTag,
-    mermaidBlocks,
-    dirtyBlocks,
-    cachedKeys,
-    syncMathEmoji: false,
-    bindInteractions: bindViewportInteractions,
-    rootContainer: visContainer
+  return targetGroups.map((group, idx) => {
+    slabTemp.textContent = '';
+    const nodes = buckets[idx];
+    for (let k = 0; k < nodes.length; k++) {
+      slabTemp.appendChild(nodes[k]);
+    }
+    const slabEl = buildVisualSlabElementFromContainer(slabTemp, group.stageNo, group.stripFirstH1);
+    if (!slabEl) return null;
+    postProcessDetachedFragment(slabEl, {
+      isVisual: true,
+      modeTag,
+      mermaidBlocks,
+      dirtyBlocks,
+      cachedKeys,
+      syncMathEmoji: false,
+      bindInteractions: bindViewportInteractions,
+      rootContainer: visContainer
+    });
+    enhanceSingleSvgHero(slabEl);
+    return slabEl;
   });
-  enhanceSingleSvgHero(slabEl);
-  return slabEl;
 }
 
 function updateVisualSlabHeadingLines(entry: VisSlabEntry, nextLines: number[]) {
@@ -550,10 +562,14 @@ export function renderApp() {
   // 高速モードの差分ブロック再描画（#235, DD-WORKSPACE-083）
   let usedIncremental = false;
   let visualPatchedScopes: HTMLElement[] | null = null;
+  let visHeroChanged = false;
 
   if (!isVisual && !isEmpty) {
-    runtime.prevVisCache = null;
-    runtime.visPendingGeneration = 0;
+    // 非表示側コンテナは空にする（DD-WORKSPACE-010）が、描画完了済みの prevVisCache はメモリに保持してモード往復で再利用する
+    if (runtime.visPendingGeneration !== 0) {
+      runtime.prevVisCache = null;
+      runtime.visPendingGeneration = 0;
+    }
     resetStageLights();
     const groups = buildStdBlockGroups(tokensToKeep, frontMatterHtml, generation);
     if (groups) {
@@ -706,7 +722,7 @@ export function renderApp() {
     const visPlan = buildVisSlabGroups(tokensToKeep, frontMatterHtml, links, linksSig, generation, modeTag);
     if (visPlan) {
       const { groups, h1Title, agenda } = visPlan;
-      const envKey = `${state.appearance}|${state.palette}|${state.tone}|${state.infographicStyle}|${state.ambientEffectsEnabled ? 1 : 0}|${state.showFrontMatter ? 1 : 0}|${runtime.openedFolder ? 'f' : ''}|${runtime.currentFileName}`;
+      const envKey = `${state.appearance}|${state.palette}|${state.tone}|${state.infographicStyle}|${state.ambientEffectsEnabled ? 1 : 0}|${state.showFrontMatter ? 1 : 0}|${runtime.openedFolder ? 'f' : ''}|${runtime.currentFileName}|${getLang()}`;
       const { heroHtml, endCardHtml } = buildVisualHeroAndEndCard(h1Title, yaml, agenda, mermaidBlocks.length);
       const heroKey = heroHtml;
       const heroStructKey = `${h1Title}\0${yaml || ''}\0${agenda.length}\0${mermaidBlocks.length}`;
@@ -718,10 +734,12 @@ export function renderApp() {
         && prevVisCache.envKey === envKey
         && prevVisCache.linksSig === linksSig
         && prevVisCache.mermaidCount === mermaidBlocks.length
-        && prevVisCache.wrap.parentNode === visContainer
+        && (prevVisCache.wrap.parentNode === visContainer || prevVisCache.wrap.parentNode === null)
         && (!prevVisCache.heroEl || prevVisCache.heroEl.parentNode === prevVisCache.wrap)
         && (!prevVisCache.endCardEl || prevVisCache.endCardEl.parentNode === prevVisCache.wrap)
-        && prevVisCache.slabs.every(s => !s.el || s.el.parentNode === prevVisCache.wrap)
+        && prevVisCache.slabs.every(
+          s => !s.el || s.el.parentNode === prevVisCache.wrap || (s.el.classList.contains('is-pf-tucked') && prevVisCache.wrap.contains(s.el))
+        )
       );
 
       stdWrapper.classList.add('hidden');
@@ -730,12 +748,19 @@ export function renderApp() {
 
       if (canPatchVis && prevVisCache) {
         const wrap = prevVisCache.wrap;
+        const wasDetached = wrap.parentNode !== visContainer;
+        if (wasDetached) {
+          visContainer.innerHTML = '';
+          visContainer.appendChild(wrap);
+          applyToneToVisualStage(visContainer);
+        }
         const prev = prevVisCache.slabs;
         let heroEl = prevVisCache.heroEl;
         let endCardEl = prevVisCache.endCardEl;
 
         // 1. 表紙（hero）の差分更新（H2 見出し文字列だけが変わった場合は目次項目のみその場で更新して表紙要素を保つ #329）
         if (prevVisCache.heroKey !== heroKey) {
+          visHeroChanged = true;
           let updatedInPlace = false;
           if (heroEl && heroHtml && prevVisCache.heroStructKey === heroStructKey) {
             const titleEls = heroEl.querySelectorAll('.vs-cover-agenda-item .vs-cover-agenda-title');
@@ -778,18 +803,20 @@ export function renderApp() {
         const addedStart = prefix;
         const addedEnd = groups.length - suffix;
 
+        // 冊子で追い込んだ章（ARC-VISUAL-014）を、基準ノード探索より前に変更区間とその前後で元の位置へ戻す。
+        // 受けるページを除くと追い込んだ未変更の章も消え、追い込んだ章を基準ノードにすると wrap 直下でなく挿入できないため
+        if (removedStart < removedEnd || addedStart < addedEnd) {
+          for (let i = Math.max(0, removedStart - 1); i <= Math.min(prev.length - 1, removedEnd); i++) {
+            releaseTucked(prev[i].el);
+          }
+        }
+
         // 差し替え位置の基準ノード（後続未変更スラブ、なければエンドカード）
         let anchorNode: ChildNode | null = null;
         for (let i = removedEnd; i < prev.length && !anchorNode; i++) {
-          if (prev[i].el) anchorNode = prev[i].el;
+          if (prev[i].el && prev[i].el!.parentNode === wrap) anchorNode = prev[i].el;
         }
         if (!anchorNode && endCardEl) anchorNode = endCardEl;
-
-        // 冊子で追い込んだ章（ARC-VISUAL-014）を、変更区間とその前後で先に元の位置へ戻す。
-        // 受けるページを除くと追い込んだ未変更の章も消え、追い込んだ章を基準ノードにすると挿入できないため
-        for (let i = Math.max(0, removedStart - 1); i <= Math.min(prev.length - 1, removedEnd); i++) {
-          releaseTucked(prev[i].el);
-        }
 
         // 変更区間の旧スラブのみライト解除＆DOM 除去
         for (let i = removedStart; i < removedEnd; i++) {
@@ -800,14 +827,25 @@ export function renderApp() {
           }
         }
 
-        // 変更区間のスラブのみ組み立てて挿入
+        // 変更区間のスラブを一括サニタイズ＆直接 DOM 構築して挿入
         const addedEntries: VisSlabEntry[] = [];
         const insertedEls: HTMLElement[] = [];
         if (addedStart < addedEnd) {
+          const sliceGroups = groups.slice(addedStart, addedEnd);
+          const builtEls = renderVisualSlabElementsBatch(
+            sliceGroups,
+            links,
+            `v${generation}`,
+            mermaidBlocks,
+            dirtyBlocks,
+            cachedKeys,
+            modeTag,
+            visContainer
+          );
           const frag = document.createDocumentFragment();
-          for (let i = addedStart; i < addedEnd; i++) {
-            const g = groups[i];
-            const el = renderVisualSlabElement(g, links, mermaidBlocks, dirtyBlocks, cachedKeys, modeTag, visContainer);
+          for (let k = 0; k < sliceGroups.length; k++) {
+            const g = sliceGroups[k];
+            const el = builtEls[k];
             if (el) {
               frag.appendChild(el);
               insertedEls.push(el);
@@ -867,13 +905,19 @@ export function renderApp() {
         insertedEls.forEach(el => {
           postProcessConnectedScope(el, { cachedKeys: emptyKeys, fitRoot: visContainer, forceMathEmoji: true });
         });
-        cachedKeys.forEach((cacheKey, idx) => {
-          applyReadableFit(visContainer.querySelector(`[data-stage-index="${idx}"] > svg`), cacheKey);
-        });
-        visualPatchedScopes = insertedEls;
+        if (cachedKeys.size > 0) {
+          const splitSlabs: Element[] = [];
+          cachedKeys.forEach((cacheKey, idx) => {
+            const slab = applyReadableFit(visContainer.querySelector(`[data-stage-index="${idx}"] > svg`), cacheKey, true);
+            if (slab) splitSlabs.push(slab);
+          });
+          if (splitSlabs.length > 0) batchUpdateSlabSplits(splitSlabs);
+        }
+        // モード往復で切り離し状態から再接続した場合は舞台照明とページ割りを全体へ適用し、通常編集時は変更章のみに絞る
+        visualPatchedScopes = wasDetached ? null : insertedEls;
         usedIncremental = true;
       } else {
-        // Visual 初回または環境変更時: スラブ単位で組み上げてキャッシュを構築
+        // Visual 初回または環境変更時: 全グループを 1 回の一括サニタイズ＋直接 DOM 構築で組み上げてキャッシュを構築
         resetStageLights();
         const ambientClass = state.ambientEffectsEnabled ? ' has-ambient-effects' : '';
         const wrap = document.createElement('div');
@@ -882,9 +926,20 @@ export function renderApp() {
         const heroEl = htmlToSingleElement(heroHtml);
         if (heroEl) wrap.appendChild(heroEl);
 
+        const builtEls = renderVisualSlabElementsBatch(
+          groups,
+          links,
+          `v${generation}`,
+          mermaidBlocks,
+          dirtyBlocks,
+          cachedKeys,
+          modeTag,
+          visContainer
+        );
         const slabEntries: VisSlabEntry[] = [];
-        groups.forEach(g => {
-          const el = renderVisualSlabElement(g, links, mermaidBlocks, dirtyBlocks, cachedKeys, modeTag, visContainer);
+        for (let i = 0; i < groups.length; i++) {
+          const g = groups[i];
+          const el = builtEls[i];
           if (el) wrap.appendChild(el);
           slabEntries.push({
             key: g.stableKey,
@@ -892,7 +947,7 @@ export function renderApp() {
             headingLines: g.headingLines,
             headingEls: collectSlabHeadings(el)
           });
-        });
+        }
 
         const endCardEl = htmlToSingleElement(endCardHtml);
         if (endCardEl) wrap.appendChild(endCardEl);
@@ -976,11 +1031,11 @@ export function renderApp() {
   } else {
     mountStage(activeContainer);
   }
-  // 版面の比率とページ割り（ARC-VISUAL-009）: 全体の描画はすべての章、差分の描画は差し込んだ章（と表紙）を決め直す
+  // 版面の比率とページ割り（ARC-VISUAL-009）: 全体の描画はすべての章、差分の描画は差し込んだ章（と変更された場合の表紙）を決め直す
   if (!isVisual) {
     requestPageFit(null);
   } else if (visualPatchedScopes !== null) {
-    const heroForFit = runtime.prevVisCache?.heroEl;
+    const heroForFit = visHeroChanged ? runtime.prevVisCache?.heroEl : null;
     requestPageFit(heroForFit ? [...visualPatchedScopes, heroForFit] : visualPatchedScopes);
   } else {
     requestPageFit('all');

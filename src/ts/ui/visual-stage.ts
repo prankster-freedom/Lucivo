@@ -3,7 +3,7 @@ import { escapeHtml } from '../utils/escape';
 import { decorateAlerts } from '../markdown/callouts';
 import { state, runtime } from './state';
 import { buildSlabActionsHtml } from './slab-export';
-import { t } from '../i18n';
+import { getLang, t } from '../i18n';
 
 export const TEMPLATE_LIMITS = {
   leadChars: 160, itemChars: 100, quoteChars: 240, points: [2, 6], steps: [2, 8],
@@ -498,10 +498,26 @@ export function enhanceSingleSvgHero(slabEl: HTMLElement): void {
     .catch(fallbackBySize);
 }
 
-// 差分組み直し用: 1 章分のサニタイズ済み HTML を単一スラブ HTML に変換する（#251）
-export function buildSingleVisualSlabHtml(cleanSlabHtml, stageNo, stripFirstH1 = false) {
-  const temp = document.createElement('div');
-  temp.innerHTML = cleanSlabHtml;
+let cachedActionsLang = '';
+let cachedActionsTpl: HTMLTemplateElement | null = null;
+
+function cloneSlabActionsElement(): HTMLElement | null {
+  const curLang = getLang();
+  if (!cachedActionsTpl || cachedActionsLang !== curLang) {
+    cachedActionsLang = curLang;
+    cachedActionsTpl = document.createElement('template');
+    cachedActionsTpl.innerHTML = buildSlabActionsHtml().trim();
+  }
+  const first = cachedActionsTpl.content.firstElementChild;
+  return first ? (first.cloneNode(true) as HTMLElement) : null;
+}
+
+// 一時コンテナ内のノード列から cloneNode や HTML 再パースを介さず直接 <section class="exhibition-slab ..."> を組み上げる
+export function buildVisualSlabElementFromContainer(
+  temp: HTMLElement,
+  stageNo: number | null,
+  stripFirstH1 = false
+): HTMLElement | null {
   temp.querySelectorAll('table').forEach(markTableColumns);
   decorateCodeBlocks(temp);
   decorateAlerts(temp);
@@ -509,9 +525,86 @@ export function buildSingleVisualSlabHtml(cleanSlabHtml, stageNo, stripFirstH1 =
     const h1 = temp.querySelector('h1');
     if (h1) h1.remove();
   }
-  const nodes = Array.from(temp.childNodes);
-  if (!nodes.some(n => n.nodeType === 1 || n.textContent.trim())) return '';
-  return buildVisualSlabSection(nodes, stageNo).html;
+  if (!Array.from(temp.childNodes).some(n => n.nodeType === 1 || (n.textContent || '').trim())) {
+    return null;
+  }
+
+  // 脚注の一覧は章の末尾に小さく置く。雛形の判定には入れない（FR-MARKDOWN-008）
+  const footnotesEl = temp.querySelector(':scope > .lucivo-footnotes');
+  if (footnotesEl) footnotesEl.remove();
+
+  const h2 = temp.querySelector('h2');
+  let numStr = '';
+  if (h2 && stageNo !== null && stageNo !== undefined) {
+    numStr = String(stageNo).padStart(2, '0');
+    const rawTitle = (h2.textContent || '').replace(/^\d+\.\s*/, '');
+    h2.innerHTML = `<span class="exhibition-num-badge">STAGE ${numStr}</span><span>${escapeHtml(rawTitle)}</span>`;
+  }
+
+  const slots = temp.querySelectorAll('.lucivo-slot');
+  const children = Array.from(temp.children) as HTMLElement[];
+  const proseEls = children.filter(
+    el => el !== h2 && !el.classList.contains('front-matter') && !el.classList.contains('lucivo-slot') && !el.querySelector('.lucivo-slot')
+  );
+  const hasComplexBlock = proseEls.some(el => /^(H[3-6]|TABLE|PRE)$/.test(el.tagName) || el.querySelector('table, pre'));
+  const actionsEl = cloneSlabActionsElement();
+  const section = document.createElement('section');
+
+  if (slots.length === 1 && proseEls.length >= 1 && !hasComplexBlock) {
+    section.className = 'exhibition-slab exhibition-slab-split vs-tpl-split';
+    if (numStr) section.setAttribute('data-stage-no', numStr);
+    const fm = temp.querySelector(':scope > .front-matter');
+    const slotEl = children.find(el => el.classList.contains('lucivo-slot') || el.querySelector('.lucivo-slot'));
+    if (fm) section.appendChild(fm);
+    if (h2) section.appendChild(h2);
+    const bodyDiv = document.createElement('div');
+    bodyDiv.className = 'exhibition-slab-body';
+    const proseDiv = document.createElement('div');
+    proseDiv.className = 'exhibition-slab-prose';
+    // 解説が短い文章だけのときは、リード型と同じ組み方にして、図と釣り合わせる（DTP-VTPL-060, DD-MERMAID-063, #146）
+    if (isLeadProse(proseEls)) {
+      const leadDiv = document.createElement('div');
+      leadDiv.className = 'vs-lead';
+      proseEls.forEach(el => leadDiv.appendChild(el));
+      proseDiv.appendChild(leadDiv);
+    } else {
+      proseEls.forEach(el => proseDiv.appendChild(el));
+    }
+    const figDiv = document.createElement('div');
+    figDiv.className = 'exhibition-slab-figure';
+    if (slotEl) figDiv.appendChild(slotEl);
+    bodyDiv.append(proseDiv, figDiv);
+    section.appendChild(bodyDiv);
+  } else {
+    const template = detectSlabTemplate(proseEls, slots.length);
+    applySlabTemplate(template, proseEls);
+    const isSingleImg = proseEls.length === 1 && !hasComplexBlock && slots.length === 0
+      && proseEls[0].tagName === 'P'
+      && proseEls[0].querySelectorAll('img').length === 1
+      && !(proseEls[0].textContent || '').trim();
+    if (isSingleImg) {
+      proseEls[0].classList.add('vs-single-image-wrap');
+    }
+    const isLongProse = template === 'standard' && shouldUseTwoColumnProse(proseEls);
+    if (isLongProse) {
+      wrapTwoColumnProse(temp, h2);
+    }
+    section.className = `exhibition-slab vs-tpl-${template}${isLongProse ? ' vs-long-prose' : ''}`;
+    if (numStr) section.setAttribute('data-stage-no', numStr);
+    while (temp.firstChild) section.appendChild(temp.firstChild);
+  }
+
+  if (footnotesEl) section.appendChild(footnotesEl);
+  if (actionsEl) section.appendChild(actionsEl);
+  return section;
+}
+
+// 差分組み直し用: 1 章分のサニタイズ済み HTML を単一スラブ HTML に変換する（#251）
+export function buildSingleVisualSlabHtml(cleanSlabHtml, stageNo, stripFirstH1 = false) {
+  const temp = document.createElement('div');
+  temp.innerHTML = cleanSlabHtml;
+  const el = buildVisualSlabElementFromContainer(temp, stageNo, stripFirstH1);
+  return el ? el.outerHTML : '';
 }
 
 // 差分組み直し用: 表紙・エンドカードの HTML と印刷用タイトルを生成する（#251）

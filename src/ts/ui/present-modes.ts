@@ -4,6 +4,7 @@
 import { state } from './state';
 import { showToast } from './toast';
 import { toggleStageLights } from './stage-host';
+import { applyBatchDisplayState } from './view-controls';
 import { runWithoutFeatureTracking, trackWebEvent } from './analytics';
 import { parseDisplayStateParams } from './url-loader';
 import { assetUrl } from './asset-url';
@@ -89,9 +90,11 @@ const host: ModeHost = {
       appearance: state.appearance
     };
     runWithoutFeatureTracking(() => {
-      if (!state.isVisualMode) clickById('btn-visual-mode');
-      if (state.viewMode !== 'canvas') (document.querySelector('[data-view-mode="canvas"]') as HTMLButtonElement | null)?.click();
-      if (opts?.appearance && state.appearance !== opts.appearance) clickById('btn-theme-toggle');
+      applyBatchDisplayState({
+        isVisualMode: true,
+        viewMode: 'canvas',
+        appearance: opts?.appearance
+      });
     });
     // Visualモードへ切り替えた直後は、図の描画が終わるまで待つ
     await waitFrames(2);
@@ -104,9 +107,11 @@ const host: ModeHost = {
     if (!r) return;
     remembered = null;
     runWithoutFeatureTracking(() => {
-      if (state.appearance !== r.appearance) clickById('btn-theme-toggle');
-      if (state.viewMode !== r.viewMode) (document.querySelector(`[data-view-mode="${r.viewMode}"]`) as HTMLButtonElement | null)?.click();
-      if (state.isVisualMode !== r.isVisualMode) clickById(r.isVisualMode ? 'btn-visual-mode' : 'btn-mode-fast');
+      applyBatchDisplayState({
+        isVisualMode: r.isVisualMode,
+        viewMode: r.viewMode,
+        appearance: r.appearance === 'dark' ? 'dark' : 'light'
+      });
     });
     toggleLights(r.lights);
     const scroller = document.getElementById('preview-scroll');

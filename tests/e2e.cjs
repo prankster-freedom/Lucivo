@@ -144,7 +144,7 @@ const SUITES = [
   // 並列の分が終わった後に 1 つずつ流す（他のスイートの負荷で値が乱れたり、アニメーションが待ち時間内に終わらなかったりしないようにする）
   { name: 'testStartupAndCache', tcPrefix: ['TC-PERFORMANCE-001', 'TC-PERFORMANCE-002', 'TC-PERFORMANCE-003', 'TC-PERFORMANCE-004', 'TC-PERFORMANCE-005', 'TC-PERFORMANCE-006', 'TC-PERFORMANCE-007'], fn: testStartupAndCache, serial: true },
   { name: 'testPerfBudget', tcPrefix: ['TC-PERFORMANCE-008'], fn: testPerfBudget, timeoutMs: 120000, serial: true },
-  { name: 'testPerfOptimizations', tcPrefix: ['TC-PERFORMANCE-009', 'TC-PERFORMANCE-010', 'TC-PERFORMANCE-011', 'TC-PERFORMANCE-012', 'TC-PERFORMANCE-013', 'TC-PERFORMANCE-014', 'TC-PERFORMANCE-015', 'TC-PERFORMANCE-017'], fn: testPerfOptimizations, serial: true },
+  { name: 'testPerfOptimizations', tcPrefix: ['TC-PERFORMANCE-009', 'TC-PERFORMANCE-010', 'TC-PERFORMANCE-011', 'TC-PERFORMANCE-012', 'TC-PERFORMANCE-013', 'TC-PERFORMANCE-014', 'TC-PERFORMANCE-015', 'TC-PERFORMANCE-017', 'TC-PERFORMANCE-018'], fn: testPerfOptimizations, serial: true },
   { name: 'testResponsiveAndWebUi', tcPrefix: ['TC-WORKSPACE-016', 'TC-WORKSPACE-022', 'TC-WORKSPACE-023', 'TC-WORKSPACE-034'], fn: testResponsiveAndWebUi },
   { name: 'testInteractionDetails', tcPrefix: ['TC-WORKSPACE-024'], fn: testInteractionDetails },
   { name: 'testOffline', tcPrefix: ['TC-DELIVERY-01'], fn: testOffline }

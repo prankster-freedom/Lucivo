@@ -36,6 +36,7 @@ import {
   ensureSlabVisibilityTracking,
   updateAllSlabSplits
 } from './diagram/svg-postprocess';
+import { isPageBoxActive } from './ui/page-fit';
 import { setupVisualStageInteractions } from './ui/slab-export';
 import { enterStageShow } from './ui/stage-host';
 import { setupSplitTermLinks } from './ui/split-term-links';
@@ -189,9 +190,10 @@ function setupEventListeners() {
   let resizeRafId = 0;
   window.addEventListener('resize', () => {
     if (!state.isVisualMode || resizeRafId) return;
+    if (document.documentElement.classList.contains('is-stage-show') || isPageBoxActive()) return;
     resizeRafId = requestAnimationFrame(() => {
       resizeRafId = 0;
-      if (state.isVisualMode) {
+      if (state.isVisualMode && !document.documentElement.classList.contains('is-stage-show') && !isPageBoxActive()) {
         updateAllSlabSplits(document.getElementById('visual-stage-container'));
       }
     });

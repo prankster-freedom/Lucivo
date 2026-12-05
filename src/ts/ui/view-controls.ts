@@ -8,7 +8,17 @@ import { ensureStyleFont } from './style-fonts';
 import { assetUrl } from './asset-url';
 import { setupMermaid } from '../diagram/mermaid-config';
 import { updateAllSlabSplits } from '../diagram/svg-postprocess';
-import { effectiveLayout, requestPageFit, resumePageFit, normalizePageScale, PAGE_SCALE_IDS, PAGE_SCALE_KEY, type PageScale } from './page-fit';
+import {
+  effectiveLayout,
+  isPageBoxActive,
+  requestPageFit,
+  resumePageFit,
+  updatePageMaxWidth,
+  normalizePageScale,
+  PAGE_SCALE_IDS,
+  PAGE_SCALE_KEY,
+  type PageScale
+} from './page-fit';
 import {
   VISUAL_STYLE_KEYS,
   COLOR_TONES,
@@ -239,7 +249,7 @@ export function setScaleMenuOpen(open: boolean) {
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
-// 選んだ倍率を保存し、ページの幅を決め直す
+// 選んだ倍率を保存し、ページの表示幅のみ一様拡縮で即時更新する（組み自体は変えない: FR-VISUAL-019）
 export function selectPageScale(id: string) {
   const next = normalizePageScale(id);
   state.pageScale = next;
@@ -251,7 +261,7 @@ export function selectPageScale(id: string) {
   }
   setScaleMenuOpen(false);
   syncScaleUi();
-  requestPageFit('all');
+  updatePageMaxWidth();
   trackFeatureSelect('page_scale', next);
   showToast(t('toast.scaleApplied', { label: getScaleLabel(next) }));
 }
@@ -411,9 +421,7 @@ export function selectVisualLayout(layoutId: string) {
   showToast(t('toast.layoutApplied', { label: getLayoutLabel(next) }));
 }
 
-export function setAppearance(next: 'light' | 'dark') {
-  if (state.appearance === next) return;
-  state.appearance = next;
+function syncAppearanceUi() {
   document.body.setAttribute('data-appearance', state.appearance);
   const appFavicon = document.getElementById('app-favicon');
   if (appFavicon) {
@@ -423,6 +431,100 @@ export function setAppearance(next: 'light' | 'dark') {
   document.getElementById('icon-moon')?.classList.toggle('hidden', state.appearance !== 'dark');
   syncToneUi();
   setupMermaid();
+}
+
+function applyViewModePanes(mode: string) {
+  state.viewMode = mode;
+  document.querySelectorAll('.view-mode-btn').forEach(b => {
+    b.classList.toggle('is-active', b.getAttribute('data-view-mode') === mode);
+  });
+  const mobileLabel = document.getElementById('mobile-view-label');
+  if (mobileLabel) {
+    mobileLabel.textContent = mode === 'canvas' ? 'Canvas' : mode === 'editor' ? 'Code' : 'Split';
+  }
+
+  const paneEditor = document.getElementById('pane-editor');
+  const panePreview = document.getElementById('pane-preview');
+  const resizer = document.getElementById('split-resizer');
+  if (!paneEditor || !panePreview) return;
+
+  if (mode === 'split') {
+    paneEditor.classList.remove('hidden');
+    panePreview.classList.remove('hidden');
+    resizer?.classList.remove('hidden');
+    paneEditor.className = 'is-split w-full lg:w-[40%] h-[42%] lg:h-full flex flex-col border-b lg:border-b-0 lg:border-r shrink-0 z-10';
+  } else if (mode === 'canvas') {
+    paneEditor.classList.add('hidden');
+    panePreview.classList.remove('hidden');
+    resizer?.classList.add('hidden');
+  } else if (mode === 'editor') {
+    paneEditor.classList.remove('hidden');
+    panePreview.classList.add('hidden');
+    resizer?.classList.add('hidden');
+    paneEditor.className = 'w-full h-full flex flex-col shrink-0 z-10';
+  }
+}
+
+// ステージ発表や発表モードの開始・終了時に、isVisualMode / viewMode / appearance / visualLayout を先にまとめて更新し、
+// renderApp() の二重実行や中間レイアウトでの無駄な全章組版を防ぐ
+export function applyBatchDisplayState(target: {
+  isVisualMode?: boolean;
+  viewMode?: string;
+  appearance?: 'light' | 'dark';
+  visualLayout?: string;
+  skipUrlSync?: boolean;
+}) {
+  const nextIsVisual = target.isVisualMode !== undefined ? Boolean(target.isVisualMode) : Boolean(state.isVisualMode);
+  const nextViewMode = target.viewMode !== undefined ? target.viewMode : state.viewMode;
+  const nextAppearance = target.appearance !== undefined ? target.appearance : state.appearance;
+  const nextLayout = target.visualLayout !== undefined ? normalizeVisualLayout(target.visualLayout) : normalizeVisualLayout(state.visualLayout);
+
+  const modeChanged = Boolean(state.isVisualMode) !== nextIsVisual;
+  const viewChanged = state.viewMode !== nextViewMode;
+  const appearanceChanged = state.appearance !== nextAppearance;
+  const layoutChanged = normalizeVisualLayout(state.visualLayout) !== nextLayout;
+
+  if (layoutChanged) {
+    state.visualLayout = nextLayout;
+    syncLayoutUi();
+  }
+  if (modeChanged) {
+    state.isVisualMode = nextIsVisual;
+    syncStageModeUi(nextIsVisual);
+    if (nextIsVisual) void ensureStyleFont(state.infographicStyle);
+  }
+  if (viewChanged) {
+    applyViewModePanes(nextViewMode);
+  }
+  if (appearanceChanged) {
+    state.appearance = nextAppearance;
+    syncAppearanceUi();
+  }
+
+  if (modeChanged || appearanceChanged) {
+    runtime.renderApp();
+  } else if (state.isVisualMode) {
+    const visContainer = document.getElementById('visual-stage-container');
+    if (layoutChanged) {
+      applyToneToVisualStage(visContainer);
+      requestPageFit('all');
+    } else if (viewChanged && state.viewMode !== 'editor') {
+      if (!isPageBoxActive() && !document.documentElement.classList.contains('is-stage-show')) {
+        updateAllSlabSplits(visContainer);
+      }
+      resumePageFit();
+    }
+  }
+
+  if (!target.skipUrlSync) {
+    syncUrlFromState();
+  }
+}
+
+export function setAppearance(next: 'light' | 'dark') {
+  if (state.appearance === next) return;
+  state.appearance = next;
+  syncAppearanceUi();
   runtime.renderApp();
   syncUrlFromState();
 }
@@ -470,22 +572,39 @@ function setupSplitResizer(applySplitRatio: (pct: number, persist?: boolean) => 
   const resizer = document.getElementById('split-resizer');
   if (!resizer) return;
   let dragging = false;
-  const updateFromClientPos = (clientX: number, clientY: number) => {
+  let dragHorizontal = true;
+  let dragOrigin = 0;
+  let dragTotal = 0;
+  let pendingX = 0;
+  let pendingY = 0;
+  let dragRaf = 0;
+
+  const captureDragBounds = () => {
     const paneEditor = document.getElementById('pane-editor');
     const panePreview = document.getElementById('pane-preview');
-    if (!paneEditor || !panePreview) return;
+    if (!paneEditor || !panePreview) return false;
     const edRect = paneEditor.getBoundingClientRect();
     const pvRect = panePreview.getBoundingClientRect();
-    if (window.innerWidth >= 1024) {
-      const total = pvRect.right - edRect.left;
-      if (total > 0) applySplitRatio(((clientX - edRect.left) / total) * 100);
+    dragHorizontal = window.innerWidth >= 1024;
+    if (dragHorizontal) {
+      dragOrigin = edRect.left;
+      dragTotal = pvRect.right - edRect.left;
     } else {
-      const total = pvRect.bottom - edRect.top;
-      if (total > 0) applySplitRatio(((clientY - edRect.top) / total) * 100);
+      dragOrigin = edRect.top;
+      dragTotal = pvRect.bottom - edRect.top;
     }
+    return dragTotal > 0;
   };
+
+  const flushDragMove = () => {
+    dragRaf = 0;
+    if (!dragging || dragTotal <= 0) return;
+    const pos = dragHorizontal ? pendingX : pendingY;
+    applySplitRatio(((pos - dragOrigin) / dragTotal) * 100);
+  };
+
   resizer.addEventListener('pointerdown', (e: PointerEvent) => {
-    if (state.viewMode !== 'split') return;
+    if (state.viewMode !== 'split' || !captureDragBounds()) return;
     e.preventDefault();
     dragging = true;
     resizer.classList.add('is-dragging');
@@ -493,14 +612,23 @@ function setupSplitResizer(applySplitRatio: (pct: number, persist?: boolean) => 
     resizer.setPointerCapture(e.pointerId);
   });
   resizer.addEventListener('pointermove', (e: PointerEvent) => {
-    if (dragging) updateFromClientPos(e.clientX, e.clientY);
+    if (!dragging) return;
+    pendingX = e.clientX;
+    pendingY = e.clientY;
+    if (!dragRaf) dragRaf = requestAnimationFrame(flushDragMove);
   });
   const endDrag = () => {
     if (!dragging) return;
+    if (dragRaf) {
+      cancelAnimationFrame(dragRaf);
+      flushDragMove();
+    }
     dragging = false;
     resizer.classList.remove('is-dragging');
     document.body.classList.remove('is-split-dragging');
-    if (state.isVisualMode) updateAllSlabSplits(document.getElementById('visual-stage-container'));
+    if (state.isVisualMode && !isPageBoxActive()) {
+      updateAllSlabSplits(document.getElementById('visual-stage-container'));
+    }
   };
   resizer.addEventListener('pointerup', endDrag);
   resizer.addEventListener('pointercancel', endDrag);
@@ -512,7 +640,9 @@ function setupSplitResizer(applySplitRatio: (pct: number, persist?: boolean) => 
     e.preventDefault();
     const cur = parseFloat(document.getElementById('pane-editor')?.style.getPropertyValue('--split-editor-pct') || '40') || 40;
     applySplitRatio(cur + delta);
-    if (state.isVisualMode) updateAllSlabSplits(document.getElementById('visual-stage-container'));
+    if (state.isVisualMode && !isPageBoxActive()) {
+      updateAllSlabSplits(document.getElementById('visual-stage-container'));
+    }
   });
 }
 
@@ -531,36 +661,11 @@ export function setupViewModeControls() {
   };
 
   const setViewMode = (mode: string) => {
-    state.viewMode = mode;
-    document.querySelectorAll('.view-mode-btn').forEach(b => {
-      b.classList.toggle('is-active', b.getAttribute('data-view-mode') === mode);
-    });
-    const mobileLabel = document.getElementById('mobile-view-label');
-    if (mobileLabel) {
-      mobileLabel.textContent = mode === 'canvas' ? 'Canvas' : mode === 'editor' ? 'Code' : 'Split';
-    }
-
-    const paneEditor = document.getElementById('pane-editor');
-    const panePreview = document.getElementById('pane-preview');
-    const resizer = document.getElementById('split-resizer');
-
-    if (mode === 'split') {
-      paneEditor.classList.remove('hidden');
-      panePreview.classList.remove('hidden');
-      resizer?.classList.remove('hidden');
-      paneEditor.className = 'is-split w-full lg:w-[40%] h-[42%] lg:h-full flex flex-col border-b lg:border-b-0 lg:border-r shrink-0 z-10';
-    } else if (mode === 'canvas') {
-      paneEditor.classList.add('hidden');
-      panePreview.classList.remove('hidden');
-      resizer?.classList.add('hidden');
-    } else if (mode === 'editor') {
-      paneEditor.classList.remove('hidden');
-      panePreview.classList.add('hidden');
-      resizer?.classList.add('hidden');
-      paneEditor.className = 'w-full h-full flex flex-col shrink-0 z-10';
-    }
+    applyViewModePanes(mode);
     if (state.isVisualMode && mode !== 'editor') {
-      updateAllSlabSplits(document.getElementById('visual-stage-container'));
+      if (!isPageBoxActive() && !document.documentElement.classList.contains('is-stage-show')) {
+        updateAllSlabSplits(document.getElementById('visual-stage-container'));
+      }
       resumePageFit();
     }
     syncUrlFromState();

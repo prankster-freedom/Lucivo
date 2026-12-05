@@ -10,6 +10,7 @@ import { renderMath } from '../markdown/math-and-headings';
 import { renderEmoji } from '../markdown/emoji';
 import {
   applyReadableFit,
+  batchUpdateSlabSplits,
   createDiagramCard,
   diagramPlaceholderHtml
 } from '../diagram/svg-postprocess';
@@ -96,7 +97,13 @@ export function postProcessConnectedScope(scope: HTMLElement, ctx: ConnectedScop
   resolveFolderImages(scope);
   if (ctx.forceMathEmoji || !window.katex) renderMath(scope);
   if (ctx.forceMathEmoji || !window.LucivoEmoji) renderEmoji(scope);
+  if (ctx.cachedKeys.size === 0) return;
+  const splitSlabs: Element[] = [];
   ctx.cachedKeys.forEach((cacheKey, idx) => {
-    applyReadableFit(ctx.fitRoot.querySelector(`[data-stage-index="${idx}"] > svg`), cacheKey);
+    const slab = applyReadableFit(ctx.fitRoot.querySelector(`[data-stage-index="${idx}"] > svg`), cacheKey, true);
+    if (slab) splitSlabs.push(slab);
   });
+  if (splitSlabs.length > 0) {
+    batchUpdateSlabSplits(splitSlabs);
+  }
 }

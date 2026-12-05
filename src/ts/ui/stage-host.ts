@@ -1,5 +1,5 @@
 // 本体側の StageHost 契約実装と js/stage.js 遅延ロード窓口（ARC-STAGE-001, ARC-STAGE-010, DD-STAGE-015, #488）
-import type { LucivoStageApi, StageAppearance, StageHost } from '../stage/contract';
+import type { LucivoStageApi, StageAppearance, StageHost, StageRestoreTarget } from '../stage/contract';
 import { getLang } from '../i18n';
 import { updateSlabSplit, updateAllSlabSplits } from '../diagram/svg-postprocess';
 import { clearVisualStageSpotlight } from './slab-export';
@@ -14,7 +14,7 @@ import {
   setModalOpen,
   state
 } from './state';
-import { setAppearance, setStageMode } from './view-controls';
+import { applyBatchDisplayState, setAppearance, setStageMode } from './view-controls';
 import { runWithoutFeatureTracking, trackWebEvent } from './analytics';
 
 const stageHost: StageHost = {
@@ -46,6 +46,26 @@ const stageHost: StageHost = {
     if (state.visualLayout !== normalized) {
       state.visualLayout = normalized;
     }
+  },
+  enterShowView() {
+    runWithoutFeatureTracking(() => {
+      applyBatchDisplayState({
+        isVisualMode: true,
+        viewMode: 'canvas',
+        appearance: 'dark',
+        skipUrlSync: true
+      });
+    });
+  },
+  restoreShowView(target: StageRestoreTarget) {
+    runWithoutFeatureTracking(() => {
+      applyBatchDisplayState({
+        visualLayout: target.visualLayout || 'slide',
+        isVisualMode: target.isVisualMode,
+        viewMode: target.viewMode,
+        appearance: target.appearance
+      });
+    });
   },
   getPalette() {
     return getEffectiveVisualPalette(state.infographicStyle, state.appearance);

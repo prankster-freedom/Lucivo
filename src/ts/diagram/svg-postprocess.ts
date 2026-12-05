@@ -67,7 +67,7 @@ export function styleSequenceDiagram(svg, colors) {
 // 文字の大きさは計算後のスタイルで調べるため、図を DOM に入れた後に呼ぶ
 // あわせて、小さな図を枠の幅まで拡大しすぎないよう、拡大の上限（MAX_FIT_SCALE）を CSS 変数で渡す。
 // 計算結果は描画結果のキャッシュのキーごとに保存し、キャッシュから表示するときは計算し直さない
-export function applyReadableFit(svg, cacheKey) {
+export function applyReadableFit(svg, cacheKey, skipSplitUpdate = false) {
   const viewBox = svg && svg.viewBox && svg.viewBox.baseVal;
   if (!viewBox || !viewBox.width) return;
   let fit = cacheKey && fitCache.get(cacheKey);
@@ -107,8 +107,11 @@ export function applyReadableFit(svg, cacheKey) {
   // 印刷（A4 横 16:10 版面）の右 7 カラム幅（約 440px）に収まらない横長の図だけ 1 段組みにする（#261, DD-VISUAL-089）
   if (splitSlab) {
     splitSlab.toggleAttribute('data-print-stacked', fit.readableWidth > 440);
+    if (!skipSplitUpdate) {
+      updateSlabSplit(splitSlab);
+    }
   }
-  updateSlabSplit(splitSlab);
+  return splitSlab;
 }
 
 // 2 段組みスラブで、右カラムの表示枠に図の判読できる幅（data-readable-width）が収まらない場合、
@@ -117,18 +120,41 @@ export function applyReadableFit(svg, cacheKey) {
 // 図の光の Canvas は図の大きさの変化に 1 コマ遅れて追うため、測る間は隠す（is-measuring。DD-MERMAID-062）
 export function updateSlabSplit(slab) {
   if (!slab || !slab.classList.contains('exhibition-slab-split')) return;
-  const vp = slab.querySelector('.exhibition-viewport');
-  const svg = vp && vp.querySelector(':scope > svg');
-  if (!svg) return;
-  slab.classList.remove('is-stacked');
-  const readable = svg.dataset.readableWidth;
-  if (readable) svg.style.minWidth = `${readable}px`;
-  vp.classList.add('is-measuring');
-  const overflows = vp.scrollWidth > vp.clientWidth + 1;
-  vp.classList.remove('is-measuring');
-  if (readable) svg.style.removeProperty('min-width');
-  if (vp.classList.contains('is-actual-size') || overflows) {
-    slab.classList.add('is-stacked');
+  batchUpdateSlabSplits([slab]);
+}
+
+// 複数の 2 段組み図スラブを一括 Write -> Read -> Write で計測し、図ごとの強制リフローを防ぐ
+export function batchUpdateSlabSplits(slabs: Iterable<Element>) {
+  const targets: { slab: Element; vp: Element; svg: SVGElement; actualSize: boolean; needStack: boolean }[] = [];
+  const seen = new Set<Element>();
+  for (const slab of slabs) {
+    if (!slab || seen.has(slab) || !slab.classList.contains('exhibition-slab-split')) continue;
+    seen.add(slab);
+    const vp = slab.querySelector('.exhibition-viewport');
+    const svg = vp && vp.querySelector(':scope > svg') as SVGElement | null;
+    if (!vp || !svg) continue;
+    targets.push({ slab, vp, svg, actualSize: vp.classList.contains('is-actual-size'), needStack: false });
+  }
+  if (!targets.length) return;
+  for (const item of targets) {
+    if (!item.actualSize) {
+      item.slab.classList.remove('is-stacked');
+    }
+    const readable = item.svg.dataset.readableWidth;
+    if (readable) item.svg.style.minWidth = `${readable}px`;
+    item.vp.classList.add('is-measuring');
+  }
+  for (const item of targets) {
+    item.needStack = item.actualSize || item.vp.scrollWidth > item.vp.clientWidth + 1;
+  }
+  for (const item of targets) {
+    if (item.svg.dataset.readableWidth) item.svg.style.removeProperty('min-width');
+    item.vp.classList.remove('is-measuring');
+    if (item.needStack) {
+      item.slab.classList.add('is-stacked');
+    } else {
+      item.slab.classList.remove('is-stacked');
+    }
   }
 }
 
@@ -138,6 +164,10 @@ const skippedSlabs = new WeakSet<Element>();
 const dirtySplitSlabs = new WeakSet<Element>();
 const dirtyMathSlabs = new WeakSet<Element>();
 const dirtyTableSlabs = new WeakSet<Element>();
+
+export function isSkippedSlab(slab: Element): boolean {
+  return skippedSlabs.has(slab);
+}
 
 // 2 段組み対象の標準章のうち、段幅を超える自然な幅の表を含むスラブは 1 段組みへ戻す（FR-VISUAL-014, DD-VISUAL-059, #352）
 export function updateTwoColWideTables(root: Element | null, shouldSkipSlab?: (slab: Element) => boolean): void {

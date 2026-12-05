@@ -6,7 +6,7 @@
 // 計算後のスタイル（getComputedStyle）は読まない（TC-VISUAL-019）。余白は CSS（visual-page.css）と同じ定数で持つ。
 import { state, normalizeVisualLayout, type VisualLayoutId } from './state';
 import { t } from '../i18n';
-import { updateAllSlabSplits } from '../diagram/svg-postprocess';
+import { isSkippedSlab, updateAllSlabSplits } from '../diagram/svg-postprocess';
 import { fitTwoColMath } from '../markdown/math-and-headings';
 
 // 用途別の段階 zoom と章下端余白（px。visual-page.css の --page-pad-y と同じ値。DD-VISUAL-101, DD-VISUAL-102）
@@ -55,6 +55,11 @@ let resizePending = false;
 let resizeObserver: ResizeObserver | null = null;
 let splitsDirty = false;
 let deferredWhileHidden = false;
+let needsMaxWidthSync = false;
+let passPageScaleActive = false;
+let passPageScale: number | null = null;
+// 一度でも段階変更・分割・2段グリッド化・追い込みを行ったページを追跡し、未加工スラブへの restoreGroup 走査を省く
+const touchedPages = new WeakSet<HTMLElement>();
 // 冊子で前の章のページへ追い込んだ章のスラブに付ける印（DD-VISUAL-117）
 const TUCKED = 'is-pf-tucked';
 // 追い込みを見直す章（決め直した章の先頭ページ）
@@ -162,8 +167,16 @@ function bodyChildren(page: HTMLElement): HTMLElement[] {
 }
 
 function pageScale(page: HTMLElement): number {
+  const isTopPage = !page.classList.contains(TUCKED);
+  if (passPageScaleActive && passPageScale !== null && isTopPage) {
+    return passPageScale;
+  }
   const w = page.offsetWidth;
-  return w ? page.getBoundingClientRect().width / w : 1;
+  const k = w ? page.getBoundingClientRect().width / w : 1;
+  if (passPageScaleActive && passPageScale === null && w && isTopPage) {
+    passPageScale = k;
+  }
+  return k;
 }
 
 function stepOf(page: HTMLElement): number {
@@ -176,6 +189,7 @@ function zoomOf(page: HTMLElement): number {
 }
 
 function applyStep(page: HTMLElement, step: number) {
+  touchedPages.add(page);
   page.dataset.fitStep = String(step);
   page.style.removeProperty('--page-zoom-extra');
   page.style.setProperty('--page-zoom', String(stepZoom(step)));
@@ -204,36 +218,58 @@ function topLevelChild(scope: HTMLElement, el: Element): HTMLElement | null {
   return cur as HTMLElement | null;
 }
 
-// 図ごとに、表示枠の高さの目安（--fit-area-height）を、版面の残りの高さで上書きする
+// 図ごとに、表示枠の高さの目安（--fit-area-height）を、版面の残りの高さで上書きする。
+// 図も <img> も持たないページでは CSS 側で --page-body-height / --fit-area-height が参照されないため、
+// 無駄な style 書き込みと直後の強制再レイアウトを行わない
 function setFigureAreas(page: HTMLElement) {
-  const viewports = Array.from(page.querySelectorAll('.exhibition-viewport, .diagram-viewport')) as HTMLElement[];
+  const firstVp = page.querySelector('.exhibition-viewport, .diagram-viewport');
+  const hasImg = firstVp ? true : Boolean(page.querySelector('img'));
+  if (!firstVp && !hasImg) return;
   const kids = bodyChildren(page);
   if (!kids.length) return;
+  touchedPages.add(page);
   const k = pageScale(page);
   const z = zoomOf(page);
   const limit = contentLimit(page);
   const bodyTop = kids[0].getBoundingClientRect().top;
   const bodyH = Math.max(1, limit - bodyTop);
   const minArea = (bodyH * FIGURE_MIN_RATIO) / (k * z);
-  const bodyHeight = `${Math.round(bodyH / (k * z))}px`;
-  if (page.style.getPropertyValue('--page-body-height') !== bodyHeight) page.style.setProperty('--page-body-height', bodyHeight);
-  if (!viewports.length) return;
-  viewports.forEach(vp => vp.style.setProperty('--fit-area-height', `${Math.round(minArea)}px`));
-  viewports.forEach(vp => {
+  if (page.querySelector('img')) {
+    const bodyHeight = `${Math.round(bodyH / (k * z))}px`;
+    if (page.style.getPropertyValue('--page-body-height') !== bodyHeight) {
+      page.style.setProperty('--page-body-height', bodyHeight);
+    }
+  }
+  if (!firstVp) return;
+  const viewports = Array.from(page.querySelectorAll('.exhibition-viewport, .diagram-viewport')) as HTMLElement[];
+  const minAreaPx = `${Math.round(minArea)}px`;
+  for (const vp of viewports) {
+    if (vp.style.getPropertyValue('--fit-area-height') !== minAreaPx) {
+      vp.style.setProperty('--fit-area-height', minAreaPx);
+    }
+  }
+  // 複数図ある章での Read/Write 交互実行を避けるため、先に全図の位置を計測してからまとめて書き込む
+  const updates: { vp: HTMLElement; val: string }[] = [];
+  for (const vp of viewports) {
     const colScope = (vp.closest('.pf-col') || page) as HTMLElement;
     const scopeKids = colScope === page ? kids : (Array.from(colScope.children) as HTMLElement[]);
-    if (!scopeKids.length) return;
+    if (!scopeKids.length) continue;
     const scopeLast = scopeKids[scopeKids.length - 1];
     const top = topLevelChild(colScope, vp);
-    if (!top) return;
+    if (!top) continue;
     const vpRect = vp.getBoundingClientRect();
     const card = vp.closest('.exhibition-diagram-card') || vp;
     const cardBottom = card.getBoundingClientRect().bottom;
     const after = Math.max(0, scopeLast.getBoundingClientRect().bottom - top.getBoundingClientRect().bottom);
     const chrome = 2 * VIEWPORT_PAD * k * z + Math.max(0, cardBottom - vpRect.bottom);
     const remaining = (limit - vpRect.top - chrome - after) / (k * z);
-    vp.style.setProperty('--fit-area-height', `${Math.round(Math.max(minArea, remaining))}px`);
-  });
+    updates.push({ vp, val: `${Math.round(Math.max(minArea, remaining))}px` });
+  }
+  for (const u of updates) {
+    if (u.vp.style.getPropertyValue('--fit-area-height') !== u.val) {
+      u.vp.style.setProperty('--fit-area-height', u.val);
+    }
+  }
 }
 
 function fits(page: HTMLElement): boolean {
@@ -372,18 +408,24 @@ function lineSplitLimit(el: HTMLElement, rect: DOMRect, limit: number, minLines:
   const range = document.createRange();
   range.selectNodeContents(el);
   const lines: { top: number; bottom: number }[] = [];
-  Array.from(range.getClientRects()).forEach(r => {
-    if (r.height <= 0 || r.width <= 0) return;
+  const rects = range.getClientRects();
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (r.height <= 0 || r.width <= 0) continue;
     const mid = (r.top + r.bottom) / 2;
-    const line = lines.find(l => mid >= l.top && mid <= l.bottom);
+    const lastLine = lines.length ? lines[lines.length - 1] : null;
+    let line = lastLine && mid >= lastLine.top && mid <= lastLine.bottom ? lastLine : null;
+    if (!line && lines.length > 1) {
+      line = lines.find(l => mid >= l.top && mid <= l.bottom) || null;
+    }
     if (line) {
-      line.top = Math.min(line.top, r.top);
-      line.bottom = Math.max(line.bottom, r.bottom);
+      if (r.top < line.top) line.top = r.top;
+      if (r.bottom > line.bottom) line.bottom = r.bottom;
     } else {
       lines.push({ top: r.top, bottom: r.bottom });
     }
-  });
-  lines.sort((a, b) => a.top - b.top);
+  }
+  if (lines.length > 1) lines.sort((a, b) => a.top - b.top);
   const n = lines.length;
   if (n < minLines * 2) return null;
   const lineH = rect.height / n;
@@ -624,6 +666,11 @@ function clearPageMarks(page: HTMLElement) {
 }
 
 function restoreGroup(first: HTMLElement) {
+  const next = first.nextElementSibling;
+  const hasCont = isPage(next) && next.classList.contains('is-continuation');
+  if (!touchedPages.has(first) && !hasCont && !first.dataset.fitStep && !first.dataset.pfTwoColWrap) {
+    return;
+  }
   // 追い込んだ章を先に元の位置へ戻す（受けるページの組みを戻すため。DD-VISUAL-117）
   releaseTuckedIn([first, ...continuationsOf(first)]);
   const wrap = first.parentElement;
@@ -688,6 +735,7 @@ function restoreGroup(first: HTMLElement) {
     }
   }
   clearPageMarks(first);
+  touchedPages.delete(first);
 }
 
 /* ==========================================================================
@@ -989,6 +1037,7 @@ function fitGroup(first: HTMLElement) {
   }
   if (!first.offsetWidth) return;
   restoreGroup(first);
+  touchedPages.add(first);
   watchPendingImages(first);
   if (isEligibleTwoColSlab(first) && tryFitTwoColGroup(first)) {
     return;
@@ -1171,6 +1220,8 @@ function layoutTuckedTwoCol(recv: HTMLElement, slab: HTMLElement) {
 function tryTuck(recv: HTMLElement, slab: HTMLElement): boolean {
   if (!mayFit(recv, slab)) return false;
   restoreGroup(slab);
+  touchedPages.add(recv);
+  touchedPages.add(slab);
   slab.classList.add(TUCKED);
   recv.insertBefore(slab, recv.querySelector(':scope > .slab-actions'));
   if (isTwoColBooklet() && isEligibleTwoColSlab(slab)) layoutTuckedTwoCol(recv, slab);
@@ -1292,8 +1343,8 @@ function usesPageLayout(wrap: HTMLElement): boolean {
 }
 
 function fitWidthOf(wrap: HTMLElement): number {
-  const w = wrap.clientWidth;
-  return usesPageLayout(wrap) ? computePageLayout(w, baseWidth()).width : w;
+  if (usesPageLayout(wrap)) return baseWidth();
+  return wrap.clientWidth;
 }
 
 function applyPageLayout(wrap: HTMLElement | null) {
@@ -1303,16 +1354,21 @@ function applyPageLayout(wrap: HTMLElement | null) {
   const { width, scale } = computePageLayout(visible, baseWidth());
   const host = (wrap.parentElement || wrap) as HTMLElement;
   const nextScale = scale.toFixed(5);
+  const nextW = `${width}px`;
+  const nextH = `${(width / ratioValue()).toFixed(2)}px`;
   const prevScale = host.style.getPropertyValue('--page-view-scale');
+  if (
+    prevScale === nextScale
+    && host.style.getPropertyValue('--page-layout-width') === nextW
+    && host.style.getPropertyValue('--page-layout-height') === nextH
+  ) {
+    return;
+  }
+  passPageScale = null;
   const anchor = prevScale && prevScale !== nextScale ? captureScrollAnchor(wrap) : null;
-  const values: [string, string][] = [
-    ['--page-layout-width', `${width}px`],
-    ['--page-layout-height', `${(width / ratioValue()).toFixed(2)}px`],
-    ['--page-view-scale', nextScale]
-  ];
-  values.forEach(([name, value]) => {
-    if (host.style.getPropertyValue(name) !== value) host.style.setProperty(name, value);
-  });
+  if (host.style.getPropertyValue('--page-layout-width') !== nextW) host.style.setProperty('--page-layout-width', nextW);
+  if (host.style.getPropertyValue('--page-layout-height') !== nextH) host.style.setProperty('--page-layout-height', nextH);
+  if (prevScale !== nextScale) host.style.setProperty('--page-view-scale', nextScale);
   if (anchor) restoreScrollAnchor(anchor);
 }
 
@@ -1322,22 +1378,45 @@ function captureScrollAnchor(wrap: HTMLElement): ScrollAnchor | null {
   const scroller = document.getElementById('preview-scroll');
   if (!scroller || !scroller.scrollTop) return null;
   const top = scroller.getBoundingClientRect().top;
-  const page = Array.from(wrap.children).find(el => isPage(el) && el.getBoundingClientRect().bottom > top) as HTMLElement | undefined;
-  if (!page) return null;
-  const rect = page.getBoundingClientRect();
-  const k = pageScale(page) || 1;
-  return { scroller, page, offset: (top - rect.top) / k, top };
+  const pages: HTMLElement[] = [];
+  for (let i = 0; i < wrap.children.length; i++) {
+    const el = wrap.children[i];
+    if (isPage(el)) pages.push(el);
+  }
+  if (!pages.length) return null;
+  // ページは縦方向に単調増加で並ぶため、二分探索で可視上端にかかる最初のページを O(log N) で特定する
+  let lo = 0;
+  let hi = pages.length - 1;
+  let foundIdx = -1;
+  let foundRect: DOMRect | null = null;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const r = pages[mid].getBoundingClientRect();
+    if (r.bottom > top) {
+      foundIdx = mid;
+      foundRect = r;
+      hi = mid - 1;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  if (foundIdx < 0 || !foundRect) return null;
+  const page = pages[foundIdx];
+  const k = (page.offsetWidth ? foundRect.width / page.offsetWidth : 1) || 1;
+  return { scroller, page, offset: (top - foundRect.top) / k, top };
 }
 
 function restoreScrollAnchor(anchor: ScrollAnchor) {
   if (!anchor.page.isConnected) return;
   const rect = anchor.page.getBoundingClientRect();
-  const delta = rect.top + anchor.offset * pageScale(anchor.page) - anchor.top;
+  const k = (anchor.page.offsetWidth ? rect.width / anchor.page.offsetWidth : 1) || 1;
+  const delta = rect.top + anchor.offset * k - anchor.top;
   if (Math.abs(delta) >= 1) anchor.scroller.scrollTop += delta;
 }
 
 export function updatePageMaxWidth() {
   if (document.documentElement.classList.contains('is-stage-show') || isPrinting()) return;
+  needsMaxWidthSync = false;
   const scale = normalizePageScale(state.pageScale);
   if (document.documentElement.dataset.pageScale !== scale) document.documentElement.dataset.pageScale = scale;
   const scroller = document.getElementById('preview-scroll');
@@ -1391,6 +1470,7 @@ function observeWrap(wrap: HTMLElement | null) {
 }
 
 function distanceToViewport(el: HTMLElement): number {
+  if (isSkippedSlab(el)) return 1e9;
   const r = el.getBoundingClientRect();
   if (r.bottom < 0) return -r.bottom;
   if (r.top > window.innerHeight) return r.top - window.innerHeight;
@@ -1418,6 +1498,9 @@ function processQueue(budget: number) {
     deferredWhileHidden = true;
     return;
   }
+  if (needsMaxWidthSync) {
+    updatePageMaxWidth();
+  }
   refreshSplitsIfNeeded(wrap);
   applyPageLayout(wrap);
   if (wrap) updatePageSize(wrap);
@@ -1428,10 +1511,14 @@ function processQueue(budget: number) {
     });
   }
   if (measuringHidden) wrap.classList.add('is-page-measuring');
+  passPageScaleActive = true;
+  passPageScale = null;
   try {
     fitItems(budget);
     if (wrap && !queue.size) runTuckPass(wrap);
   } finally {
+    passPageScaleActive = false;
+    passPageScale = null;
     if (measuringHidden) wrap.classList.remove('is-page-measuring');
   }
   if (wrap) {
@@ -1445,9 +1532,13 @@ function fitItems(budget: number) {
   let done = 0;
   // 決め直しで元へ戻した追い込みの章（DD-VISUAL-117）は待ち行列に足されるため、空になるまで回す
   while (queue.size) {
-    const items = Array.from(queue).filter(el => el.isConnected);
+    let items = Array.from(queue).filter(el => el.isConnected);
     queue.clear();
-    if (budget !== Infinity) items.sort((a, b) => distanceToViewport(a) - distanceToViewport(b));
+    if (budget !== Infinity && items.length > 1) {
+      const scored = items.map((el, idx) => ({ el, dist: distanceToViewport(el), idx }));
+      scored.sort((a, b) => (a.dist - b.dist) || (a.idx - b.idx));
+      items = scored.map(s => s.el);
+    }
     let i = 0;
     for (; i < items.length; i++) {
       if (budget !== Infinity && done > 0 && performance.now() - t0 > budget) break;
@@ -1482,9 +1573,11 @@ function scheduleFrame() {
 
 export function requestPageFit(scope: 'all' | Element | Element[] | null) {
   installPageFit();
-  if (syncPageRatio() && scope !== null) scope = 'all';
+  const ratioChanged = syncPageRatio();
+  if (ratioChanged && scope !== null) scope = 'all';
   observeScroller();
-  updatePageMaxWidth();
+  const scale = normalizePageScale(state.pageScale);
+  if (document.documentElement.dataset.pageScale !== scale) document.documentElement.dataset.pageScale = scale;
   const wrap = getWrap();
   observeWrap(wrap);
   if (!wrap) return;
@@ -1501,6 +1594,8 @@ export function requestPageFit(scope: 'all' | Element | Element[] | null) {
     });
   }
   if (queue.size) {
+    // クリックイベント内で <html> 属性を書き換えた直後の同期強制リフローを避け、次フレームの processQueue（または flushPageFit）で計測する
+    needsMaxWidthSync = true;
     if (isPreviewHidden(wrap)) {
       deferredWhileHidden = true;
       setPendingFlag(false);
@@ -1508,6 +1603,8 @@ export function requestPageFit(scope: 'all' | Element | Element[] | null) {
       deferredWhileHidden = false;
       scheduleFrame();
     }
+  } else if (scope !== null && isPageBoxActive()) {
+    updatePageMaxWidth();
   }
 }
 
@@ -1531,6 +1628,9 @@ export function flushPageFit() {
   deferredWhileHidden = false;
   if (syncPageRatio()) {
     requestPageFit('all');
+  }
+  if (needsMaxWidthSync) {
+    updatePageMaxWidth();
   }
   const wrap = getWrap();
   if (resizePending) {

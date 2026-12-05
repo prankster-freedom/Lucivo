@@ -83,6 +83,19 @@ function run() {
     setViewMode: mode => { calls.push(['setViewMode', mode]); snap.viewMode = mode; },
     setAppearance: app => { calls.push(['setAppearance', app]); snap.appearance = app; },
     restoreVisualLayout: layout => { calls.push(['restoreVisualLayout', layout]); snap.visualLayout = layout; },
+    enterShowView: () => {
+      calls.push(['enterShowView']);
+      snap.isVisualMode = true;
+      snap.viewMode = 'canvas';
+      snap.appearance = 'dark';
+    },
+    restoreShowView: target => {
+      calls.push(['restoreShowView', target]);
+      snap.visualLayout = target.visualLayout;
+      snap.isVisualMode = target.isVisualMode;
+      snap.viewMode = target.viewMode;
+      snap.appearance = target.appearance;
+    },
     getPalette: () => ['#112233', '#445566', '#778899', '#AABBCC'],
     isDocumentEmpty: () => docEmpty,
     updateSlabSplit: () => calls.push(['updateSlabSplit']),
@@ -104,6 +117,25 @@ function run() {
   stageApi.enterShow();
   assert.deepStrictEqual(calls, [['toast', 'No chapters to present']], '空文書時はモードを変えず StageHost.toast のみ呼ぶこと');
   assert.strictEqual(stageApi.showState().active, false);
+
+  // 非空文書時は個別の setVisualMode/setAppearance ではなく enterShowView 一括契約を呼ぶこと（DOM 未構築環境ではシーン 0 件で restoreShowView へ戻る）
+  calls.length = 0;
+  docEmpty = false;
+  global.document = {
+    documentElement: {
+      lang: 'en',
+      classList: { add: () => {}, remove: () => {}, contains: () => false }
+    },
+    getElementById: () => null
+  };
+  try {
+    stageApi.enterShow();
+    assert.strictEqual(calls[0][0], 'enterShowView', '発表開始時は enterShowView を最初に 1 回呼ぶこと');
+    assert.ok(calls.some(c => c[0] === 'restoreShowView'), 'シーン不在時は restoreShowView で一括復元すること');
+    assert.ok(!calls.some(c => c[0] === 'setVisualMode' || c[0] === 'setAppearance'), '個別遷移を重複呼び出ししないこと');
+  } finally {
+    delete global.document;
+  }
 
   console.log('stage-host.test.cjs: all assertions passed');
 }
