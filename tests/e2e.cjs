@@ -305,27 +305,23 @@ const WEBKIT_SUITE_NAMES = new Set([
     .map(item => item.suite);
 
   if (isWebKit) {
-    // Linux の Playwright WebKit は単一ブラウザインスタンス内で WebKitWebProcess の Cairo / JSC メモリが蓄積するため、
-    // 2 スイートごとにブラウザを再起動してメモリを確実に解放する
-    const WEBKIT_CHUNK_SIZE = 2;
-    for (let i = 0; i < sortedParallel.length; i += WEBKIT_CHUNK_SIZE) {
-      const chunk = sortedParallel.slice(i, i + WEBKIT_CHUNK_SIZE);
-      const browser = await launchConfiguredBrowser();
-      try {
-        await Promise.all(Array.from({ length: Math.min(workers, chunk.length) }, async () => {
-          while (chunk.length > 0) await runSuite(chunk.shift(), browser);
-        }));
-      } finally {
-        await browser.close().catch(() => {});
-      }
-    }
-    for (const suite of serial) {
+    // Linux の Headless WebKit（WPE MiniBrowser）は単一ブラウザプロセス上で複数スイートを並走させると、
+    // 大量スクリーンショットや片側コンテキスト終了時に残存ページの rAF / IPC がストールし、Cairo / JSC メモリも蓄積する。
+    // そのため並列ワーカー数は保ったまま、1 スイートごとに独立したブラウザプロセスを起動・解放する
+    const queue = sortedParallel.slice();
+    const runIsolatedWebKitSuite = async suite => {
       const browser = await launchConfiguredBrowser();
       try {
         await runSuite(suite, browser);
       } finally {
         await browser.close().catch(() => {});
       }
+    };
+    await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
+      while (queue.length > 0) await runIsolatedWebKitSuite(queue.shift());
+    }));
+    for (const suite of serial) {
+      await runIsolatedWebKitSuite(suite);
     }
   } else {
     const browser = await launchConfiguredBrowser();

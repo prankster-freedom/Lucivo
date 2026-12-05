@@ -89,7 +89,11 @@ async function openApp(browser, opts = {}) {
 }
 
 async function waitRendered(page) {
-  await page.waitForFunction(() => !/Rendering/.test(document.getElementById('telemetry-status').textContent), null, { timeout: 90000 });
+  await page.waitForFunction(
+    () => !/Rendering/.test(document.getElementById('telemetry-status').textContent),
+    null,
+    { timeout: 90000, polling: 50 }
+  );
   await page.waitForTimeout(300);
 }
 
