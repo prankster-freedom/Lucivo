@@ -98,6 +98,7 @@ export function applyLoadedMarkdown(
   // 印刷の「PDF として保存」は、ウィンドウのタイトルを既定のファイル名に使う（FR-WORKSPACE-006, DD-WORKSPACE-021）
   document.title = `${fileName}${APP_TITLE_SUFFIX}`;
   state.curveByIndex.clear();
+  state.gitGraphOptsByIndex.clear();
   setEditorReadOnly(true);
   clearTimeout(runtime.renderDebounceTimer);
   runtime.renderApp();
@@ -243,6 +244,7 @@ export function resetToEmptyGuide() {
   if (saveName) saveName.textContent = 'untitled.md';
   document.title = 'Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer';
   state.curveByIndex.clear();
+  state.gitGraphOptsByIndex.clear();
   if (state.isVisualMode) (document.getElementById('btn-mode-fast') as HTMLElement | null)?.click();
   runtime.renderApp();
 }

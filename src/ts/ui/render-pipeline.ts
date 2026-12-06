@@ -6,6 +6,7 @@ import { getLang, t } from '../i18n';
 import { showToast, updateStatus } from './toast';
 import { setEditorReadOnly } from './document-session';
 import { convertPlantUmlSequenceToMermaid } from '../diagram/plantuml/sequence-converter';
+import { DEFAULT_GIT_GRAPH_OPTIONS, renderMermaidGitGraphToSvg } from '../diagram/gitgraph';
 import { applyUpdateCheckState } from './update-check';
 import { splitFrontMatter, buildFrontMatterHtml } from '../markdown/front-matter';
 import { noteRawHtmlBlocks } from '../markdown/block-renderers';
@@ -212,6 +213,22 @@ function parseMarkdownAndMermaidSlots(rawMarkdown: string, body: string) {
         __plantuml: { index: idx, hash, contentHash: token.contentHash }
       };
     }
+    if (token.type === 'lucivoDiagram' && token.__gitgraph) {
+      const idx = token.index;
+      const code = token.code;
+      const gitGraphOpts = state.gitGraphOptsByIndex.get(idx) || DEFAULT_GIT_GRAPH_OPTIONS;
+      const optsSig = `${gitGraphOpts.showHead ? '1' : '0'}${gitGraphOpts.showCommitId ? '1' : '0'}`;
+      const hash = fnv1aHash(
+        `gg\0${code}\0${optsSig}\0${state.appearance}\0${state.palette}\0${state.tone}\0${state.infographicStyle}\0${state.isVisualMode ? 'vis' : 'std'}`
+      );
+      mermaidBlocks[idx] = { index: idx, kind: 'gitgraph', code, hash, gitGraphOpts };
+      runtime.lastMermaidSources[idx] = code;
+      return {
+        ...token,
+        gitGraphOpts,
+        __gitgraph: { index: idx, hash, optsSig }
+      };
+    }
     return token;
   });
 
@@ -281,12 +298,18 @@ function buildStdBlockGroups(
       const stable = `p:${p.index}:${p.contentHash}`;
       stableParts.push(stable);
       matchParts.push(stable);
+    } else if (token.__gitgraph) {
+      const g = token.__gitgraph;
+      const cacheKey = `${g.hash}-std`;
+      const stable = `g:${g.index}:${g.hash}:${g.optsSig || ''}`;
+      stableParts.push(stable);
+      matchParts.push(svgCache.has(cacheKey) ? stable : `miss:${generation}:${g.index}`);
     } else {
       const part = `${token.type}:${token.raw}${fnSig}`;
       stableParts.push(part);
       matchParts.push(part);
     }
-    if (token.type === 'html' && !token.__mermaid && !token.__structurizr && !token.__plantuml && !token.__isTree && !token.__isFootnotes) {
+    if (token.type === 'html' && !token.__mermaid && !token.__structurizr && !token.__plantuml && !token.__gitgraph && !token.__isTree && !token.__isFootnotes) {
       htmlDepth += htmlTagBalance(token.raw || '');
       if (htmlDepth < 0) return null;
     }
@@ -405,7 +428,7 @@ function buildVisSlabGroups(
   };
 
   for (const token of tokensToKeep) {
-    if (token.type === 'html' && !token.__mermaid && !token.__structurizr && !token.__plantuml && !token.__isTree && !token.__isFootnotes) {
+    if (token.type === 'html' && !token.__mermaid && !token.__structurizr && !token.__plantuml && !token.__gitgraph && !token.__isTree && !token.__isFootnotes) {
       // 生 HTML 内に見出しが含まれる場合は DOM 分割とずれうるため全体描画へフォールバック
       if (/<h[12]\b/i.test(token.raw || '')) return null;
       htmlDepth += htmlTagBalance(token.raw || '');
@@ -457,6 +480,12 @@ function buildVisSlabGroups(
       const stable = `p:${p.index}:${p.contentHash}`;
       curStable.push(stable);
       curMatch.push(stable);
+    } else if (token.__gitgraph) {
+      const g = token.__gitgraph;
+      const cacheKey = `${g.hash}-${modeTag}`;
+      const stable = `g:${g.index}:${g.hash}:${g.optsSig || ''}`;
+      curStable.push(stable);
+      curMatch.push(svgCache.has(cacheKey) ? stable : `miss:${generation}:${g.index}`);
     } else {
       const part = `${token.type}:${token.raw}${fnSig}`;
       curStable.push(part);
@@ -1102,7 +1131,7 @@ async function processDirtyBlocks(dirtyBlocks, target) {
   const isStale = () => target.generation !== runtime.renderGeneration;
 
   try {
-    const hasMermaid = dirtyBlocks.some(b => b.kind !== 'structurizr' && b.kind !== 'plantuml');
+    const hasMermaid = dirtyBlocks.some(b => b.kind !== 'structurizr' && b.kind !== 'plantuml' && b.kind !== 'gitgraph');
     const hasStructurizr = dirtyBlocks.some(b => b.kind === 'structurizr');
     const hasPlantUml = dirtyBlocks.some(b => b.kind === 'plantuml');
 
@@ -1115,7 +1144,7 @@ async function processDirtyBlocks(dirtyBlocks, target) {
     if (isStale()) return;
 
     if (hasMermaid && !mermaidReady) {
-      dirtyBlocks.filter(b => b.kind !== 'structurizr' && b.kind !== 'plantuml').forEach(block => {
+      dirtyBlocks.filter(b => b.kind !== 'structurizr' && b.kind !== 'plantuml' && b.kind !== 'gitgraph').forEach(block => {
         const vp = target.container.querySelector(`[data-stage-index="${block.index}"]`);
         if (vp) vp.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">Mermaid を読み込めませんでした（ネットワークの接続を確認してください）</div>';
       });
@@ -1137,6 +1166,7 @@ async function processDirtyBlocks(dirtyBlocks, target) {
     const remaining = dirtyBlocks.filter(b => {
       if (b.kind === 'structurizr') return structurizrReady;
       if (b.kind === 'plantuml') return plantUmlReady;
+      if (b.kind === 'gitgraph') return true;
       return mermaidReady;
     });
 
@@ -1145,6 +1175,52 @@ async function processDirtyBlocks(dirtyBlocks, target) {
       const nextIdx = pickNextDirtyBlockIndex(remaining, target.container, scroller);
       const [block] = remaining.splice(nextIdx, 1);
       const stageViewport = target.container.querySelector(`[data-stage-index="${block.index}"]`);
+
+      if (block.kind === 'gitgraph') {
+        const lkgKey = `${block.index}-${block.modeTag}`;
+        try {
+          let finalSvg = svgCache.get(block.cacheKey);
+          if (!finalSvg) {
+            const opts = block.gitGraphOpts || DEFAULT_GIT_GRAPH_OPTIONS;
+            const res = renderMermaidGitGraphToSvg(block.code, opts, target.isVisual);
+            if (res.errors.length > 0 && !res.svg.includes('gitgraph-commit')) {
+              throw new Error(res.errors[0]);
+            }
+            const withId = res.svg.replace('<svg ', `<svg id="gitgraph-render-${block.index}" `);
+            finalSvg = postProcessSvg(withId, target.isVisual);
+            svgCache.set(block.cacheKey, finalSvg);
+          }
+          lkgCache.set(lkgKey, finalSvg);
+          if (stageViewport) {
+            stageViewport.innerHTML = finalSvg;
+            applyReadableFit(stageViewport.querySelector(':scope > svg'), block.cacheKey);
+            mountStage(stageViewport);
+            if (target.isVisual) {
+              linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+              requestPageFit(stageViewport);
+            }
+            updatePannable(stageViewport);
+          }
+        } catch (err) {
+          console.error(`GitGraph render failed for block ${block.index}:`, err);
+          const fallback = lkgCache.get(lkgKey);
+          if (stageViewport) {
+            if (fallback) {
+              stageViewport.innerHTML = fallback;
+              applyReadableFit(stageViewport.querySelector(':scope > svg'));
+              mountStage(stageViewport);
+              showToast('構文エラーのため直前の正常状態を表示');
+            } else {
+              stageViewport.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">構文エラー: 正しい gitGraph 記法を入力してください</div>';
+            }
+          }
+        }
+        if (remaining.length > 0) {
+          await yieldToMain();
+          if (isStale()) return;
+        }
+        continue;
+      }
 
       if (block.kind === 'structurizr') {
         const frameEl = stageViewport ? stageViewport.closest(`#diagram-frame-${block.index}`) : null;
@@ -1359,6 +1435,20 @@ export function bindViewportInteractions(scope, rootContainer = scope) {
   scope.querySelectorAll('.edge-curve-btn').forEach(btn => {
     btn.onclick = () => {
       state.curveByIndex.set(parseInt(btn.getAttribute('data-index'), 10), btn.getAttribute('data-curve'));
+      renderApp();
+    };
+  });
+
+  // Git グラフの HEAD / コミット ID 表示切替（#561）
+  scope.querySelectorAll('.gitgraph-opt-btn').forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.getAttribute('data-index'), 10);
+      const optKey = btn.getAttribute('data-gitgraph-opt');
+      const prev = state.gitGraphOptsByIndex.get(idx) || DEFAULT_GIT_GRAPH_OPTIONS;
+      const next = { ...prev };
+      if (optKey === 'head') next.showHead = !prev.showHead;
+      if (optKey === 'id') next.showCommitId = !prev.showCommitId;
+      state.gitGraphOptsByIndex.set(idx, next);
       renderApp();
     };
   });

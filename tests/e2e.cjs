@@ -45,7 +45,8 @@ const {
   testEdgeStyle,
   testDiagramPanZoom,
   testVisualStageQuality,
-  testDiagramScaleModes
+  testDiagramScaleModes,
+  testGitGraphRendering
 } = require('./e2e/mermaid/controls-and-layout.cjs');
 
 const { testStructurizr } = require('./e2e/structurizr.cjs');
@@ -117,6 +118,7 @@ const SUITES = [
   { name: 'testMathRendering', tcPrefix: ['TC-MARKDOWN-040', 'TC-MARKDOWN-041', 'TC-MARKDOWN-042', 'TC-MARKDOWN-043', 'TC-MARKDOWN-045'], fn: testMathRendering },
   { name: 'testFrontMatter', tcPrefix: ['TC-MARKDOWN-050', 'TC-MARKDOWN-051', 'TC-MARKDOWN-052', 'TC-MARKDOWN-053', 'TC-MARKDOWN-054'], fn: testFrontMatter },
   { name: 'testEdgeStyle', tcPrefix: ['TC-MERMAID-060', 'TC-MERMAID-061', 'TC-MERMAID-062', 'TC-MERMAID-063', 'TC-MERMAID-065', 'TC-MERMAID-066'], fn: testEdgeStyle },
+  { name: 'testGitGraphRendering', tcPrefix: ['TC-MERMAID-071'], fn: testGitGraphRendering },
   { name: 'testDiagramScaleModes', tcPrefix: ['TC-MERMAID-044', 'TC-MERMAID-045'], fn: testDiagramScaleModes },
   { name: 'testVisualStageQuality', tcPrefix: ['TC-MERMAID-016', 'TC-MERMAID-017', 'TC-MERMAID-023', 'TC-MERMAID-024', 'TC-MERMAID-027', 'TC-MERMAID-028', 'TC-MERMAID-029', 'TC-MERMAID-030', 'TC-MERMAID-043', 'TC-MERMAID-049', 'TC-MERMAID-050', 'TC-MERMAID-051'], fn: testVisualStageQuality, timeoutMs: 150000 },
   { name: 'testVisualTemplates', tcPrefix: ['TC-VISUAL-010', 'TC-VISUAL-011', 'TC-VISUAL-012', 'TC-VISUAL-013', 'TC-VISUAL-014', 'TC-VISUAL-015', 'TC-VISUAL-016', 'TC-VISUAL-017', 'TC-VISUAL-018', 'TC-VISUAL-019', 'TC-VISUAL-020', 'TC-VISUAL-021', 'TC-VISUAL-022', 'TC-VISUAL-023'], fn: testVisualTemplates, timeoutMs: 180000 },
@@ -217,6 +219,7 @@ const WEBKIT_SUITE_NAMES = new Set([
   'testMathRendering',
   'testFrontMatter',
   'testEdgeStyle',
+  'testGitGraphRendering',
   'testDiagramScaleModes',
   'testVisualStageQuality',
   'testVisualTemplates',
