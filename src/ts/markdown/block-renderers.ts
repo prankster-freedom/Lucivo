@@ -88,7 +88,7 @@ export function setupMarkedBlocks(): void {
             return `${createDiagramFrameHtml(token.index, state.isVisualMode, null, 'plantuml')}\n`;
           }
           if (token.kind === 'gitgraph') {
-            return `${createDiagramFrameHtml(token.index, state.isVisualMode, null, 'gitgraph', token.gitGraphOpts)}\n`;
+            return `${createDiagramFrameHtml(token.index, state.isVisualMode, null, 'gitgraph', token.gitGraphOpts, token.gitGraphMode)}\n`;
           }
           return `${createDiagramFrameHtml(token.index, state.isVisualMode, token.curve)}\n`;
         }

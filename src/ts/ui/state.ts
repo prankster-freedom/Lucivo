@@ -130,8 +130,10 @@ export interface AppState {
   ambientEffectsEnabled: boolean;
   // 図の番号 → 矢印の形状（'smooth' / 'step' / 'straight'）。画面の表示の間だけ保持する（DD-MERMAID-082）
   curveByIndex: Map<number, string>;
-  // 図の番号 → Git グラフ表示切替（HEAD / コミット ID）（#561）
-  gitGraphOptsByIndex: Map<number, { showHead: boolean; showCommitId: boolean }>;
+  // 図の番号 → Git グラフ表示切替（HEAD / コミット ID / 孤立コミット）（#561, #562）
+  gitGraphOptsByIndex: Map<number, { showHead: boolean; showCommitId: boolean; showOrphans?: boolean }>;
+  // 図の番号 → Git コマンド列グラフの現在ステップ（#562）
+  gitGraphStepByIndex: Map<number, number>;
 }
 
 export const state: AppState = {
@@ -147,7 +149,8 @@ export const state: AppState = {
   signalLightsEnabled: true,
   ambientEffectsEnabled: false,
   curveByIndex: new Map<number, string>(),
-  gitGraphOptsByIndex: new Map<number, { showHead: boolean; showCommitId: boolean }>()
+  gitGraphOptsByIndex: new Map<number, { showHead: boolean; showCommitId: boolean; showOrphans?: boolean }>(),
+  gitGraphStepByIndex: new Map<number, number>()
 };
 
 export function resolveModal(idOrEl: string | HTMLElement | null): HTMLElement | null {

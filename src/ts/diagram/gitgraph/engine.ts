@@ -191,13 +191,40 @@ export function applyGitOp(st: GitGraphState, op: GitGraphOp): GitGraphState {
       const curTip = resolveHeadCommit(next);
       if (!targetTip) break;
       const canFastForward = !op.noFf && isAncestorCommit(next, curTip, targetTip);
+      if (op.ffOnly && !canFastForward) {
+        // --ff-only 指定時に分岐がある場合はマージを中断し、状態を変更しない
+        next.lastEvent = {
+          type: 'merge',
+          mergeKind: 'ff-only-rejected',
+          branch: op.branch
+        };
+        break;
+      }
       if (canFastForward) {
+        // 上位ブランチ（より小さいトラック番号）への FF マージ時のみ取り込みコミットをマージ先の水平ラインへ揃える
+        // （下流ブランチ pre-production 等が main を FF マージした際に main のコミットを引きずり下ろさない）
+        const headTrack =
+          next.head.type === 'branch'
+            ? ensureBranchTrack(next, next.head.ref)
+            : (next.commits.find(c => c.id === curTip)?.track ?? 0);
+        const promoted = getFirstParentRange(next, curTip, targetTip);
+        for (const c of promoted) {
+          if (c.track > headTrack) {
+            c.track = headTrack;
+          }
+        }
         if (next.head.type === 'branch') {
           next.branches[next.head.ref] = targetTip;
         } else {
           next.head.commitId = targetTip;
         }
         if (op.tag) addTagToCommit(next, targetTip, op.tag);
+        next.lastEvent = {
+          type: 'merge',
+          mergeKind: op.ffOnly ? 'ff-only' : 'ff',
+          branch: op.branch,
+          commitId: targetTip
+        };
       } else {
         const id = allocateCommitId(next, op.id, 'M');
         const track = next.head.type === 'branch' ? ensureBranchTrack(next, next.head.ref) : 0;
@@ -214,6 +241,12 @@ export function applyGitOp(st: GitGraphState, op: GitGraphOp): GitGraphState {
           next.head.commitId = id;
         }
         if (op.tag) addTagToCommit(next, id, op.tag);
+        next.lastEvent = {
+          type: 'merge',
+          mergeKind: op.noFf ? 'no-ff' : 'three-way',
+          branch: op.branch,
+          commitId: id
+        };
       }
       break;
     }
@@ -244,8 +277,11 @@ export function applyGitOp(st: GitGraphState, op: GitGraphOp): GitGraphState {
       if (!ontoTip || !curTip) break;
       const base = findMergeBase(next, ontoTip, curTip);
       const toReplay = getFirstParentRange(next, base, curTip);
-      const ontoNode = next.commits.find(c => c.id === ontoTip);
-      const targetTrack = ontoNode ? ontoNode.track : 0;
+      // FF マージされるまではリベース中のブランチ自身の水平ライン上に配置する
+      const targetTrack =
+        next.head.type === 'branch'
+          ? ensureBranchTrack(next, next.head.ref)
+          : (next.commits.find(c => c.id === ontoTip)?.track ?? 0);
       let newParent = ontoTip;
       for (const orig of toReplay) {
         const newId = allocateCommitId(next, `${orig.id}'`, 'C');
@@ -268,7 +304,9 @@ export function applyGitOp(st: GitGraphState, op: GitGraphOp): GitGraphState {
     case 'reset': {
       let targetId: string | null = op.target;
       const tildeMatch = /^HEAD~(\d+)$/.exec(op.target);
-      if (tildeMatch) {
+      if (op.target === 'HEAD') {
+        targetId = resolveHeadCommit(next);
+      } else if (tildeMatch) {
         const steps = parseInt(tildeMatch[1], 10);
         let cur = resolveHeadCommit(next);
         const byId = new Map<string, GitCommit>(next.commits.map(c => [c.id, c]));

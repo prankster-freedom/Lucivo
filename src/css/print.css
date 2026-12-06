@@ -411,5 +411,30 @@
   .lucivo-puml-warnings-wrap {
     display: none !important;
   }
+  /* Git コマンド列グラフ: 印刷時はアニメーション用ビュー・プレイヤーを隠し、空行区切りの複数静止画を展開する（#562） */
+  .lucivo-gitgraph-cmd-card {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .lucivo-gitgraph-cmd-card > .diagram-viewport,
+  .lucivo-gitgraph-cmd-card > .exhibition-viewport,
+  .lucivo-gitgraph-cmd-card > .gitgraph-player {
+    display: none !important;
+  }
+  .lucivo-gitgraph-cmd-card > .gitgraph-storyboard {
+    display: flex !important;
+    padding: 4mm;
+    gap: 5mm;
+  }
+  .gitgraph-storyboard-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .gitgraph-storyboard-svg > svg {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 130mm !important;
+  }
 }
 

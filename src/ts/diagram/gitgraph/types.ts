@@ -4,6 +4,15 @@
 
 export type GitCommitKind = 'NORMAL' | 'MERGE' | 'REVERSE' | 'HIGHLIGHT' | 'CHERRY_PICK';
 
+export type GitGraphMergeKind = 'ff' | 'ff-only' | 'ff-only-rejected' | 'no-ff' | 'three-way';
+
+export interface GitGraphStepEvent {
+  type: 'merge';
+  mergeKind: GitGraphMergeKind;
+  branch: string;
+  commitId?: string;
+}
+
 export type GitGraphOp =
   | {
       type: 'commit';
@@ -29,6 +38,7 @@ export type GitGraphOp =
       type: 'merge';
       branch: string;
       noFf?: boolean;
+      ffOnly?: boolean;
       id?: string;
       tag?: string;
       kind?: GitCommitKind;
@@ -76,11 +86,19 @@ export interface GitGraphState {
   mainBranchName: string;
   nextId: number;
   nextTrack: number;
+  lastEvent?: GitGraphStepEvent;
 }
 
 export interface GitGraphDisplayOptions {
   showHead: boolean;
   showCommitId: boolean;
+  showOrphans?: boolean;
+}
+
+export interface GitGraphLayoutHints {
+  fixedTracks?: number[];
+  minWidth?: number;
+  minHeight?: number;
 }
 
 export interface GitGraphPalette {
@@ -104,3 +122,27 @@ export interface GitGraphParseResult {
   mainBranchName: string;
   errors: string[];
 }
+
+export interface GitCommandStep {
+  index: number;
+  lineNumber: number;
+  rawCommand: string;
+  op: GitGraphOp;
+}
+
+export interface GitCommandPhase {
+  index: number;
+  title?: string;
+  startStep: number;
+  endStep: number;
+  commands: string[];
+}
+
+export interface GitCommandParseResult {
+  steps: GitCommandStep[];
+  phases: GitCommandPhase[];
+  mainBranchName: string;
+  errors: string[];
+  warnings: string[];
+}
+

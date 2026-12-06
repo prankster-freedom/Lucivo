@@ -926,6 +926,114 @@ async function testGitGraphRendering(browser) {
   await page.context().close();
 }
 
+// TC-MERMAID-073: Git コマンド列（sh git-graph）による Git グラフ描画・ステップ再生・孤立コミット切替（#562）
+async function testGitCommandGraphPlayer(browser) {
+  const page = await openApp(browser);
+  await waitRendered(page);
+  const md = [
+    '# Git Command Graph Test',
+    '',
+    '```sh git-graph',
+    '# Create branch and commits',
+    'git commit -m "Initial"',
+    'git switch -c feat',
+    'git commit -m "Feat work"',
+    'git switch main',
+    'git commit -m "Main hotfix"',
+    '',
+    '# Rebase onto main',
+    'git switch feat',
+    'git rebase main',
+    '```',
+    '',
+    '```sh',
+    'echo "plain shell block must stay code"',
+    '```'
+  ].join('\n');
+
+  await setDocument(page, md);
+  await waitRendered(page);
+
+  const inspect = (isVisual) => page.evaluate((vis) => {
+    const root = document.querySelector(vis ? '#visual-stage-container' : '#standard-doc-container');
+    const card = root && root.querySelector('.lucivo-gitgraph-cmd-card');
+    const plainCode = root && root.querySelector('pre code.language-sh');
+    if (!card) return { hasCard: false, hasPlainCode: Boolean(plainCode) };
+    const svg = card.querySelector('svg.lucivo-gitgraph-svg');
+    const counter = card.querySelector('[data-step-counter]');
+    const currentCmd = card.querySelector('.gitgraph-cmd-item.is-current .gitgraph-cmd-code');
+    const orphanBtn = card.querySelector('.gitgraph-opt-btn[data-gitgraph-opt="orphan"]');
+    const playerEl = card.querySelector('.gitgraph-player');
+    const storyboardEl = card.querySelector('.gitgraph-storyboard');
+    const commits = svg ? Array.from(svg.querySelectorAll('.gitgraph-commit')).map(el => ({
+      id: el.getAttribute('data-commit-id'),
+      orphan: el.getAttribute('data-orphan') === '1'
+    })) : [];
+    return {
+      hasCard: true,
+      hasPlainCode: Boolean(plainCode),
+      hasSvg: Boolean(svg),
+      svgWidth: svg ? svg.getAttribute('width') : null,
+      counterText: counter ? counter.textContent.trim() : null,
+      currentCmdText: currentCmd ? currentCmd.textContent.trim() : null,
+      commits,
+      orphanCount: commits.filter(c => c.orphan).length,
+      orphanPressed: orphanBtn ? orphanBtn.getAttribute('aria-pressed') : null,
+      hasEmptyState: Boolean(svg && svg.querySelector('.gitgraph-empty-state')),
+      storyboardItems: storyboardEl ? storyboardEl.querySelectorAll('.gitgraph-storyboard-item').length : 0,
+      storyboardDisplay: storyboardEl ? getComputedStyle(storyboardEl).display : null,
+      playerDisplay: playerEl ? getComputedStyle(playerEl).display : null
+    };
+  }, isVisual);
+
+  const initial = await inspect(false);
+
+  // Step 0（最初）へ移動
+  await page.click('#standard-doc-container .lucivo-gitgraph-cmd-card [data-ctrl="first"]');
+  const atStep0 = await inspect(false);
+
+  // 1 ステップ進む（Step 1: git commit -m "Initial"）
+  await page.click('#standard-doc-container .lucivo-gitgraph-cmd-card [data-ctrl="next"]');
+  const atStep1 = await inspect(false);
+
+  // 最後（Step 7: rebase 後）へ移動
+  await page.click('#standard-doc-container .lucivo-gitgraph-cmd-card [data-ctrl="last"]');
+  const atLast = await inspect(false);
+
+  // 孤立コミット非表示へ切替
+  await page.click('#standard-doc-container .lucivo-gitgraph-cmd-card .gitgraph-opt-btn[data-gitgraph-opt="orphan"]');
+  await waitRendered(page);
+  const afterHideOrphan = await inspect(false);
+
+  // Visual モードへ切替（設定・ステップ位置が維持されること）
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  await waitRendered(page);
+  const visualState = await inspect(true);
+
+  // A4 縦レイアウト時はアニメーションプレイヤーが隠れ、空行区切りのストーリーボード（2 コマ）が表示されること
+  await page.evaluate(() => { document.documentElement.dataset.visualLayout = 'a4-portrait-1col'; });
+  const a4State = await inspect(true);
+
+  const ok = Boolean(
+    initial && initial.hasCard && initial.hasPlainCode && initial.hasSvg
+    && initial.counterText === '7 / 7'
+    && initial.orphanCount === 1
+    && initial.orphanPressed === 'true'
+    && initial.storyboardItems === 2 && initial.storyboardDisplay === 'none'
+    && atStep0 && atStep0.counterText === '0 / 7' && atStep0.commits.length === 0 && atStep0.hasEmptyState
+    && atStep0.currentCmdText === 'git commit -m "Initial"'
+    && atStep0.svgWidth === initial.svgWidth
+    && atStep1 && atStep1.counterText === '1 / 7' && atStep1.commits.length === 1 && atStep1.currentCmdText === 'git switch -c feat'
+    && atLast && atLast.counterText === '7 / 7' && atLast.orphanCount === 1
+    && afterHideOrphan && afterHideOrphan.orphanPressed === 'false' && afterHideOrphan.orphanCount === 0
+    && visualState && visualState.hasCard && visualState.hasSvg && visualState.orphanPressed === 'false' && visualState.counterText === '7 / 7'
+    && a4State && a4State.storyboardItems === 2 && a4State.storyboardDisplay === 'flex' && a4State.playerDisplay === 'none'
+    && page.consoleErrors.length === 0
+  );
+  record('TC-MERMAID-073', ok, JSON.stringify({ initial, atStep0, atStep1, atLast, afterHideOrphan, visualState, a4State, errors: page.consoleErrors }));
+  await page.context().close();
+}
+
 // TC-VISUAL-026: 量子化レイアウト＆計算済みスタイル指紋（#337）
 
 module.exports = {
@@ -933,5 +1041,6 @@ module.exports = {
   testDiagramPanZoom,
   testVisualStageQuality,
   testDiagramScaleModes,
-  testGitGraphRendering
+  testGitGraphRendering,
+  testGitCommandGraphPlayer
 };

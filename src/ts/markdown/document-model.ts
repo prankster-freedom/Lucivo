@@ -11,7 +11,7 @@ import {
   isPlantUmlSequenceDiagram,
   convertPlantUmlSequenceToMermaid
 } from '../diagram/plantuml/sequence-converter';
-import { isMermaidGitGraph } from '../diagram/gitgraph';
+import { isMermaidGitGraph, parseGitCommandInfoString } from '../diagram/gitgraph';
 
 export type DiagramKind = 'mermaid' | 'structurizr' | 'plantuml' | 'gitgraph';
 
@@ -21,6 +21,8 @@ export interface DiagramSpec {
   code: string;
   contentHash: string;
   initialViewKey?: string;
+  gitGraphMode?: 'mermaid' | 'commands';
+  gitGraphMainBranch?: string;
 }
 
 export interface DocBlock {
@@ -119,20 +121,22 @@ function buildBlocksFromLexed(
     let diagram: DiagramSpec | null = null;
     const structurizrInfo = rawToken.type === 'code' ? parseStructurizrInfoString(rawToken.lang) : null;
     const isPlantUml = rawToken.type === 'code' && isPlantUmlInfoString(rawToken.lang);
+    const gitCommandInfo = rawToken.type === 'code' ? parseGitCommandInfoString(rawToken.lang) : null;
     if (rawToken.type === 'code' && (rawToken.lang || '').trim().toLowerCase() === 'mermaid') {
       const code = (rawToken.text || '').trim();
       const contentHash = fnv1aHash(code);
       if (isMermaidGitGraph(code)) {
-        diagram = { index: diagIdx, kind: 'gitgraph', code, contentHash };
+        diagram = { index: diagIdx, kind: 'gitgraph', code, contentHash, gitGraphMode: 'mermaid' };
         diagrams.push(diagram);
         outToken = {
           type: 'lucivoDiagram',
           raw,
           kind: 'gitgraph',
+          gitGraphMode: 'mermaid',
           index: diagIdx,
           code,
           contentHash,
-          __gitgraph: { index: diagIdx, contentHash }
+          __gitgraph: { index: diagIdx, contentHash, gitGraphMode: 'mermaid' }
         };
       } else {
         diagram = { index: diagIdx, code, contentHash };
@@ -147,6 +151,35 @@ function buildBlocksFromLexed(
           __mermaid: { index: diagIdx, contentHash }
         };
       }
+      diagIdx++;
+    } else if (gitCommandInfo) {
+      const code = (rawToken.text || '').trim();
+      const contentHash = fnv1aHash(`gitcmd\0${gitCommandInfo.mainBranchName || ''}\0${code}`);
+      diagram = {
+        index: diagIdx,
+        kind: 'gitgraph',
+        code,
+        contentHash,
+        gitGraphMode: 'commands',
+        gitGraphMainBranch: gitCommandInfo.mainBranchName
+      };
+      diagrams.push(diagram);
+      outToken = {
+        type: 'lucivoDiagram',
+        raw,
+        kind: 'gitgraph',
+        gitGraphMode: 'commands',
+        gitGraphMainBranch: gitCommandInfo.mainBranchName,
+        index: diagIdx,
+        code,
+        contentHash,
+        __gitgraph: {
+          index: diagIdx,
+          contentHash,
+          gitGraphMode: 'commands',
+          gitGraphMainBranch: gitCommandInfo.mainBranchName
+        }
+      };
       diagIdx++;
     } else if (structurizrInfo) {
       const code = (rawToken.text || '').trim();
@@ -268,11 +301,25 @@ function shiftBlock(
         __plantuml: { index: idx, contentHash: diagram.contentHash }
       };
     } else if (diagram.kind === 'gitgraph') {
-      diagram = { index: idx, kind: 'gitgraph', code: diagram.code, contentHash: diagram.contentHash };
+      diagram = {
+        index: idx,
+        kind: 'gitgraph',
+        code: diagram.code,
+        contentHash: diagram.contentHash,
+        gitGraphMode: diagram.gitGraphMode,
+        gitGraphMainBranch: diagram.gitGraphMainBranch
+      };
       token = {
         ...token,
         index: idx,
-        __gitgraph: { index: idx, contentHash: diagram.contentHash }
+        gitGraphMode: diagram.gitGraphMode,
+        gitGraphMainBranch: diagram.gitGraphMainBranch,
+        __gitgraph: {
+          index: idx,
+          contentHash: diagram.contentHash,
+          gitGraphMode: diagram.gitGraphMode,
+          gitGraphMainBranch: diagram.gitGraphMainBranch
+        }
       };
     } else {
       diagram = { index: idx, code: diagram.code, contentHash: diagram.contentHash };

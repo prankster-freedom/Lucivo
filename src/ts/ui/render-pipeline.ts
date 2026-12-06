@@ -6,7 +6,11 @@ import { getLang, t } from '../i18n';
 import { showToast, updateStatus } from './toast';
 import { setEditorReadOnly } from './document-session';
 import { convertPlantUmlSequenceToMermaid } from '../diagram/plantuml/sequence-converter';
-import { DEFAULT_GIT_GRAPH_OPTIONS, renderMermaidGitGraphToSvg } from '../diagram/gitgraph';
+import {
+  DEFAULT_GIT_GRAPH_OPTIONS,
+  mountGitGraphPlayer,
+  renderMermaidGitGraphToSvg
+} from '../diagram/gitgraph';
 import { applyUpdateCheckState } from './update-check';
 import { splitFrontMatter, buildFrontMatterHtml } from '../markdown/front-matter';
 import { noteRawHtmlBlocks } from '../markdown/block-renderers';
@@ -216,17 +220,30 @@ function parseMarkdownAndMermaidSlots(rawMarkdown: string, body: string) {
     if (token.type === 'lucivoDiagram' && token.__gitgraph) {
       const idx = token.index;
       const code = token.code;
+      const gitGraphMode = token.gitGraphMode || token.__gitgraph.gitGraphMode || 'mermaid';
+      const gitGraphMainBranch = token.gitGraphMainBranch || token.__gitgraph.gitGraphMainBranch;
       const gitGraphOpts = state.gitGraphOptsByIndex.get(idx) || DEFAULT_GIT_GRAPH_OPTIONS;
-      const optsSig = `${gitGraphOpts.showHead ? '1' : '0'}${gitGraphOpts.showCommitId ? '1' : '0'}`;
+      const showOrphans = gitGraphOpts.showOrphans !== false;
+      const optsSig = `${gitGraphOpts.showHead ? '1' : '0'}${gitGraphOpts.showCommitId ? '1' : '0'}${showOrphans ? '1' : '0'}`;
       const hash = fnv1aHash(
-        `gg\0${code}\0${optsSig}\0${state.appearance}\0${state.palette}\0${state.tone}\0${state.infographicStyle}\0${state.isVisualMode ? 'vis' : 'std'}`
+        `gg\0${gitGraphMode}\0${gitGraphMainBranch || ''}\0${code}\0${optsSig}\0${state.appearance}\0${state.palette}\0${state.tone}\0${state.infographicStyle}\0${state.isVisualMode ? 'vis' : 'std'}`
       );
-      mermaidBlocks[idx] = { index: idx, kind: 'gitgraph', code, hash, gitGraphOpts };
+      mermaidBlocks[idx] = {
+        index: idx,
+        kind: 'gitgraph',
+        gitGraphMode,
+        gitGraphMainBranch,
+        code,
+        hash,
+        gitGraphOpts
+      };
       runtime.lastMermaidSources[idx] = code;
       return {
         ...token,
+        gitGraphMode,
+        gitGraphMainBranch,
         gitGraphOpts,
-        __gitgraph: { index: idx, hash, optsSig }
+        __gitgraph: { index: idx, hash, optsSig, gitGraphMode }
       };
     }
     return token;
@@ -1179,27 +1196,61 @@ async function processDirtyBlocks(dirtyBlocks, target) {
       if (block.kind === 'gitgraph') {
         const lkgKey = `${block.index}-${block.modeTag}`;
         try {
-          let finalSvg = svgCache.get(block.cacheKey);
-          if (!finalSvg) {
-            const opts = block.gitGraphOpts || DEFAULT_GIT_GRAPH_OPTIONS;
-            const res = renderMermaidGitGraphToSvg(block.code, opts, target.isVisual);
-            if (res.errors.length > 0 && !res.svg.includes('gitgraph-commit')) {
-              throw new Error(res.errors[0]);
+          if (block.gitGraphMode === 'commands') {
+            const frameEl = stageViewport ? (stageViewport.closest(`#diagram-frame-${block.index}`) as HTMLElement | null) : null;
+            if (stageViewport && frameEl) {
+              const opts = block.gitGraphOpts || DEFAULT_GIT_GRAPH_OPTIONS;
+              const initialStep = state.gitGraphStepByIndex.get(block.index);
+              const mounted = mountGitGraphPlayer({
+                index: block.index,
+                frameEl,
+                viewportEl: stageViewport as HTMLElement,
+                code: block.code,
+                mainBranchName: block.gitGraphMainBranch,
+                options: opts,
+                isVisual: target.isVisual,
+                initialStep,
+                onStepChange: step => {
+                  state.gitGraphStepByIndex.set(block.index, step);
+                },
+                postProcess: svg => postProcessSvg(svg, target.isVisual),
+                onSvgMounted: (svgEl, isInitial) => {
+                  applyReadableFit(svgEl, block.cacheKey);
+                  mountStage(stageViewport);
+                  if (target.isVisual && isInitial) {
+                    linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+                    requestPageFit(stageViewport);
+                  }
+                  updatePannable(stageViewport);
+                }
+              });
+              if (!mounted.ok) {
+                throw new Error(mounted.error || 'No executable git commands found');
+              }
             }
-            const withId = res.svg.replace('<svg ', `<svg id="gitgraph-render-${block.index}" `);
-            finalSvg = postProcessSvg(withId, target.isVisual);
-            svgCache.set(block.cacheKey, finalSvg);
-          }
-          lkgCache.set(lkgKey, finalSvg);
-          if (stageViewport) {
-            stageViewport.innerHTML = finalSvg;
-            applyReadableFit(stageViewport.querySelector(':scope > svg'), block.cacheKey);
-            mountStage(stageViewport);
-            if (target.isVisual) {
-              linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
-              requestPageFit(stageViewport);
+          } else {
+            let finalSvg = svgCache.get(block.cacheKey);
+            if (!finalSvg) {
+              const opts = block.gitGraphOpts || DEFAULT_GIT_GRAPH_OPTIONS;
+              const res = renderMermaidGitGraphToSvg(block.code, opts, target.isVisual);
+              if (res.errors.length > 0 && !res.svg.includes('gitgraph-commit')) {
+                throw new Error(res.errors[0]);
+              }
+              const withId = res.svg.replace('<svg ', `<svg id="gitgraph-render-${block.index}" `);
+              finalSvg = postProcessSvg(withId, target.isVisual);
+              svgCache.set(block.cacheKey, finalSvg);
             }
-            updatePannable(stageViewport);
+            lkgCache.set(lkgKey, finalSvg);
+            if (stageViewport) {
+              stageViewport.innerHTML = finalSvg;
+              applyReadableFit(stageViewport.querySelector(':scope > svg'), block.cacheKey);
+              mountStage(stageViewport);
+              if (target.isVisual) {
+                linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+                requestPageFit(stageViewport);
+              }
+              updatePannable(stageViewport);
+            }
           }
         } catch (err) {
           console.error(`GitGraph render failed for block ${block.index}:`, err);
@@ -1211,7 +1262,9 @@ async function processDirtyBlocks(dirtyBlocks, target) {
               mountStage(stageViewport);
               showToast('構文エラーのため直前の正常状態を表示');
             } else {
-              stageViewport.innerHTML = '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">構文エラー: 正しい gitGraph 記法を入力してください</div>';
+              stageViewport.innerHTML = block.gitGraphMode === 'commands'
+                ? '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">構文エラー: 実行可能な git コマンドを入力してください</div>'
+                : '<div class="p-4 text-xs font-mono text-red-500 bg-red-500/10 rounded-xl">構文エラー: 正しい gitGraph 記法を入力してください</div>';
             }
           }
         }
@@ -1439,7 +1492,7 @@ export function bindViewportInteractions(scope, rootContainer = scope) {
     };
   });
 
-  // Git グラフの HEAD / コミット ID 表示切替（#561）
+  // Git グラフの HEAD / コミット ID / 孤立コミット表示切替（#561, #562）
   scope.querySelectorAll('.gitgraph-opt-btn').forEach(btn => {
     btn.onclick = () => {
       const idx = parseInt(btn.getAttribute('data-index'), 10);
@@ -1448,6 +1501,7 @@ export function bindViewportInteractions(scope, rootContainer = scope) {
       const next = { ...prev };
       if (optKey === 'head') next.showHead = !prev.showHead;
       if (optKey === 'id') next.showCommitId = !prev.showCommitId;
+      if (optKey === 'orphan') next.showOrphans = !(prev.showOrphans !== false);
       state.gitGraphOptsByIndex.set(idx, next);
       renderApp();
     };
