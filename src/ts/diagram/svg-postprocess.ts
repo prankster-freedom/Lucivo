@@ -455,26 +455,39 @@ export function createDiagramFrameHtml(
   index: number,
   isVisual: boolean,
   curve: string | null = null,
-  kind: 'mermaid' | 'structurizr' | 'plantuml' = 'mermaid'
+  kind: 'mermaid' | 'structurizr' | 'plantuml' | 'gitgraph' = 'mermaid',
+  gitGraphOpts: { showHead: boolean; showCommitId: boolean } | null = null
 ): string {
   const isC4 = kind === 'structurizr';
   const isPuml = kind === 'plantuml';
+  const isGitGraph = kind === 'gitgraph';
   const cardClass = (isVisual ? `exhibition-diagram-card infographic-bg-${state.infographicStyle}` : 'diagram-frame')
     + (isC4 ? ' lucivo-structurizr-card' : '')
-    + (isPuml ? ' lucivo-plantuml-card' : '');
+    + (isPuml ? ' lucivo-plantuml-card' : '')
+    + (isGitGraph ? ' lucivo-gitgraph-card' : '');
   const headerClass = isVisual ? 'exhibition-diagram-header' : 'diagram-frame-header';
   const viewportClass = isVisual ? 'exhibition-viewport' : 'diagram-viewport';
   const badgeLabel = isC4
     ? (isVisual ? `C4 ARCHITECTURE // 0${index + 1}` : `STRUCTURIZR 0${index + 1}`)
     : isPuml
       ? (isVisual ? `USE CASE // 0${index + 1}` : `PLANTUML 0${index + 1}`)
-      : (isVisual ? `INFOGRAPHIC // 0${index + 1}` : `DIAGRAM 0${index + 1}`);
-  const curvePicker = (!isC4 && !isPuml && curve)
+      : isGitGraph
+        ? (isVisual ? `GIT GRAPH // 0${index + 1}` : `GIT GRAPH 0${index + 1}`)
+        : (isVisual ? `INFOGRAPHIC // 0${index + 1}` : `DIAGRAM 0${index + 1}`);
+  const curvePicker = (!isC4 && !isPuml && !isGitGraph && curve)
     ? `<div class="pill-container mr-1.5" role="group" aria-label="${t('curve.groupAria')}">${Object.keys(CURVE_LABELS).map(key =>
         `<button type="button" data-curve="${key}" data-index="${index}" aria-pressed="${key === curve}" class="edge-curve-btn pill-btn text-[10px]${key === curve ? ' is-active' : ''}">${t(`curve.${key}` as any)}</button>`).join('')}</div>`
     : '';
+  const showHead = gitGraphOpts ? gitGraphOpts.showHead : true;
+  const showCommitId = gitGraphOpts ? gitGraphOpts.showCommitId : true;
+  const gitGraphPicker = isGitGraph
+    ? `<div class="pill-container mr-1.5" role="group" aria-label="${t('gitgraph.groupAria')}">`
+      + `<button type="button" data-gitgraph-opt="head" data-index="${index}" aria-pressed="${showHead}" title="${t('gitgraph.headTitle')}" class="gitgraph-opt-btn pill-btn text-[10px]${showHead ? ' is-active' : ''}">${t('gitgraph.head')}</button>`
+      + `<button type="button" data-gitgraph-opt="id" data-index="${index}" aria-pressed="${showCommitId}" title="${t('gitgraph.commitIdTitle')}" class="gitgraph-opt-btn pill-btn text-[10px]${showCommitId ? ' is-active' : ''}">${t('gitgraph.commitId')}</button>`
+      + `</div>`
+    : '';
 
-  return `<div id="diagram-frame-${index}" class="${cardClass} lucivo-slot" data-slot="${index}" data-diagram-kind="${kind}"><div class="${headerClass}"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${isVisual ? 'bg-amber-500 shadow-sm' : 'bg-blue-500'}"></span><span class="font-mono text-[11px] font-bold tracking-wider" style="color: var(--text-primary);">${badgeLabel}</span></div><div class="flex items-center gap-1">${curvePicker}${scalePickerHtml(index)}<button type="button" data-action="png" data-index="${index}" class="text-[11px] font-semibold px-2 py-1 rounded hover:bg-blue-500/10 transition-colors cursor-pointer" style="color: var(--text-primary);">PNG</button><button type="button" data-action="svg" data-index="${index}" class="text-[11px] font-semibold px-2 py-1 rounded hover:bg-blue-500/10 transition-colors cursor-pointer" style="color: var(--text-primary);">SVG</button><button type="button" data-action="zoom" data-index="${index}" class="text-[11px] font-bold px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-500 transition-colors cursor-pointer">Expand</button></div></div><div class="${viewportClass} is-scale-fit" data-stage-index="${index}"></div></div>`;
+  return `<div id="diagram-frame-${index}" class="${cardClass} lucivo-slot" data-slot="${index}" data-diagram-kind="${kind}"><div class="${headerClass}"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${isVisual ? 'bg-amber-500 shadow-sm' : 'bg-blue-500'}"></span><span class="font-mono text-[11px] font-bold tracking-wider" style="color: var(--text-primary);">${badgeLabel}</span></div><div class="flex items-center gap-1">${curvePicker}${gitGraphPicker}${scalePickerHtml(index)}<button type="button" data-action="png" data-index="${index}" class="text-[11px] font-semibold px-2 py-1 rounded hover:bg-blue-500/10 transition-colors cursor-pointer" style="color: var(--text-primary);">PNG</button><button type="button" data-action="svg" data-index="${index}" class="text-[11px] font-semibold px-2 py-1 rounded hover:bg-blue-500/10 transition-colors cursor-pointer" style="color: var(--text-primary);">SVG</button><button type="button" data-action="zoom" data-index="${index}" class="text-[11px] font-bold px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-500 transition-colors cursor-pointer">Expand</button></div></div><div class="${viewportClass} is-scale-fit" data-stage-index="${index}"></div></div>`;
 }
 
 // curve: 矢印の形状を選べる図ではその形状、選べない図では null（DD-MERMAID-085）

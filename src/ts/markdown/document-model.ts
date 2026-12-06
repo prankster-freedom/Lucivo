@@ -11,8 +11,9 @@ import {
   isPlantUmlSequenceDiagram,
   convertPlantUmlSequenceToMermaid
 } from '../diagram/plantuml/sequence-converter';
+import { isMermaidGitGraph } from '../diagram/gitgraph';
 
-export type DiagramKind = 'mermaid' | 'structurizr' | 'plantuml';
+export type DiagramKind = 'mermaid' | 'structurizr' | 'plantuml' | 'gitgraph';
 
 export interface DiagramSpec {
   index: number;
@@ -121,17 +122,31 @@ function buildBlocksFromLexed(
     if (rawToken.type === 'code' && (rawToken.lang || '').trim().toLowerCase() === 'mermaid') {
       const code = (rawToken.text || '').trim();
       const contentHash = fnv1aHash(code);
-      diagram = { index: diagIdx, code, contentHash };
-      diagrams.push(diagram);
-      outToken = {
-        type: 'lucivoDiagram',
-        raw,
-        kind: 'mermaid',
-        index: diagIdx,
-        code,
-        contentHash,
-        __mermaid: { index: diagIdx, contentHash }
-      };
+      if (isMermaidGitGraph(code)) {
+        diagram = { index: diagIdx, kind: 'gitgraph', code, contentHash };
+        diagrams.push(diagram);
+        outToken = {
+          type: 'lucivoDiagram',
+          raw,
+          kind: 'gitgraph',
+          index: diagIdx,
+          code,
+          contentHash,
+          __gitgraph: { index: diagIdx, contentHash }
+        };
+      } else {
+        diagram = { index: diagIdx, code, contentHash };
+        diagrams.push(diagram);
+        outToken = {
+          type: 'lucivoDiagram',
+          raw,
+          kind: 'mermaid',
+          index: diagIdx,
+          code,
+          contentHash,
+          __mermaid: { index: diagIdx, contentHash }
+        };
+      }
       diagIdx++;
     } else if (structurizrInfo) {
       const code = (rawToken.text || '').trim();
@@ -244,6 +259,20 @@ function shiftBlock(
         ...token,
         index: idx,
         __structurizr: { index: idx, contentHash: diagram.contentHash, initialViewKey: diagram.initialViewKey }
+      };
+    } else if (diagram.kind === 'plantuml') {
+      diagram = { index: idx, kind: 'plantuml', code: diagram.code, contentHash: diagram.contentHash };
+      token = {
+        ...token,
+        index: idx,
+        __plantuml: { index: idx, contentHash: diagram.contentHash }
+      };
+    } else if (diagram.kind === 'gitgraph') {
+      diagram = { index: idx, kind: 'gitgraph', code: diagram.code, contentHash: diagram.contentHash };
+      token = {
+        ...token,
+        index: idx,
+        __gitgraph: { index: idx, contentHash: diagram.contentHash }
       };
     } else {
       diagram = { index: idx, code: diagram.code, contentHash: diagram.contentHash };

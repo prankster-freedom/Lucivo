@@ -827,11 +827,111 @@ async function testDiagramScaleModes(browser) {
   await page.context().close();
 }
 
+// TC-MERMAID-071: Mermaid gitGraph の独自 SVG レンダリングと HEAD / ID 表示切替（#561）
+async function testGitGraphRendering(browser) {
+  const page = await openApp(browser);
+  await waitRendered(page);
+  const md = [
+    '# Git Graph Test',
+    '',
+    '## Branching',
+    '',
+    '```mermaid',
+    'gitGraph',
+    '  commit id: "init"',
+    '  commit id: "setup"',
+    '  branch feature/auth',
+    '  commit id: "login"',
+    '  checkout main',
+    '  commit id: "hotfix"',
+    '  checkout feature/auth',
+    '  commit id: "oauth"',
+    '  checkout main',
+    '  merge feature/auth id: "M1" tag: "v1.0"',
+    '```'
+  ].join('\n');
+
+  await setDocument(page, md);
+  await waitRendered(page);
+
+  const inspect = (isVisual) => page.evaluate((vis) => {
+    const root = document.querySelector(vis ? '#visual-stage-container' : '#standard-doc-container');
+    const card = root && root.querySelector('.lucivo-gitgraph-card');
+    if (!card) return null;
+    const svg = card.querySelector('svg.lucivo-gitgraph-svg');
+    const headBtn = card.querySelector('.gitgraph-opt-btn[data-gitgraph-opt="head"]');
+    const idBtn = card.querySelector('.gitgraph-opt-btn[data-gitgraph-opt="id"]');
+    return {
+      hasSvg: Boolean(svg),
+      guides: svg ? svg.querySelectorAll('.gitgraph-track-guides line').length : 0,
+      commits: svg ? svg.querySelectorAll('.gitgraph-commit').length : 0,
+      refs: svg ? Array.from(svg.querySelectorAll('.gitgraph-ref')).map(el => el.getAttribute('data-ref-name')) : [],
+      headCount: svg ? svg.querySelectorAll('.gitgraph-head').length : 0,
+      idCount: svg ? svg.querySelectorAll('.gitgraph-commit-id').length : 0,
+      headPressed: headBtn ? headBtn.getAttribute('aria-pressed') : null,
+      idPressed: idBtn ? idBtn.getAttribute('aria-pressed') : null
+    };
+  }, isVisual);
+
+  const initial = await inspect(false);
+
+  // HEAD 非表示へ切替
+  await page.click('#standard-doc-container .gitgraph-opt-btn[data-gitgraph-opt="head"]');
+  await waitRendered(page);
+  const afterHideHead = await inspect(false);
+
+  // コミット ID 非表示へ切替
+  await page.click('#standard-doc-container .gitgraph-opt-btn[data-gitgraph-opt="id"]');
+  await waitRendered(page);
+  const afterHideBoth = await inspect(false);
+
+  // ID のみ再表示して Visual モードへ切替（設定引き継ぎ確認）
+  await page.click('#standard-doc-container .gitgraph-opt-btn[data-gitgraph-opt="id"]');
+  await waitRendered(page);
+  await setMode(page, { style: 'shapes', appearance: 'light' });
+  await waitRendered(page);
+  const visualState = await inspect(true);
+
+  // Expand モーダルにも現在の表示状態（HEAD なし・ID あり）が反映されること
+  await page.click('#visual-stage-container .lucivo-gitgraph-card [data-action="zoom"]');
+  await page.waitForSelector('#zoom-modal:not(.hidden)', { timeout: 5000 });
+  const zoomInfo = await page.evaluate(() => {
+    const svg = document.querySelector('#zoom-canvas svg.lucivo-gitgraph-svg');
+    return {
+      hasSvg: Boolean(svg),
+      headCount: svg ? svg.querySelectorAll('.gitgraph-head').length : -1,
+      idCount: svg ? svg.querySelectorAll('.gitgraph-commit-id').length : -1
+    };
+  });
+  await page.click('#zoom-close-btn');
+
+  const ok = Boolean(
+    initial
+    && initial.hasSvg
+    && initial.guides === 2
+    && initial.commits === 6
+    && initial.refs.includes('main')
+    && initial.refs.includes('feature/auth')
+    && initial.headCount === 1
+    && initial.idCount === 6
+    && initial.headPressed === 'true'
+    && initial.idPressed === 'true'
+    && afterHideHead && afterHideHead.headCount === 0 && afterHideHead.headPressed === 'false' && afterHideHead.idCount === 6
+    && afterHideBoth && afterHideBoth.headCount === 0 && afterHideBoth.idCount === 0 && afterHideBoth.idPressed === 'false'
+    && visualState && visualState.hasSvg && visualState.headCount === 0 && visualState.idCount === 6 && visualState.headPressed === 'false'
+    && zoomInfo.hasSvg && zoomInfo.headCount === 0 && zoomInfo.idCount === 6
+    && page.consoleErrors.length === 0
+  );
+  record('TC-MERMAID-071', ok, JSON.stringify({ initial, afterHideHead, afterHideBoth, visualState, zoomInfo, errors: page.consoleErrors }));
+  await page.context().close();
+}
+
 // TC-VISUAL-026: 量子化レイアウト＆計算済みスタイル指紋（#337）
 
 module.exports = {
   testEdgeStyle,
   testDiagramPanZoom,
   testVisualStageQuality,
-  testDiagramScaleModes
+  testDiagramScaleModes,
+  testGitGraphRendering
 };
