@@ -91,10 +91,6 @@ html.is-stage-show .slab-actions {
 }
 
 /* ==================== タイムライン・ロードマップ修飾（FR-VISUAL-007, DTP-VTPL-036） ==================== */
-/* 左上の小さな番号（01 など）は、日付のバッジと役割が重なるため出さない（#147） */
-.exhibition-slab .vs-points.vs-points-timeline > li.vs-timeline-item::before {
-  display: none;
-}
 .exhibition-slab .vs-points.vs-points-timeline > li.vs-timeline-item .vs-point-title.vs-timeline-badge {
   /* バッジは本文の上の行に置く。inline-flex では本文の書き出しが同じ行に続き、折り返しが崩れる（#147） */
   display: flex;

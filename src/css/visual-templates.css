@@ -41,7 +41,7 @@
   margin-bottom: 0;
 }
 
-/* 要点カード型（DTP-VTPL-030）: 帯と番号の色は項目の順に --vs-c1〜4 を繰り返す */
+/* 要点カード型（DTP-VTPL-030）: 帯の色は項目の順に --vs-c1〜4 を繰り返す */
 .exhibition-slab ul.vs-points {
   list-style: none;
   padding: 0;
@@ -49,7 +49,6 @@
   display: grid;
   grid-template-columns: repeat(var(--vs-cols, 3), minmax(0, 1fr));
   gap: 1rem;
-  counter-reset: vs-point;
 }
 /* 列の数は app.js が項目の数から決める（--vs-cols: 4 個は 2 列、5〜6 個は 3 列。--vs-cols-wide: 版面 56rem 以上で 4 個を 4 列） */
 @container (min-width: 56rem) {
@@ -69,7 +68,6 @@
 .exhibition-slab .vs-points > li {
   --vs-c: var(--vs-c1);
   --vs-c-ink: var(--vs-c1-ink, #ffffff);
-  counter-increment: vs-point;
   position: relative;
   margin: 0;
   padding: 1.25rem;
@@ -89,17 +87,6 @@
 .exhibition-slab .vs-points > li:nth-child(4n + 2) { --vs-c: var(--vs-c2); --vs-c-ink: var(--vs-c2-ink, #ffffff); }
 .exhibition-slab .vs-points > li:nth-child(4n + 3) { --vs-c: var(--vs-c3); --vs-c-ink: var(--vs-c3-ink, #ffffff); }
 .exhibition-slab .vs-points > li:nth-child(4n + 4) { --vs-c: var(--vs-c4); --vs-c-ink: var(--vs-c4-ink, #ffffff); }
-.exhibition-slab .vs-points > li::before {
-  content: counter(vs-point, decimal-leading-zero);
-  display: block;
-  margin-bottom: 0.6rem;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: color-mix(in oklab, var(--vs-c) 70%, var(--vs-tone));
-}
 .exhibition-slab .vs-points > li::after {
   content: "";
   position: absolute;
@@ -155,10 +142,6 @@
 .exhibition-slab ul.vs-points > li.vs-point-featured.is-spotlight {
   transform: scale(1.045) translateY(-5px);
   box-shadow: 0 20px 40px -8px color-mix(in srgb, var(--vs-c) 55%, rgba(15, 23, 42, 0.4)), 0 8px 18px -2px rgba(0, 0, 0, 0.24);
-}
-.exhibition-slab .vs-points > li.vs-point-featured::before {
-  color: color-mix(in srgb, var(--vs-c-ink) 85%, transparent);
-  text-shadow: none;
 }
 .exhibition-slab .vs-points > li.vs-point-featured::after {
   background: color-mix(in srgb, var(--vs-c-ink) 45%, transparent);

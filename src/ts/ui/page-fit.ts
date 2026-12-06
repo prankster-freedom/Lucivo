@@ -483,9 +483,8 @@ function fitImageInto(el: HTMLElement, limit: number): boolean {
 }
 
 function continueListNumbers(orig: HTMLElement, clone: HTMLElement) {
-  const name = orig.classList.contains('vs-points') ? 'vs-point'
-    : orig.classList.contains('vs-steps') ? 'vs-step'
-      : orig.tagName === 'OL' ? 'vs-ol' : '';
+  const name = orig.classList.contains('vs-steps') ? 'vs-step'
+    : orig.tagName === 'OL' ? 'vs-ol' : '';
   const startAttr = orig.tagName === 'OL' && !orig.dataset.pfCountBase ? Number(orig.getAttribute('start') || 1) - 1 : 0;
   const base = Number(orig.dataset.pfCountBase || startAttr);
   const kept = orig.querySelectorAll(':scope > li:not(.is-pf-split-item)').length;

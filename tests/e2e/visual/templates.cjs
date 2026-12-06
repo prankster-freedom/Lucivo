@@ -161,7 +161,6 @@ function inspectTemplateLayout() {
       firstBand: cards[0] ? parse(cs(cards[0], '::after').backgroundColor) : null
     },
     legibility: cards.length && steps.length && bq && leadBox ? {
-      cardNum: cards.map(li => contrast(over(parse(cs(li, '::before').color), cardBg(li)), cardBg(li))),
       stepNum: steps.map(li => contrast(parse(cs(li, '::before').color), parse(cs(li, '::before').backgroundColor))),
       cite: cite ? contrast(parse(cs(cite).color), slabBg(s28)) : 0,
       leadText: contrast(parse(cs(leadBox).color), slabBg(lead)),
@@ -419,7 +418,7 @@ async function testVisualTemplates(browser) {
         colorRows.push({ style, ok: c.vars.join() === want.join() && near(c.badge, want[0]) && c.bar.length === 4 && c.bar.every((b, i) => near(b, want[i])) && near(c.firstBand, want[0]), vars: c.vars });
       }
       const g = r.legibility;
-      const ok = !!g && g.cardNum.every(v => v >= 3) && g.stepNum.every(v => v >= 3) && g.cite >= 3 && g.leadText >= 4.5
+      const ok = !!g && g.stepNum.every(v => v >= 3) && g.cite >= 3 && g.leadText >= 4.5
         && g.cardTitle.every(v => v >= 4.5) && g.quoteText >= 4.5 && g.cardBgDiffers && g.lineDiffers;
       legRows.push({ tag: `${style}-${appearance}`, ok, ...g });
       const shots = { lead: '(冒頭)', s02: '文字の装飾', s26: '要点のカード', s27: '手順', s28: 'ステートメント' };
@@ -435,7 +434,7 @@ async function testVisualTemplates(browser) {
   }
   record('TC-VISUAL-016', colorRows.length === 4 && colorRows.every(r => r.ok), JSON.stringify(colorRows));
   const legFailed = legRows.filter(r => !r.ok);
-  record('TC-VISUAL-017', legRows.length === 8 && legFailed.length === 0, JSON.stringify(legFailed.length ? legFailed : legRows.map(r => ({ tag: r.tag, cardNum: r.cardNum, stepNum: r.stepNum, cite: r.cite }))));
+  record('TC-VISUAL-017', legRows.length === 8 && legFailed.length === 0, JSON.stringify(legFailed.length ? legFailed : legRows.map(r => ({ tag: r.tag, stepNum: r.stepNum, cite: r.cite }))));
 
   // TC-VISUAL-011 判定の境界（スタイル・外観は最後のまま）
   await page.evaluate(md => {
