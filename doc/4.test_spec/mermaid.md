@@ -73,3 +73,11 @@ tags: ["Lucivo", "テスト仕様", "MERMAID"]
 | `TC-MERMAID-064` | 見た目                     | Behavior | `work/test/shots/` の図の画像（直角の既定、`edge-shapes-light-00-straight.png`）を確認する | 直角・直線の結線が、矢じり・ラベルと崩れずに描かれる | 目視 | FR-MERMAID-005 |
 | `TC-MERMAID-065` | 状態遷移図とクラス図の選択 | Behavior | 状態遷移図で「直線」、クラス図で「曲線」を選ぶ | 状態遷移図は直線（既定の曲線とは異なる形）、クラス図は曲線になる | 自動 | FR-MERMAID-005, DD-MERMAID-080、DD-MERMAID-081 |
 | `TC-MERMAID-066` | 直角のクラス図の端の向き   | Behavior | 既定（直角）のクラス図の結線を、高速モードと Visualモード（Shapes）で調べる。続けて `edge-shapes-light-class-step.png` を確認する | 線の端に記号（継承の三角形 `marker-start`、矢じり `marker-end`）が付く結線は、すべて端の区間が縦（端の 2 点の x の差が 0.5px 未満）。継承の三角形が上を向き、線が親の箱の下辺に沿って走らない | 自動・目視 | FR-MERMAID-005, DD-MERMAID-084 |
+
+## 5. Git グラフ独自レンダリング（#561）
+
+| ID               | 観点                                     | 分類     | 手順 | 期待結果 | 確認方法 | 対応 ID |
+| :--------------- | :--------------------------------------- | :------- | :--- | :------- | :------- | :------ |
+| `TC-MERMAID-070` | パーサー・状態遷移エンジン・SVG 生成単体 | Behavior | `tests/gitgraph-core.test.cjs` で `isMermaidGitGraph`・`parseMermaidGitGraph`・`evaluateGitOps`・`renderGitGraphSvg`（`HEAD`/ID 切替・XSS 含む）を検証する | 分岐・マージ・タグ・FF マージ・ブランチ削除・rebase 孤立判定・`showHead` / `showCommitId` 切替・XSS エスケープがすべて仕様どおり動作する | 自動 | `FR-MERMAID-009`, `DD-MERMAID-090`, `DD-MERMAID-091` |
+| `TC-MERMAID-071` | 独自 SVG 描画と `HEAD` / `ID` 表示切替   | Behavior | 高速モードで分岐・マージ・タグを含む `gitGraph` を描画し、`.lucivo-gitgraph-svg` とポインタを確認後、`HEAD` / `ID` ボタンをトグルし、Visualモードと Expand も確認する | 独自 SVG（固定トラック補助線・右側ブランチポインタ・連鎖 `HEAD`・コミット ID）が描画され、`HEAD` / `ID` ボタンで個別に表示・非表示が切り替わる。Visualモード切替後も設定が維持され、Expand モーダルにも反映され、コンソールエラーが出ない | 自動 | `FR-MERMAID-009`, `DD-MERMAID-090`, `DD-MERMAID-091`, `DD-MERMAID-092` |
+
