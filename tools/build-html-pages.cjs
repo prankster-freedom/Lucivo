@@ -20,7 +20,7 @@ const HOME_URL_JA = 'href="https://prankster-freedom.github.io/Lucivo/ja/"';
 const HOME_URL_EN = 'href="https://prankster-freedom.github.io/Lucivo/en/"';
 
 // 言語別のページの説明文と OGP（FR-I18N-001、#443 の方針 12）。日本語版を正とし、日本語版を変えたら英語版も合わせて訳す
-// （AGENTS.repo.md 12 章）。タイトル（<title>・og:title）は、ひな形の <title> を両方の言語でそのまま使う
+// （AGENTS.repo.md 11 章）。タイトル（<title>・og:title）は、ひな形の <title> を両方の言語でそのまま使う
 const PAGE_META = {
   ja: {
     locale: 'ja_JP',

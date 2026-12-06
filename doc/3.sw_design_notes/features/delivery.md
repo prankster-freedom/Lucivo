@@ -150,7 +150,7 @@ flowchart LR
 - **参照の書き換えは `./` で始まるものだけ**: `src="./…"`・`href="./…"` を `../` に書き換える。ひな形に `./` 以外の相対パスを書くと、言語別のページで読めなくなる。
 - **ロゴの導線**: ロゴは正式版のトップページ（`/ja/`、英語版のページでは `/en/`）を開く。URL を変えるときは、`src/ts/i18n/index.ts` の `getHomeUrl()` と、本スクリプトの `HOME_URL_JA`・`HOME_URL_EN` をそろえる。
 - **README への導線**: ひな形には日本語版の README を開く URL（`/preview/ja/`）を書き、英語版のページでは英語版の URL（`/preview/en/` と `README.en.md`）に置き換える。URL を変えるときは、`src/ts/i18n/index.ts` の `getReadmeViewerUrl()` と、本スクリプトの `README_URL_JA`・`README_URL_EN` をそろえる。
-- **説明文と OGP の文言（`PAGE_META`）**: 言語ごとの説明文と `og:locale` を持つ。日本語版を正とし、日本語版を変えたら、同じ作業の中で英語版も訳して変える（`AGENTS.repo.md` 12 章）。タイトルはひな形の `<title>` を使うため、ここには持たない。`og:image` は `OGP_IMAGE`（`AST-147`。本書の `tools/build-ogp-image.cjs` の節）を指す。
+- **説明文と OGP の文言（`PAGE_META`）**: 言語ごとの説明文と `og:locale` を持つ。日本語版を正とし、日本語版を変えたら、同じ作業の中で英語版も訳して変える（`AGENTS.repo.md` 11 章）。タイトルはひな形の `<title>` を使うため、ここには持たない。`og:image` は `OGP_IMAGE`（`AST-147`。本書の `tools/build-ogp-image.cjs` の節）を指す。
 - **`LUCIVO_PAGES_TARGET`**: 未指定は `production`（`hreflang` を書く）。`/preview/` のビルド（`deploy.yml`）だけが `preview` を渡し、`noindex` を書いて `hreflang` を書かない。
 
 ### tools/build-ogp-image.cjs

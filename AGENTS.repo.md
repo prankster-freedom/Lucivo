@@ -4,9 +4,17 @@
 
 ## 1. リポジトリの概要
 
-- ブラウザ単体で動く Markdown / Mermaid ビューアー（HTML/CSS と `src/` の TS/JS を esbuild で束ねた構成）。
-- 配布物は Web 版 `public/` とスタンドアロン版 `dist/`（git 管理外）。`public/` のビルド出力（`js/` 全部、`css/style.css`、`css/modes/`、`samples/samples-data.js`）はコミットしない。クローン後は `npm ci` → `npm run build`（スタンドアロンは `npm run build:standalone`）。`doc/`・`tests/`・`tools/`・`work/` は配布物に含めない（`doc/2.ARCHITECTURE.md` 6.1）。
-- `tests/`・`tools/` のスクリプトは CommonJS（`.cjs`）。
+**Lucivo** は、ブラウザ単体で動く Markdown / Mermaid ビューアーで、Web 版 `public/` とスタンドアロン版 `dist/`（git 管理外）を配布する。
+
+| 知りたいこと                                 | 正とする文書                                                     |
+| :------------------------------------------- | :--------------------------------------------------------------- |
+| 要求、基本方針                               | [doc/1.SRS.md](doc/1.SRS.md)                                     |
+| 動作環境・ビルド構成、同梱ライブラリの版     | [doc/2.ARCHITECTURE.md](doc/2.ARCHITECTURE.md) 1 章              |
+| ディレクトリ構成、配布物の構成               | [doc/2.ARCHITECTURE.md](doc/2.ARCHITECTURE.md) 3 章・6.1         |
+| 初期設定、テストの実行方法・部分実行・注意点 | [doc/4.test_spec/README.md](doc/4.test_spec/README.md)           |
+| リリース・Pages 公開の手順                   | [doc/9.運用資料_リリース手順.md](doc/9.運用資料_リリース手順.md) |
+
+- `public/` のビルド出力（`js/` 全部、`css/style.css`、`css/modes/`、`samples/samples-data.js`）はコミットしない。クローン後は `npm ci` → `npm run build`（スタンドアロンは `npm run build:standalone`）。`doc/`・`tests/`・`tools/`・`work/` は配布物に含めない。
 
 ## 2. ドキュメントの格納先（`doc` スキルの例外）
 
@@ -21,20 +29,24 @@
 | テスト仕様書         | `doc/4.test_spec/`（テスト実装上の注意は `doc/4.test_spec/README.md`）    |
 | 変更要求             | GitHub Issue 管理（既存 `doc/6.change_request/CR-*.md` は履歴として残す） |
 | README の画像        | `doc/images/readme/`（配布物 `public/` に入れない）                       |
+| 運用資料             | `doc/9.運用資料_<名前>.md`（例: リリース手順）                            |
 
 ※文書内の `js/app.js` 等のパスは `public/` からの相対パス。`dtp` の本番素材置き場は `public/assets/` と読み替える。
 
-## 3. ローカル開発環境・編集と検証の規則
+## 3. ローカル開発環境と検証
 
-- 初期設定: `npm install`、`npx playwright install chromium`。開発 PC は Windows（Git Bash / PowerShell）。Python は `uv` 管理（`uv run --with <pkg>`）。
-- **シェル経由のファイル書き込み禁止（厳守）**: バックスラッシュ・バッククォート・`$` を含む内容に限らず、ファイル作成・編集・追記・置換やコミットメッセージ・PR/Issue 本文の作成は**必ずエディタ系ツールで行う**。ヒアドキュメント（`<<'EOF'`）、`node -e`、Python/sed 文字列埋め込みでの書き換えを禁止する（コミット・PR/Issue は一時ファイルへ書いて `git commit -F` / `--body-file` で渡す）。ツールの警告（`SyntaxWarning` 等）は誤りとして即修正する。規則違反時は気付いたタイミングと破損有無を報告し、事後発覚時は再発防止策を提案する。
+- 開発 PC は Windows（Git Bash / PowerShell）。Python は `uv` 管理（`uv run --with <pkg>`）。
+- **ファイルの書き込み（`AGENTS.md` 1.10 の補足）**: コミットメッセージ・PR/Issue 本文は一時ファイルへエディタ系ツールで書き、`git commit -F` / `--body-file` で渡す。`node -e`・Python の文字列埋め込みでの書き換えも禁止する。ツールの警告（`SyntaxWarning` 等）は誤りとして即修正し、規則違反に気付いたら気付いたタイミングと破損の有無を報告する（事後発覚時は再発防止策を提案する）。
 - **Lint**: `npm run lint` で制御文字・不可視文字（BOM・ゼロ幅空白等、全角空白は除く）と eslint を検査する。`public/js/` 等のビルド生成物があると eslint が失敗するため、クリーンな状態で実行する。
-- **テスト**: `npm test`（`pretest` でビルド後に `node tests/e2e.cjs` を Playwright で実行）。個別再テストは `node tests/e2e.cjs <関数名またはTC ID>` で部分実行する（`node -e` 禁止）。直接実行時は先に `npm run build:standalone`（Web 版も確認時は `npm run build:prod`）。
-- **Markdown 表整形**: `node agents-support-tools/md-table-align/align-tables.cjs <ファイル>` を使用。
+- **テスト**: `npm test`（`pretest` でビルド後に `node tests/e2e.cjs` を Playwright で実行）。個別再テストは `node tests/e2e.cjs <関数名またはTC ID>` で部分実行する。
+- `tests/`・`tools/` のスクリプトは CommonJS（`.cjs`）。
 
-## 4. 版番号とリリース（`AGENTS.md` 1.9・`release` スキルの例外）
+## 4. 版番号とリリース（`release` スキルの例外と具体値）
+
+Lucivo は配布ファイルを GitHub Release に付けるほか、Web 版を GitHub Pages へ公開するため、`release` スキルの「リリースの標準構成」とは次の点が異なる。
 
 - 版番号は `package.json` の `version` と `README.md`・`README.en.md` 本文の「**Version**」に揃え、`release/*` ブランチではこれらと `release-notes.md`・`release-notes.en.md` のみを更新する（版表記の `<run_id>` は CI が `LUCIVO_VERSION_OVERRIDE` で注入、E2E は `tools/check-ci-changes.cjs` により自動スキップ）。
+- ワークフローは `deploy.yml`（Pages 公開。`canary` への push でテスト用 URL `/preview/` へも公開）・`e2e.yml`・`release.yml`・`canary-auto-merge.yml`・`self-approve.yml`。Canary のプレリリース（`canary-release.yml`）は使わず、Canary の確認は `/preview/` で行う。
 - 詳細な GitHub Release・Pages 公開・確認手順は **[doc/9.運用資料_リリース手順.md](doc/9.運用資料_リリース手順.md)** を参照する。
 
 ## 5. 「Visualモードの追加訴求ポイントの提案依頼」の定型ワークフロー
@@ -53,19 +65,18 @@
 - **Dependabot security updates はオフ**: 自動 PR が `package.json` / `package-lock.json` のみ更新し `public/vendor/` と `src/ts/` の `EXPORT_URLS` が古いまま残るため（ライブラリ更新は 3 箇所を揃えて手動実施）。
 - **Dependabot version updates は `github-actions` のみオン**（`.github/dependabot.yml`）。アクションは GitHub 製のみ許可し、マイナー・パッチ付きタグ（例: `actions/checkout@v7.0.1`）で指定。Node.js は全ワークフローで `26` に揃える。Dependabot PR は自動マージされないため CI 結果を見てユーザーがマージする。
 
-## 8. モデルの区分の対応（`AGENTS.md` 1.11）
+## 8. 開発ツール
 
-モデルの切り替えを伝えるときは下表の名前・推論の強さ（Effort）で伝える。
+本リポジトリの開発で PC に導入して使うツールは下表のとおり（`devtools` スキル）。npm の依存（esbuild・eslint 等）は `package.json` と `package-lock.json` で管理するため載せない。
 
-| 区分 | Claude Code        | Antigravity                                               |
-| :--- | :----------------- | :-------------------------------------------------------- |
-| 軽量 | Haiku 5.5・Medium  | Gemini 4 Hydrogen・Medium（高速・低コストの定型作業向け） |
-| 標準 | Sonnet 5.5・Medium | Gemini 4 Neon・Medium（複雑なコーディング・分析の標準）   |
-| 上位 | Opus 5.5・High（デザイン・試作往復は Fable 5.2・High も可） | Gemini 4 Carbon・High（最難関設計・セキュリティ向け。コーディング中心は Neon・High も可） |
-
-- 軽量は手順確定・機械検証可能な作業に使い、完了前に `npm run lint` と差分確認を行う。
-- Antigravity は Gemini 枠を使う（Claude/GPT は別枠。Claude 作業は Claude Code で行い総作業量を増やす）。表にないモデル（Orchestrator 等）は試してから区分を決める。
-- ツール選定はその時点の使用量残りで決める（`AGENTS.md` 1.11）。
+| ツール             | 用途                              | 必要な版                                           |
+| :----------------- | :-------------------------------- | :------------------------------------------------- |
+| Git                | バージョン管理                    | 指定なし                                           |
+| Node.js・npm       | ビルド、Lint、E2E、補助スクリプト | Node.js 26（CI と同じ）。npm は同梱版以上          |
+| GitHub CLI（`gh`） | PR・Issue・リリースの操作         | 指定なし                                           |
+| uv                 | Python の導入と版の管理           | 指定なし                                           |
+| Python             | エージェントの作業用の補助（製品のビルド・テストには不要） | 指定なし（uv で導入する） |
+| Playwright（Chromium・WebKit） | E2E テスト（WebKit は Safari 相当の確認時のみ） | `package.json`・`package-lock.json` の版に合わせる |
 
 ## 9. 発表モードの段階ごとの文書とテスト
 

@@ -67,7 +67,7 @@ for (const lang of ['ja', 'en']) {
       has('<meta name="twitter:card" content="summary_large_image" />');
     }
   }
-  // 説明文の長さの目安（AGENTS.repo.md 12 章: 英語版は 155 字前後、日本語版は 120 字前後）
+  // 説明文の長さの目安（AGENTS.repo.md 11 章: 英語版は 155 字前後、日本語版は 120 字前後）
   assert.ok([...expected.en.description].length <= 160, '英語版の説明文は 160 字以内');
   assert.ok([...expected.ja.description].length <= 125, '日本語版の説明文は 125 字以内');
   // OGP の画像は 1200×630 の PNG（IHDR の幅と高さ）
