@@ -54,7 +54,7 @@ const { testStructurizr } = require('./e2e/structurizr.cjs');
 const { testPlantUml } = require('./e2e/plantuml.cjs');
 
 const { testVisualTemplates } = require('./e2e/visual/templates.cjs');
-const { testCoverAndTables } = require('./e2e/visual/cover-and-tables.cjs');
+const { testCoverAndTables, testVisualTones, testVisualLayoutAndFonts } = require('./e2e/visual/cover-and-tables.cjs');
 const { testCalloutsGlossaryPrint, testVisualBaseline } = require('./e2e/visual/print-and-callouts.cjs');
 const { testPageRatio } = require('./e2e/visual/page-ratio.cjs');
 const { testPageRatioPortrait } = require('./e2e/visual/page-ratio-portrait.cjs');
@@ -125,7 +125,9 @@ const SUITES = [
   { name: 'testVisualStageQuality', tcPrefix: ['TC-MERMAID-016', 'TC-MERMAID-017', 'TC-MERMAID-023', 'TC-MERMAID-024', 'TC-MERMAID-027', 'TC-MERMAID-028', 'TC-MERMAID-029', 'TC-MERMAID-030', 'TC-MERMAID-043', 'TC-MERMAID-049', 'TC-MERMAID-050', 'TC-MERMAID-051'], fn: testVisualStageQuality, timeoutMs: 150000 },
   { name: 'testVisualTemplates', tcPrefix: ['TC-VISUAL-010', 'TC-VISUAL-011', 'TC-VISUAL-012', 'TC-VISUAL-013', 'TC-VISUAL-014', 'TC-VISUAL-015', 'TC-VISUAL-016', 'TC-VISUAL-017', 'TC-VISUAL-018', 'TC-VISUAL-019', 'TC-VISUAL-020', 'TC-VISUAL-021', 'TC-VISUAL-022', 'TC-VISUAL-023'], fn: testVisualTemplates, timeoutMs: 180000 },
   { name: 'testVisualBaseline', tcPrefix: ['TC-VISUAL-026'], fn: testVisualBaseline, timeoutMs: 150000 },
-  { name: 'testCoverAndTables', tcPrefix: ['TC-VISUAL-024', 'TC-VISUAL-025', 'TC-VISUAL-030', 'TC-VISUAL-031', 'TC-VISUAL-032', 'TC-VISUAL-033', 'TC-VISUAL-034', 'TC-VISUAL-036', 'TC-VISUAL-037', 'TC-VISUAL-038', 'TC-VISUAL-039', 'TC-VISUAL-040', 'TC-VISUAL-041', 'TC-VISUAL-042', 'TC-VISUAL-043', 'TC-VISUAL-044', 'TC-VISUAL-045', 'TC-VISUAL-047', 'TC-VISUAL-050', 'TC-WORKSPACE-036'], fn: testCoverAndTables, timeoutMs: 210000 },
+  { name: 'testCoverAndTables', tcPrefix: ['TC-VISUAL-030', 'TC-VISUAL-031', 'TC-VISUAL-032', 'TC-VISUAL-033', 'TC-VISUAL-034', 'TC-VISUAL-036', 'TC-VISUAL-037', 'TC-VISUAL-038', 'TC-VISUAL-039', 'TC-VISUAL-040', 'TC-VISUAL-041', 'TC-VISUAL-042', 'TC-VISUAL-043', 'TC-VISUAL-045', 'TC-VISUAL-047'], fn: testCoverAndTables, timeoutMs: 150000 },
+  { name: 'testVisualTones', tcPrefix: ['TC-VISUAL-024', 'TC-VISUAL-045'], fn: testVisualTones, timeoutMs: 240000 },
+  { name: 'testVisualLayoutAndFonts', tcPrefix: ['TC-VISUAL-025', 'TC-VISUAL-044', 'TC-VISUAL-050', 'TC-WORKSPACE-036'], fn: testVisualLayoutAndFonts, timeoutMs: 150000 },
   { name: 'testSignalLight', tcPrefix: ['TC-STAGE-01', 'TC-STAGE-020', 'TC-STAGE-021'], fn: testSignalLight, serial: true },
   { name: 'testSignalLightDpr', tcPrefix: ['TC-STAGE-022'], fn: testSignalLightDpr },
   { name: 'testStageShow', tcPrefix: ['TC-STAGE-030', 'TC-STAGE-031', 'TC-STAGE-032', 'TC-STAGE-033', 'TC-STAGE-034', 'TC-STAGE-035', 'TC-STAGE-036', 'TC-STAGE-037', 'TC-STAGE-038', 'TC-STAGE-044', 'TC-STAGE-045'], fn: testStageShow, timeoutMs: 180000, serial: true },
@@ -227,6 +229,8 @@ const WEBKIT_SUITE_NAMES = new Set([
   'testVisualStageQuality',
   'testVisualTemplates',
   'testCoverAndTables',
+  'testVisualTones',
+  'testVisualLayoutAndFonts',
   'testSignalLight',
   'testSignalLightDpr',
   'testStageShow',

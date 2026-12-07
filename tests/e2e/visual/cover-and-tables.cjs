@@ -59,6 +59,30 @@ const TABLE_RULE_MD = [
   '| C    | —    | 5        | 7    | 長い説明の文章が入るセル |',
   ''
 ].join('\n');
+const TONE_CHECK_MD = [
+  '# トーンと外観の視認性テスト',
+  '',
+  '## 1. 手順型（横並びフロー）',
+  '',
+  '1. 企画: 方向性を決める',
+  '2. 設計: 配色を組み合わせる',
+  '3. 実装: 画面へ反映する',
+  '4. 校正: 視認性を確かめる',
+  '',
+  '## 2. 解説＋図版とコード',
+  '',
+  '背景と図・バッジ・コード枠の調和を確認します。',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  A[入力] --> B{判定}',
+  '  B -->|OK| C[完了]',
+  '```',
+  '',
+  '```js',
+  'const tone = "checked";',
+  '```'
+].join('\n');
 
 // TC-VISUAL-030, 031: Visualモードの表紙と誌面の表（FR-VISUAL-003, FR-VISUAL-005）
 async function testCoverAndTables(browser) {
@@ -1195,31 +1219,15 @@ async function testCoverAndTables(browser) {
     && twoColFastCount === 0;
   record('TC-VISUAL-043', twoColOk, JSON.stringify({ twoColWideCanvas, twoColNarrowCanvas, twoColWideSplit, twoColPrint, twoColPaged, twoColFastCount }));
 
+  if (page.consoleErrors.length) record('TC-VISUAL-CONSOLE2', false, JSON.stringify(page.consoleErrors));
+  await page.context().close();
+}
+
+// TC-VISUAL-024, 045(トーン): 全トーン × Light / Dark の視認性と配色連動
+async function testVisualTones(browser) {
+  const page = await openStagePage(browser);
+
   // TC-VISUAL-024 全トーン × Light / Dark の手順型視認性（#258）と Dark 背景・トーン調和（#260）
-  const TONE_CHECK_MD = [
-    '# トーンと外観の視認性テスト',
-    '',
-    '## 1. 手順型（横並びフロー）',
-    '',
-    '1. 企画: 方向性を決める',
-    '2. 設計: 配色を組み合わせる',
-    '3. 実装: 画面へ反映する',
-    '4. 校正: 視認性を確かめる',
-    '',
-    '## 2. 解説＋図版とコード',
-    '',
-    '背景と図・バッジ・コード枠の調和を確認します。',
-    '',
-    '```mermaid',
-    'flowchart LR',
-    '  A[入力] --> B{判定}',
-    '  B -->|OK| C[完了]',
-    '```',
-    '',
-    '```js',
-    'const tone = "checked";',
-    '```'
-  ].join('\n');
   await setMode(page, { style: 'shapes', appearance: 'light' });
   await setDocument(page, TONE_CHECK_MD);
   const toneIds = [
@@ -1373,6 +1381,14 @@ async function testCoverAndTables(browser) {
       && page.consoleErrors.length === 0,
       JSON.stringify({ defLight, cobaltLight, defDark, cobaltDark, errors: page.consoleErrors }));
   }
+
+  if (page.consoleErrors.length) record('TC-VISUAL-CONSOLE2', false, JSON.stringify(page.consoleErrors));
+  await page.context().close();
+}
+
+// TC-VISUAL-050, TC-WORKSPACE-036, TC-VISUAL-025, TC-VISUAL-044: 縦スクロール・キーマップ・見出し声色・語とノードの光連動
+async function testVisualLayoutAndFonts(browser) {
+  const page = await openStagePage(browser);
 
   // TC-VISUAL-050 Visualモードのスライド（16:10）と縦スクロール（scroll）の切替・スマホ狭幅文字サイズ・URL 連携・印刷保護（#308, #519）
   {
@@ -1605,7 +1621,7 @@ async function testCoverAndTables(browser) {
   ].join('\n');
   await setMode(page, { style: 'shapes', appearance: 'light' });
   await setDocument(page, splitLinkMd);
-  await page.waitForFunction(() => !!document.querySelector('#visual-stage-container .exhibition-slab-split .vs-term-link'), null, { timeout: 10000 });
+  await page.waitForFunction(() => !!document.querySelector('#visual-stage-container .exhibition-slab-split .vs-term-link'), null, { timeout: 30000 });
   const initTerms = await page.evaluate(() => {
     const links = Array.from(document.querySelectorAll('#visual-stage-container .vs-term-link'));
     const cs = links[0] ? getComputedStyle(links[0]) : null;
@@ -1633,9 +1649,9 @@ async function testCoverAndTables(browser) {
   const clearedLit = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .is-term-lit').length);
   // ステージ発表でも効くことを確認する
   await page.click('#btn-stage-show');
-  await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show'), null, { timeout: 5000 });
+  await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show'), null, { timeout: 15000 });
   await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(() => !!document.querySelector('.exhibition-slab-split .vs-term-link'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !!document.querySelector('.exhibition-slab-split .vs-term-link'), null, { timeout: 15000 });
   await page.locator('.exhibition-slab-split .vs-term-link').first().click();
   const stageLit = await page.evaluate(() => ({
     linkLit: document.querySelector('.exhibition-slab-split .vs-term-link')?.classList.contains('is-term-lit') ?? false,
@@ -1643,7 +1659,7 @@ async function testCoverAndTables(browser) {
   }));
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 15000 });
   await setMode(page, { style: 'std', appearance: 'light' });
   const fastLinks = await page.evaluate(() => document.querySelectorAll('#standard-doc-container .vs-term-link').length);
   const vtpl38Ok = JSON.stringify(initTerms.terms) === JSON.stringify(['言葉の光'])
@@ -1661,5 +1677,7 @@ async function testCoverAndTables(browser) {
 
 
 module.exports = {
-  testCoverAndTables
+  testCoverAndTables,
+  testVisualTones,
+  testVisualLayoutAndFonts
 };

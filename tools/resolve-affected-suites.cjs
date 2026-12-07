@@ -101,7 +101,7 @@ const DIRECT_SUITE_MAP = [
   },
   {
     match: /^src\/ts\/ui\/url-loader\.ts$/,
-    suites: () => ['testUrlLoading', 'testCoverAndTables']
+    suites: () => ['testUrlLoading', 'testCoverAndTables', 'testVisualLayoutAndFonts']
   },
   {
     match: /^src\/ts\/ui\/editor-follow\.ts$/,
@@ -125,7 +125,7 @@ const DIRECT_SUITE_MAP = [
   },
   {
     match: /^src\/ts\/ui\/(?:visual-stage|slab-export)\.ts$|^src\/css\/visual-.*\.css$|^src\/css\/print\.css$/,
-    suites: () => ['testVisualStageQuality', 'testVisualTemplates', 'testVisualBaseline', 'testCoverAndTables', 'testCalloutsGlossaryPrint']
+    suites: () => ['testVisualStageQuality', 'testVisualTemplates', 'testVisualBaseline', 'testCoverAndTables', 'testVisualTones', 'testVisualLayoutAndFonts', 'testCalloutsGlossaryPrint']
   }
 ];
 
