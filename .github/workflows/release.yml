@@ -44,7 +44,7 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
             echo "Tag ${TAG} does not exist. Proceeding with release."
           fi
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         if: steps.check.outputs.exists == 'false'
         with:
           node-version: 26
