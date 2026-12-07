@@ -36,7 +36,7 @@
 ## 3. ローカル開発環境と検証
 
 - 開発 PC は Windows（Git Bash / PowerShell）。Python は `uv` 管理（`uv run --with <pkg>`）。
-- **ファイルの書き込み（`AGENTS.md` 1.10 の補足）**: コミットメッセージ・PR/Issue 本文は一時ファイルへエディタ系ツールで書き、`git commit -F` / `--body-file` で渡す。`node -e`・Python の文字列埋め込みでの書き換えも禁止する。ツールの警告（`SyntaxWarning` 等）は誤りとして即修正し、規則違反に気付いたら気付いたタイミングと破損の有無を報告する（事後発覚時は再発防止策を提案する）。
+- **ファイルの書き込み（`AGENTS.md` 1.5 の補足）**: コミットメッセージ・PR/Issue 本文は一時ファイルへエディタ系ツールで書き、`git commit -F` / `--body-file` で渡す。`node -e`・Python の文字列埋め込みでの書き換えも禁止する。ツールの警告（`SyntaxWarning` 等）は誤りとして即修正し、規則違反に気付いたら気付いたタイミングと破損の有無を報告する（事後発覚時は再発防止策を提案する）。
 - **Lint**: `npm run lint` で制御文字・不可視文字（BOM・ゼロ幅空白等、全角空白は除く）と eslint を検査する。`public/js/` 等のビルド生成物があると eslint が失敗するため、クリーンな状態で実行する。
 - **テスト**: `npm test`（`pretest` でビルド後に `node tests/e2e.cjs` を Playwright で実行）。個別再テストは `node tests/e2e.cjs <関数名またはTC ID>` で部分実行する。
 - `tests/`・`tools/` のスクリプトは CommonJS（`.cjs`）。
@@ -88,7 +88,7 @@ Lucivo は配布ファイルを GitHub Release に付けるほか、Web 版を G
 | `stage: "all"` | 展開時に正式機能と同じ粒度へ拡充           | 展開時に操作網羅テストを追加                           |
 | 廃止           | モード文書と `modes/README.md` の 1 行削除 | モードのテスト削除（消し忘れは `npm run lint` で検知） |
 
-## 10. PR 作成・Push 後の CI・自動マージ・デプロイ監視（`AGENTS.md` 1.11 補足）
+## 10. PR 作成・Push 後の CI・自動マージ・デプロイ監視（`AGENTS.md` 1.2 補足）
 
 - E2E 所要時間は約 8〜10 分（文書のみは約 20 秒）。「PR 作成まで」と明示されていない限り、CI 通過 → 自動マージ（または `/self-approve` 後の `Release`）→ `Deploy` 完了 → ローカル `main` 同期まで見届ける。
 - 待機時は必ず `schedule` 等のタイマー（文書のみ 1 分、E2E あり 6〜10 分）を起動してターンを終える。起床時に `BEHIND` なら `gh pr update-branch <PR番号> --rebase` 等で追従し再監視する。
@@ -96,3 +96,13 @@ Lucivo は配布ファイルを GitHub Release に付けるほか、Web 版を G
 ## 11. 言語別ページの文言（日本語版を正とする）
 
 Web 版 `/ja/`・`/en/`（#443）の `<title>`・`<meta name="description">`・OGP は日本語版を正とし、日本語版更新時は同じ作業内で英語版も英訳更新する（目安: 日本語 120 字前後、英語 155 字前後）。
+
+## 12. 利用中の AI ツールと契約形態（`AGENTS.md` 1.2）
+
+本リポジトリの開発では、以下の AI ツールをすべて**個人サブスク契約**で利用する。作業時は利用ツールに対応する定義ファイルのみを参照する（`cost-management` スキル）。
+
+| ツール         | 契約形態                             | コスト・キャッシュ管理の参照先                                           |
+| :------------- | :----------------------------------- | :----------------------------------------------------------------------- |
+| Claude Code    | 個人サブスク（Pro / Max プラン枠内） | `.claude/skills/cost-management/references/cost-claude-code.md`          |
+| Antigravity    | 個人サブスク（Pro / Ultra）          | `.claude/skills/cost-management/references/cost-antigravity.md`          |
+| GitHub Copilot | 個人サブスク                         | `.claude/skills/cost-management/references/cost-github-copilot.md`       |
