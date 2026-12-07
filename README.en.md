@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4 model"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Language**: [日本語](README.md) | English
 
 Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diagrams, and C4 model diagrams written in Structurizr DSL. Simply open a local Markdown file to switch instantaneously between two viewing modes: a **lightweight specification layout for reading** and an **exhibition- and presentation-grade layout for showcasing**.
@@ -235,16 +235,13 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.2.0 (2026-12-07)
+
+- feat(diagram): Added support for PlantUML blocks (`plantuml` / `puml`), rendering use-case diagrams and sequence diagrams directly in the viewer
+- feat(diagram): Added a dedicated renderer for Mermaid `gitGraph` with fixed-lane layout, clear branch pointers, and `HEAD` / commit ID label switching
+- feat(diagram): Added interactive step-by-step Git graph animations and multi-frame storyboards for booklet/print layouts generated directly from shell command sequences (`git-graph`)
+- fix(visual): Removed automatic numbering (`01`, `02`, …) from Key Point cards generated from unordered bullet lists in Visual Mode so parallel items remain unnumbered
+
 ### 1.1.0 (2026-12-04)
 
 - feat(visual): Improved Visual mode layouts by reducing trailing bottom whitespace via paragraph splitting and automatic image scaling, tucking short chapters into the remaining space of the previous chapter in booklet layouts (A4 Portrait 1-col / 2-col and A4 Landscape 2-col), re-laying out chapters after slow images load, and removing top margins on subheadings at the top of columns
-
-### 1.0.0 (2026-12-03)
-
-- feat(diagram): Added Web Edition support in Structurizr DSL for `dynamic` views (step-numbered interaction flow diagrams) and `deploymentEnvironment` / `deployment` views
-- feat(math-plot): Expanded math plotting support for piecewise functions (`cases`), cube roots, logarithms with bases, and additional elementary functions
-- feat(workspace): Added an "About Lucivo" dialog in Settings (covering licenses, network/security, and OSS support policy) along with Web Edition analytics disclosure and an opt-out toggle
-- fix(safari): Added official Safari support and fixed local font reference errors, fullscreen exit behavior, and startup issues on Safari
-- fix(visual): Fixed an issue where switching from Code view back to Canvas reset the A4 2-column booklet layout
-- fix(museum-walk): Waited for wall images to finish loading before placement and improved wall subheading wrapping and foreground perspective scaling in the Great Hall
-- fix(security): Strengthened input validation and sanitization around public URL loading and rendering

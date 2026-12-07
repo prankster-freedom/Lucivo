@@ -2,6 +2,13 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.2.0 (2026-12-07)
+
+- feat(diagram): Added support for PlantUML blocks (`plantuml` / `puml`), rendering use-case diagrams and sequence diagrams directly in the viewer
+- feat(diagram): Added a dedicated renderer for Mermaid `gitGraph` with fixed-lane layout, clear branch pointers, and `HEAD` / commit ID label switching
+- feat(diagram): Added interactive step-by-step Git graph animations and multi-frame storyboards for booklet/print layouts generated directly from shell command sequences (`git-graph`)
+- fix(visual): Removed automatic numbering (`01`, `02`, …) from Key Point cards generated from unordered bullet lists in Visual Mode so parallel items remain unnumbered
+
 ## 1.1.0 (2026-12-04)
 
 - feat(visual): Improved Visual mode layouts by reducing trailing bottom whitespace via paragraph splitting and automatic image scaling, tucking short chapters into the remaining space of the previous chapter in booklet layouts (A4 Portrait 1-col / 2-col and A4 Landscape 2-col), re-laying out chapters after slow images load, and removing top margins on subheadings at the top of columns

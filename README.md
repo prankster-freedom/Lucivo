@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4モデル"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Language**: 日本語 | [English](README.en.md)
 
 Lucivo（ルシーヴォ）は、Markdown 文書・Mermaid ダイアグラム・Structurizr DSL による C4 モデル図をブラウザ単体で表示するビューアーです。ローカルの Markdown ファイルをそのまま開くだけで、「読むための軽快な仕様書」と「見せるための展示・講演品質」の 2 つの表示モードを瞬時に切り替えられます。
@@ -235,16 +235,13 @@ Visualモードでは、上部のスタイルバーから 4 種類のデザイ�
 
 直近の 2 版を載せています。過去のすべての版は [release-notes.md](release-notes.md) をご覧ください。
 
+### 1.2.0（2026-12-07）
+
+- feat(diagram): PlantUML 形式（`plantuml` / `puml`）の記述に対応し、ユースケース図の描画およびシーケンス図の表示ができるようになりました
+- feat(diagram): Mermaid の `gitGraph` について、固定レーン配置と見やすいラベル・ポインタ表示（`HEAD` / コミット ID 切替）を備えた独自描画に対応しました
+- feat(diagram): シェルコードブロック（`git-graph` 指定）に書いた実 Git コマンド列から、1 コマンドずつ再生できる時系列アニメーションと、冊子・印刷向けの静止画ストーリーボードを自動生成できるようになりました
+- fix(visual): Visualモードの要点カード型において、番号なし箇条書きに自動付与されていた連番（`01`, `02`…）を廃止し、並列項目としての表示に改めました
+
 ### 1.1.0（2026-12-04）
 
 - feat(visual): Visualモードのレイアウトを改善し、段落の途中改行や画像の自動縮小によるページ下部余白の削減、冊子レイアウト（A4縦 1段・A4縦 2段・A4横 2段）での短い章の前の章への追い込み、読み込みが遅い画像の再配置、段先頭の小見出し上余白の整理に対応しました
-
-### 1.0.0（2026-12-03）
-
-- feat(diagram): Web 版の Structurizr DSL で、`dynamic` ビュー（ステップ番号付きの相互作用フロー図）および `deploymentEnvironment` / `deployment` ビュー（配置図）に対応しました
-- feat(math-plot): 数式プロットで区分的関数（`cases`）、立方根、底付き対数などの初等関数の対応を拡充しました
-- feat(workspace): 「その他（アプリ設定）」に、ライセンス・外部通信・セキュリティ・サポート方針を確認できる「Lucivo について」画面と、Web 版の利用状況計測の説明・オフ切り替え（オプトアウト）を追加しました
-- fix(safari): Safari を正式サポート対象に加え、Safari 環境でのローカルフォント参照エラーおよび全画面解除・起動時の不具合を修正しました
-- fix(visual): Code ビューで編集後に Canvas へ戻ると A4 2 段組み表示が解除される不具合を修正しました
-- fix(museum-walk): ミュージアム・ウォークで、壁の画像読み込み完了を待ってから配置するようにし、壁の小見出し折り返しと広間手前層の遠近表示を改善しました
-- fix(security): 公開 URL 読み込みおよび画面描画まわりのセキュリティ検証・サニタイズを強化しました
