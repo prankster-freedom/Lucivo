@@ -400,27 +400,28 @@ export function renderGitGraphSvg(
     parts.push(`<g class="gitgraph-ref-connector" data-ref-name="${escapeHtml(ref.name)}">`);
     if (hasLaterCommitOnSameRow) {
       const detourY = node.y - 22;
-      const pathD = `M ${anchorX} ${centerY} L ${anchorX - 10} ${centerY} L ${anchorX - 10} ${detourY} L ${node.x + 18} ${detourY} L ${targetX + 2} ${targetY - 5}`;
+      const midX = anchorX - 12;
+      const entryX = anchorX - 24;
+      const exitX = node.x + 32;
+      const pathD = `M ${anchorX} ${centerY} C ${midX} ${centerY}, ${midX} ${detourY}, ${entryX} ${detourY} L ${exitX} ${detourY} C ${node.x + 20} ${detourY}, ${targetX + 12} ${targetY}, ${targetX + 3} ${targetY}`;
       parts.push(
-        `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.8" />`
+        `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.85" />`
       );
       parts.push(
-        `<path d="M ${targetX + 5} ${targetY - 9} L ${targetX - 1} ${targetY - 3} L ${targetX + 6} ${targetY - 2} Z" fill="${color}" />`
+        `<path d="M ${targetX + 6} ${targetY - 4} L ${targetX} ${targetY} L ${targetX + 6} ${targetY + 4} Z" fill="${color}" />`
       );
     } else if (Math.abs(centerY - targetY) < 1) {
-      const dash = anchorX - targetX > 56 ? ' stroke-dasharray="4 3"' : '';
       parts.push(
-        `<line x1="${anchorX}" y1="${centerY}" x2="${targetX + 3}" y2="${targetY}" stroke="${color}" stroke-width="1.5"${dash} opacity="0.85" />`
+        `<line x1="${anchorX}" y1="${centerY}" x2="${targetX + 3}" y2="${targetY}" stroke="${color}" stroke-width="1.5" opacity="0.85" />`
       );
       parts.push(
         `<path d="M ${targetX + 6} ${targetY - 4} L ${targetX} ${targetY} L ${targetX + 6} ${targetY + 4} Z" fill="${color}" />`
       );
     } else {
       const midX = anchorX - 12;
-      const dash = anchorX - targetX > 56 ? ' stroke-dasharray="4 3"' : '';
       const pathD = `M ${anchorX} ${centerY} C ${midX} ${centerY}, ${midX} ${targetY}, ${targetX + 3} ${targetY}`;
       parts.push(
-        `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="1.5"${dash} opacity="0.85" />`
+        `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.85" />`
       );
       parts.push(
         `<path d="M ${targetX + 6} ${targetY - 4} L ${targetX} ${targetY} L ${targetX + 6} ${targetY + 4} Z" fill="${color}" />`

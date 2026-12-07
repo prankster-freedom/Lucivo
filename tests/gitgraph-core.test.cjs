@@ -138,6 +138,27 @@ gitGraph
   assert.strictEqual(xssSvg.includes('<script>'), false);
   assert.ok(xssSvg.includes('&lt;script&gt;'));
 
+  // 6. ブランチポインタ矢印がすべて実線（stroke-dasharray なし）かつ滑らかな曲線スタイルに統一されていること
+  const connectorState = evaluateGitOps([
+    { type: 'commit', id: 'C1' },
+    { type: 'branch', name: 'pre-production', switchTo: false },
+    { type: 'branch', name: 'production', switchTo: false },
+    { type: 'branch', name: 'feature/billing', switchTo: true },
+    { type: 'commit', id: 'C2' },
+    { type: 'checkout', target: 'main' },
+    { type: 'merge', branch: 'feature/billing', id: 'M3', noFf: true }
+  ]);
+  const connectorSvg = renderGitGraphSvg(connectorState, { showHead: true, showCommitId: true }, TEST_PALETTE);
+  const connectors = connectorSvg.match(/<g class="gitgraph-ref-connector"[\s\S]*?<\/g>/g) || [];
+  assert.strictEqual(connectors.length, 4, '4 ブランチ分のコネクタが存在する');
+  for (const conn of connectors) {
+    assert.strictEqual(conn.includes('stroke-dasharray'), false, `ブランチ矢印に破線が残っていないこと: ${conn}`);
+    assert.ok(conn.includes('stroke-width="1.5"'), `ブランチ矢印の線幅が 1.5 に統一されていること: ${conn}`);
+    assert.ok(conn.includes('opacity="0.85"'), `ブランチ矢印の透過度が 0.85 に統一されていること: ${conn}`);
+  }
+  const detourConn = connectors.find(c => c.includes('data-ref-name="pre-production"'));
+  assert.ok(detourConn && detourConn.includes(' C '), '迂回コネクタも 3 次ベジェ曲線で描画されること');
+
   console.log('gitgraph-core.test.cjs: ALL PASSED');
 }
 
