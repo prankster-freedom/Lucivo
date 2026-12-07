@@ -72,15 +72,12 @@ jobs:
           fi
 
           PROD_PKG_VER="$(git show "${PROD_REF}:package.json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.version)")"
-          CANARY_PKG_VER="$(git show "${CANARY_REF}:package.json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.version)")"
 
+          # Canary の X.Y.Z は正式版の版を機械的に 1 つ進めた版（0.y.z の間は PATCH、1.0.0 以降は MINOR。release スキル）。canary 側の package.json は見ない
           CANARY_BASE="$(node -e "
-            const p = process.argv[1].split('.').map(Number);
-            const m = process.argv[2].split('.').map(Number);
-            const cmp = (m[0]-p[0]) || (m[1]-p[1]) || (m[2]-p[2]);
-            if (cmp > 0) console.log(process.argv[2]);
-            else console.log([p[0], p[1], (p[2]||0)+1].join('.'));
-          " "$PROD_PKG_VER" "$CANARY_PKG_VER")"
+            const [x, y, z] = process.argv[1].split('.').map(Number);
+            console.log((x === 0 ? [x, y, z + 1] : [x, y + 1, 0]).join('.'));
+          " "$PROD_PKG_VER")"
 
           CANARY_VERSION="${CANARY_BASE}-canary (build id: ${{ github.run_id }})"
 
