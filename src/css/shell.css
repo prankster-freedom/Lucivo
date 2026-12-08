@@ -68,6 +68,35 @@
 .file-menu-item:disabled:focus-visible {
   background: transparent;
 }
+.file-menu-parent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.file-menu-parent-chevron {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 150ms ease;
+}
+.file-menu-parent[aria-expanded="true"] .file-menu-parent-chevron {
+  transform: rotate(90deg);
+}
+.file-menu-submenu {
+  margin: 0.15rem 0 0.25rem 0.65rem;
+  padding-left: 0.45rem;
+  border-left: 1px solid var(--border-subtle);
+}
+.file-menu-submenu.hidden {
+  display: none;
+}
+.file-menu-subitem {
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.34rem 0.6rem;
+}
 
 /* ==========================================================================
    フォルダの一覧（FR-FILEIO-009, DTP-008）

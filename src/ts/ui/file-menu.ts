@@ -183,6 +183,17 @@ export function setupFileMenu() {
       if (fileName) loadBundledSample(fileName);
     };
   });
+  document.querySelectorAll('[data-submenu-toggle]').forEach((btn: any) => {
+    btn.onclick = (event: Event) => {
+      event.stopPropagation();
+      const targetId = btn.getAttribute('data-submenu-toggle');
+      const submenu = targetId ? document.getElementById(targetId) : null;
+      if (!submenu) return;
+      const willOpen = submenu.classList.contains('hidden');
+      submenu.classList.toggle('hidden', !willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+    };
+  });
   // 起動画面（.empty-guide）の同梱サンプルのカード（FR-FILEIO-001, FR-I18N-003）。href はコピーや別タブのためで、通常のクリックはアプリ内で読み込む。
   // 発表モードで開始するカード（data-empty-present）は、href のとおりに移動する（FR-STAGE-009）
   document.addEventListener('click', event => {

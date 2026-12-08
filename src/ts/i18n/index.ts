@@ -182,21 +182,6 @@ export function applyStaticI18n(root: ParentNode = document): void {
     a.href = homeUrl;
   });
 
-  // 同梱サンプルメニュー項目の表記（ファイル名つき）を更新
-  const sampleMap: Array<[string, I18nKey, string]> = [
-    ['menu-sample-visual', 'sample.visualWithFile', 'visual-sample.md'],
-    ['menu-sample-notation', 'sample.notationWithFile', 'notation_sample.md'],
-    ['menu-sample-notation-extra', 'sample.notationExtraWithFile', 'notation_sample_extra1.md'],
-    ['menu-sample-museum-walk', 'sample.museumWalkWithFile', 'museum-walk-sample.md'],
-    ['menu-sample-color-museum', 'sample.colorMuseumWithFile', 'color-museum-sample.md'],
-    ['menu-sample-print', 'sample.printWithFile', 'print-sample.md'],
-    ['menu-sample-structurizr', 'sample.structurizrWithFile', 'sample-Structurizr.md']
-  ];
-  for (const [id, key, baseFile] of sampleMap) {
-    const btn = document.getElementById(id);
-    if (btn) btn.textContent = t(key, { file: resolveSampleFileName(baseFile) });
-  }
-
   // 言語切り替え UI の表示状態を同期
   const lang = getLang();
   const parenOpen = document.getElementById('save-file-paren-open');

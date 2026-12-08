@@ -5,7 +5,31 @@ const fs = require('fs');
 const path = require('path');
 
 const SAMPLES_DIR = path.resolve(__dirname, '..', 'public', 'samples');
-const BASE_FILES = ['visual-sample.md', 'notation_sample.md', 'notation_sample_extra1.md', 'museum-walk-sample.md', 'print-sample.md', 'sample-Structurizr.md'];
+const BASE_FILES = [
+  'visual-sample.md',
+  'notation_sample.md',
+  'notation_sample_extra1.md',
+  'notation-extra-01-headings.md',
+  'notation-extra-02-links.md',
+  'notation-extra-03-emphasis-code.md',
+  'notation-extra-04-lists.md',
+  'notation-extra-05-blockquotes.md',
+  'notation-extra-06-code-blocks.md',
+  'notation-extra-07-escapes-entities.md',
+  'notation-extra-08-tables.md',
+  'notation-extra-09-html-semantics.md',
+  'notation-extra-10-inline-styles.md',
+  'notation-extra-11-footnotes.md',
+  'notation-extra-12-emoji.md',
+  'notation-extra-13-github-alerts.md',
+  'notation-extra-14-images-links.md',
+  'notation-extra-15-directory-tree.md',
+  'notation-extra-16-math-plots.md',
+  'notation-extra-17-git-graph.md',
+  'museum-walk-sample.md',
+  'print-sample.md',
+  'sample-Structurizr.md'
+];
 const FILES = BASE_FILES.flatMap(name => {
   const enName = name.replace(/\.md$/i, '.en.md');
   return fs.existsSync(path.join(SAMPLES_DIR, enName)) ? [name, enName] : [name];
