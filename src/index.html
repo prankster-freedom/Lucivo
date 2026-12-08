@@ -69,9 +69,31 @@
           <button id="mobile-menu-open-recent-folder" type="button" role="menuitem" class="file-menu-item hidden"></button>
           <div class="file-menu-divider" role="separator"></div>
           <div class="file-menu-section-label" data-i18n="menu.bundledSamples">同梱サンプル</div>
-          <button type="button" role="menuitem" data-mobile-sample="menu-sample-visual" class="file-menu-item" data-i18n="sample.visual">Visualモードサンプル</button>
-          <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation" class="file-menu-item" data-i18n="sample.notation">記法サンプル</button>
-          <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra" class="file-menu-item" data-i18n="sample.notationExtra">記法サンプル追補版</button>
+          <button type="button" role="menuitem" data-mobile-sample="menu-sample-visual" class="file-menu-item" data-i18n="sample.visual">Visualモードエフェクトサンプル</button>
+          <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation" class="file-menu-item" data-i18n="sample.notation">入門者向けMarkdown / Mermaid記法サンプル</button>
+          <button id="mobile-menu-sample-notation-extra-group" type="button" role="menuitem" aria-haspopup="true" aria-expanded="false" aria-controls="mobile-menu-sample-notation-extra-submenu" data-submenu-toggle="mobile-menu-sample-notation-extra-submenu" class="file-menu-item file-menu-parent">
+            <span data-i18n="sample.notationExtraGroup">発展・詳細記法サンプル</span>
+            <svg class="file-menu-parent-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </button>
+          <div id="mobile-menu-sample-notation-extra-submenu" class="file-menu-submenu hidden" role="menu">
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-01" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra01">見出しの詳細構文（ATX と Setext）</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-02" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra02">リンクと参照リンク</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-03" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra03">強調とコードのエッジケース</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-04" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra04">複合リストとネスト構造</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-05" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra05">ブロック引用の発展形</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-06" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra06">フェンスコードブロックとインデントコード</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-07" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra07">特殊文字のエスケープと実体参照</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-08" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra08">高度な表（テーブル）のバリエーション</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-09" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra09">安全な HTML 要素とセマンティクス</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-10" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra10">色とインラインスタイリング</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-11" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra11">脚注（GFM Footnotes）</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-12" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra12">絵文字（Shortcodes と Unicode）</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-13" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra13">GitHub アラート（コールアウト）</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-14" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra14">画像と別文書へのリンク</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-15" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra15">フォルダ構成のツリー</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-16" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra16">数式の補足グラフ（Visualモード）</button>
+            <button type="button" role="menuitem" data-mobile-sample="menu-sample-notation-extra-17" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra17">Git コマンド列による Git グラフ描画</button>
+          </div>
           <button type="button" role="menuitem" data-mobile-sample="menu-sample-museum-walk" class="file-menu-item" data-i18n="sample.museumWalk">ミュージアム・ウォーク サンプル</button>
           <button type="button" role="menuitem" data-mobile-sample="menu-sample-color-museum" class="file-menu-item" data-i18n="sample.colorMuseum">配色ミュージアム</button>
           <button type="button" role="menuitem" data-mobile-sample="menu-sample-print" class="file-menu-item" data-i18n="sample.print">印刷・PDF の確認サンプル</button>
@@ -81,7 +103,6 @@
           <button id="mobile-menu-print" type="button" role="menuitem" class="file-menu-item" data-i18n="menu.print">印刷 / PDF として保存…</button>
         </div>
       </div>
-
       <!-- 開くメニュー（FR-FILEIO-003, FR-FILEIO-002） -->
       <div id="open-menu-wrap" class="relative ml-1 sm:ml-2 hidden lg:block">
         <button id="btn-file-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="file-menu" class="h-8 px-2.5 rounded-lg border flex items-center gap-1 text-xs font-semibold transition-all cursor-pointer" style="border-color: var(--border-subtle); background: var(--panel-sub); color: var(--text-secondary);">
@@ -96,13 +117,35 @@
           <button id="menu-open-recent-folder" type="button" role="menuitem" class="file-menu-item hidden"></button>
           <div class="file-menu-divider" role="separator"></div>
           <div class="file-menu-section-label" data-i18n="menu.bundledSamples">同梱サンプル</div>
-          <button id="menu-sample-visual" type="button" role="menuitem" data-sample-file="visual-sample.md" class="file-menu-item">Visualモードサンプル (visual-sample.md)</button>
-          <button id="menu-sample-notation" type="button" role="menuitem" data-sample-file="notation_sample.md" class="file-menu-item">記法サンプル (notation_sample.md)</button>
-          <button id="menu-sample-notation-extra" type="button" role="menuitem" data-sample-file="notation_sample_extra1.md" class="file-menu-item">記法サンプル追補版 (notation_sample_extra1.md)</button>
-          <button id="menu-sample-museum-walk" type="button" role="menuitem" data-sample-file="museum-walk-sample.md" class="file-menu-item">ミュージアム・ウォーク サンプル (museum-walk-sample.md)</button>
-<button id="menu-sample-color-museum" type="button" role="menuitem" data-sample-file="color-museum-sample.md" class="file-menu-item">配色ミュージアム (color-museum-sample.md)</button>
-          <button id="menu-sample-print" type="button" role="menuitem" data-sample-file="print-sample.md" class="file-menu-item">印刷・PDF の確認サンプル (print-sample.md)</button>
-          <button id="menu-sample-structurizr" type="button" role="menuitem" data-sample-file="sample-Structurizr.md" class="file-menu-item">C4 モデル図サンプル — Structurizr DSL (sample-Structurizr.md)</button>
+          <button id="menu-sample-visual" type="button" role="menuitem" data-sample-file="visual-sample.md" class="file-menu-item" data-i18n="sample.visual">Visualモードエフェクトサンプル</button>
+          <button id="menu-sample-notation" type="button" role="menuitem" data-sample-file="notation_sample.md" class="file-menu-item" data-i18n="sample.notation">入門者向けMarkdown / Mermaid記法サンプル</button>
+          <button id="menu-sample-notation-extra-group" type="button" role="menuitem" aria-haspopup="true" aria-expanded="false" aria-controls="menu-sample-notation-extra-submenu" data-submenu-toggle="menu-sample-notation-extra-submenu" class="file-menu-item file-menu-parent">
+            <span data-i18n="sample.notationExtraGroup">発展・詳細記法サンプル</span>
+            <svg class="file-menu-parent-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </button>
+          <div id="menu-sample-notation-extra-submenu" class="file-menu-submenu hidden" role="menu">
+            <button id="menu-sample-notation-extra-01" type="button" role="menuitem" data-sample-file="notation-extra-01-headings.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra01">見出しの詳細構文（ATX と Setext）</button>
+            <button id="menu-sample-notation-extra-02" type="button" role="menuitem" data-sample-file="notation-extra-02-links.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra02">リンクと参照リンク</button>
+            <button id="menu-sample-notation-extra-03" type="button" role="menuitem" data-sample-file="notation-extra-03-emphasis-code.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra03">強調とコードのエッジケース</button>
+            <button id="menu-sample-notation-extra-04" type="button" role="menuitem" data-sample-file="notation-extra-04-lists.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra04">複合リストとネスト構造</button>
+            <button id="menu-sample-notation-extra-05" type="button" role="menuitem" data-sample-file="notation-extra-05-blockquotes.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra05">ブロック引用の発展形</button>
+            <button id="menu-sample-notation-extra-06" type="button" role="menuitem" data-sample-file="notation-extra-06-code-blocks.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra06">フェンスコードブロックとインデントコード</button>
+            <button id="menu-sample-notation-extra-07" type="button" role="menuitem" data-sample-file="notation-extra-07-escapes-entities.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra07">特殊文字のエスケープと実体参照</button>
+            <button id="menu-sample-notation-extra-08" type="button" role="menuitem" data-sample-file="notation-extra-08-tables.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra08">高度な表（テーブル）のバリエーション</button>
+            <button id="menu-sample-notation-extra-09" type="button" role="menuitem" data-sample-file="notation-extra-09-html-semantics.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra09">安全な HTML 要素とセマンティクス</button>
+            <button id="menu-sample-notation-extra-10" type="button" role="menuitem" data-sample-file="notation-extra-10-inline-styles.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra10">色とインラインスタイリング</button>
+            <button id="menu-sample-notation-extra-11" type="button" role="menuitem" data-sample-file="notation-extra-11-footnotes.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra11">脚注（GFM Footnotes）</button>
+            <button id="menu-sample-notation-extra-12" type="button" role="menuitem" data-sample-file="notation-extra-12-emoji.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra12">絵文字（Shortcodes と Unicode）</button>
+            <button id="menu-sample-notation-extra-13" type="button" role="menuitem" data-sample-file="notation-extra-13-github-alerts.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra13">GitHub アラート（コールアウト）</button>
+            <button id="menu-sample-notation-extra-14" type="button" role="menuitem" data-sample-file="notation-extra-14-images-links.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra14">画像と別文書へのリンク</button>
+            <button id="menu-sample-notation-extra-15" type="button" role="menuitem" data-sample-file="notation-extra-15-directory-tree.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra15">フォルダ構成のツリー</button>
+            <button id="menu-sample-notation-extra-16" type="button" role="menuitem" data-sample-file="notation-extra-16-math-plots.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra16">数式の補足グラフ（Visualモード）</button>
+            <button id="menu-sample-notation-extra-17" type="button" role="menuitem" data-sample-file="notation-extra-17-git-graph.md" class="file-menu-item file-menu-subitem" data-i18n="sample.notationExtra17">Git コマンド列による Git グラフ描画</button>
+          </div>
+          <button id="menu-sample-museum-walk" type="button" role="menuitem" data-sample-file="museum-walk-sample.md" class="file-menu-item" data-i18n="sample.museumWalk">ミュージアム・ウォーク サンプル</button>
+          <button id="menu-sample-color-museum" type="button" role="menuitem" data-sample-file="color-museum-sample.md" class="file-menu-item" data-i18n="sample.colorMuseum">配色ミュージアム</button>
+          <button id="menu-sample-print" type="button" role="menuitem" data-sample-file="print-sample.md" class="file-menu-item" data-i18n="sample.print">印刷・PDF の確認サンプル</button>
+          <button id="menu-sample-structurizr" type="button" role="menuitem" data-sample-file="sample-Structurizr.md" class="file-menu-item" data-i18n="sample.structurizr">C4 モデル図サンプル — Structurizr DSL</button>
         </div>
         <input id="file-input" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" class="hidden" />
         <!-- File System Access API がないブラウザで、フォルダを選ぶ（DD-FILEIO-019） -->

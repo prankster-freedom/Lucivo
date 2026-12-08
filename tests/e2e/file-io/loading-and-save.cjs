@@ -271,8 +271,8 @@ async function testFileLoading(browser) {
   await page.click('#btn-file-menu');
   const menuState = await page.evaluate(() => ({
     opened: !document.getElementById('file-menu').classList.contains('hidden') && document.getElementById('btn-file-menu').getAttribute('aria-expanded') === 'true',
-    // 前回のフォルダの項目（ハンドルを覚えたときだけ出る）は、表示中の項目だけを数える
-    items: Array.from(document.querySelectorAll('#file-menu [role="menuitem"]:not(.hidden)')).map(el => el.textContent.trim())
+    // 前回のフォルダの項目（ハンドルを覚えたときだけ出る）と閉じたサブメニューの中は、表示中の項目だけを数える
+    items: Array.from(document.querySelectorAll('#file-menu [role="menuitem"]:not(.hidden)')).filter(el => !el.closest('.file-menu-submenu.hidden')).map(el => el.textContent.trim())
   }));
   await page.mouse.click(20, 400);
   const closedByOutside = await page.evaluate(() => document.getElementById('file-menu').classList.contains('hidden'));
@@ -281,7 +281,7 @@ async function testFileLoading(browser) {
   const closedByEsc = await page.evaluate(() => document.getElementById('file-menu').classList.contains('hidden'));
   record('TC-FILEIO-011',
     menuState.opened && closedByOutside && closedByEsc
-    && JSON.stringify(menuState.items) === JSON.stringify(['ファイルを開く…', 'フォルダを開く…', 'Visualモードサンプル (visual-sample.md)', '記法サンプル (notation_sample.md)', '記法サンプル追補版 (notation_sample_extra1.md)', 'ミュージアム・ウォーク サンプル (museum-walk-sample.md)', '配色ミュージアム (color-museum-sample.md)', '印刷・PDF の確認サンプル (print-sample.md)', 'C4 モデル図サンプル — Structurizr DSL (sample-Structurizr.md)']),
+    && JSON.stringify(menuState.items) === JSON.stringify(['ファイルを開く…', 'フォルダを開く…', 'Visualモードエフェクトサンプル', '入門者向けMarkdown / Mermaid記法サンプル', '発展・詳細記法サンプル', 'ミュージアム・ウォーク サンプル', '配色ミュージアム', '印刷・PDF の確認サンプル', 'C4 モデル図サンプル — Structurizr DSL']),
     JSON.stringify({ ...menuState, closedByOutside, closedByEsc }));
 
   // TC-FILEIO-012 未編集の状態での読み込みと同梱サンプル選択
@@ -298,11 +298,12 @@ async function testFileLoading(browser) {
   const notationSampleValue = await page.evaluate(() => document.getElementById('markdown-editor').value);
   const notationSampleMatched = notationSampleValue === fs.readFileSync(SAMPLE, 'utf8').replace(/^\uFEFF/, '');
   await page.click('#btn-file-menu');
-  await page.click('#menu-sample-notation-extra');
-  await page.waitForFunction(() => document.getElementById('markdown-editor').value.includes('# Lucivo Markdown 発展・詳細記法サンプル'));
+  await page.click('#menu-sample-notation-extra-group');
+  await page.click('#menu-sample-notation-extra-01');
+  await page.waitForFunction(() => document.getElementById('markdown-editor').value.includes('# 見出しの詳細構文（ATX と Setext）'));
   await waitRendered(page);
   const extraSampleValue = await page.evaluate(() => document.getElementById('markdown-editor').value);
-  const extraSampleMatched = extraSampleValue === fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample_extra1.md'), 'utf8').replace(/^\uFEFF/, '');
+  const extraSampleMatched = extraSampleValue === fs.readFileSync(path.join(APP_DIR, 'samples', 'notation-extra-01-headings.md'), 'utf8').replace(/^\uFEFF/, '');
   await page.click('#btn-file-menu');
   await page.click('#menu-sample-museum-walk');
   await page.waitForFunction(() => document.getElementById('markdown-editor').value.includes('# 回遊する文書'));

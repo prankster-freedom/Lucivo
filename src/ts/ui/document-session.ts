@@ -37,6 +37,8 @@ export function closeHeaderMenus(): void {
     document.getElementById(menuId)?.classList.add('hidden');
     document.getElementById(btnId)?.setAttribute('aria-expanded', 'false');
   });
+  document.querySelectorAll('.file-menu-submenu').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('[data-submenu-toggle]').forEach(el => el.setAttribute('aria-expanded', 'false'));
 }
 // 既存の呼び出し（テストを含む）のための別名
 export const closeFileMenu = closeHeaderMenus;

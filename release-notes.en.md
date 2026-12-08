@@ -2,6 +2,10 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.2.2 (2026-12-07)
+
+- feat(file-io): Removed filename suffixes from bundled sample items in the Open menu, renamed them to clearer purpose-based labels ("Visual Mode Effects Sample", "Beginner Markdown / Mermaid Notation Sample"), and split the extended notation sample by topic under an expandable "Advanced & Detailed Notation Samples" submenu
+
 ## 1.2.1 (2026-12-07)
 
 - fix(diagram): Unified Git graph branch pointer arrows (including detours around subsequent commits on the same row and longer connectors) to use solid lines and smooth curves

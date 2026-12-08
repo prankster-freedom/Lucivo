@@ -67,26 +67,26 @@ function run() {
   // 2. 通常取得と {var} プレースホルダ置換（複数箇所・数値対応）
   setLang('ja', { persist: false, notify: false });
   assert.strictEqual(getLang(), 'ja');
-  const jaSample = t('sample.visualWithFile', { file: 'visual-sample.md' });
-  assert.ok(jaSample.includes('visual-sample.md') && !jaSample.includes('{file}'), 'ja で {file} が展開されること');
+  const jaSample = t('menu.saveMarkdownWithName', { name: 'visual-sample.md' });
+  assert.ok(jaSample.includes('visual-sample.md') && !jaSample.includes('{name}'), 'ja で {name} が展開されること');
 
   setLang('en', { persist: false, notify: false });
   assert.strictEqual(getLang(), 'en');
-  const enSample = t('sample.visualWithFile', { file: 'visual-sample.en.md' });
-  assert.ok(enSample.includes('visual-sample.en.md') && !enSample.includes('{file}'), 'en で {file} が展開されること');
+  const enSample = t('menu.saveMarkdownWithName', { name: 'visual-sample.en.md' });
+  assert.ok(enSample.includes('visual-sample.en.md') && !enSample.includes('{name}'), 'en で {name} が展開されること');
 
   // 3. 英語辞書キー欠落時の実行時フォールバック（dict[key] ?? ja[key] ?? key）
-  const savedEnVal = en['sample.visualWithFile'];
+  const savedEnVal = en['menu.saveMarkdownWithName'];
   try {
-    delete en['sample.visualWithFile'];
-    const fallbackJa = t('sample.visualWithFile', { file: 'fallback.md' });
+    delete en['menu.saveMarkdownWithName'];
+    const fallbackJa = t('menu.saveMarkdownWithName', { name: 'fallback.md' });
     assert.strictEqual(
       fallbackJa,
-      ja['sample.visualWithFile'].split('{file}').join('fallback.md'),
+      ja['menu.saveMarkdownWithName'].split('{name}').join('fallback.md'),
       '現在の言語辞書にキーが欠落していても ja 辞書へフォールバックして {var} を展開すること'
     );
   } finally {
-    en['sample.visualWithFile'] = savedEnVal;
+    en['menu.saveMarkdownWithName'] = savedEnVal;
   }
 
   // 4. ja 辞書にも存在しない未知キーのフォールバック（例外を送出せずキー文字列を返す）

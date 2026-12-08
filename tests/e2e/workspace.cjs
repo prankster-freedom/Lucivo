@@ -478,17 +478,21 @@ async function testResponsiveAndWebUi(browser) {
   await narrowPage.setViewportSize({ width: 390, height: 844 });
   await narrowPage.click('#btn-mobile-file');
   const mobileMenuSamples = await narrowPage.evaluate(() =>
-    Array.from(document.querySelectorAll('#mobile-file-menu [data-mobile-sample]')).map(el => el.getAttribute('data-mobile-sample'))
+    Array.from(document.querySelectorAll('#mobile-file-menu [data-mobile-sample]'))
+      .filter(el => !el.closest('.file-menu-submenu.hidden'))
+      .map(el => el.getAttribute('data-mobile-sample'))
+  );
+  const mobileSubmenuCount = await narrowPage.evaluate(() =>
+    document.querySelectorAll('#mobile-menu-sample-notation-extra-submenu [data-mobile-sample]').length
   );
   const mobileSampleOrderOk = JSON.stringify(mobileMenuSamples) === JSON.stringify([
     'menu-sample-visual',
     'menu-sample-notation',
-    'menu-sample-notation-extra',
     'menu-sample-museum-walk',
     'menu-sample-color-museum',
     'menu-sample-print',
     'menu-sample-structurizr'
-  ]);
+  ]) && !!await narrowPage.$('#mobile-menu-sample-notation-extra-group') && mobileSubmenuCount === 17;
   const mobileColorMuseumTargetOk = await narrowPage.evaluate(() => {
     const btn = document.querySelector('#mobile-file-menu [data-mobile-sample="menu-sample-color-museum"]');
     const target = document.getElementById('menu-sample-color-museum');
