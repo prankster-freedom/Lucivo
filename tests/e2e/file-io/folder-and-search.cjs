@@ -325,7 +325,7 @@ async function testFolder(browser) {
 // 同梱サンプルの画像と、サンプルの間のリンク（TC-FILEIO-046）
 async function testSampleLinks(browser) {
   const page = await openStagePage(browser);
-  await page.evaluate(() => loadBundledSample('notation_sample_extra1.md'));
+  await page.click('[data-empty-sample="notation_sample_extra1.md"]');
   await page.waitForFunction(() => document.title.startsWith('notation_sample_extra1.md'));
   await waitRendered(page);
   await page.waitForTimeout(500);

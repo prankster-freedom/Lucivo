@@ -679,8 +679,9 @@ async function testFormatter(browser) {
   await page.click('#btn-open-settings');
   await page.check('#setting-format-on-load');
   await page.click('#btn-close-settings');
-  const sampleFile = 'notation_sample_extra1.md';
+  const sampleFile = 'notation-extra-01-headings.md';
   await page.click('#btn-file-menu');
+  await page.click('#menu-sample-notation-extra-group');
   await page.click(`[data-sample-file="${sampleFile}"]`);
   await page.waitForFunction(t => document.title === `${t} - Lucivo`, sampleFile);
   await waitRendered(page);
