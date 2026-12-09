@@ -11,7 +11,8 @@ const {
   testStyleBar,
   testWebAnalytics,
   testResponsiveAndWebUi,
-  testInteractionDetails
+  testInteractionDetails,
+  testEditorHighlightAndColorPicker
 } = require('./e2e/workspace.cjs');
 
 const {
@@ -90,6 +91,7 @@ const SUITES = [
   { name: 'testUrlLoading', tcPrefix: ['TC-FILEIO-048', 'TC-FILEIO-050', 'TC-FILEIO-051', 'TC-FILEIO-052', 'TC-FILEIO-053', 'TC-FILEIO-054', 'TC-FILEIO-055', 'TC-WORKSPACE-030', 'TC-WORKSPACE-031', 'TC-STAGE-048'], fn: testUrlLoading, timeoutMs: 150000 },
   { name: 'testAutoReload', tcPrefix: ['TC-FILEIO-038'], fn: testAutoReload },
   { name: 'testWebAnalytics', tcPrefix: ['TC-WORKSPACE-040', 'TC-WORKSPACE-043'], fn: testWebAnalytics },
+  { name: 'testEditorHighlightAndColorPicker', tcPrefix: ['TC-WORKSPACE-045'], fn: testEditorHighlightAndColorPicker },
   { name: 'testI18n', tcPrefix: ['TC-I18N-001', 'TC-I18N-002', 'TC-I18N-003', 'TC-I18N-004'], fn: testI18n, timeoutMs: 150000 },
   // Web 版の言語別のページ（/ja/・/en/）と、ルート・?lang= の転送（FR-I18N-001, ARC-DELIVERY-009）
   { name: 'testLangPages', tcPrefix: ['TC-I18N-005', 'TC-I18N-006', 'TC-I18N-007', 'TC-I18N-008', 'TC-I18N-009'], fn: testLangPages, timeoutMs: 150000 },

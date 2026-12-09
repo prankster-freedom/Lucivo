@@ -92,6 +92,8 @@ import {
   handleEditorInputCaret,
   scrollSection
 } from './ui/editor-follow';
+import { setupEditorHighlight } from './ui/editor-highlight';
+import { setupEditorColorPicker } from './ui/editor-color-picker';
 import {
   renderSwatchDotsHtml,
   syncToneUi,
@@ -185,6 +187,8 @@ function setupEventListeners() {
   editor.addEventListener('keyup', scheduleFollow);
   document.getElementById('preview-scroll')?.addEventListener('click', followPreviewClick);
 
+  setupEditorHighlight();
+  setupEditorColorPicker();
   setupViewModeControls();
 
   let resizeRafId = 0;

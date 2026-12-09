@@ -160,19 +160,236 @@
   text-transform: uppercase;
 }
 
+.editor-surface {
+  background: var(--panel-bg);
+}
+
+#markdown-editor-backdrop,
 #markdown-editor {
   font-family: var(--font-mono);
   line-height: 1.65;
   tab-size: 2;
-  resize: none;
-  outline: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  box-sizing: border-box;
+  border: 0;
+}
+
+#markdown-editor-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
   background: var(--panel-bg);
   color: var(--text-primary);
+}
+#markdown-editor-backdrop::after {
+  content: "\200B";
+}
+
+#markdown-editor {
+  position: relative;
+  z-index: 1;
+  resize: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text-primary);
+}
+#markdown-editor::selection {
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+  color: transparent;
+}
+#markdown-editor::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 /* エディタは書いている間ずっとフォーカスを持つため、外側に広げず内側に細く出す（DTP-006） */
 #markdown-editor:focus-visible {
   outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
   outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  #markdown-editor-backdrop {
+    display: none;
+  }
+  #markdown-editor {
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+/* エディタの軽量 Markdown ハイライト（FR-WORKSPACE-012: 文字幅を変えない装飾のみ） */
+.ed-hl-heading {
+  color: var(--hl-kw);
+}
+.ed-hl-strong {
+  color: var(--hl-attr);
+}
+.ed-hl-em {
+  color: var(--hl-fn);
+}
+.ed-hl-del {
+  color: var(--hl-cmt);
+  text-decoration: line-through;
+}
+.ed-hl-code {
+  color: var(--hl-str);
+  background: color-mix(in oklab, var(--accent) 9%, transparent);
+  border-radius: 3px;
+}
+.ed-hl-code-line {
+  color: var(--hl-str);
+}
+.ed-hl-fence {
+  color: var(--hl-cmt);
+}
+.ed-hl-link {
+  color: var(--hl-type);
+}
+.ed-hl-link-url {
+  color: var(--hl-cmt);
+}
+.ed-hl-quote {
+  color: var(--hl-cmt);
+}
+.ed-hl-list {
+  color: var(--hl-num);
+}
+.ed-hl-hr {
+  color: var(--hl-cmt);
+}
+.ed-hl-color {
+  box-shadow: inset 0 -2px 0 var(--ed-swatch, transparent);
+}
+
+/* エディタ色ピッカー（FR-WORKSPACE-013） */
+.editor-color-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--panel-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.editor-color-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+.editor-color-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.editor-color-swatch {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+.editor-color-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: 232px;
+  padding: 0.625rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-strong);
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.22);
+}
+.editor-color-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.editor-color-popover-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.editor-color-close {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.editor-color-close:hover {
+  background: var(--panel-sub);
+  color: var(--text-primary);
+}
+.editor-color-mode-group {
+  display: flex;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+.editor-color-mode-btn {
+  flex: 1;
+  font-size: 0.65rem;
+  padding: 0.2rem 0.4rem;
+}
+.editor-color-presets {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin-bottom: 0.625rem;
+}
+.editor-color-preset {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.375rem;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+.editor-color-preset:hover {
+  transform: scale(1.08);
+}
+.editor-color-custom {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.editor-color-native {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.editor-color-hex {
+  flex: 1;
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  background: var(--panel-sub);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+.editor-color-apply {
+  height: 1.75rem;
+  padding: 0 0.55rem;
+  border-radius: 0.375rem;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* ==================== 操作系のディテール（DTP-006） ==================== */

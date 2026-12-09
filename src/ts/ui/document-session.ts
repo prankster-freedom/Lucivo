@@ -6,6 +6,8 @@ import { fetchMarkdownFromUrl } from './url-loader';
 import { hasBundledSamples, samplesRawUrl } from './sample-source';
 import { assetUrl } from './asset-url';
 import { clearWatchedFile } from './file-watch';
+import { syncEditorHighlight } from './editor-highlight';
+import { setEditorColorPickerDisabled } from './editor-color-picker';
 import {
   state,
   setModalOpen,
@@ -65,6 +67,7 @@ export function setEditorReadOnly(isReadOnly: boolean): void {
   }
   const errBtn = document.getElementById('btn-test-err') as HTMLButtonElement | null;
   if (errBtn) errBtn.disabled = isReadOnly;
+  setEditorColorPickerDisabled(isReadOnly);
 }
 
 // folderPath: フォルダから開いたときの、フォルダの中のパス（例: docs/a.md）。相対パスの画像の基準にする（DD-FILEIO-045）
@@ -91,6 +94,7 @@ export function applyLoadedMarkdown(
   runtime.currentRemoteUrl = remoteUrl;
   runtime.currentRemoteFetchUrl = remoteFetchUrl;
   document.getElementById('markdown-editor').value = text;
+  syncEditorHighlight(true);
   runtime.lastLoadedMarkdown = text;
   runtime.currentFileName = fileName;
   runtime.currentFolderPath = folderPath;

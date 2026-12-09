@@ -817,11 +817,115 @@ async function testInteractionDetails(browser) {
   await page.close();
 }
 
+async function testEditorHighlightAndColorPicker(context) {
+  const page = await newPage(context);
+  await setMode(page, { viewMode: 'split', style: 'std', appearance: 'light' });
+
+  const sampleMd = '# 見出し\n**太字** `code` [link](https://example.com) #2563EB\n```js\nconst x = 1;\n```\n';
+  await page.fill('#markdown-editor', sampleMd);
+  await page.waitForFunction(() => {
+    const bd = document.getElementById('markdown-editor-backdrop');
+    return bd && bd.querySelector('.ed-hl-heading') && bd.querySelector('.ed-hl-color');
+  }, null, { timeout: 5000 });
+
+  const hlCheck = await page.evaluate(() => {
+    const ed = document.getElementById('markdown-editor');
+    const bd = document.getElementById('markdown-editor-backdrop');
+    return {
+      textMatch: bd.textContent === ed.value,
+      heading: Boolean(bd.querySelector('.ed-hl-heading')),
+      strong: Boolean(bd.querySelector('.ed-hl-strong')),
+      code: Boolean(bd.querySelector('.ed-hl-code')),
+      link: Boolean(bd.querySelector('.ed-hl-link')),
+      color: Boolean(bd.querySelector('.ed-hl-color')),
+      fence: Boolean(bd.querySelector('.ed-hl-fence')),
+      codeLine: Boolean(bd.querySelector('.ed-hl-code-line'))
+    };
+  });
+
+  // 1. 末尾へ新規カラーコード挿入
+  await page.evaluate(() => {
+    const ed = document.getElementById('markdown-editor');
+    ed.focus();
+    ed.setSelectionRange(ed.value.length, ed.value.length);
+  });
+  await page.click('#btn-editor-color-picker');
+  await page.waitForSelector('#editor-color-popover:not(.hidden)');
+  await page.click('.editor-color-preset[data-preset-color="#059669"]');
+  const afterInsert = await page.evaluate(() => ({
+    val: document.getElementById('markdown-editor').value,
+    popoverHidden: document.getElementById('editor-color-popover').classList.contains('hidden')
+  }));
+
+  // 2. 既存カラーコードの検出と置換
+  await page.evaluate(() => {
+    const ed = document.getElementById('markdown-editor');
+    const pos = ed.value.indexOf('#2563EB') + 3;
+    ed.focus();
+    ed.setSelectionRange(pos, pos);
+  });
+  await page.click('#btn-editor-color-picker');
+  await page.waitForSelector('#editor-color-popover:not(.hidden)');
+  const detectedHex = await page.inputValue('#editor-color-hex');
+  await page.fill('#editor-color-hex', '#DC2626');
+  await page.click('#btn-color-apply');
+  const afterReplace = await page.evaluate(() => document.getElementById('markdown-editor').value);
+
+  // 3. 選択テキストへの文字色装飾とプレビュー反映
+  await page.evaluate(() => {
+    const ed = document.getElementById('markdown-editor');
+    const start = ed.value.indexOf('見出し');
+    ed.focus();
+    ed.setSelectionRange(start, start + 3);
+  });
+  await page.click('#btn-editor-color-picker');
+  await page.waitForSelector('#editor-color-popover:not(.hidden)');
+  await page.click('.editor-color-preset[data-preset-color="#7C3AED"]');
+  await page.waitForFunction(() => {
+    const span = document.querySelector('#standard-doc-container h1 span');
+    return Boolean(span && span.getAttribute('style') && span.getAttribute('style').includes('color'));
+  }, null, { timeout: 5000 });
+  const afterSpan = await page.evaluate(() => ({
+    val: document.getElementById('markdown-editor').value,
+    previewText: document.querySelector('#standard-doc-container h1 span')?.textContent || ''
+  }));
+
+  // 4. 読み取り専用時の色ピッカー無効化と編集解除後の有効化
+  await page.evaluate(() => {
+    setEditorReadOnly(true);
+  });
+  const disabledWhenReadOnly = await page.evaluate(() => document.getElementById('btn-editor-color-picker').disabled);
+  await page.click('#btn-edit-unlock');
+  const enabledAfterUnlock = await page.evaluate(() => !document.getElementById('btn-editor-color-picker').disabled);
+
+  const ok = hlCheck.textMatch && hlCheck.heading && hlCheck.strong && hlCheck.code
+    && hlCheck.link && hlCheck.color && hlCheck.fence && hlCheck.codeLine
+    && afterInsert.val.endsWith('#059669') && afterInsert.popoverHidden
+    && detectedHex === '#2563EB'
+    && afterReplace.includes('#DC2626') && !afterReplace.includes('#2563EB')
+    && afterSpan.val.includes('<span style="color: #7C3AED">見出し</span>')
+    && afterSpan.previewText === '見出し'
+    && disabledWhenReadOnly && enabledAfterUnlock
+    && page.consoleErrors.length === 0;
+
+  record('TC-WORKSPACE-045', ok, JSON.stringify({
+    hlCheck,
+    afterInsertPopoverHidden: afterInsert.popoverHidden,
+    detectedHex,
+    replaced: afterReplace.includes('#DC2626'),
+    previewText: afterSpan.previewText,
+    disabledWhenReadOnly,
+    enabledAfterUnlock,
+    errors: page.consoleErrors
+  }));
+  await page.close();
+}
 
 module.exports = {
   testEditFollow,
   testStyleBar,
   testWebAnalytics,
   testResponsiveAndWebUi,
-  testInteractionDetails
+  testInteractionDetails,
+  testEditorHighlightAndColorPicker
 };

@@ -401,6 +401,28 @@
       <div class="h-8 px-4 border-b flex items-center justify-between text-xs shrink-0" style="border-color: var(--border-subtle); background: var(--panel-sub);">
         <span class="font-mono text-[10px] font-bold" style="color: var(--text-muted);">SOURCE MARKDOWN</span>
         <div class="flex items-center gap-1.5">
+          <div class="relative inline-flex items-center">
+            <button id="btn-editor-color-picker" type="button" class="editor-color-btn pill-btn inline-flex items-center gap-1 text-[10px] px-2 py-0.5" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="editor.colorPickerTitle" title="カラーコードを挿入・編集、または選択範囲を色付け">
+              <span id="editor-color-swatch" class="editor-color-swatch" style="background: #2563EB;" aria-hidden="true"></span>
+              <span data-i18n="editor.colorPickerBtn">色</span>
+            </button>
+            <div id="editor-color-popover" class="editor-color-popover hidden" role="dialog" aria-modal="false" data-i18n-aria-label="editor.colorPickerAria" aria-label="カラーピッカー">
+              <div class="editor-color-popover-head">
+                <span class="editor-color-popover-title" data-i18n="editor.colorPickerAria">カラーピッカー</span>
+                <button id="btn-color-close" type="button" class="editor-color-close" data-i18n-aria-label="editor.colorCloseAria" aria-label="カラーピッカーを閉じる">&times;</button>
+              </div>
+              <div class="editor-color-mode-group pill-container" role="group" data-i18n-aria-label="editor.colorModeGroupAria" aria-label="色の反映形式">
+                <button type="button" class="pill-btn editor-color-mode-btn is-active" data-color-mode="hex" aria-pressed="true" data-i18n="editor.colorModeHex">カラーコード</button>
+                <button type="button" class="pill-btn editor-color-mode-btn" data-color-mode="span" aria-pressed="false" data-i18n="editor.colorModeSpan">文字色装飾</button>
+              </div>
+              <div id="editor-color-presets" class="editor-color-presets"></div>
+              <div class="editor-color-custom">
+                <input id="editor-color-native" type="color" value="#2563EB" class="editor-color-native" data-i18n-aria-label="editor.colorNativeAria" aria-label="カラーピッカーから色を選択">
+                <input id="editor-color-hex" type="text" value="#2563EB" maxlength="9" spellcheck="false" class="editor-color-hex" data-i18n-aria-label="editor.colorHexAria" aria-label="HEX カラーコード">
+                <button id="btn-color-apply" type="button" class="editor-color-apply" data-i18n="editor.colorApplyBtn">適用</button>
+              </div>
+            </div>
+          </div>
           <span id="editor-lock" class="editor-lock pill-container hidden" role="group" data-i18n-aria-label="editor.lockGroupAria" aria-label="エディタの状態">
             <button id="btn-edit-lock" type="button" class="pill-btn editor-lock-btn is-active" aria-pressed="true" data-i18n="editor.readOnly" data-i18n-title="editor.readOnlyTitle" title="読み取り専用で閲覧する">閲覧</button>
             <button id="btn-edit-unlock" type="button" class="pill-btn editor-lock-btn" aria-pressed="false" data-i18n="editor.edit" data-i18n-title="editor.editTitle" title="エディタで編集する">編集</button>
@@ -413,7 +435,8 @@
           </button>
         </div>
       </div>
-      <div class="flex-1 min-h-0 relative">
+      <div class="flex-1 min-h-0 relative editor-surface">
+        <div id="markdown-editor-backdrop" class="w-full h-full p-4 text-xs sm:text-[13px] overflow-y-auto" aria-hidden="true"><span id="editor-hl-before"></span><span id="editor-hl-visible"></span><span id="editor-hl-after"></span></div>
         <textarea id="markdown-editor" class="w-full h-full p-4 text-xs sm:text-[13px] overflow-y-auto" spellcheck="false" data-i18n-placeholder="editor.placeholder" placeholder="Markdown・```mermaid・```structurizr を記述..."></textarea>
       </div>
     </section>

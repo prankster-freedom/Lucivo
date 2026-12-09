@@ -48,6 +48,7 @@ import {
   postProcessConnectedScope
 } from './fragment-renderer';
 import { applyToneToVisualStage } from './view-controls';
+import { syncEditorHighlight } from './editor-highlight';
 import {
   mountStageLights,
   mountStageWithHost,
@@ -585,6 +586,7 @@ function htmlToSingleElement(html: string): HTMLElement | null {
 export function renderApp() {
   const t0 = performance.now();
   const rawMarkdown = (document.getElementById('markdown-editor') as HTMLTextAreaElement).value;
+  syncEditorHighlight(false);
   if (!runtime.isInputRender) runtime.caretState.dirty = true;
   runtime.isInputRender = false;
   // フロントマターは Marked に渡さない。渡すと先頭の --- が水平線、YAML が段落になる（DD-MARKDOWN-080）
