@@ -8,6 +8,7 @@ import { extractDroppedUrl } from './url-loader';
 import { watchFile } from './file-watch';
 import { applyUpdateCheckState, checkForUpdate } from './update-check';
 import { setupPresentModes } from './present-modes';
+import { enterStageShow } from './stage-host';
 import { trackFeatureSelect } from './analytics';
 import { DROPPABLE_FILE_PATTERN, normalizeVisualLayout, runtime, state } from './state';
 import { makeInputFolder, scanEntryDirectory } from './folder-store';
@@ -205,7 +206,10 @@ export function setupFileMenu() {
     if (!fileName) return;
     event.preventDefault();
     const visualMode = target.getAttribute('data-empty-mode') === 'visual';
-    void loadBundledSample(fileName, { pushHistory: true, visualMode });
+    const presentMode = target.getAttribute('data-empty-present');
+    void loadBundledSample(fileName, { pushHistory: true, visualMode }).then(() => {
+      if (presentMode === 'stage') void enterStageShow();
+    });
   });
   // 起動画面（.empty-guide）の公開 URL 貼り付けフォーム（FR-FILEIO-013, #373）
   document.addEventListener('submit', event => {

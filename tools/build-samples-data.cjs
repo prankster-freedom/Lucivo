@@ -28,7 +28,10 @@ const BASE_FILES = [
   'notation-extra-17-git-graph.md',
   'museum-walk-sample.md',
   'print-sample.md',
-  'sample-Structurizr.md'
+  'sample-Structurizr.md',
+  'stage-demo-sample.md',
+  'mermaid-diagrams-sample.md',
+  'plantuml-usecase-sample.md'
 ];
 const FILES = BASE_FILES.flatMap(name => {
   const enName = name.replace(/\.md$/i, '.en.md');

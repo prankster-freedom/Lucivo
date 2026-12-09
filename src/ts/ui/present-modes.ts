@@ -3,7 +3,7 @@
 // メニューに出すモードの一覧は、ビルド（tools/build-app.cjs）が配布先で絞って埋め込む。実行時に file:// かどうかは調べない。
 import { state } from './state';
 import { showToast } from './toast';
-import { toggleStageLights } from './stage-host';
+import { toggleStageLights, enterStageShow } from './stage-host';
 import { applyBatchDisplayState } from './view-controls';
 import { runWithoutFeatureTracking, trackWebEvent } from './analytics';
 import { parseDisplayStateParams } from './url-loader';
@@ -177,7 +177,7 @@ export function takePresentFromUrl(): PendingPresent | null {
     window.location.hash,
     [],
     [],
-    PRESENT_MODES.map(mode => mode.id)
+    ['stage', ...PRESENT_MODES.map(mode => mode.id)]
   );
   if (!params.present) return null;
   return { id: params.present, appearance: params.appearance };
@@ -186,6 +186,10 @@ export function takePresentFromUrl(): PendingPresent | null {
 // 文書の読み込みが終わったあとに呼ぶ。メニューから選んだときと同じ経路で始める。始められないときは通常の表示のまま、理由を知らせる
 export async function startPendingPresent(pending: PendingPresent | null): Promise<void> {
   if (!pending) return;
+  if (pending.id === 'stage') {
+    await enterStageShow();
+    return;
+  }
   if (!(await loadMode(pending.id))) {
     showToast(t('present.loadFailedToast'));
     return;

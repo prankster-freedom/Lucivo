@@ -156,7 +156,7 @@ async function testI18n(browser) {
       'TC-I18N-003',
       switchedToJa === 'visual-sample.md'
         && switchedToEn === 'visual-sample.en.md'
-        && startupThumbsEn.length === 4
+        && startupThumbsEn.length === 9
         && startupThumbsEn.every(t => t.src.endsWith('.en.webp') && t.loaded),
       `ja=${switchedToJa}, en=${switchedToEn}, thumbs=${JSON.stringify(startupThumbsEn)}`
     );

@@ -649,10 +649,10 @@ body[data-appearance="light"] .brand-mark-dark {
 
 /* 起動直後・エディタが空のときの案内（FR-FILEIO-001） */
 .empty-guide {
-  padding: 2rem 1rem;
+  padding: 1.5rem 1rem 2rem;
   text-align: center;
   font-size: 0.875rem;
-  line-height: 1.8;
+  line-height: 1.75;
   color: var(--text-secondary);
   max-width: 58rem;
   margin: 0 auto;
@@ -661,10 +661,10 @@ body[data-appearance="light"] .brand-mark-dark {
 .empty-guide-logo {
   display: flex;
   justify-content: center;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
 }
 .empty-guide-logo img {
-  height: 4.5rem;
+  height: 4.25rem;
   width: auto;
   max-width: 100%;
   display: block;
@@ -674,14 +674,15 @@ body[data-appearance="light"] .brand-mark-dark {
   font-size: 1.25rem;
   font-weight: 800;
   color: var(--text-primary);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.4rem;
   letter-spacing: -0.01em;
 }
 .empty-guide-desc {
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.86rem;
+  line-height: 1.7;
   max-width: 44rem;
-  margin: 0 auto 1rem;
+  margin: 0 auto 0.9rem;
 }
 .info-style-btn {
   white-space: nowrap;
@@ -761,94 +762,12 @@ body[data-appearance="light"] .brand-mark-dark {
     font-size: 0.9rem;
   }
 }
-/* 起動画面の同梱サンプルのカード（FR-FILEIO-001, FR-I18N-003, DTP-005, ARC-DELIVERY-008） */
-.empty-guide-samples {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0 auto 1.5rem;
-  max-width: 52rem;
-}
-.empty-guide-samples-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.empty-guide-sample-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 0.85rem;
-  width: 100%;
-}
-.empty-guide-sample-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-subtle);
-  background: var(--panel-sub);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.empty-guide-sample-card:hover,
-.empty-guide-sample-card:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 4px 16px color-mix(in oklab, var(--accent) 14%, transparent);
-}
-.empty-guide-sample-thumb {
-  display: block;
-  aspect-ratio: 16 / 10;
-  background: color-mix(in oklab, var(--text-muted) 12%, var(--panel-sub));
-}
-.empty-guide-sample-thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.empty-guide-sample-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.55rem 0.7rem 0.65rem;
-  text-align: left;
-}
-.empty-guide-sample-links {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-.empty-guide-sample-link {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.empty-guide-sample-link:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-.empty-guide-sample-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-.empty-guide-sample-desc {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-@media (max-width: 720px) {
-  .empty-guide-sample-cards {
-    grid-template-columns: 1fr;
-  }
-}
+/* 3 モード概要（コンパクト・ストリップ。下段の 3 列サンプルギャラリーと縦グリッドを揃える。DTP-005） */
 .empty-guide-modes {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
-  margin: 1.25rem 0 1.5rem;
+  gap: 0.7rem;
+  margin: 0 auto 1.45rem;
   text-align: left;
 }
 @container (min-width: 44rem) {
@@ -857,42 +776,169 @@ body[data-appearance="light"] .brand-mark-dark {
   }
 }
 .empty-guide-card {
-  padding: 1.1rem 1.25rem;
-  border-radius: 1rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: 0.8rem;
   border: 1px solid var(--border-subtle);
   background: var(--panel-sub);
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.28rem;
 }
 .empty-guide-card-featured {
   border-color: color-mix(in oklab, var(--accent) 42%, var(--border-subtle));
   background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 8%, var(--panel-sub)), var(--panel-sub));
 }
-.empty-guide-card h4 {
-  font-size: 0.95rem;
+.empty-guide .empty-guide-card h4 {
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--text-primary);
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.42rem;
   margin: 0;
+  padding: 0;
+  line-height: 1.35;
 }
 .empty-guide-icon {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.05rem;
+  height: 1.05rem;
   flex-shrink: 0;
   color: var(--text-secondary);
 }
 .empty-guide-card-featured .empty-guide-icon {
   color: var(--accent);
 }
-.empty-guide-card p {
-  font-size: 0.8rem;
-  line-height: 1.6;
+.empty-guide .empty-guide-card p {
+  font-size: 0.75rem;
+  line-height: 1.52;
   color: var(--text-secondary);
   margin: 0;
+}
+.empty-guide .empty-guide-card .kbd-key {
+  font-size: 0.68rem;
+  padding: 0.04rem 0.3rem;
+  min-width: 1.15rem;
+  line-height: 1.2;
+}
+/* 起動画面の同梱サンプルギャラリー（FR-FILEIO-001, FR-I18N-003, DTP-005, ARC-DELIVERY-008） */
+.empty-guide-samples {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 auto 1.6rem;
+  width: 100%;
+}
+.empty-guide-samples-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+.empty-guide-sample-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+  width: 100%;
+}
+@container (min-width: 28rem) {
+  .empty-guide-sample-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 44rem) {
+  .empty-guide-sample-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.empty-guide-sample-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--panel-sub);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.empty-guide-sample-card:hover,
+.empty-guide-sample-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 6px 20px color-mix(in oklab, var(--accent) 14%, transparent);
+  transform: translateY(-2px);
+}
+.empty-guide-sample-thumb {
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in oklab, var(--text-muted) 10%, var(--panel-sub));
+}
+.empty-guide-sample-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.28s ease;
+}
+.empty-guide-sample-card:hover .empty-guide-sample-thumb img,
+.empty-guide-sample-card:focus-within .empty-guide-sample-thumb img {
+  transform: scale(1.025);
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty-guide-sample-card,
+  .empty-guide-sample-thumb img {
+    transition: none;
+  }
+  .empty-guide-sample-card:hover,
+  .empty-guide-sample-card:focus-within,
+  .empty-guide-sample-card:hover .empty-guide-sample-thumb img,
+  .empty-guide-sample-card:focus-within .empty-guide-sample-thumb img {
+    transform: none;
+  }
+}
+.empty-guide-sample-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.65rem 0.8rem 0.72rem;
+  text-align: left;
+}
+.empty-guide-sample-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.empty-guide .empty-guide-sample-link {
+  font-size: 0.81rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text-primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+}
+.empty-guide .empty-guide-sample-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.empty-guide .empty-guide-sample-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.empty-guide-sample-desc {
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+@media (max-width: 600px) {
+  .empty-guide-sample-cards {
+    grid-template-columns: 1fr;
+  }
 }
 .empty-guide-footer {
   display: inline-flex;

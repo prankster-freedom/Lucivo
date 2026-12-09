@@ -2,7 +2,7 @@
 // README 用スクリーンショット（doc/images/readme/*.png, 1280x800）を日英それぞれ撮影する（#378）。
 // 使い方: node tools/capture-sample-thumbs.cjs
 // 一部だけ撮り直すときは、環境変数で絞る（例: LANGS=ja TARGETS=color-museum）。
-//   LANGS: ja,en のうち撮る言語（既定は両方）／TARGETS: visual,notation,structurizr,color-museum のうち撮る対象（既定はすべて）
+//   LANGS: ja,en のうち撮る言語（既定は両方）／TARGETS: visual,stage,color-museum,git-graph,mermaid,plantuml,structurizr,math-plots,notation のうち撮る対象（既定はすべて）
 'use strict';
 
 const fs = require('fs');
@@ -15,7 +15,7 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 const THUMB_DIR = path.join(PUBLIC_DIR, 'assets', 'thumbs');
 const README_DIR = path.join(ROOT, 'doc', 'images', 'readme');
 const LANGS = (process.env.LANGS || 'ja,en').split(',').map(s => s.trim()).filter(Boolean);
-const TARGETS = (process.env.TARGETS || 'visual,notation,structurizr,color-museum').split(',').map(s => s.trim()).filter(Boolean);
+const TARGETS = (process.env.TARGETS || 'visual,stage,color-museum,git-graph,mermaid,plantuml,structurizr,math-plots,notation').split(',').map(s => s.trim()).filter(Boolean);
 const HIDE_CSS ='#telemetry-pill, .slab-actions, #toast, #toast-container, #toast-message, .toast { display: none !important; }';
 
 function startStaticServer() {
@@ -241,6 +241,129 @@ async function main() {
         page,
         path.join(README_DIR, `thumb-color-museum.${lang}.png`),
         path.join(THUMB_DIR, `color-museum.${lang}.webp`)
+      );
+      }
+
+      // 4. ステージ発表（光のポインター＆円形拡大鏡・Dark）
+      if (TARGETS.includes('stage')) {
+      const stageUrl = `https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/public/samples/stage-demo-sample${suffix}`;
+      await page.goto(`${server.url}${lang}/?url=${encodeURIComponent(stageUrl)}&mode=visual&theme=dark&present=stage`);
+      await page.addStyleTag({ content: HIDE_CSS });
+      await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show'), null, { timeout: 25000 });
+      await page.waitForTimeout(1000);
+      // シーン 03（「1. 精密な図解を円形拡大鏡で魅せる」）へ進む
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(700);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(1200);
+      await page.keyboard.press('m');
+      await page.waitForTimeout(600);
+      await page.keyboard.press('3');
+      await page.waitForTimeout(400);
+      await page.mouse.move(660, 390, { steps: 6 });
+      await page.waitForTimeout(900);
+      await savePngAndWebp(
+        page,
+        path.join(README_DIR, `thumb-stage.${lang}.png`),
+        path.join(THUMB_DIR, `stage.${lang}.webp`)
+      );
+      }
+
+      // 5. Git コマンドアニメーション（Visual・Light・Git グラフ＋ステップ再生バー）
+      if (TARGETS.includes('git-graph')) {
+      const gitUrl = `https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/public/samples/notation-extra-17-git-graph${suffix}`;
+      await page.goto(`${server.url}${lang}/?url=${encodeURIComponent(gitUrl)}&mode=visual&theme=light&style=cards&view=canvas`);
+      await page.addStyleTag({ content: HIDE_CSS });
+      await waitRendered(page);
+      await page.waitForFunction(() => Boolean(document.querySelector('#visual-stage-container .lucivo-slot[data-diagram-kind="gitgraph"] [data-stage-index] svg')), null, { timeout: 20000 });
+      await page.evaluate(() => {
+        const sc = document.getElementById('preview-scroll');
+        const target = document.querySelector('#visual-stage-container .lucivo-slot[data-diagram-kind="gitgraph"]');
+        if (sc && target) {
+          const rect = target.getBoundingClientRect();
+          const scRect = sc.getBoundingClientRect();
+          sc.scrollTop = Math.max(0, sc.scrollTop + rect.top - scRect.top - 36);
+        }
+      });
+      await page.waitForTimeout(1000);
+      await savePngAndWebp(
+        page,
+        path.join(README_DIR, `thumb-git-graph.${lang}.png`),
+        path.join(THUMB_DIR, `git-graph.${lang}.webp`)
+      );
+      }
+
+      // 6. Mermaid シーケンス図・クラス図（Visual・Light）
+      if (TARGETS.includes('mermaid')) {
+      const mermaidUrl = `https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/public/samples/mermaid-diagrams-sample${suffix}`;
+      await page.goto(`${server.url}${lang}/?url=${encodeURIComponent(mermaidUrl)}&mode=visual&theme=light&style=shapes&view=canvas`);
+      await page.addStyleTag({ content: HIDE_CSS });
+      await waitRendered(page);
+      await page.waitForFunction(() => Boolean(document.querySelector('#visual-stage-container .lucivo-slot[data-diagram-kind="mermaid"] [data-stage-index] svg')), null, { timeout: 20000 });
+      await page.evaluate(() => {
+        const sc = document.getElementById('preview-scroll');
+        const card = document.querySelector('#visual-stage-container .lucivo-slot[data-diagram-kind="mermaid"]');
+        if (sc && card) {
+          const rect = card.getBoundingClientRect();
+          const scRect = sc.getBoundingClientRect();
+          sc.scrollTop = Math.max(0, sc.scrollTop + rect.top - scRect.top - 36);
+        }
+      });
+      await page.waitForTimeout(1000);
+      await savePngAndWebp(
+        page,
+        path.join(README_DIR, `thumb-mermaid.${lang}.png`),
+        path.join(THUMB_DIR, `mermaid.${lang}.webp`)
+      );
+      }
+
+      // 7. PlantUML ユースケース図（Visual・Light・Editorial スタイル）
+      if (TARGETS.includes('plantuml')) {
+      const pumlUrl = `https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/public/samples/plantuml-usecase-sample${suffix}`;
+      await page.goto(`${server.url}${lang}/?url=${encodeURIComponent(pumlUrl)}&mode=visual&theme=light&style=editorial&view=canvas`);
+      await page.addStyleTag({ content: HIDE_CSS });
+      await waitRendered(page);
+      await page.waitForFunction(() => Boolean(document.querySelector('#visual-stage-container .lucivo-slot[data-diagram-kind="plantuml"] [data-stage-index] svg')), null, { timeout: 20000 });
+      await page.evaluate(() => {
+        const sc = document.getElementById('preview-scroll');
+        const card = document.querySelector('#visual-stage-container .lucivo-slot[data-diagram-kind="plantuml"]');
+        if (sc && card) {
+          const rect = card.getBoundingClientRect();
+          const scRect = sc.getBoundingClientRect();
+          sc.scrollTop = Math.max(0, sc.scrollTop + rect.top - scRect.top - 36);
+        }
+      });
+      await page.waitForTimeout(1000);
+      await savePngAndWebp(
+        page,
+        path.join(README_DIR, `thumb-plantuml.${lang}.png`),
+        path.join(THUMB_DIR, `plantuml.${lang}.webp`)
+      );
+      }
+
+      // 8. 数式の自動グラフ化（Visual・Light・複数関数プロット周辺）
+      if (TARGETS.includes('math-plots')) {
+      const mathUrl = `https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/public/samples/notation-extra-16-math-plots${suffix}`;
+      await page.goto(`${server.url}${lang}/?url=${encodeURIComponent(mathUrl)}&mode=visual&theme=light&style=circles&view=canvas`);
+      await page.addStyleTag({ content: HIDE_CSS });
+      await waitRendered(page);
+      await page.waitForFunction(() => document.querySelectorAll('#visual-stage-container .lucivo-math.has-math-plot img').length > 0, null, { timeout: 20000 });
+      await page.evaluate(() => {
+        const sc = document.getElementById('preview-scroll');
+        const plots = Array.from(document.querySelectorAll('#visual-stage-container .lucivo-math.has-math-plot'));
+        const blockPlots = plots.filter(el => el.classList.contains('lucivo-math-block') || el.closest('.katex-display') || el.getBoundingClientRect().height > 120);
+        const target = blockPlots[0] || plots[0];
+        if (sc && target) {
+          const rect = target.getBoundingClientRect();
+          const scRect = sc.getBoundingClientRect();
+          sc.scrollTop = Math.max(0, sc.scrollTop + rect.top - scRect.top - 64);
+        }
+      });
+      await page.waitForTimeout(1000);
+      await savePngAndWebp(
+        page,
+        path.join(README_DIR, `thumb-math-plots.${lang}.png`),
+        path.join(THUMB_DIR, `math-plots.${lang}.webp`)
       );
       }
 

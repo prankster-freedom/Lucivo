@@ -281,7 +281,7 @@ async function testFileLoading(browser) {
   const closedByEsc = await page.evaluate(() => document.getElementById('file-menu').classList.contains('hidden'));
   record('TC-FILEIO-011',
     menuState.opened && closedByOutside && closedByEsc
-    && JSON.stringify(menuState.items) === JSON.stringify(['ファイルを開く…', 'フォルダを開く…', 'Visualモードエフェクトサンプル', '入門者向けMarkdown / Mermaid記法サンプル', '発展・詳細記法サンプル', 'ミュージアム・ウォーク サンプル', '配色ミュージアム', '印刷・PDF の確認サンプル', 'C4 モデル図サンプル — Structurizr DSL']),
+    && JSON.stringify(menuState.items) === JSON.stringify(['ファイルを開く…', 'フォルダを開く…', 'Visualモードエフェクトサンプル', '入門者向けMarkdown / Mermaid記法サンプル', '発展・詳細記法サンプル', 'ミュージアム・ウォーク サンプル', '配色ミュージアム', '印刷・PDF の確認サンプル', 'C4 モデル図 — Structurizr DSL']),
     JSON.stringify({ ...menuState, closedByOutside, closedByEsc }));
 
   // TC-FILEIO-012 未編集の状態での読み込みと同梱サンプル選択

@@ -486,20 +486,26 @@ async function testUrlLoading(browser) {
       && sharedQuery.includes('style=cards') && sharedQuery.includes('tone=cobalt-workshop'),
       JSON.stringify({ sharedQuery }));
 
-    // TC-FILEIO-048: 起動画面サムネイルカード（Web 版 4 枚・別タブ遷移 / スタンドアロン版 2 枚・戻る対応、FR-FILEIO-001, FR-FILEIO-015）
+    // TC-FILEIO-048: 起動画面サムネイルカード（Web 版 9 枚・別タブ遷移 / スタンドアロン版 7 枚・戻る対応・3 モード帯上段配置、FR-FILEIO-001, FR-FILEIO-015）
     const ctx51 = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ja-JP' });
     const p51 = await ctx51.newPage();
     await mockWebSamples(p51);
     await p51.goto(server.url);
-    await p51.waitForFunction(() => document.querySelectorAll('.empty-guide-sample-card').length === 4, null, { timeout: 10000 });
-    const webCards = await p51.evaluate(() => ({
-      ids: Array.from(document.querySelectorAll('.empty-guide-sample-card')).map(c => c.getAttribute('data-sample-card')),
-      thumbsOk: Array.from(document.querySelectorAll('.empty-guide-sample-thumb img')).every(img => img.complete && img.naturalWidth > 0),
-      notationLinks: document.querySelectorAll('[data-sample-card="notation"] .empty-guide-sample-link').length,
-      allBlankTarget: Array.from(document.querySelectorAll('.empty-guide-sample-link')).every(a => a.getAttribute('target') === '_blank'),
-      visualHref: document.querySelector('[data-sample-card="visual"] .empty-guide-sample-link')?.getAttribute('href') || '',
-      museumHref: document.querySelector('[data-sample-card="color-museum"] .empty-guide-sample-link')?.getAttribute('href') || ''
-    }));
+    await p51.waitForFunction(() => document.querySelectorAll('.empty-guide-sample-card').length === 9, null, { timeout: 10000 });
+    const webCards = await p51.evaluate(() => {
+      const modesRect = document.querySelector('.empty-guide-modes')?.getBoundingClientRect();
+      const samplesRect = document.querySelector('.empty-guide-samples')?.getBoundingClientRect();
+      return {
+        ids: Array.from(document.querySelectorAll('.empty-guide-sample-card')).map(c => c.getAttribute('data-sample-card')),
+        thumbsOk: Array.from(document.querySelectorAll('.empty-guide-sample-thumb img')).every(img => img.complete && img.naturalWidth > 0),
+        notationLinks: document.querySelectorAll('[data-sample-card="notation"] .empty-guide-sample-link').length,
+        allBlankTarget: Array.from(document.querySelectorAll('.empty-guide-sample-link')).every(a => a.getAttribute('target') === '_blank'),
+        visualHref: document.querySelector('[data-sample-card="visual"] .empty-guide-sample-link')?.getAttribute('href') || '',
+        stageHref: document.querySelector('[data-sample-card="stage"] .empty-guide-sample-link')?.getAttribute('href') || '',
+        museumHref: document.querySelector('[data-sample-card="color-museum"] .empty-guide-sample-link')?.getAttribute('href') || '',
+        modesAboveSamples: Boolean(modesRect && samplesRect && modesRect.bottom <= samplesRect.top + 2)
+      };
+    });
     const [p51NotationTab] = await Promise.all([
       ctx51.waitForEvent('page'),
       p51.click('[data-sample-card="notation"] .empty-guide-sample-link')
@@ -526,7 +532,7 @@ async function testUrlLoading(browser) {
     const ctx51Mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' });
     const p51Mobile = await ctx51Mobile.newPage();
     await p51Mobile.goto(server.url);
-    await p51Mobile.waitForFunction(() => document.querySelectorAll('.empty-guide-sample-card').length === 4, null, { timeout: 10000 });
+    await p51Mobile.waitForFunction(() => document.querySelectorAll('.empty-guide-sample-card').length === 9, null, { timeout: 10000 });
     const narrowOverflow = await p51Mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
     await ctx51Mobile.close();
 
@@ -543,16 +549,18 @@ async function testUrlLoading(browser) {
     await p51Dist.close();
 
     record('TC-FILEIO-048',
-      JSON.stringify(webCards.ids) === JSON.stringify(['visual', 'notation', 'structurizr', 'color-museum'])
+      JSON.stringify(webCards.ids) === JSON.stringify(['visual', 'stage', 'color-museum', 'git-graph', 'mermaid', 'plantuml', 'structurizr', 'math-plots', 'notation'])
         && webCards.thumbsOk
+        && webCards.modesAboveSamples
         && webCards.notationLinks === 2
         && webCards.allBlankTarget
         && webCards.visualHref.includes('mode=visual')
+        && webCards.stageHref.includes('present=stage') && webCards.stageHref.includes('theme=dark')
         && webCards.museumHref.includes('present=museum-walk') && webCards.museumHref.includes('theme=dark')
         && !narrowOverflow
         && visualOpened.isVisual && visualOpened.hasModeParam
         && webSampleUrl.endsWith('/public/samples/notation_sample.md')
-        && JSON.stringify(distCards.ids) === JSON.stringify(['visual', 'notation'])
+        && JSON.stringify(distCards.ids) === JSON.stringify(['visual', 'stage', 'git-graph', 'mermaid', 'plantuml', 'math-plots', 'notation'])
         && distCards.thumbsOk
         && distBackToGuide,
       JSON.stringify({ webCards, narrowOverflow, visualOpened, webSampleUrl, distCards, distBackToGuide }));

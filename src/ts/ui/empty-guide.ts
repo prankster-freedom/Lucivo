@@ -24,6 +24,13 @@ interface SampleCard {
 
 const SAMPLE_CARDS: SampleCard[] = [
   { id: 'visual', thumbAlt: 'sample.visual', desc: 'empty.sampleVisualDesc', mode: 'visual', links: [{ file: 'visual-sample.md', label: 'sample.visual' }] },
+  { id: 'stage', thumbAlt: 'sample.stageDemo', desc: 'empty.sampleStageDesc', mode: 'visual', presentMode: 'stage', links: [{ file: 'stage-demo-sample.md', label: 'sample.stageDemo' }] },
+  { id: 'color-museum', thumbAlt: 'sample.colorMuseum', desc: 'empty.sampleColorMuseumDesc', mode: 'visual', links: [{ file: 'color-museum-sample.md', label: 'sample.colorMuseum' }], presentMode: 'museum-walk' },
+  { id: 'git-graph', thumbAlt: 'sample.gitGraph', desc: 'empty.sampleGitGraphDesc', mode: 'visual', links: [{ file: 'notation-extra-17-git-graph.md', label: 'sample.gitGraph' }] },
+  { id: 'mermaid', thumbAlt: 'sample.mermaidDiagrams', desc: 'empty.sampleMermaidDesc', mode: 'visual', links: [{ file: 'mermaid-diagrams-sample.md', label: 'sample.mermaidDiagrams' }] },
+  { id: 'plantuml', thumbAlt: 'sample.plantumlUseCase', desc: 'empty.samplePlantumlDesc', mode: 'visual', links: [{ file: 'plantuml-usecase-sample.md', label: 'sample.plantumlUseCase' }] },
+  { id: 'structurizr', thumbAlt: 'sample.structurizr', desc: 'empty.sampleStructurizrDesc', links: [{ file: 'sample-Structurizr.md', label: 'sample.structurizr' }], webOnly: true },
+  { id: 'math-plots', thumbAlt: 'sample.mathPlots', desc: 'empty.sampleMathPlotsDesc', mode: 'visual', links: [{ file: 'notation-extra-16-math-plots.md', label: 'sample.mathPlots' }] },
   {
     id: 'notation',
     thumbAlt: 'sample.notation',
@@ -32,9 +39,7 @@ const SAMPLE_CARDS: SampleCard[] = [
       { file: 'notation_sample.md', label: 'sample.notation' },
       { file: 'notation_sample_extra1.md', label: 'sample.notationExtra' }
     ]
-  },
-  { id: 'structurizr', thumbAlt: 'sample.structurizr', desc: 'empty.sampleStructurizrDesc', links: [{ file: 'sample-Structurizr.md', label: 'sample.structurizr' }], webOnly: true },
-  { id: 'color-museum', thumbAlt: 'sample.colorMuseum', desc: 'empty.sampleColorMuseumDesc', mode: 'visual', links: [{ file: 'color-museum-sample.md', label: 'sample.colorMuseum' }], presentMode: 'museum-walk' }
+  }
 ];
 
 function escapeAttr(value: string): string {
@@ -54,12 +59,13 @@ export function getSampleCardsHtml(): string {
   const lang = getLang();
   const web = !hasBundledSamples();
   return SAMPLE_CARDS
-    .filter(card => (!card.webOnly || web) && (!card.presentMode || (web && isPresentModeAvailable(card.presentMode))))
+    .filter(card => (!card.webOnly || web) && (!card.presentMode || card.presentMode === 'stage' || (web && isPresentModeAvailable(card.presentMode))))
     .map(card => {
       const modeAttr = card.mode ? ` data-empty-mode="${card.mode}"` : '';
+      const presentAttr = card.presentMode === 'stage' ? ' data-empty-present="stage"' : '';
       const attr = (file: string) => (web
         ? ' target="_blank" rel="noopener noreferrer"'
-        : ` data-empty-sample="${escapeAttr(file)}"${modeAttr}`);
+        : ` data-empty-sample="${escapeAttr(file)}"${modeAttr}${presentAttr}`);
       const first = card.links[0];
       const links = card.links
         .map(link => `<a class="empty-guide-sample-link" href="${escapeAttr(sampleCardHref(link.file, card.presentMode, card.mode))}"${attr(link.file)}>${t(link.label)}</a>`)
@@ -96,13 +102,6 @@ export function getEmptyGuideHtml(): string {
     <button type="submit" class="empty-guide-url-btn">${urlIcon}<span>${t('empty.urlOpen')}</span></button>
   </form>
 
-  <div class="empty-guide-samples" role="group" aria-label="${t('menu.bundledSamples')}">
-    <span class="empty-guide-samples-label">${t('empty.samplesLabel')}</span>
-    <div class="empty-guide-sample-cards">
-${getSampleCardsHtml()}
-    </div>
-  </div>
-
   <div class="empty-guide-modes">
     <div class="empty-guide-card">
       <h4><svg class="empty-guide-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13.5 3.5L6.5 13H12L10.5 20.5L17.5 11H12L13.5 3.5Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="currentColor" fill-opacity="0.14"/><path d="M3.5 8.5H6.5M3 15.5H5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.5"/></svg><span>${t('empty.cardFastTitle')}</span></h4>
@@ -115,6 +114,13 @@ ${getSampleCardsHtml()}
     <div class="empty-guide-card">
       <h4><svg class="empty-guide-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2.5" stroke="currentColor" stroke-width="1.75"/><path d="M10.25 8.25L14.75 10.5L10.25 12.75V8.25Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 16.5V20M8.5 20H15.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><span>${t('empty.cardStageTitle')}</span></h4>
       <p>${t('empty.cardStageDesc')}</p>
+    </div>
+  </div>
+
+  <div class="empty-guide-samples" role="group" aria-label="${t('menu.bundledSamples')}">
+    <span class="empty-guide-samples-label">${t('empty.samplesLabel')}</span>
+    <div class="empty-guide-sample-cards">
+${getSampleCardsHtml()}
     </div>
   </div>
 
