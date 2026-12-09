@@ -181,8 +181,19 @@ flowchart TD
 | DD-WORKSPACE-093 | 発表開始とヘルプ         | `P` でステージ発表（`enterShow()`）を開始（ブラウザ標準のページ更新 `F5` / `Ctrl+F5` は奪わない）。`?` でショートカット一覧モーダル（`#shortcut-modal`、`z-index: 80`）を通常閲覧時・ステージ発表中の双方で開閉可能とし、`Esc` でモーダルを閉じる | `FR-STAGE-008` |
 
 - **背景（DD-WORKSPACE-090）**: エディタ入力中に文字がショートカットとして誤動作するのを防ぐため、入力判定を厳密に行う。
-- **背景（DD-WORKSPACE-091）**: マウスを使わずに章単位のレビューや移動を高速に行えるようにし、思考の流れを止めない。`J` = 次（下）・`K` = 前（上）は vi に由来し、多くのサービスで使われている慣習に合わせる。キーボードの左右の並び（左が前・右が次）で操作したい利用者のために、`[`（前）/ `]`（次）も受け付ける。
+- **背景（DD-WORKSPACE-091）**: マウスを使わずに章単位のレビューや移動を高速に行えるようにし、思考の流れ止めない。`J` = 次（下）・`K` = 前（上）は vi に由来し、多くのサービスで使われている慣習に合わせる。キーボードの左右の並び（左が前・右が次）で操作したい利用者のために、`[`（前）/ `]`（次）も受け付ける。
   - 採らなかった案: `J` を前、`K` を次に入れ替える案。キーの左右の並びには合うが、慣習に慣れた利用者が戸惑う。
+
+## エディタ軽量強調表示と色ピッカー
+
+| ID               | 項目 | 設計 | 対応する要求 |
+| :--------------- | :--- | :--- | :----------- |
+| DD-WORKSPACE-100 | バックドロップ重ね合わせと文字幅不変ルール | `.editor-surface` 内に `#markdown-editor-backdrop`（`z-index: 0`, `pointer-events: none`）と `#markdown-editor`（`z-index: 1`, `color: transparent`, `caret-color: var(--text-primary)`）を重ね、同一のフォント・行高・パディング・折り返し（`white-space: pre-wrap; overflow-wrap: break-word`）を設定する。ハイライト用クラス（`.ed-hl-*`）は文字幅・高さを変える `font-weight` / `font-style` / `border` を使わず、`color`・`background`・`text-decoration`・`box-shadow: inset 0 -2px 0 var(--ed-swatch)` のみを用いる。強制カラーモード（`forced-colors: active`）ではバックドロップを非表示にし `CanvasText` へ戻す | `FR-WORKSPACE-012`, `ARC-WORKSPACE-012`, `NFR-006` |
+| DD-WORKSPACE-101 | チャンクウィンドウ仮想化（大容量文書対応） | 15,000 文字かつ 300 行以下の文書は全文をハイライトする。それを超える文書では 50 行チャンク単位で可視位置周辺の 5 チャンク（最大 250 行）のみを `highlightMarkdownLines()` で強調 HTML 化し、前後チャンクは `#editor-hl-before` / `#editor-hl-after` のプレーンテキストノードとして保持する（内容不変時は DOM を書き換えない）。開始行以前のコードブロックフェンス状態は `scanFenceStateBeforeLine()` で事前走査する | `FR-WORKSPACE-012`, `ARC-WORKSPACE-012`, `NFR-006` |
+| DD-WORKSPACE-102 | 基本構文のトークン化とテキスト一致保証 | `highlightMarkdownLines()` / `highlightInlineMarkdown()` は見出し・コードブロックフェンス・水平線・引用・リスト/タスク・インラインコード・リンク/画像・太字・斜体・取消線・HEX カラーコード（3/4/6/8 桁）を `<span>` で包む。元のテキストから文字・改行を一切増減せず、`backdrop.textContent === editor.value` を常に保つ。`input`・`applyLoadedMarkdown()`・`renderApp()` で即座に同期し、`scroll` 時は `rAF` でウィンドウ境界越えのみ再描画する | `FR-WORKSPACE-012`, `ARC-WORKSPACE-012` |
+| DD-WORKSPACE-103 | エディタ色ピッカーと反映ルール | `#pane-editor` ヘッダーに `#btn-editor-color-picker` とポップオーバー `#editor-color-popover`（12 色プリセット、`<input type="color">`、HEX 入力、形式切替「カラーコード / 文字色装飾」）を配置し、`setEditorReadOnly(true)` 時は無効化する。`findHexColorAtCursor()` でカーソル上または選択範囲の既存 HEX カラーコードを検出した場合は置換し、通常テキスト選択時は `<span style="color: #RRGGBB">...</span>`、選択なし時は `#RRGGBB`（または装飾タグ）を `setRangeText` と `input` イベント発火で反映する | `FR-WORKSPACE-013`, `ARC-WORKSPACE-013`, `NFR-003` |
+
+- **背景（DD-WORKSPACE-100・101）**: 等幅フォントであっても日本語混在時に `font-weight: 700` 等を適用すると文字幅が変化し、`textarea` のキャレットとバックドロップ文字が横にずれる。装飾を色・背景・`box-shadow` に限定し、前後領域をプレーンテキストノードのまま置くことで、折り返しズレと 44 万字級文書での Long Task を同時に防ぐ。
 
 ## 実装上の注意
 
