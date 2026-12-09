@@ -8,12 +8,15 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const THUMB_DIR = path.join(PUBLIC_DIR, 'assets', 'thumbs');
 const README_DIR = path.join(ROOT, 'doc', 'images', 'readme');
+const ENCODER_SCRIPT = path.join(ROOT, 'tools', 'encode-animated-webp.py');
+const WORK_FRAMES_DIR = path.join(ROOT, 'work', 'thumb_frames');
 const LANGS = (process.env.LANGS || 'ja,en').split(',').map(s => s.trim()).filter(Boolean);
 const TARGETS = (process.env.TARGETS || 'visual,stage,color-museum,git-graph,mermaid,plantuml,structurizr,math-plots,notation').split(',').map(s => s.trim()).filter(Boolean);
 const HIDE_CSS ='#telemetry-pill, .slab-actions, #toast, #toast-container, #toast-message, .toast { display: none !important; }';
@@ -93,6 +96,21 @@ async function savePngAndWebp(page, pngPath, webpPath) {
     return c.toDataURL('image/webp', 0.84).split(',')[1];
   }, b64);
   fs.writeFileSync(webpPath, Buffer.from(webpB64, 'base64'));
+}
+
+function encodeAnimatedWebp(jobName, frames, webpPath, opts = {}) {
+  const jobDir = path.join(WORK_FRAMES_DIR, jobName);
+  fs.mkdirSync(jobDir, { recursive: true });
+  const manifestPath = path.join(jobDir, 'manifest.json');
+  fs.writeFileSync(manifestPath, JSON.stringify({
+    output: webpPath,
+    width: opts.width || 640,
+    height: opts.height || 400,
+    quality: opts.quality || 78,
+    method: opts.method || 4,
+    frames
+  }, null, 2));
+  execFileSync('python3', [ENCODER_SCRIPT, manifestPath], { stdio: 'inherit' });
 }
 
 async function main() {
@@ -244,32 +262,72 @@ async function main() {
       );
       }
 
-      // 4. ステージ発表（光のポインター＆円形拡大鏡・Dark）
+      // 4. ステージ発表（光のポインター → 円形拡大鏡 2.7x の Animated WebP・Dark）
       if (TARGETS.includes('stage')) {
       const stageUrl = `https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/public/samples/stage-demo-sample${suffix}`;
       await page.goto(`${server.url}${lang}/?url=${encodeURIComponent(stageUrl)}&mode=visual&theme=dark&present=stage`);
       await page.addStyleTag({ content: HIDE_CSS });
       await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show'), null, { timeout: 25000 });
       await page.waitForTimeout(1000);
-      // シーン 03（「1. 精密な図解を円形拡大鏡で魅せる」）へ進む
+      // シーン 04（「2. 要点を光のポインターで導く」— 本文＋比較表で文字密度が高いシーン）へ進む
       await page.keyboard.press('ArrowRight');
-      await page.waitForTimeout(700);
-      await page.keyboard.press('ArrowRight');
-      await page.waitForTimeout(1200);
-      await page.keyboard.press('m');
       await page.waitForTimeout(600);
-      await page.keyboard.press('3');
-      await page.waitForTimeout(400);
-      await page.mouse.move(660, 390, { steps: 6 });
-      await page.waitForTimeout(900);
-      await savePngAndWebp(
-        page,
-        path.join(README_DIR, `thumb-stage.${lang}.png`),
-        path.join(THUMB_DIR, `stage.${lang}.webp`)
-      );
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(600);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(1000);
+
+      const frameDir = path.join(WORK_FRAMES_DIR, `stage-${lang}`);
+      fs.mkdirSync(frameDir, { recursive: true });
+      const frames = [];
+      let fIdx = 0;
+      const snap = async duration => {
+        const fp = path.join(frameDir, `f-${String(fIdx++).padStart(3, '0')}.png`);
+        await page.screenshot({ path: fp });
+        frames.push({ path: fp, duration });
+        return fp;
+      };
+
+      // パート A: 光のポインター（L キー）で表の注目行をなぞる
+      await page.keyboard.press('l');
+      await page.waitForTimeout(300);
+      const pointerPath = [
+        [240, 355], [360, 355], [480, 355], [600, 355], [720, 355], [840, 355],
+        [930, 375], [840, 420], [720, 420], [600, 420], [480, 420], [360, 420]
+      ];
+      for (let i = 0; i < pointerPath.length; i++) {
+        const [x, y] = pointerPath[i];
+        await page.mouse.move(x, y, { steps: 4 });
+        await page.waitForTimeout(60);
+        await snap(i === pointerPath.length - 1 ? 260 : 120);
       }
 
-      // 5. Git コマンドアニメーション（Visual・Light・Git グラフ＋ステップ再生バー）
+      // パート B: 円形拡大鏡（M キー / 径 40% / 倍率 2.7x）で表の文字をスイープ
+      await page.keyboard.press('m');
+      await page.waitForTimeout(450);
+      await page.keyboard.press('3');
+      await page.waitForTimeout(250);
+      await page.locator('[data-mag-zoom="2"]').click().catch(() => {});
+      await page.waitForTimeout(350);
+      const magPath = [
+        [340, 415], [410, 415], [480, 415], [550, 418], [620, 420],
+        [700, 425], [780, 428], [860, 430], [910, 430],
+        [830, 426], [750, 423], [685, 421], [620, 420]
+      ];
+      let heroFrame = '';
+      for (let i = 0; i < magPath.length; i++) {
+        const [x, y] = magPath[i];
+        await page.mouse.move(x, y, { steps: 3 });
+        await page.waitForTimeout(70);
+        const fp = await snap(i === magPath.length - 1 ? 950 : 140);
+        if (i === magPath.length - 1) heroFrame = fp;
+      }
+
+      if (heroFrame) fs.copyFileSync(heroFrame, path.join(README_DIR, `thumb-stage.${lang}.png`));
+      encodeAnimatedWebp(`stage-${lang}`, frames, path.join(THUMB_DIR, `stage.${lang}.webp`), { quality: 76 });
+      }
+
+      // 5. Git コマンドアニメーション（Visual・Light・ステップ再生 Animated WebP）
       if (TARGETS.includes('git-graph')) {
       const gitUrl = `https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/public/samples/notation-extra-17-git-graph${suffix}`;
       await page.goto(`${server.url}${lang}/?url=${encodeURIComponent(gitUrl)}&mode=visual&theme=light&style=cards&view=canvas`);
@@ -285,12 +343,36 @@ async function main() {
           sc.scrollTop = Math.max(0, sc.scrollTop + rect.top - scRect.top - 36);
         }
       });
-      await page.waitForTimeout(1000);
-      await savePngAndWebp(
-        page,
-        path.join(README_DIR, `thumb-git-graph.${lang}.png`),
-        path.join(THUMB_DIR, `git-graph.${lang}.webp`)
-      );
+      await page.waitForTimeout(600);
+
+      const frameDir = path.join(WORK_FRAMES_DIR, `git-graph-${lang}`);
+      fs.mkdirSync(frameDir, { recursive: true });
+      const frames = [];
+      let fIdx = 0;
+      const snap = async duration => {
+        const fp = path.join(frameDir, `f-${String(fIdx++).padStart(3, '0')}.png`);
+        await page.screenshot({ path: fp });
+        frames.push({ path: fp, duration });
+        return fp;
+      };
+
+      const firstSlot = page.locator('#visual-stage-container .lucivo-slot[data-diagram-kind="gitgraph"]').first();
+      await firstSlot.locator('[data-ctrl="first"]').click();
+      await page.waitForTimeout(400);
+      await snap(480);
+
+      const totalSteps = await firstSlot.locator('.gitgraph-step-slider').evaluate(el => Number(el.max) || 8);
+      let finalFrame = '';
+      for (let step = 1; step <= totalSteps; step++) {
+        await firstSlot.locator('[data-ctrl="next"]').click();
+        await page.waitForTimeout(150);
+        await snap(140);
+        await page.waitForTimeout(350);
+        finalFrame = await snap(step === totalSteps ? 1350 : 460);
+      }
+
+      if (finalFrame) fs.copyFileSync(finalFrame, path.join(README_DIR, `thumb-git-graph.${lang}.png`));
+      encodeAnimatedWebp(`git-graph-${lang}`, frames, path.join(THUMB_DIR, `git-graph.${lang}.webp`), { quality: 80 });
       }
 
       // 6. Mermaid シーケンス図・クラス図（Visual・Light）
