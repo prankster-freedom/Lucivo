@@ -892,7 +892,6 @@ async function testEditorHighlightAndColorPicker(browser) {
   }));
 
   // 4. 読み取り専用時の色ピッカー無効化と編集解除後の有効化
-  page.once('dialog', d => d.accept());
   await loadSample(page);
   const disabledWhenReadOnly = await page.evaluate(() => document.getElementById('btn-editor-color-picker').disabled);
   await page.click('#btn-edit-unlock');
