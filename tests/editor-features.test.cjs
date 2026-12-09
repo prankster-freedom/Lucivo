@@ -29,8 +29,21 @@ function loadTsModule(relPath) {
 }
 
 function stripTagsAndUnescape(html) {
-  return html
-    .replace(/<[^>]+>/g, '')
+  let text = '';
+  let inTag = false;
+  for (let i = 0; i < html.length; i++) {
+    const ch = html[i];
+    if (ch === '<') {
+      inTag = true;
+      continue;
+    }
+    if (ch === '>' && inTag) {
+      inTag = false;
+      continue;
+    }
+    if (!inTag) text += ch;
+  }
+  return text
     .replace(/&quot;/g, '"')
     .replace(/&gt;/g, '>')
     .replace(/&lt;/g, '<')
