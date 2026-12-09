@@ -817,9 +817,10 @@ async function testInteractionDetails(browser) {
   await page.close();
 }
 
-async function testEditorHighlightAndColorPicker(context) {
-  const page = await newPage(context);
-  await setMode(page, { viewMode: 'split', style: 'std', appearance: 'light' });
+async function testEditorHighlightAndColorPicker(browser) {
+  const page = await openApp(browser);
+  await waitRendered(page);
+  await setMode(page, { style: 'std', appearance: 'light' });
 
   const sampleMd = '# 見出し\n**太字** `code` [link](https://example.com) #2563EB\n```js\nconst x = 1;\n```\n';
   await page.fill('#markdown-editor', sampleMd);
@@ -891,9 +892,8 @@ async function testEditorHighlightAndColorPicker(context) {
   }));
 
   // 4. 読み取り専用時の色ピッカー無効化と編集解除後の有効化
-  await page.evaluate(() => {
-    setEditorReadOnly(true);
-  });
+  page.once('dialog', d => d.accept());
+  await loadSample(page);
   const disabledWhenReadOnly = await page.evaluate(() => document.getElementById('btn-editor-color-picker').disabled);
   await page.click('#btn-edit-unlock');
   const enabledAfterUnlock = await page.evaluate(() => !document.getElementById('btn-editor-color-picker').disabled);
