@@ -2,6 +2,11 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.3.0 (2026-12-10)
+
+- feat(diagram): Added support for dragging elements to adjust layout directly in Structurizr DSL diagrams, as well as saving and reloading custom positions
+- feat(workspace): Added syntax highlighting for headings, links, and other Markdown syntax in the editor, along with a color picker for applying text colors and color codes
+
 ## 1.2.2 (2026-12-07)
 
 - feat(file-io): Removed filename suffixes from bundled sample items in the Open menu, renamed them to clearer purpose-based labels ("Visual Mode Effects Sample", "Beginner Markdown / Mermaid Notation Sample"), and split the extended notation sample by topic under an expandable "Advanced & Detailed Notation Samples" submenu
