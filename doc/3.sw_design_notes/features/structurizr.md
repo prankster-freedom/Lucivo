@@ -6,7 +6,7 @@ tags: ["Lucivo", "詳細設計", "STRUCTURIZR", "C4"]
 
 # STRUCTURIZR（C4 モデルの描画）の詳細設計
 
-要求: [structurizr.md](../../1.SRS/features/structurizr.md)（`FR-STRUCTURIZR-001`〜`004`）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.5（`ARC-STRUCTURIZR-001`〜`007`）／主なソース: `src/ts/diagram/structurizr/*`（Web 版限定の `js/structurizr.js`）／知識スキル: `.claude/skills/structurizr/`
+要求: [structurizr.md](../../1.SRS/features/structurizr.md)（`FR-STRUCTURIZR-001`〜`005`）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.5（`ARC-STRUCTURIZR-001`〜`008`）／主なソース: `src/ts/diagram/structurizr/*`（Web 版限定の `js/structurizr.js`）／知識スキル: `.claude/skills/structurizr/`
 
 ## 設計の 5 要素
 
@@ -14,12 +14,13 @@ tags: ["Lucivo", "詳細設計", "STRUCTURIZR", "C4"]
 
 - Structurizr DSL の 2 パス解析と C4 図の描画、未対応構文の扱い
 - 多ビュー切替・階層ドリルダウン、式フィルタ・`filtered` ビュー・内蔵テーマ
+- `workspace.json` 手動座標の再現、キャンバス上での要素ドラッグ配置編集・リセット・`workspace.json` 書き出し
 - ステージ発表内でのビュー切替と、全ビューの印刷
 
 ### Encapsulated Knowledge
 
 - Structurizr DSL の構文と識別子のスコープ（`!identifiers hierarchical`、`!const` / `!var`）
-- ビューの解決と式フィルタ、ELK の複合座標と文字幅の事前計測、C4 の SVG 構造と配色
+- ビューの解決と式フィルタ、ELK の複合座標と文字幅の事前計測、公式 `workspace.json` 座標系との相互変換、C4 の SVG 構造と配色
 
 ### Subdomain Classification
 
@@ -31,7 +32,7 @@ Core（揮発性: 高。対応構文を段階的に拡張している）。根�
 
 | 相手                         | 方向                     | 強度     | 共有する知識                                   | 契約の定義箇所        |
 | :--------------------------- | :----------------------- | :------- | :--------------------------------------------- | :-------------------- |
-| `WORKSPACE`・`STAGE`・`FILEIO` | 呼び出し側 → STRUCTURIZR | Contract | `LucivoStructurizr` Facade（4 メソッド）     | `ARC-STRUCTURIZR-001`, `002` |
+| `WORKSPACE`・`STAGE`・`FILEIO` | 呼び出し側 → STRUCTURIZR | Contract | `LucivoStructurizr` Facade（6 メソッド）     | `ARC-STRUCTURIZR-001`, `002`, `008` |
 | 内部の 4 段パイプライン（`parser` → `view-resolver` → `layout` → `renderer`） | 内部 | Model（距離は Low） | `StructurizrWorkspace` / `ViewLayout` | `ARC-STRUCTURIZR-001` |
 | Vendor（`elkjs`、約 1.6 MB） | STRUCTURIZR → ライブラリ | Contract | レイアウトの入出力。スタンドアロン版へ含めない | `ARC-STRUCTURIZR-002` |
 
@@ -40,7 +41,7 @@ Core（揮発性: 高。対応構文を段階的に拡張している）。根�
 次の変更は、STRUCTURIZR だけで済む。
 
 - 対応する DSL 構文の追加（Issue `#483`）、ビューの種類・式フィルタの拡張
-- 内蔵テーマ・レイアウトの調整
+- 内蔵テーマ・レイアウト・キャンバス配置編集の調整
 
 ## Structurizr（C4 モデル）の解析・レイアウト・描画と多ビュー操作
 
@@ -58,6 +59,8 @@ Core（揮発性: 高。対応構文を段階的に拡張している）。根�
 | DD-STRUCTURIZR-019 | `filtered` ビュー解決とベースビュー非表示                | 公式仕様（`docs.structurizr.com/dsl/cookbook/filtered-view/`）に従い、`filtered <baseKey> <include\|exclude> <tags> [key]` はベースビューを解決したうえで `tags` の OR 一致でノード・エッジをフィルタリングし、端点が欠けたエッジと空境界を除去して `autoLayout` を継承する。`resolveAllStructurizrViews()` では `filtered` ビューに参照されたベースビューを一覧から隠し（ドリルダウン先も対応する `filtered` ビューへ補正）、`view=<baseKey>` が明示指定された場合のみ `controller.ts` がベースビューを表示対象へ補完する |
 | DD-STRUCTURIZR-020 | `dynamic` ビューの順序・並列ステップ解決と番号バッジ描画 | 公式仕様（`docs.structurizr.com/dsl/cookbook/dynamic-view-parallel/`）に従い、`dynamic <*\|system\|container> [key] [description]` ブロック内で自動連番・明示順序（`N:`）・関係識別子参照（`id = src -> dst`）・並列波括弧ブロック（`{ { ... } { ... } }` または連続 `{ ... }` の分岐開始カウンタ共有と最大値合流）を解決する。ステップの `description` / `technology` / `tags` 省略時は静的モデル関係および暗黙的関係から補完し、`text-metrics.ts` と `svg-renderer.ts` でステップ番号ピルバッジ（`--c4-step-badge-bg` / `--c4-step-badge-text`、カスタム関係色時は連動）をエッジラベルへ統合計測・描画する。同一要素間の往復・多重ステップでラベル座標が近接する場合は `elk-layout.ts` で法線方向へオフセットして重なりを回避する |
 | DD-STRUCTURIZR-021 | `deploymentEnvironment` のインスタンス関係複製と入れ子配置図描画 | 公式仕様（`docs.structurizr.com/dsl/language#deploymentenvironment`）に従い、環境内の `deploymentNode`（多段入れ子・`instances`・ブロック内 `deploymentGroup` 継承対応）・`infrastructureNode`・`softwareSystemInstance`・`containerInstance` を `StructurizrElement` へ統合し、`expression.ts` の `element.type` 4 種も開放する。`containerInstance` / `softwareSystemInstance` は参照先要素のタグ・名称・技術を継承させたうえで `Container Instance` / `Software System Instance` タグを付与し、共通 `deploymentGroup`（既定 `Default`）を持つインスタンスペア間へ静的・暗黙的モデル関係を自動複製する。`deployment` ビュー解決時は子孫を含む `deploymentNode` を自身の要素 ID を持つ複合境界（`kind: 'deploymentNode'`、実線枠・左下 `[Deployment Node]` 見出し・右上 `×N` インスタンス数バッジ・`styles` 反映）へ変換し、ELK `INCLUDE_CHILDREN` で多段入れ子をレイアウトする |
+| DD-STRUCTURIZR-022 | `workspace.json` 手動座標マッピング・座標系正規化・版ずれフォールバック | フォルダ開時に `folder-store.ts`（`folder-browser.ts` から再公開）の `loadFolderWorkspaceJson()` が同階層 `workspace.json`（リモート GitHub `tree` 時は不要な 404 通信を避けるため info string `layout=<相対パス>` 明示指定時のみ、`resolveFolderPath` でフォルダ外脱出を拒否）を読み込み、`controller.ts` へ渡す。公式 `workspace.json` の `views.<kind>Views[].elements[].id` / `relationships[].id` は JSON 側の連番 ID であるため、`workspace-json.ts` が JSON の `model` を走査し、① `properties["structurizr.dsl.identifier"]`、② 構造署名（種別・環境・親階層名列・名称／インスタンス参照先＋`instanceId`）、③ ID / 識別子直接一致の優先順で DSL 要素・関係へ対応付ける（`filtered` ビューに `elements` がない場合は `baseViewKey` の座標を継承）。公式標準ボックス（`450×300`）と Lucivo ノード箱（約 `225×150`）の比率 `0.5` で座標・`vertices` を変換し、`manual-geometry.ts` で複合境界（`scope` / `group` / `deploymentNode`）の外接矩形とエッジ端点のノード外周クリップ位置を算出して `ViewSpec.manualLayout`（`source: 'manual'`）へ注入する。表示対象リーフノードの座標が 1 件でも欠けるビューは `manualLayout` を設定せず `autoLayout` へフォールバックする |
+| DD-STRUCTURIZR-023 | キャンバス要素ドラッグの座標逆変換・非干渉制御・`workspace.json` 往復書き出し | `canvas-drag.ts` が `<svg>` ルートへの委譲 `pointerdown` で `.c4-node`（`.c4-drilldown-badge` および `body.stage-active` の発表中は除外）を捕捉し、`stopPropagation()` で `pan-zoom.ts` のビューポートパンと分離する。ポインタ移動 `4px` 以下はドリルダウン用クリック／ダブルクリックを維持し、`4px` 超でドラッグ確定して `svgEl.getScreenCTM().inverse()`（非対応環境は `viewBox`／`getBoundingClientRect` 比率）で移動量を SVG 座標へ変換する。既存の `<svg>` ルート属性・倍率クラスを保持したまま `layer-boundaries` / `layer-edges` / `layer-nodes` と `viewBox` をインプレース更新し、中間 `vertices` を保って複合境界と外周クリップを再計算する。`controller.ts` は編集済みレイアウトがあるときのみ `.lucivo-structurizr-bar` / `#zoom-c4-bar` に配置リセット・`workspace.json` 保存を表示し、`serializeStructurizrWorkspaceJson()` で全ビュー座標を `×2`（`450×300` 標準グリッド）へ逆換算して `downloadBlob` で出力する |
 
 ## 実装上の注意
 
