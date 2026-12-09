@@ -4,6 +4,7 @@
    ========================================================================== */
 import {
   ensureAllStructurizrViewsRendered,
+  exportStructurizrWorkspaceJson,
   findControllerInScope,
   getControllerForFrame,
   mountStructurizrBlock,
@@ -15,7 +16,9 @@ const api = {
   getControllerForFrame,
   findControllerInScope,
   ensureAllViewsRendered: ensureAllStructurizrViewsRendered,
-  serializeExportSvg: serializeStructurizrExportSvg
+  serializeExportSvg: serializeStructurizrExportSvg,
+  exportWorkspaceJson: exportStructurizrWorkspaceJson
 };
 
 (window as any).LucivoStructurizr = api;
+

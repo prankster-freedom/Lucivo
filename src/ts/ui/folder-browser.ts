@@ -532,3 +532,7 @@ export async function loadMarkdownFromUrlParam() {
   if (!rawUrl) return;
   await loadMarkdownFromPublicUrl(rawUrl);
 }
+
+export { loadFolderWorkspaceJson } from './folder-store';
+
+

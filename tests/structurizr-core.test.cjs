@@ -34,6 +34,11 @@ const { parseStructurizrDsl } = loadTsModule('src/ts/diagram/structurizr/parser.
 const { buildImpliedRelationships, resolveAllStructurizrViews } = loadTsModule('src/ts/diagram/structurizr/view-resolver.ts');
 const { computeViewLayout } = loadTsModule('src/ts/diagram/structurizr/layout/layout-engine.ts');
 const { ElkLayoutEngine } = loadTsModule('src/ts/diagram/structurizr/layout/elk-layout.ts');
+const { moveNodeInViewLayout } = loadTsModule('src/ts/diagram/structurizr/layout/manual-geometry.ts');
+const {
+  applyWorkspaceJsonManualLayouts,
+  serializeStructurizrWorkspaceJson
+} = loadTsModule('src/ts/diagram/structurizr/workspace-json.ts');
 const { renderStructurizrSvg } = loadTsModule('src/ts/diagram/structurizr/renderer/svg-renderer.ts');
 
 async function runTests() {
@@ -51,6 +56,11 @@ async function runTests() {
   assert.deepStrictEqual(parseStructurizrInfoString('structurizr view="System Context"'), {
     lang: 'structurizr',
     initialViewKey: 'System Context'
+  });
+  assert.deepStrictEqual(parseStructurizrInfoString('structurizr view=Containers layout="layouts/custom.workspace.json"'), {
+    lang: 'structurizr',
+    initialViewKey: 'Containers',
+    layoutPath: 'layouts/custom.workspace.json'
   });
 
   // 2. Lexer（コメント・HEX カラー・エスケープ・行番号）
@@ -971,6 +981,209 @@ workspace "Cloud Deployment" {
   assert.strictEqual(infraDb.nodes.length, 3); // ALB, db1, db2
   assert.ok(infraDb.boundaries.some(b => b.label === 'AWS Cloud'));
   assert.ok(!infraDb.boundaries.some(b => b.label === 'Web Cluster'));
+
+  // 14. TC-STRUCTURIZR-026: workspace.json 手動座標マッピング・複合境界算出・vertices・版ずれフォールバック
+  const manualDsl = `
+workspace "Manual Layout Spec" {
+  !identifiers hierarchical
+  model {
+    u = person "利用者"
+    sys = softwareSystem "注文システム" {
+      group "Frontend" {
+        web = container "Web UI" "SPA" "TS"
+      }
+      api = container "Order API" "REST" "Go" {
+        tags "Core"
+      }
+      u -> web "アクセス" "HTTPS"
+      web -> api "注文送信" "JSON"
+    }
+    ext = softwareSystem "決済基盤"
+    sys.api -> ext "決済要求" "HTTPS"
+  }
+  views {
+    container sys "Containers" {
+      include *
+      autoLayout tb
+    }
+    filtered "Containers" include "Element,Relationship" "FilteredContainers"
+    systemContext sys "ContextDrift" {
+      include *
+      autoLayout lr
+    }
+  }
+}
+`;
+  const manualWs = parseStructurizrDsl(manualDsl);
+  const manualViews = resolveAllStructurizrViews(manualWs);
+  const sampleWorkspaceJson = JSON.stringify({
+    model: {
+      people: [
+        {
+          id: '101',
+          name: '利用者',
+          properties: { 'structurizr.dsl.identifier': 'u' },
+          relationships: [
+            { id: '201', sourceId: '101', destinationId: '103', description: 'アクセス', technology: 'HTTPS' }
+          ]
+        }
+      ],
+      softwareSystems: [
+        {
+          id: '102',
+          name: '注文システム',
+          containers: [
+            {
+              id: '103',
+              name: 'Web UI',
+              relationships: [
+                { id: '202', sourceId: '103', destinationId: '104', description: '注文送信', technology: 'JSON' }
+              ]
+            },
+            {
+              id: '104',
+              name: 'Order API',
+              relationships: [
+                { id: '203', sourceId: '104', destinationId: '105', description: '決済要求', technology: 'HTTPS' }
+              ]
+            }
+          ]
+        },
+        {
+          id: '105',
+          name: '決済基盤'
+        }
+      ]
+    },
+    views: {
+      containerViews: [
+        {
+          key: 'Containers',
+          dimensions: { width: 2800, height: 1800 },
+          elements: [
+            { id: '101', x: 1800, y: 120 },
+            { id: '103', x: 1000, y: 500 },
+            { id: '104', x: 300, y: 900 },
+            { id: '105', x: 1800, y: 1200 }
+          ],
+          relationships: [
+            { id: '202', vertices: [{ x: 600, y: 560 }, { x: 600, y: 820 }], position: 40 }
+          ]
+        }
+      ],
+      filteredViews: [
+        {
+          key: 'FilteredContainers',
+          baseViewKey: 'Containers',
+          mode: 'Include',
+          tags: ['Element', 'Core']
+        }
+      ],
+      systemContextViews: [
+        {
+          key: 'ContextDrift',
+          // ext (105) が欠けている版ずれ JSON -> autoLayout へフォールバックすること
+          elements: [
+            { id: '101', x: 200, y: 200 },
+            { id: '102', x: 800, y: 200 }
+          ]
+        }
+      ]
+    }
+  });
+
+  // 不正 JSON は例外を投げず 0 を返すこと
+  assert.strictEqual(applyWorkspaceJsonManualLayouts(manualWs, manualViews, '{broken json'), 0);
+
+  const appliedCount = applyWorkspaceJsonManualLayouts(manualWs, manualViews, sampleWorkspaceJson);
+  assert.strictEqual(appliedCount, 1); // FilteredContainers のみ一覧に残る（Containers はベース秘匿、ContextDrift は欠落スキップ）
+
+  // 秘匿されていない FilteredContainers に manualLayout が注入されていること
+  const manualFilteredResolved = manualViews.find(v => v.spec.key === 'FilteredContainers');
+  assert.ok(manualFilteredResolved && manualFilteredResolved.spec.manualLayout);
+  const fLayout = await computeViewLayout(manualFilteredResolved, manualWs.styles, elkEngine);
+  assert.strictEqual(fLayout.source, 'manual');
+  const uNode = manualFilteredResolved.nodes.find(n => n.element.name === '利用者');
+  const webNode = manualFilteredResolved.nodes.find(n => n.element.name === 'Web UI');
+  const apiNode = manualFilteredResolved.nodes.find(n => n.element.name === 'Order API');
+  assert.strictEqual(fLayout.nodes[uNode.element.id].x, 900); // 1800 * 0.5
+  assert.strictEqual(fLayout.nodes[webNode.element.id].x, 500); // 1000 * 0.5
+  assert.strictEqual(fLayout.nodes[apiNode.element.id].x, 150); // 300 * 0.5
+  // 複合境界（scope: 注文システム、group: Frontend）の外接矩形が子ノードを包含していること
+  const scopeBoundary = manualFilteredResolved.boundaries.find(b => b.kind === 'scope');
+  const groupBoundary = manualFilteredResolved.boundaries.find(b => b.kind === 'group');
+  assert.ok(scopeBoundary && fLayout.nodes[scopeBoundary.id]);
+  assert.ok(groupBoundary && fLayout.nodes[groupBoundary.id]);
+  assert.ok(fLayout.nodes[scopeBoundary.id].x < fLayout.nodes[apiNode.element.id].x);
+  assert.ok(
+    fLayout.nodes[scopeBoundary.id].x + fLayout.nodes[scopeBoundary.id].width
+      > fLayout.nodes[webNode.element.id].x + fLayout.nodes[webNode.element.id].width
+  );
+  // 折れ線 vertices（2 頂点 + 始終点 = 4 点）が反映されていること
+  const webToApiEdge = manualFilteredResolved.edges.find(e => e.sourceId === webNode.element.id && e.destinationId === apiNode.element.id);
+  assert.strictEqual(fLayout.edges[webToApiEdge.id].points.length, 4);
+  assert.deepStrictEqual(fLayout.edges[webToApiEdge.id].points[1], { x: 300, y: 280 });
+  const manualSvg = renderStructurizrSvg(manualFilteredResolved, fLayout, manualWs.styles);
+  assert.ok(manualSvg.includes('data-c4-layout-source="manual"'));
+
+  // 版ずれビュー ContextDrift は manualLayout が undefined のまま autoLayout へフォールバックすること
+  const driftView = manualViews.find(v => v.spec.key === 'ContextDrift');
+  assert.ok(driftView && driftView.spec.manualLayout === undefined);
+  const driftLayout = await computeViewLayout(driftView, manualWs.styles, elkEngine);
+  assert.strictEqual(driftLayout.source, 'auto');
+
+  // 15. TC-STRUCTURIZR-027: 要素ドラッグ座標更新（moveNodeInViewLayout）と workspace.json 往復シリアライズ検証
+  // fLayout において uNode（利用者）を移動しても、未接続の web->api エッジの中間 vertices は保持され、
+  // 続いて webNode を右方向へ大きく移動すると親境界（Frontend / 注文システム）の外接矩形が追従拡張されること
+  const movedUserLayout = moveNodeInViewLayout(manualFilteredResolved, fLayout, uNode.element.id, { x: 1050, y: 180 });
+  assert.strictEqual(movedUserLayout.source, 'manual');
+  assert.strictEqual(movedUserLayout.nodes[uNode.element.id].x, 1050);
+  assert.strictEqual(movedUserLayout.nodes[uNode.element.id].y, 180);
+  // 未接続の webToApiEdge の 2 つの中間 vertices が保持されていること
+  assert.strictEqual(movedUserLayout.edges[webToApiEdge.id].points.length, 4);
+  assert.deepStrictEqual(movedUserLayout.edges[webToApiEdge.id].points[1], { x: 300, y: 280 });
+
+  const oldGroupRight = movedUserLayout.nodes[groupBoundary.id].x + movedUserLayout.nodes[groupBoundary.id].width;
+  const movedWebLayout = moveNodeInViewLayout(manualFilteredResolved, movedUserLayout, webNode.element.id, { x: 780, y: 340 });
+  assert.strictEqual(movedWebLayout.nodes[webNode.element.id].x, 780);
+  assert.strictEqual(movedWebLayout.nodes[webNode.element.id].y, 340);
+  const newGroupRight = movedWebLayout.nodes[groupBoundary.id].x + movedWebLayout.nodes[groupBoundary.id].width;
+  assert.ok(newGroupRight > oldGroupRight + 200, 'parent group boundary expanded to follow dragged child');
+
+  // serializeStructurizrWorkspaceJson -> 新規パースした Workspace へ applyWorkspaceJsonManualLayouts で完全往復一致すること
+  const exportedJson = serializeStructurizrWorkspaceJson(manualWs, manualViews, {
+    FilteredContainers: movedUserLayout,
+    ContextDrift: driftLayout
+  });
+  const roundTripWs = parseStructurizrDsl(manualDsl);
+  const roundTripViews = resolveAllStructurizrViews(roundTripWs);
+  const rtApplied = applyWorkspaceJsonManualLayouts(roundTripWs, roundTripViews, exportedJson);
+  assert.strictEqual(rtApplied, 2); // FilteredContainers と ContextDrift の両方が再現されること
+
+  const rtFiltered = roundTripViews.find(v => v.spec.key === 'FilteredContainers');
+  assert.ok(rtFiltered && rtFiltered.spec.manualLayout);
+  const rtUser = rtFiltered.nodes.find(n => n.element.name === '利用者');
+  const rtWeb = rtFiltered.nodes.find(n => n.element.name === 'Web UI');
+  const rtApi = rtFiltered.nodes.find(n => n.element.name === 'Order API');
+  assert.strictEqual(rtFiltered.spec.manualLayout.nodes[rtUser.element.id].x, 1050);
+  assert.strictEqual(rtFiltered.spec.manualLayout.nodes[rtUser.element.id].y, 180);
+  assert.strictEqual(rtFiltered.spec.manualLayout.nodes[rtWeb.element.id].x, 500);
+  assert.strictEqual(rtFiltered.spec.manualLayout.nodes[rtApi.element.id].x, 150);
+  const rtWebApiEdge = rtFiltered.edges.find(e => e.sourceId === rtWeb.element.id && e.destinationId === rtApi.element.id);
+  assert.strictEqual(rtFiltered.spec.manualLayout.edges[rtWebApiEdge.id].points.length, 4);
+  assert.deepStrictEqual(rtFiltered.spec.manualLayout.edges[rtWebApiEdge.id].points[1], { x: 300, y: 280 });
+
+  // deployment + dynamic を含む複合ワークスペースの往復検証
+  const depRoundTripViews = resolveAllStructurizrViews(depWs);
+  const depLayoutsByKey = {};
+  for (const v of depRoundTripViews) {
+    depLayoutsByKey[v.spec.key] = await computeViewLayout(v, depWs.styles, elkEngine);
+  }
+  const depExportedJson = serializeStructurizrWorkspaceJson(depWs, depRoundTripViews, depLayoutsByKey);
+  const depReloadedWs = parseStructurizrDsl(deploymentDsl);
+  const depReloadedViews = resolveAllStructurizrViews(depReloadedWs);
+  const depApplied = applyWorkspaceJsonManualLayouts(depReloadedWs, depReloadedViews, depExportedJson);
+  assert.strictEqual(depApplied, depReloadedViews.length);
 
   console.log('PASS: structurizr-core.test.cjs (all assertions passed)');
 }

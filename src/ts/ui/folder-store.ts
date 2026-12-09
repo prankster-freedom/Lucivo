@@ -253,3 +253,40 @@ export function clearFolderImageUrls(): void {
   });
   folderImageUrls.clear();
 }
+
+/**
+ * フォルダ開時に Structurizr 手動配置用の workspace.json（または layout= 指定パス）を読み込む（DD-STRUCTURIZR-022）。
+ * リモート GitHub フォルダでは不要な 404 通信を避けるため layoutPath が明示された場合のみ取得する。
+ */
+export async function loadFolderWorkspaceJson(layoutPath?: string): Promise<string | undefined> {
+  const folder = runtime.openedFolder;
+  const currentPath = runtime.currentFolderPath;
+  if (!folder || currentPath === null || typeof folder.getFile !== 'function') {
+    return undefined;
+  }
+  const explicit = typeof layoutPath === 'string' && layoutPath.trim().length > 0;
+  if (folder.isRemote && !explicit) {
+    return undefined;
+  }
+  const baseDir = folderDirOf(currentPath);
+  const relTarget = explicit ? layoutPath!.trim() : 'workspace.json';
+  const resolved = resolveFolderPath(baseDir, relTarget);
+  if (!resolved) {
+    return undefined;
+  }
+  try {
+    const file = await folder.getFile(resolved);
+    if (!file) return undefined;
+    if (typeof file.arrayBuffer === 'function') {
+      const buf = await file.arrayBuffer();
+      return new TextDecoder('utf-8').decode(buf);
+    }
+    if (typeof file.text === 'function') {
+      return await file.text();
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+

@@ -692,6 +692,374 @@ workspace "Deployment E2E" {
         && p2dDrilled
         && page.consoleErrors.length === 0;
       record('TC-STRUCTURIZR-018', ok51, JSON.stringify({ p2dInitial, p2dDrilled, errors: page.consoleErrors }));
+
+      // TC-STRUCTURIZR-019: Phase 2e — フォルダ開時の workspace.json 手動座標再現・layout= 指定・版ずれフォールバック
+      const folderDslBlock = [
+        'workspace "FolderC4" {',
+        '  model {',
+        '    user = person "利用者"',
+        '    app = softwareSystem "基幹システム"',
+        '    legacy = softwareSystem "旧基盤"',
+        '    user -> app "操作する" "HTTPS"',
+        '    app -> legacy "連携" "Batch"',
+        '  }',
+        '  views {',
+        '    systemContext app "Context" {',
+        '      include user app',
+        '      autoLayout lr',
+        '    }',
+        '    systemLandscape "DriftLandscape" {',
+        '      include *',
+        '      autoLayout tb',
+        '    }',
+        '  }',
+        '}'
+      ].join('\n');
+
+      const folderMd = [
+        '# Folder Manual Layout Test',
+        '',
+        '```structurizr view=Context',
+        folderDslBlock,
+        '```',
+        '',
+        '```structurizr view=Context layout="layouts/alt-layout.json"',
+        folderDslBlock,
+        '```'
+      ].join('\n');
+
+      const defaultWsJson = JSON.stringify({
+        model: {
+          people: [
+            {
+              id: '1',
+              name: '利用者',
+              relationships: [{ id: '10', sourceId: '1', destinationId: '2', description: '操作する', technology: 'HTTPS' }]
+            }
+          ],
+          softwareSystems: [
+            { id: '2', name: '基幹システム' },
+            { id: '3', name: '旧基盤' }
+          ]
+        },
+        views: {
+          systemContextViews: [
+            {
+              key: 'Context',
+              // autoLayout lr とは逆方向に user を右側 (x=1400)、app を左側 (x=200) に配置し、下側へ迂回する頂点を付与
+              elements: [
+                { id: '1', x: 1400, y: 200 },
+                { id: '2', x: 200, y: 200 }
+              ],
+              relationships: [
+                { id: '10', vertices: [{ x: 900, y: 800 }] }
+              ]
+            }
+          ],
+          systemLandscapeViews: [
+            {
+              key: 'DriftLandscape',
+              // legacy (id: '3') が欠落しているため autoLayout へフォールバックすべきビュー
+              elements: [
+                { id: '1', x: 200, y: 200 },
+                { id: '2', x: 900, y: 200 }
+              ]
+            }
+          ]
+        }
+      });
+
+      const altWsJson = JSON.stringify({
+        views: {
+          systemContextViews: [
+            {
+              key: 'Context',
+              // 識別子直接指定 & user を下側 (y=1200)、app を上側 (y=160) に配置
+              elements: [
+                { id: 'user', x: 300, y: 1200 },
+                { id: 'app', x: 300, y: 160 }
+              ]
+            }
+          ]
+        }
+      });
+
+      await page.evaluate(({ mdText, wsJsonText, altJsonText }) => {
+        const makeFile = (name, text, type) => ({
+          kind: 'file',
+          name,
+          getFile: async () => new File([text], name, { type })
+        });
+        const makeDir = (name, children) => ({
+          kind: 'directory',
+          name,
+          async *entries() { for (const c of children) yield [c.name, c]; },
+          async getDirectoryHandle(n) {
+            const c = children.find(x => x.name === n && x.kind === 'directory');
+            if (!c) throw new DOMException('', 'NotFoundError');
+            return c;
+          },
+          async getFileHandle(n) {
+            const c = children.find(x => x.name === n && x.kind === 'file');
+            if (!c) throw new DOMException('', 'NotFoundError');
+            return c;
+          },
+          async queryPermission() { return 'granted'; },
+          async requestPermission() { return 'granted'; }
+        });
+        window.__c4FolderRoot = makeDir('c4-project', [
+          makeFile('architecture.md', mdText, 'text/markdown'),
+          makeFile('workspace.json', wsJsonText, 'application/json'),
+          makeDir('layouts', [
+            makeFile('alt-layout.json', altJsonText, 'application/json')
+          ])
+        ]);
+        window.showDirectoryPicker = async () => window.__c4FolderRoot;
+      }, { mdText: folderMd, wsJsonText: defaultWsJson, altJsonText: altWsJson });
+
+      await setMode(page, { style: 'std', appearance: 'light' });
+      await page.click('#btn-file-menu');
+      await page.click('#menu-open-folder');
+      await page.waitForFunction(() => Boolean(document.querySelector('.folder-list-item[data-path="architecture.md"]')));
+      await page.click('.folder-list-item[data-path="architecture.md"]');
+      await page.waitForFunction(() => {
+        const s0 = document.querySelector('#diagram-frame-0 [data-stage-index] > svg.lucivo-c4-svg');
+        const s1 = document.querySelector('#diagram-frame-1 [data-stage-index] > svg.lucivo-c4-svg');
+        return document.title.startsWith('architecture.md') && Boolean(s0 && s1);
+      });
+      await waitStructurizrReady(page);
+
+      const p2eManualState = await page.evaluate(() => {
+        const svg1 = document.querySelector('#diagram-frame-0 [data-stage-index] > svg.lucivo-c4-svg');
+        const svg2 = document.querySelector('#diagram-frame-1 [data-stage-index] > svg.lucivo-c4-svg');
+        const nodeBoxX = (svg, labelText) => {
+          const node = Array.from(svg.querySelectorAll('.c4-node')).find(g => (g.textContent || '').includes(labelText));
+          if (!node) return null;
+          const shape = node.querySelector('rect, path, circle, ellipse, polygon');
+          return shape ? node.getBBox() : null;
+        };
+        const u1 = svg1 ? nodeBoxX(svg1, '利用者') : null;
+        const a1 = svg1 ? nodeBoxX(svg1, '基幹システム') : null;
+        const edgePath1 = svg1?.querySelector('.c4-edge path')?.getAttribute('d') || '';
+        const u2 = svg2 ? nodeBoxX(svg2, '利用者') : null;
+        const a2 = svg2 ? nodeBoxX(svg2, '基幹システム') : null;
+        return {
+          source1: svg1?.getAttribute('data-c4-layout-source') || null,
+          source2: svg2?.getAttribute('data-c4-layout-source') || null,
+          userRightOfAppIn1: Boolean(u1 && a1 && u1.x > a1.x + 200),
+          edge1HasBendNearY400: /400/.test(edgePath1),
+          userBelowAppIn2: Boolean(u2 && a2 && u2.y > a2.y + 200)
+        };
+      });
+
+      // 第 1 カードで版ずれビュー DriftLandscape タブへ切り替え -> auto フォールバック確認
+      const firstCardDriftTab = page.locator('#diagram-frame-0 .c4-view-tab', { hasText: 'System Landscape' });
+      await firstCardDriftTab.click();
+      await page.waitForFunction(() => {
+        const svg = document.querySelector('#diagram-frame-0 svg.lucivo-c4-svg');
+        return svg && svg.getAttribute('data-c4-view-key') === 'DriftLandscape';
+      });
+      const p2eFallbackSource = await page.evaluate(() => {
+        const svg = document.querySelector('#diagram-frame-0 svg.lucivo-c4-svg');
+        return svg ? svg.getAttribute('data-c4-layout-source') : null;
+      });
+
+      // 後続テストに影響しないようフォルダを閉じておく
+      const closeFolderBtn = page.locator('#btn-folder-close');
+      if (await closeFolderBtn.isVisible()) {
+        await closeFolderBtn.click();
+      }
+
+      const ok52 = p2eManualState.source1 === 'manual'
+        && p2eManualState.source2 === 'manual'
+        && p2eManualState.userRightOfAppIn1
+        && p2eManualState.edge1HasBendNearY400
+        && p2eManualState.userBelowAppIn2
+        && p2eFallbackSource === 'auto'
+        && page.consoleErrors.length === 0;
+      record('TC-STRUCTURIZR-019', ok52, JSON.stringify({ p2eManualState, p2eFallbackSource, errors: page.consoleErrors }));
+
+      // TC-STRUCTURIZR-030: キャンバス要素ドラッグによる座標変更・複合境界追従・Expand同期・workspace.json保存・配置リセット
+      const dragSingleViewMd = [
+        '# Canvas Drag Test',
+        '',
+        '```structurizr',
+        'workspace "DragTest" {',
+        '  model {',
+        '    actor = person "運用担当者"',
+        '    sys = softwareSystem "監視プラットフォーム" {',
+        '      ui = container "管理コンソール" "Web" "TypeScript"',
+        '      collector = container "メトリクス収集器" "Agent" "Go"',
+        '      actor -> ui "閲覧する" "HTTPS"',
+        '      ui -> collector "取得する" "gRPC"',
+        '    }',
+        '  }',
+        '  views {',
+        '    container sys "OpsContainers" {',
+        '      include *',
+        '      autoLayout lr',
+        '    }',
+        '  }',
+        '}',
+        '```'
+      ].join('\n');
+
+      await setDocument(page, dragSingleViewMd);
+      await waitStructurizrReady(page);
+
+      const beforeDrag = await page.evaluate(() => {
+        const frame = document.getElementById('diagram-frame-0');
+        const bar = frame?.querySelector(':scope > .lucivo-structurizr-bar');
+        const svg = frame?.querySelector('[data-stage-index] > svg.lucivo-c4-svg');
+        const node = Array.from(svg?.querySelectorAll('.c4-node') || []).find(g => (g.textContent || '').includes('管理コンソール'));
+        const boundaryRect = svg?.querySelector('.c4-boundary-scope rect');
+        const r = node?.getBoundingClientRect();
+        const svgBBox = node ? node.getBBox() : null;
+        return {
+          barHidden: Boolean(bar?.classList.contains('hidden')),
+          layoutSource: svg?.getAttribute('data-c4-layout-source') || null,
+          cx: r ? r.left + r.width / 2 : 0,
+          cy: r ? r.top + r.height / 2 : 0,
+          svgX: svgBBox ? svgBBox.x : 0,
+          svgY: svgBBox ? svgBBox.y : 0,
+          boundaryBottom: boundaryRect ? (Number(boundaryRect.getAttribute('y')) + Number(boundaryRect.getAttribute('height'))) : 0,
+          edgePath: svg?.querySelector('.c4-edge path')?.getAttribute('d') || ''
+        };
+      });
+
+      // カード上の「管理コンソール」ノードを右へ +160px、下へ +150px ドラッグ
+      await page.mouse.move(beforeDrag.cx, beforeDrag.cy);
+      await page.mouse.down();
+      await page.mouse.move(beforeDrag.cx + 160, beforeDrag.cy + 150, { steps: 6 });
+      await page.mouse.up();
+
+      const afterCardDrag = await page.evaluate(() => {
+        const frame = document.getElementById('diagram-frame-0');
+        const bar = frame?.querySelector(':scope > .lucivo-structurizr-bar');
+        const svg = frame?.querySelector('[data-stage-index] > svg.lucivo-c4-svg');
+        const node = Array.from(svg?.querySelectorAll('.c4-node') || []).find(g => (g.textContent || '').includes('管理コンソール'));
+        const boundaryRect = svg?.querySelector('.c4-boundary-scope rect');
+        const svgBBox = node ? node.getBBox() : null;
+        return {
+          barVisible: Boolean(bar && !bar.classList.contains('hidden')),
+          hasResetBtn: Boolean(bar?.querySelector('[data-c4-layout-reset]')),
+          hasExportBtn: Boolean(bar?.querySelector('[data-c4-layout-export]')),
+          layoutSource: svg?.getAttribute('data-c4-layout-source') || null,
+          svgX: svgBBox ? svgBBox.x : 0,
+          svgY: svgBBox ? svgBBox.y : 0,
+          boundaryBottom: boundaryRect ? (Number(boundaryRect.getAttribute('y')) + Number(boundaryRect.getAttribute('height'))) : 0,
+          edgePath: svg?.querySelector('.c4-edge path')?.getAttribute('d') || ''
+        };
+      });
+
+      // Expand モーダルを開き、モーダル上でも編集座標とアクションバーが同期し、モーダル内ドラッグも背面カードへ反映されることを確認
+      await page.click('#diagram-frame-0 [data-action="zoom"]');
+      await page.waitForFunction(() => {
+        const modal = document.getElementById('zoom-modal');
+        return modal && !modal.classList.contains('hidden') && Boolean(document.querySelector('#zoom-canvas svg.lucivo-c4-svg'));
+      });
+      const modalDragStart = await page.evaluate(() => {
+        const modalSvg = document.querySelector('#zoom-canvas svg.lucivo-c4-svg');
+        const modalBar = document.getElementById('zoom-c4-bar');
+        const actorNode = Array.from(modalSvg?.querySelectorAll('.c4-node') || []).find(g => (g.textContent || '').includes('運用担当者'));
+        const r = actorNode?.getBoundingClientRect();
+        const cardActor = Array.from(document.querySelectorAll('#diagram-frame-0 [data-stage-index] > svg.lucivo-c4-svg .c4-node'))
+          .find(g => (g.textContent || '').includes('運用担当者'));
+        return {
+          modalBarVisible: Boolean(modalBar && !modalBar.classList.contains('hidden')),
+          modalSource: modalSvg?.getAttribute('data-c4-layout-source') || null,
+          cx: r ? r.left + r.width / 2 : 0,
+          cy: r ? r.top + r.height / 2 : 0,
+          cardActorYBefore: cardActor ? cardActor.getBBox().y : 0
+        };
+      });
+
+      await page.mouse.move(modalDragStart.cx, modalDragStart.cy);
+      await page.mouse.down();
+      await page.mouse.move(modalDragStart.cx, modalDragStart.cy + 120, { steps: 5 });
+      await page.mouse.up();
+      await page.click('#zoom-close-btn');
+
+      const afterModalDrag = await page.evaluate(() => {
+        const cardActor = Array.from(document.querySelectorAll('#diagram-frame-0 [data-stage-index] > svg.lucivo-c4-svg .c4-node'))
+          .find(g => (g.textContent || '').includes('運用担当者'));
+        return {
+          cardActorYAfter: cardActor ? cardActor.getBBox().y : 0
+        };
+      });
+
+      // workspace.json 保存ボタンをクリックしてダウンロードされる JSON を検証
+      const [wsDownload] = await Promise.all([
+        page.waitForEvent('download'),
+        page.click('#diagram-frame-0 [data-c4-layout-export]')
+      ]);
+      const dlFilename = wsDownload.suggestedFilename();
+      const dlPath = await wsDownload.path();
+      const dlContent = dlPath ? fs.readFileSync(dlPath, 'utf8') : '';
+      const dlParsed = dlContent ? JSON.parse(dlContent) : null;
+      const dlElements = dlParsed?.views?.containerViews?.[0]?.elements || [];
+
+      // 配置リセットで初期座標（source="auto"）および単一ビュー時のバー非表示へ復帰することを確認
+      await page.click('#diagram-frame-0 [data-c4-layout-reset]');
+      const afterReset = await page.evaluate(() => {
+        const frame = document.getElementById('diagram-frame-0');
+        const bar = frame?.querySelector(':scope > .lucivo-structurizr-bar');
+        const svg = frame?.querySelector('[data-stage-index] > svg.lucivo-c4-svg');
+        const node = Array.from(svg?.querySelectorAll('.c4-node') || []).find(g => (g.textContent || '').includes('管理コンソール'));
+        const svgBBox = node ? node.getBBox() : null;
+        return {
+          barHidden: Boolean(bar?.classList.contains('hidden')),
+          layoutSource: svg?.getAttribute('data-c4-layout-source') || null,
+          svgX: svgBBox ? svgBBox.x : 0,
+          svgY: svgBBox ? svgBBox.y : 0
+        };
+      });
+
+      // 多ビュー図でノードをドラッグせずにダブルクリックした際、既存のドリルダウンが阻害されないことも確認
+      await setDocument(page, MULTI_VIEW_MD);
+      await waitStructurizrReady(page);
+      await page.dblclick('#diagram-frame-0 [data-stage-index] > svg.lucivo-c4-svg .c4-node[data-drilldown-view="Components"]');
+      await page.waitForFunction(() => {
+        const svg = document.querySelector('#diagram-frame-0 [data-stage-index] > svg.lucivo-c4-svg');
+        return svg && svg.getAttribute('data-c4-view-key') === 'Components';
+      });
+      const dblClickDrilled = await page.evaluate(() => {
+        const svg = document.querySelector('#diagram-frame-0 [data-stage-index] > svg.lucivo-c4-svg');
+        return svg?.getAttribute('data-c4-view-key') === 'Components';
+      });
+
+      const ok53 = beforeDrag.barHidden
+        && beforeDrag.layoutSource === 'auto'
+        && afterCardDrag.barVisible
+        && afterCardDrag.hasResetBtn
+        && afterCardDrag.hasExportBtn
+        && afterCardDrag.layoutSource === 'manual'
+        && afterCardDrag.svgX > beforeDrag.svgX + 40
+        && afterCardDrag.svgY > beforeDrag.svgY + 40
+        && afterCardDrag.boundaryBottom > beforeDrag.boundaryBottom + 30
+        && afterCardDrag.edgePath !== beforeDrag.edgePath
+        && modalDragStart.modalBarVisible
+        && modalDragStart.modalSource === 'manual'
+        && afterModalDrag.cardActorYAfter > modalDragStart.cardActorYBefore + 30
+        && dlFilename === 'workspace.json'
+        && dlElements.length === 3
+        && afterReset.barHidden
+        && afterReset.layoutSource === 'auto'
+        && Math.abs(afterReset.svgX - beforeDrag.svgX) <= 2
+        && Math.abs(afterReset.svgY - beforeDrag.svgY) <= 2
+        && dblClickDrilled
+        && page.consoleErrors.length === 0;
+      record('TC-STRUCTURIZR-030', ok53, JSON.stringify({
+        beforeDrag,
+        afterCardDrag,
+        modalDragStart,
+        afterModalDrag,
+        dlFilename,
+        dlCount: dlElements.length,
+        afterReset,
+        dblClickDrilled,
+        errors: page.consoleErrors
+      }));
     } finally {
       await page.close();
     }

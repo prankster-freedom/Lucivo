@@ -57,6 +57,7 @@ import {
 } from './stage-host';
 import { requestPageFit, removePageWithContinuations, releaseTucked } from './page-fit';
 import { rebuildFollowIndex, rebuildFollowIndexFromEntries, scheduleFollow } from './editor-follow';
+import { loadFolderWorkspaceJson } from './folder-store';
 import { resolveFolderImages } from '../markdown/local-images';
 import { renderMath } from '../markdown/math-and-headings';
 import { renderEmoji } from '../markdown/emoji';
@@ -197,13 +198,15 @@ function parseMarkdownAndMermaidSlots(rawMarkdown: string, body: string) {
       const idx = token.index;
       const code = token.code;
       const initialViewKey = token.initialViewKey;
+      const layoutPath = token.layoutPath;
+      const folderCtx = runtime.openedFolder ? `${runtime.openedFolder.name}:${runtime.currentFolderPath || ''}` : '';
       const hash = fnv1aHash(
-        `${code}\0${initialViewKey || ''}\0${state.appearance}\0${state.palette}\0${state.tone}\0${state.infographicStyle}\0${state.isVisualMode ? 'vis' : 'std'}`
+        `${code}\0${initialViewKey || ''}\0${layoutPath || ''}\0${folderCtx}\0${state.appearance}\0${state.palette}\0${state.tone}\0${state.infographicStyle}\0${state.isVisualMode ? 'vis' : 'std'}`
       );
-      mermaidBlocks[idx] = { index: idx, kind: 'structurizr', code, hash, initialViewKey };
+      mermaidBlocks[idx] = { index: idx, kind: 'structurizr', code, hash, initialViewKey, layoutPath };
       return {
         ...token,
-        __structurizr: { index: idx, hash, contentHash: token.contentHash, initialViewKey }
+        __structurizr: { index: idx, hash, contentHash: token.contentHash, initialViewKey, layoutPath, folderCtx }
       };
     }
     if (token.type === 'lucivoDiagram' && token.__plantuml) {
@@ -308,7 +311,7 @@ function buildStdBlockGroups(
       matchParts.push(svgCache.has(cacheKey) ? stable : `miss:${generation}:${m.index}`);
     } else if (token.__structurizr) {
       const s = token.__structurizr;
-      const stable = `s:${s.index}:${s.contentHash}:${s.initialViewKey || ''}`;
+      const stable = `s:${s.index}:${s.contentHash}:${s.initialViewKey || ''}:${s.layoutPath || ''}:${s.folderCtx || ''}`;
       stableParts.push(stable);
       matchParts.push(stable);
     } else if (token.__plantuml) {
@@ -490,7 +493,7 @@ function buildVisSlabGroups(
       curMatch.push(svgCache.has(cacheKey) ? stable : `miss:${generation}:${m.index}`);
     } else if (token.__structurizr) {
       const s = token.__structurizr;
-      const stable = `s:${s.index}:${s.contentHash}:${s.initialViewKey || ''}`;
+      const stable = `s:${s.index}:${s.contentHash}:${s.initialViewKey || ''}:${s.layoutPath || ''}:${s.folderCtx || ''}`;
       curStable.push(stable);
       curMatch.push(stable);
     } else if (token.__plantuml) {
@@ -1189,6 +1192,7 @@ async function processDirtyBlocks(dirtyBlocks, target) {
       return mermaidReady;
     });
 
+    const structurizrJsonMemo = new Map();
     while (remaining.length > 0) {
       if (isStale()) return;
       const nextIdx = pickNextDirtyBlockIndex(remaining, target.container, scroller);
@@ -1280,15 +1284,23 @@ async function processDirtyBlocks(dirtyBlocks, target) {
       if (block.kind === 'structurizr') {
         const frameEl = stageViewport ? stageViewport.closest(`#diagram-frame-${block.index}`) : null;
         if (stageViewport && frameEl && window.LucivoStructurizr) {
+          const layoutCacheKey = block.layoutPath || '';
+          if (!structurizrJsonMemo.has(layoutCacheKey)) {
+            structurizrJsonMemo.set(layoutCacheKey, loadFolderWorkspaceJson(block.layoutPath));
+          }
+          const workspaceJson = await structurizrJsonMemo.get(layoutCacheKey);
+          if (isStale()) return;
+          const wsSalt = workspaceJson ? `:${fnv1aHash(workspaceJson)}` : '';
           await window.LucivoStructurizr.mountBlock({
             frameEl,
             viewportEl: stageViewport,
             code: block.code,
             initialViewKey: block.initialViewKey,
+            workspaceJson,
             isVisual: target.isVisual,
             onRendered: (svgEl, viewKey) => {
               if (isStale()) return;
-              applyReadableFit(svgEl, `${block.cacheKey}:${viewKey}`);
+              applyReadableFit(svgEl, `${block.cacheKey}${wsSalt}:${viewKey}`);
               mountStage(stageViewport);
               if (target.isVisual) linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
               updatePannable(stageViewport);

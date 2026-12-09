@@ -21,6 +21,7 @@ export interface DiagramSpec {
   code: string;
   contentHash: string;
   initialViewKey?: string;
+  layoutPath?: string;
   gitGraphMode?: 'mermaid' | 'commands';
   gitGraphMainBranch?: string;
 }
@@ -183,13 +184,17 @@ function buildBlocksFromLexed(
       diagIdx++;
     } else if (structurizrInfo) {
       const code = (rawToken.text || '').trim();
-      const contentHash = fnv1aHash(`${code}\0${structurizrInfo.initialViewKey || ''}`);
+      const hashSeed = structurizrInfo.layoutPath
+        ? `${code}\0${structurizrInfo.initialViewKey || ''}\0${structurizrInfo.layoutPath}`
+        : `${code}\0${structurizrInfo.initialViewKey || ''}`;
+      const contentHash = fnv1aHash(hashSeed);
       diagram = {
         index: diagIdx,
         kind: 'structurizr',
         code,
         contentHash,
-        initialViewKey: structurizrInfo.initialViewKey
+        initialViewKey: structurizrInfo.initialViewKey,
+        ...(structurizrInfo.layoutPath ? { layoutPath: structurizrInfo.layoutPath } : {})
       };
       diagrams.push(diagram);
       outToken = {
@@ -200,7 +205,13 @@ function buildBlocksFromLexed(
         code,
         contentHash,
         initialViewKey: structurizrInfo.initialViewKey,
-        __structurizr: { index: diagIdx, contentHash, initialViewKey: structurizrInfo.initialViewKey }
+        ...(structurizrInfo.layoutPath ? { layoutPath: structurizrInfo.layoutPath } : {}),
+        __structurizr: {
+          index: diagIdx,
+          contentHash,
+          initialViewKey: structurizrInfo.initialViewKey,
+          ...(structurizrInfo.layoutPath ? { layoutPath: structurizrInfo.layoutPath } : {})
+        }
       };
       diagIdx++;
     } else if (isPlantUml) {
@@ -286,12 +297,18 @@ function shiftBlock(
         kind: 'structurizr',
         code: diagram.code,
         contentHash: diagram.contentHash,
-        initialViewKey: diagram.initialViewKey
+        initialViewKey: diagram.initialViewKey,
+        ...(diagram.layoutPath ? { layoutPath: diagram.layoutPath } : {})
       };
       token = {
         ...token,
         index: idx,
-        __structurizr: { index: idx, contentHash: diagram.contentHash, initialViewKey: diagram.initialViewKey }
+        __structurizr: {
+          index: idx,
+          contentHash: diagram.contentHash,
+          initialViewKey: diagram.initialViewKey,
+          ...(diagram.layoutPath ? { layoutPath: diagram.layoutPath } : {})
+        }
       };
     } else if (diagram.kind === 'plantuml') {
       diagram = { index: idx, kind: 'plantuml', code: diagram.code, contentHash: diagram.contentHash };

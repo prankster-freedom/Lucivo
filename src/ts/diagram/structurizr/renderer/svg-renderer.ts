@@ -339,15 +339,12 @@ function renderNode(node: ResolvedNode, rect: BoxRect, styles: StructurizrStyles
   ].join('');
 }
 
-export function renderStructurizrSvg(
+function renderSvgLayersMarkup(
   view: ResolvedView,
   layout: ViewLayout,
-  styles: StructurizrStyles
-): string {
-  const uid = `c4svg-${++svgInstanceSeq}`;
-  const arrowId = `${uid}-arrow`;
-  const shadowId = `${uid}-shadow`;
-
+  styles: StructurizrStyles,
+  arrowId: string
+): { boundaryMarkup: string; edgeMarkup: string; nodeMarkup: string; width: number; height: number } {
   const boundaryMarkup = view.boundaries
     .map(b => {
       const rect = layout.nodes[b.id];
@@ -366,8 +363,29 @@ export function renderStructurizrSvg(
     })
     .join('');
 
-  const width = Math.max(240, Math.ceil(layout.width));
-  const height = Math.max(140, Math.ceil(layout.height));
+  return {
+    boundaryMarkup,
+    edgeMarkup,
+    nodeMarkup,
+    width: Math.max(240, Math.ceil(layout.width)),
+    height: Math.max(140, Math.ceil(layout.height))
+  };
+}
+
+export function renderStructurizrSvg(
+  view: ResolvedView,
+  layout: ViewLayout,
+  styles: StructurizrStyles
+): string {
+  const uid = `c4svg-${++svgInstanceSeq}`;
+  const arrowId = `${uid}-arrow`;
+  const shadowId = `${uid}-shadow`;
+  const { boundaryMarkup, edgeMarkup, nodeMarkup, width, height } = renderSvgLayersMarkup(
+    view,
+    layout,
+    styles,
+    arrowId
+  );
 
   return [
     `<svg class="lucivo-c4-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(view.title)}" data-c4-view-key="${escapeHtml(view.spec.key)}" data-c4-layout-source="${layout.source}">`,
@@ -385,3 +403,44 @@ export function renderStructurizrSvg(
     '</svg>'
   ].join('');
 }
+
+/**
+ * 既存の <svg> ルート要素（Fit 倍率や --zoom-width 等の属性・クラス）を壊さずに
+ * 内部 3 レイヤーと viewBox・data-c4-layout-source をインプレース更新する（DD-STRUCTURIZR-023）。
+ */
+export function updateStructurizrSvgInPlace(
+  svgEl: SVGSVGElement,
+  view: ResolvedView,
+  layout: ViewLayout,
+  styles: StructurizrStyles,
+  draggingElementId?: string
+): void {
+  const markerEl = svgEl.querySelector('defs marker');
+  const arrowId = markerEl?.id || 'c4svg-arrow';
+  const { boundaryMarkup, edgeMarkup, nodeMarkup, width, height } = renderSvgLayersMarkup(
+    view,
+    layout,
+    styles,
+    arrowId
+  );
+
+  svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svgEl.setAttribute('data-c4-layout-source', layout.source);
+
+  const bLayer = svgEl.querySelector(':scope > g.layer-boundaries');
+  const eLayer = svgEl.querySelector(':scope > g.layer-edges');
+  const nLayer = svgEl.querySelector(':scope > g.layer-nodes');
+  if (bLayer) bLayer.innerHTML = boundaryMarkup;
+  if (eLayer) eLayer.innerHTML = edgeMarkup;
+  if (nLayer) {
+    nLayer.innerHTML = nodeMarkup;
+    if (draggingElementId) {
+      nLayer.querySelectorAll('.c4-node[data-element-id]').forEach(el => {
+        if (el.getAttribute('data-element-id') === draggingElementId) {
+          el.classList.add('is-dragging');
+        }
+      });
+    }
+  }
+}
+

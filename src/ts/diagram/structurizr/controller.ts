@@ -6,13 +6,22 @@
    ・2 層印刷コンテナ（バックグラウンド事前レンダリング＋ensureAllViewsRendered）
    ・Expand モーダル内ビュー切替・ドリルダウン連携
    ========================================================================== */
+import { downloadBlob } from '../../utils/download';
 import { escapeHtml } from '../../utils/escape';
 import { fnv1aHash } from '../../utils/hash';
 import { parseStructurizrDsl } from './parser';
 import { resolveAllStructurizrViews, resolveStructurizrView } from './view-resolver';
 import { computeViewLayout } from './layout/layout-engine';
 import { ElkLayoutEngine } from './layout/elk-layout';
-import { renderStructurizrSvg } from './renderer/svg-renderer';
+import {
+  applyWorkspaceJsonManualLayouts,
+  serializeStructurizrWorkspaceJson
+} from './workspace-json';
+import { bindStructurizrCanvasDrag } from './canvas-drag';
+import {
+  renderStructurizrSvg,
+  updateStructurizrSvgInPlace
+} from './renderer/svg-renderer';
 import { cloneSvgWithInlineStyles } from './renderer/theme-adapter';
 import {
   StructurizrSyntaxError,
@@ -27,6 +36,7 @@ export interface MountStructurizrOptions {
   viewportEl: HTMLElement;
   code: string;
   initialViewKey?: string;
+  workspaceJson?: string;
   isVisual: boolean;
   onRendered?: (svgEl: SVGSVGElement, viewKey: string) => void;
 }
@@ -81,21 +91,29 @@ export class StructurizrBlockController {
   private readonly onRendered?: (svgEl: SVGSVGElement, viewKey: string) => void;
   private activeViewIndex = 0;
   private readonly navHistory: number[] = [];
+  private readonly resolvedLayouts = new Map<string, ViewLayout>();
+  private readonly editedLayouts = new Map<string, ViewLayout>();
   private readonly renderedSvgs = new Map<string, string>();
   private readonly viewBarEl: HTMLElement;
   private readonly printAllEl: HTMLElement;
   private warningsOpen = false;
   private printAllPromise: Promise<void> | null = null;
+  private printAllDirty = true;
+  private modalRefreshFn: (() => Promise<void>) | null = null;
   private destroyed = false;
 
   constructor(options: MountStructurizrOptions) {
     this.frameEl = options.frameEl;
     this.viewportEl = options.viewportEl;
-    this.codeHash = fnv1aHash(options.code);
+    const layoutSalt = options.workspaceJson ? `:${fnv1aHash(options.workspaceJson)}` : '';
+    this.codeHash = `${fnv1aHash(options.code)}${layoutSalt}`;
     this.onRendered = options.onRendered;
 
     this.workspace = parseStructurizrDsl(options.code);
     this.views = resolveAllStructurizrViews(this.workspace);
+    if (options.workspaceJson) {
+      applyWorkspaceJsonManualLayouts(this.workspace, this.views, options.workspaceJson);
+    }
     this.warnings = [...this.workspace.warnings];
 
     this.activeViewIndex = this.resolveInitialViewIndex(options.initialViewKey);
@@ -151,6 +169,10 @@ export class StructurizrBlockController {
     return defIdx >= 0 ? defIdx : 0;
   }
 
+  hasLayoutEdits(): boolean {
+    return this.editedLayouts.size > 0;
+  }
+
   getActiveView(): ResolvedView {
     return this.views[this.activeViewIndex] || this.views[0];
   }
@@ -165,16 +187,27 @@ export class StructurizrBlockController {
     };
   }
 
-  async renderViewSvg(view: ResolvedView): Promise<string> {
-    const existing = this.renderedSvgs.get(view.spec.key);
-    if (existing) return existing;
-
+  private async resolveLayoutForView(view: ResolvedView): Promise<ViewLayout> {
+    const edited = this.editedLayouts.get(view.spec.key);
+    if (edited) {
+      this.resolvedLayouts.set(view.spec.key, edited);
+      return edited;
+    }
     const cacheKey = `${this.codeHash}:${view.spec.key}`;
     let layout = getCachedLayout(cacheKey);
     if (!layout) {
       layout = await computeViewLayout(view, this.workspace.styles, elkEngine);
       setCachedLayout(cacheKey, layout);
     }
+    this.resolvedLayouts.set(view.spec.key, layout);
+    return layout;
+  }
+
+  async renderViewSvg(view: ResolvedView): Promise<string> {
+    const existing = this.renderedSvgs.get(view.spec.key);
+    if (existing) return existing;
+
+    const layout = await this.resolveLayoutForView(view);
     const svg = renderStructurizrSvg(view, layout, this.workspace.styles);
     this.renderedSvgs.set(view.spec.key, svg);
     return svg;
@@ -207,6 +240,47 @@ export class StructurizrBlockController {
     return true;
   }
 
+  private attachInteractiveSvgHandlers(
+    svgEl: SVGSVGElement,
+    getView: () => ResolvedView,
+    onDrillDown: (viewKey: string) => void,
+    onPostDragCommit?: () => void
+  ): void {
+    this.bindDrillDownEvents(svgEl, onDrillDown);
+    bindStructurizrCanvasDrag(svgEl, {
+      getView,
+      getLayout: () => {
+        const v = getView();
+        return this.editedLayouts.get(v.spec.key) || this.resolvedLayouts.get(v.spec.key);
+      },
+      onDragPreview: (nextLayout, draggingElementId) => {
+        const v = getView();
+        updateStructurizrSvgInPlace(svgEl, v, nextLayout, this.workspace.styles, draggingElementId);
+      },
+      onDragCommit: finalLayout => {
+        const v = getView();
+        this.editedLayouts.set(v.spec.key, finalLayout);
+        this.resolvedLayouts.set(v.spec.key, finalLayout);
+        this.renderedSvgs.set(v.spec.key, renderStructurizrSvg(v, finalLayout, this.workspace.styles));
+        updateStructurizrSvgInPlace(svgEl, v, finalLayout, this.workspace.styles);
+        this.bindDrillDownEvents(svgEl, onDrillDown);
+
+        // Expand モーダル内でドラッグした場合、背面カードの同一ビュー SVG も同期更新する
+        const cardSvg = this.viewportEl.querySelector(':scope > svg') as SVGSVGElement | null;
+        if (cardSvg && cardSvg !== svgEl && this.getActiveView().spec.key === v.spec.key) {
+          updateStructurizrSvgInPlace(cardSvg, v, finalLayout, this.workspace.styles);
+          this.bindDrillDownEvents(cardSvg, key => {
+            void this.selectViewByKey(key, true);
+          });
+        }
+
+        this.markPrintAllDirty();
+        this.renderToolbar();
+        if (onPostDragCommit) onPostDragCommit();
+      }
+    });
+  }
+
   private async showViewByIndex(index: number, pushHistory: boolean): Promise<void> {
     if (this.destroyed) return;
     if (pushHistory && index !== this.activeViewIndex) {
@@ -222,9 +296,11 @@ export class StructurizrBlockController {
 
     const svgEl = this.viewportEl.querySelector(':scope > svg') as SVGSVGElement | null;
     if (svgEl) {
-      this.bindDrillDownEvents(svgEl, key => {
-        void this.selectViewByKey(key, true);
-      });
+      this.attachInteractiveSvgHandlers(
+        svgEl,
+        () => this.getActiveView(),
+        key => { void this.selectViewByKey(key, true); }
+      );
       if (this.onRendered) {
         this.onRendered(svgEl, view.spec.key);
       }
@@ -258,12 +334,67 @@ export class StructurizrBlockController {
     });
   }
 
+  private renderLayoutActionsHtml(): string {
+    if (!this.hasLayoutEdits()) return '';
+    const resetLabel = uiText('配置リセット', 'Reset layout');
+    const exportLabel = uiText('workspace.json 保存', 'Save workspace.json');
+    return (
+      `<div class="c4-layout-actions">`
+      + `<button type="button" class="c4-layout-btn" data-c4-layout-reset="true">${escapeHtml(resetLabel)}</button>`
+      + `<button type="button" class="c4-layout-btn c4-layout-btn-primary" data-c4-layout-export="true">${escapeHtml(exportLabel)}</button>`
+      + `</div>`
+    );
+  }
+
+  private bindLayoutActionButtons(hostEl: HTMLElement): void {
+    const resetBtn = hostEl.querySelector('[data-c4-layout-reset]') as HTMLButtonElement | null;
+    if (resetBtn) {
+      resetBtn.onclick = ev => {
+        ev.stopPropagation();
+        void this.resetLayouts();
+      };
+    }
+    const exportBtn = hostEl.querySelector('[data-c4-layout-export]') as HTMLButtonElement | null;
+    if (exportBtn) {
+      exportBtn.onclick = ev => {
+        ev.stopPropagation();
+        void this.downloadWorkspaceJson();
+      };
+    }
+  }
+
+  async resetLayouts(): Promise<void> {
+    if (!this.hasLayoutEdits()) return;
+    this.editedLayouts.clear();
+    this.resolvedLayouts.clear();
+    this.renderedSvgs.clear();
+    this.markPrintAllDirty();
+    await this.showViewByIndex(this.activeViewIndex, false);
+    if (this.modalRefreshFn) {
+      await this.modalRefreshFn();
+    }
+  }
+
+  async exportWorkspaceJson(): Promise<string> {
+    const layoutsByKey: Record<string, ViewLayout> = {};
+    for (const view of this.views) {
+      layoutsByKey[view.spec.key] = await this.resolveLayoutForView(view);
+    }
+    return serializeStructurizrWorkspaceJson(this.workspace, this.views, layoutsByKey);
+  }
+
+  async downloadWorkspaceJson(): Promise<void> {
+    const json = await this.exportWorkspaceJson();
+    downloadBlob(json, 'workspace.json', 'application/json;charset=utf-8');
+  }
+
   private renderToolbar(): void {
     const showTabs = this.views.length > 1;
     const showBack = this.navHistory.length > 0;
     const showWarn = this.warnings.length > 0;
+    const showEditActions = this.hasLayoutEdits();
 
-    if (!showTabs && !showBack && !showWarn) {
+    if (!showTabs && !showBack && !showWarn && !showEditActions) {
       this.viewBarEl.innerHTML = '';
       this.viewBarEl.classList.add('hidden');
       return;
@@ -293,6 +424,14 @@ export class StructurizrBlockController {
         ).join('');
         parts.push(`<select class="c4-view-select" aria-label="${escapeHtml(uiText('Structurizr ビュー選択', 'Select Structurizr view'))}">${opts}</select>`);
       }
+    }
+
+    if (showEditActions || showWarn) {
+      parts.push('<div class="c4-bar-spacer"></div>');
+    }
+
+    if (showEditActions) {
+      parts.push(this.renderLayoutActionsHtml());
     }
 
     if (showWarn) {
@@ -352,6 +491,14 @@ export class StructurizrBlockController {
         this.renderToolbar();
       };
     }
+
+    this.bindLayoutActionButtons(this.viewBarEl);
+  }
+
+  private markPrintAllDirty(): void {
+    this.printAllDirty = true;
+    this.printAllPromise = null;
+    this.scheduleBackgroundPrintPrerender();
   }
 
   private scheduleBackgroundPrintPrerender(): void {
@@ -384,11 +531,12 @@ export class StructurizrBlockController {
     }
     if (!this.destroyed && this.printAllEl.isConnected) {
       this.printAllEl.innerHTML = items.join('');
+      this.printAllDirty = false;
     }
   }
 
   async ensureAllViewsRendered(): Promise<void> {
-    if (this.printAllEl.querySelectorAll('.lucivo-structurizr-print-item').length === this.views.length) {
+    if (!this.printAllDirty && this.printAllEl.querySelectorAll('.lucivo-structurizr-print-item').length === this.views.length) {
       return;
     }
     await this.populatePrintAllContainer();
@@ -410,17 +558,23 @@ export class StructurizrBlockController {
       zoomCanvas.innerHTML = svgMarkup;
       const svgEl = zoomCanvas.querySelector('svg') as SVGSVGElement | null;
       if (svgEl) {
-        this.bindDrillDownEvents(svgEl, key => {
-          const targetIdx = this.views.findIndex(v => v.spec.key === key);
-          if (targetIdx >= 0) void renderModalView(targetIdx, true);
-        });
+        this.attachInteractiveSvgHandlers(
+          svgEl,
+          () => this.views[modalIdx] || this.views[0],
+          key => {
+            const targetIdx = this.views.findIndex(v => v.spec.key === key);
+            if (targetIdx >= 0) void renderModalView(targetIdx, true);
+          },
+          () => renderBar()
+        );
         onSvgUpdated(svgEl);
       }
       renderBar();
     };
 
     const renderBar = () => {
-      if (this.views.length <= 1 && modalHistory.length === 0) {
+      const showEditActions = this.hasLayoutEdits();
+      if (this.views.length <= 1 && modalHistory.length === 0 && !showEditActions) {
         modalBarHost.innerHTML = '';
         modalBarHost.classList.add('hidden');
         return;
@@ -436,6 +590,10 @@ export class StructurizrBlockController {
           `<button type="button" class="c4-view-tab${idx === modalIdx ? ' is-active' : ''}" data-modal-view-idx="${idx}">${escapeHtml(v.title)}</button>`
         ).join('');
         parts.push(`<div class="c4-view-tabs">${tabs}</div>`);
+      }
+      if (showEditActions) {
+        parts.push('<div class="c4-bar-spacer"></div>');
+        parts.push(this.renderLayoutActionsHtml());
       }
       modalBarHost.innerHTML = parts.join('');
       const backBtn = modalBarHost.querySelector('[data-modal-back]') as HTMLButtonElement | null;
@@ -454,6 +612,15 @@ export class StructurizrBlockController {
           }
         };
       });
+      this.bindLayoutActionButtons(modalBarHost);
+    };
+
+    this.modalRefreshFn = async () => {
+      if (!zoomCanvas.isConnected) {
+        this.modalRefreshFn = null;
+        return;
+      }
+      await renderModalView(modalIdx, false);
     };
 
     await renderModalView(this.activeViewIndex, false);
@@ -461,6 +628,7 @@ export class StructurizrBlockController {
 
   destroy(): void {
     this.destroyed = true;
+    this.modalRefreshFn = null;
   }
 }
 
@@ -540,3 +708,10 @@ export function serializeStructurizrExportSvg(svgEl: SVGSVGElement): string {
   const cloned = cloneSvgWithInlineStyles(svgEl);
   return new XMLSerializer().serializeToString(cloned);
 }
+
+export async function exportStructurizrWorkspaceJson(frameEl: HTMLElement | null): Promise<string | null> {
+  const ctrl = getControllerForFrame(frameEl);
+  if (!ctrl) return null;
+  return ctrl.exportWorkspaceJson();
+}
+
