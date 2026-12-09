@@ -1185,6 +1185,17 @@ workspace "Manual Layout Spec" {
   const depApplied = applyWorkspaceJsonManualLayouts(depReloadedWs, depReloadedViews, depExportedJson);
   assert.strictEqual(depApplied, depReloadedViews.length);
 
+  // 19. Person 形状の枠なし人型シルエット（透明ヒット領域＋頭・肩シルエット）とキャンバス文字色の検証
+  const personIconSvg = renderStructurizrSvg(rtFiltered, movedUserLayout, roundTripWs.styles);
+  assert.ok(personIconSvg.includes('<rect class="c4-person-hit"'), 'Person renders transparent hit rect without visible box');
+  assert.ok(
+    /<g class="c4-person-icon"><circle [^>]*fill="[^"]+"[^>]*\/><path [^>]*fill="[^"]+"[^>]*\/><\/g>/.test(personIconSvg),
+    'Person renders sculpted head circle and shoulders path with theme fill'
+  );
+  assert.ok(personIconSvg.includes('fill="var(--c4-edge-label-text, #1E293B)"'), 'Person title uses canvas-adaptive text color');
+  const personRect = movedUserLayout.nodes[rtUser.element.id];
+  assert.ok(personRect.height >= 128, `Person box height (${personRect.height}) accommodates silhouette and text`);
+
   console.log('PASS: structurizr-core.test.cjs (all assertions passed)');
 }
 

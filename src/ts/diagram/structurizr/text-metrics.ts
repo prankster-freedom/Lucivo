@@ -160,17 +160,18 @@ export function measureNodeBox(
   shape: ElementShape,
   styleOverride?: ElementStyle
 ): MeasuredNodeLayout {
-  const isPerson = shape === 'Person' || shape === 'Robot';
+  const isPerson = shape === 'Person';
+  const isRobot = shape === 'Robot';
   const isCylinder = shape === 'Cylinder';
   const isBrowser = shape === 'WebBrowser';
   const padX = 20;
-  const minW = isPerson ? 176 : 196;
+  const minW = isPerson ? 156 : isRobot ? 176 : 196;
   const maxW = 248;
 
   const metaLine = formatElementMeta(node);
   const rawTitleW = measureTextWidth(node.element.name, NODE_TITLE_FONT_SIZE, true);
   const rawMetaW = measureTextWidth(metaLine, NODE_META_FONT_SIZE, false);
-  const desiredContentW = Math.max(minW - padX * 2, Math.min(maxW - padX * 2, Math.max(rawTitleW, rawMetaW, 156)));
+  const desiredContentW = Math.max(minW - padX * 2, Math.min(maxW - padX * 2, Math.max(rawTitleW, rawMetaW, isPerson ? 116 : 156)));
   const contentW = styleOverride?.width ? Math.max(120, styleOverride.width - padX * 2) : desiredContentW;
 
   const titleLines = wrapMixedText(node.element.name, contentW, NODE_TITLE_FONT_SIZE, true, 3);
@@ -178,14 +179,15 @@ export function measureNodeBox(
     ? wrapMixedText(node.element.description, contentW, NODE_DESC_FONT_SIZE, false, 4)
     : [];
 
-  const topOffset = isPerson ? 44 : isCylinder ? 22 : isBrowser ? 24 : 14;
+  const topOffset = isPerson ? 68 : isRobot ? 44 : isCylinder ? 22 : isBrowser ? 24 : 14;
   const bottomPad = node.drillDownViewKey ? 22 : 14;
   const titleH = titleLines.length * 18;
   const metaH = 16;
   const descH = descLines.length > 0 ? 8 + descLines.length * 15 : 0;
 
   const computedW = Math.ceil(Math.max(minW, contentW + padX * 2));
-  const computedH = Math.ceil(Math.max(isPerson ? 132 : 96, topOffset + titleH + metaH + descH + bottomPad));
+  const minH = isPerson ? 128 : isRobot ? 132 : 96;
+  const computedH = Math.ceil(Math.max(minH, topOffset + titleH + metaH + descH + bottomPad));
 
   return {
     width: styleOverride?.width ? Math.max(140, Math.round(styleOverride.width)) : computedW,

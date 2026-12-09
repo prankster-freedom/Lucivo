@@ -29,14 +29,29 @@ export function renderNodeShapeSvg(shape: ElementShape, rect: BoxRect, style: Sh
 
   switch (shape) {
     case 'Person': {
-      const headR = 16;
-      const headCx = x + w / 2;
-      const headCy = y + headR + 2;
-      const bodyY = y + headR * 2 - 4;
-      const bodyH = Math.max(48, h - (bodyY - y));
+      const cx = x + w / 2;
+      const iconTop = y + 6;
+      const headR = 13;
+      const headCy = iconTop + headR;
+      const shTop = headCy + headR + 3.5;
+      const shBot = shTop + 25;
+      const halfW = 26;
+      const botR = 6;
+      const shoulderPath = [
+        `M ${cx - halfW} ${shBot - botR}`,
+        `C ${cx - halfW} ${shTop + 6.5}, ${cx - halfW * 0.58} ${shTop}, ${cx} ${shTop}`,
+        `C ${cx + halfW * 0.58} ${shTop}, ${cx + halfW} ${shTop + 6.5}, ${cx + halfW} ${shBot - botR}`,
+        `Q ${cx + halfW} ${shBot} ${cx + halfW - botR} ${shBot}`,
+        `L ${cx - halfW + botR} ${shBot}`,
+        `Q ${cx - halfW} ${shBot} ${cx - halfW} ${shBot - botR}`,
+        'Z'
+      ].join(' ');
       return [
-        `<rect x="${x}" y="${bodyY}" width="${w}" height="${bodyH}" rx="20" ry="20" ${attrs} />`,
-        `<circle cx="${headCx}" cy="${headCy}" r="${headR}" ${attrs} />`
+        `<rect class="c4-person-hit" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" stroke="none" />`,
+        '<g class="c4-person-icon">',
+        `<circle cx="${cx}" cy="${headCy}" r="${headR}" ${attrs} />`,
+        `<path d="${shoulderPath}" ${attrs} />`,
+        '</g>'
       ].join('');
     }
     case 'Robot': {

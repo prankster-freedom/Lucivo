@@ -282,19 +282,24 @@ function renderNode(node: ResolvedNode, rect: BoxRect, styles: StructurizrStyles
   const measured = measureNodeBox(node, paint.shape, merged);
   const shapeSvg = renderNodeShapeSvg(paint.shape, rect, paint);
 
+  const isFramelessPerson = paint.shape === 'Person';
+  const titleColor = isFramelessPerson ? 'var(--c4-edge-label-text, #1E293B)' : paint.textColor;
+  const metaColor = isFramelessPerson ? 'var(--c4-boundary-sub, #64748B)' : paint.textColor;
+  const descColor = isFramelessPerson ? 'var(--c4-edge-label-sub, #475569)' : paint.textColor;
+
   const cx = Math.round(rect.x + rect.width / 2);
   let ty = rect.y + measured.topOffset + 14;
   const textParts: string[] = [];
 
   for (const line of measured.titleLines) {
     textParts.push(
-      `<text x="${cx}" y="${ty}" text-anchor="middle" font-size="${NODE_TITLE_FONT_SIZE}" font-weight="700" font-family="${C4_FONT_FAMILY}" fill="${paint.textColor}">${escapeHtml(line)}</text>`
+      `<text x="${cx}" y="${ty}" text-anchor="middle" font-size="${NODE_TITLE_FONT_SIZE}" font-weight="700" font-family="${C4_FONT_FAMILY}" fill="${titleColor}">${escapeHtml(line)}</text>`
     );
     ty += 18;
   }
 
   textParts.push(
-    `<text x="${cx}" y="${ty}" text-anchor="middle" font-size="${NODE_META_FONT_SIZE}" font-family="${C4_FONT_FAMILY}" fill="${paint.textColor}" opacity="0.86">${escapeHtml(measured.metaLine)}</text>`
+    `<text x="${cx}" y="${ty}" text-anchor="middle" font-size="${NODE_META_FONT_SIZE}" font-family="${C4_FONT_FAMILY}" fill="${metaColor}"${isFramelessPerson ? '' : ' opacity="0.86"'}>${escapeHtml(measured.metaLine)}</text>`
   );
   ty += 16;
 
@@ -302,7 +307,7 @@ function renderNode(node: ResolvedNode, rect: BoxRect, styles: StructurizrStyles
     ty += 6;
     for (const line of measured.descLines) {
       textParts.push(
-        `<text x="${cx}" y="${ty}" text-anchor="middle" font-size="${NODE_DESC_FONT_SIZE}" font-family="${C4_FONT_FAMILY}" fill="${paint.textColor}" opacity="0.92">${escapeHtml(line)}</text>`
+        `<text x="${cx}" y="${ty}" text-anchor="middle" font-size="${NODE_DESC_FONT_SIZE}" font-family="${C4_FONT_FAMILY}" fill="${descColor}"${isFramelessPerson ? '' : ' opacity="0.92"'}>${escapeHtml(line)}</text>`
       );
       ty += 15;
     }
@@ -324,7 +329,7 @@ function renderNode(node: ResolvedNode, rect: BoxRect, styles: StructurizrStyles
     ].join('');
   }
 
-  const instBadgeSvg = renderInstancesBadge(node.element.instances, rect, paint.stroke, paint.textColor);
+  const instBadgeSvg = renderInstancesBadge(node.element.instances, rect, paint.stroke, titleColor);
   const drillAttr = node.drillDownViewKey
     ? ` data-drilldown-view="${escapeHtml(node.drillDownViewKey)}"`
     : '';
