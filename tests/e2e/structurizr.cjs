@@ -1060,6 +1060,202 @@ workspace "Deployment E2E" {
         dblClickDrilled,
         errors: page.consoleErrors
       }));
+
+      // TC-STRUCTURIZR-031: フォルダ開時のローカル !include（入れ子展開）・!docs・!adrs 表示と外部URL／単一ファイル安全スキップ
+      const includeMd = [
+        '# Modular Structurizr Include Test',
+        '',
+        '```structurizr',
+        'workspace "IncludeProject" {',
+        '  !docs docs',
+        '  !adrs adrs',
+        '  model {',
+        '    !include model/core.dsl',
+        '  }',
+        '  views {',
+        '    systemLandscape "Landscape" {',
+        '      include *',
+        '      autoLayout lr',
+        '    }',
+        '  }',
+        '}',
+        '```',
+        '',
+        '```structurizr',
+        'workspace "SecurityGuard" {',
+        '  !include https://example.com/blocked.dsl',
+        '  !include ../../etc/passwd',
+        '  model {',
+        '    a = softwareSystem "SafeNode"',
+        '  }',
+        '}',
+        '```'
+      ].join('\n');
+
+      await page.evaluate(({ mdText }) => {
+        const makeFile = (name, text, type) => ({
+          kind: 'file',
+          name,
+          getFile: async () => new File([text], name, { type })
+        });
+        const makeDir = (name, children) => ({
+          kind: 'directory',
+          name,
+          async *entries() { for (const c of children) yield [c.name, c]; },
+          async getDirectoryHandle(n) {
+            const c = children.find(x => x.name === n && x.kind === 'directory');
+            if (!c) throw new DOMException('', 'NotFoundError');
+            return c;
+          },
+          async getFileHandle(n) {
+            const c = children.find(x => x.name === n && x.kind === 'file');
+            if (!c) throw new DOMException('', 'NotFoundError');
+            return c;
+          },
+          async queryPermission() { return 'granted'; },
+          async requestPermission() { return 'granted'; }
+        });
+        window.__c4IncludeRoot = makeDir('c4-include-project', [
+          makeFile('modular.md', mdText, 'text/markdown'),
+          makeDir('model', [
+            makeFile('core.dsl', 'u = person "運用者"\n!include ./systems.dsl\nu -> app "監視する" "HTTPS"', 'text/plain'),
+            makeFile('systems.dsl', 'app = softwareSystem "監視基盤" "メトリクス収集"', 'text/plain')
+          ]),
+          makeDir('docs', [
+            makeFile('01-overview.md', '# アーキテクチャ概要\n\nローカルドキュメント本文です。', 'text/markdown')
+          ]),
+          makeDir('adrs', [
+            makeFile('0001-local-include.md', '# 1. ローカル分割を採用\n\nADR 本文です。', 'text/markdown')
+          ])
+        ]);
+        window.showDirectoryPicker = async () => window.__c4IncludeRoot;
+      }, { mdText: includeMd });
+
+      await setMode(page, { style: 'std', appearance: 'light' });
+      await page.click('#btn-file-menu');
+      await page.click('#menu-open-folder');
+      await page.waitForFunction(() => Boolean(document.querySelector('.folder-list-item[data-path="modular.md"]')));
+      await page.click('.folder-list-item[data-path="modular.md"]');
+      await page.waitForFunction(() => {
+        const s0 = document.querySelector('#diagram-frame-0 [data-stage-index] > svg.lucivo-c4-svg');
+        const s1 = document.querySelector('#diagram-frame-1 [data-stage-index] > svg.lucivo-c4-svg');
+        return document.title.startsWith('modular.md') && Boolean(s0 && s1);
+      });
+      await waitStructurizrReady(page);
+
+      // Docs/ADRs バッジをクリックしてパネルを展開
+      await page.click('#diagram-frame-0 [data-c4-docs-toggle]');
+      await page.waitForSelector('#diagram-frame-0 .c4-docs-panel');
+
+      const includeState = await page.evaluate(() => {
+        const f0 = document.querySelector('#diagram-frame-0');
+        const f1 = document.querySelector('#diagram-frame-1');
+        const svg0Text = f0?.querySelector('svg.lucivo-c4-svg')?.textContent || '';
+        const docsItems = Array.from(f0?.querySelectorAll('.c4-docs-item') || []).map(el => ({
+          kind: el.getAttribute('data-c4-doc-kind'),
+          path: el.getAttribute('data-c4-doc-path'),
+          text: el.textContent || ''
+        }));
+        const f0HasWarn = Boolean(f0?.querySelector('.c4-warning-badge'));
+        const f1WarnText = f1?.querySelector('.c4-warning-badge')?.textContent || '';
+        const f1SvgText = f1?.querySelector('svg.lucivo-c4-svg')?.textContent || '';
+        return {
+          hasIncludedPerson: svg0Text.includes('運用者'),
+          hasIncludedSystem: svg0Text.includes('監視基盤'),
+          f0HasWarn,
+          docsCount: docsItems.length,
+          hasDocOverview: docsItems.some(d => d.kind === 'docs' && d.text.includes('アーキテクチャ概要')),
+          hasAdrRecord: docsItems.some(d => d.kind === 'adrs' && d.text.includes('ローカル分割を採用')),
+          f1HasWarn: Boolean(f1WarnText),
+          f1RenderedSafe: f1SvgText.includes('SafeNode')
+        };
+      });
+
+      const ok54 = includeState.hasIncludedPerson
+        && includeState.hasIncludedSystem
+        && !includeState.f0HasWarn
+        && includeState.docsCount === 2
+        && includeState.hasDocOverview
+        && includeState.hasAdrRecord
+        && includeState.f1HasWarn
+        && includeState.f1RenderedSafe
+        && page.consoleErrors.length === 0;
+      record('TC-STRUCTURIZR-031', ok54, JSON.stringify({ includeState, errors: page.consoleErrors }));
+
+      // TC-STRUCTURIZR-032: !elements / !element / !relationships / !relationship 補助ディレクティブによる一括属性・スタイル反映
+      const bulkDirectiveMd = [
+        '# Structurizr Bulk Directives E2E',
+        '',
+        '```structurizr',
+        'workspace "BulkE2E" {',
+        '  model {',
+        '    u = person "利用者"',
+        '    sys = softwareSystem "注文システム" {',
+        '      web = container "Web UI" "SPA" "TypeScript"',
+        '      api = container "Order API" "注文API" "Go"',
+        '      worker = container "Order Worker" "非同期処理" "Go"',
+        '      u -> web "アクセス" "HTTPS"',
+        '      web -> api "注文送信" "JSON"',
+        '      api -> worker "ジョブ投入" "AMQP" "Async"',
+        '    }',
+        '    !elements element.type==Container && element.technology==Go {',
+        '      tag "GoService"',
+        '      description "Go コンテナ"',
+        '    }',
+        '    !relationships relationship.tag==Async {',
+        '      tag "AsyncFlow"',
+        '      technology "Kafka"',
+        '    }',
+        '  }',
+        '  views {',
+        '    container sys "Containers" {',
+        '      include *',
+        '      autoLayout lr',
+        '    }',
+        '    styles {',
+        '      element "GoService" {',
+        '        background #0EA5E9',
+        '        color #FFFFFF',
+        '      }',
+        '      relationship "AsyncFlow" {',
+        '        dashed true',
+        '      }',
+        '    }',
+        '  }',
+        '}',
+        '```'
+      ].join('\n');
+
+      await setDocument(page, bulkDirectiveMd);
+      await page.waitForFunction(() => {
+        const svg = document.querySelector('#standard-doc-container #diagram-frame-0 svg.lucivo-c4-svg');
+        return svg && svg.getAttribute('data-c4-view-key') === 'Containers' && (svg.textContent || '').includes('Order Worker');
+      }, null, { timeout: 30000 });
+      await waitStructurizrReady(page);
+      const bulkE2eState = await page.evaluate(() => {
+        const frame = document.querySelector('#standard-doc-container #diagram-frame-0');
+        const svg = frame?.querySelector('svg.lucivo-c4-svg');
+        const hasWarn = Boolean(frame?.querySelector('.c4-warning-badge'));
+        const goStyledNodes = Array.from(svg?.querySelectorAll('.c4-node rect, .c4-node path') || [])
+          .filter(el => (el.getAttribute('fill') || '').toLowerCase() === '#0ea5e9').length;
+        const svgText = svg?.textContent || '';
+        const hasDashedEdge = Boolean(svg?.querySelector('.c4-edge path[stroke-dasharray]'));
+        return {
+          hasWarn,
+          goStyledNodes,
+          hasUpdatedDesc: svgText.includes('Go コンテナ'),
+          hasUpdatedTech: svgText.includes('Kafka'),
+          hasDashedEdge
+        };
+      });
+
+      const ok55 = !bulkE2eState.hasWarn
+        && bulkE2eState.goStyledNodes >= 2
+        && bulkE2eState.hasUpdatedDesc
+        && bulkE2eState.hasUpdatedTech
+        && bulkE2eState.hasDashedEdge
+        && page.consoleErrors.length === 0;
+      record('TC-STRUCTURIZR-032', ok55, JSON.stringify({ bulkE2eState, errors: page.consoleErrors }));
     } finally {
       await page.close();
     }

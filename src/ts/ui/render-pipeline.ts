@@ -57,7 +57,7 @@ import {
 } from './stage-host';
 import { requestPageFit, removePageWithContinuations, releaseTucked } from './page-fit';
 import { rebuildFollowIndex, rebuildFollowIndexFromEntries, scheduleFollow } from './editor-follow';
-import { loadFolderWorkspaceJson } from './folder-store';
+import { createFolderStructurizrFileResolver, loadFolderWorkspaceJson } from './folder-store';
 import { resolveFolderImages } from '../markdown/local-images';
 import { renderMath } from '../markdown/math-and-headings';
 import { renderEmoji } from '../markdown/emoji';
@@ -1297,6 +1297,7 @@ async function processDirtyBlocks(dirtyBlocks, target) {
             code: block.code,
             initialViewKey: block.initialViewKey,
             workspaceJson,
+            localFileResolver: createFolderStructurizrFileResolver(),
             isVisual: target.isVisual,
             onRendered: (svgEl, viewKey) => {
               if (isStale()) return;

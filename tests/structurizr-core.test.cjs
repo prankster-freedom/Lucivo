@@ -39,6 +39,10 @@ const {
   applyWorkspaceJsonManualLayouts,
   serializeStructurizrWorkspaceJson
 } = loadTsModule('src/ts/diagram/structurizr/workspace-json.ts');
+const {
+  resolveSafeRelativePath,
+  resolveStructurizrIncludes
+} = loadTsModule('src/ts/diagram/structurizr/include-resolver.ts');
 const { renderStructurizrSvg } = loadTsModule('src/ts/diagram/structurizr/renderer/svg-renderer.ts');
 
 async function runTests() {
@@ -1288,6 +1292,247 @@ workspace "Manual Layout Spec" {
     orthoReloadViews[0].spec.manualLayout.edges[reloadedUToWeb.id].points,
     'u->web after workspace.json round-trip'
   );
+  // 21. TC-STRUCTURIZR-028: !elements / !element / !relationships / !relationship / !impliedRelationships 補助ディレクティブ検証
+  const bulkDirectiveDsl = `
+workspace "BulkDirectives" {
+  !impliedRelationships false
+
+  model {
+    u = person "利用者"
+    sys = softwareSystem "決済システム" {
+      web = container "Web UI" "SPA" "TypeScript"
+      api = container "Order API" "注文処理" "Go"
+      worker = container "Worker" "非同期処理" "Go"
+      db = container "DB" "永続化" "PostgreSQL"
+
+      u -> web "利用する" "HTTPS"
+      rApi = web -> api "API 呼び出し" "JSON"
+      api -> worker "イベント発行" "AMQP" "Async"
+      api -> db "読み書き" "SQL"
+    }
+
+    !elements element.type==Container {
+      tag "Service"
+      properties {
+        tier "app"
+      }
+    }
+
+    !elements element.tag==Service && element.technology==Go {
+      tags "GoRuntime,Observable"
+      description "Go ベースのマイクロサービス"
+      url "https://internal.example/go-service"
+      properties {
+        runtime "go1.24"
+      }
+    }
+
+    !element web {
+      tag "Frontend"
+      technology "React 19"
+    }
+
+    !relationships relationship.tag==Async {
+      tag "EventDriven"
+      technology "Kafka"
+      properties {
+        delivery "at-least-once"
+      }
+    }
+
+    !relationships web -> api {
+      description "REST API 呼び出し"
+      properties {
+        auth "JWT"
+      }
+    }
+
+    !relationship rApi {
+      tag "CriticalPath"
+    }
+  }
+
+  views {
+    systemContext sys "Context" {
+      include *
+      autoLayout lr
+    }
+    container sys "Containers" {
+      include *
+      autoLayout lr
+    }
+    filtered "Containers" include "GoRuntime" "GoOnly"
+    styles {
+      element "GoRuntime" {
+        background #0EA5E9
+        color #FFFFFF
+      }
+      relationship "EventDriven" {
+        dashed true
+      }
+    }
+  }
+}
+`;
+  const bulkWs = parseStructurizrDsl(bulkDirectiveDsl);
+  assert.strictEqual(bulkWs.warnings.length, 0, `unexpected warnings: ${JSON.stringify(bulkWs.warnings)}`);
+  assert.strictEqual(bulkWs.impliedRelationships, false);
+
+  const bulkWeb = Object.values(bulkWs.elements).find(e => e.identifier === 'web');
+  const bulkApi = Object.values(bulkWs.elements).find(e => e.identifier === 'api');
+  const bulkWorker = Object.values(bulkWs.elements).find(e => e.identifier === 'worker');
+  const bulkDb = Object.values(bulkWs.elements).find(e => e.identifier === 'db');
+  const bulkUser = Object.values(bulkWs.elements).find(e => e.identifier === 'u');
+
+  assert.ok(bulkWeb.tags.includes('Service') && bulkWeb.tags.includes('Frontend'));
+  assert.strictEqual(bulkWeb.technology, 'React 19');
+  assert.strictEqual(bulkWeb.properties.tier, 'app');
+
+  assert.ok(bulkApi.tags.includes('Service') && bulkApi.tags.includes('GoRuntime') && bulkApi.tags.includes('Observable'));
+  assert.strictEqual(bulkApi.description, 'Go ベースのマイクロサービス');
+  assert.strictEqual(bulkApi.url, 'https://internal.example/go-service');
+  assert.strictEqual(bulkApi.properties.runtime, 'go1.24');
+
+  assert.ok(bulkWorker.tags.includes('GoRuntime'));
+  assert.ok(bulkDb.tags.includes('Service') && !bulkDb.tags.includes('GoRuntime'));
+  assert.ok(!bulkUser.tags.includes('Service'));
+
+  const relWebApi = bulkWs.relationships.find(r => r.sourceId === bulkWeb.id && r.destinationId === bulkApi.id);
+  const relApiWorker = bulkWs.relationships.find(r => r.sourceId === bulkApi.id && r.destinationId === bulkWorker.id);
+  assert.strictEqual(relWebApi.description, 'REST API 呼び出し');
+  assert.strictEqual(relWebApi.properties.auth, 'JWT');
+  assert.ok(relWebApi.tags.includes('CriticalPath'));
+  assert.ok(relApiWorker.tags.includes('EventDriven'));
+  assert.strictEqual(relApiWorker.technology, 'Kafka');
+  assert.strictEqual(relApiWorker.properties.delivery, 'at-least-once');
+
+  const bulkViews = resolveAllStructurizrViews(bulkWs);
+  const bulkContext = bulkViews.find(v => v.spec.key === 'Context');
+  // !impliedRelationships false により u -> web から u -> sys の暗黙的関係が生成されないこと
+  assert.strictEqual(bulkContext.edges.length, 0, '!impliedRelationships false disables implied edges');
+  const bulkGoOnly = bulkViews.find(v => v.spec.key === 'GoOnly');
+  assert.ok(bulkGoOnly, 'filtered view referencing tag added by !elements resolves');
+  assert.deepStrictEqual(
+    bulkGoOnly.nodes.map(n => n.element.identifier).sort(),
+    ['api', 'worker']
+  );
+
+  // 未定義識別子・不正式の警告確認
+  const bulkWarnWs = parseStructurizrDsl(`
+workspace "BulkWarn" {
+  model {
+    a = softwareSystem "A"
+    !element nonexistent { tag "X" }
+    !relationship noRel { tag "Y" }
+    !elements element.unknown==1 { tag "Z" }
+  }
+}
+`);
+  assert.ok(bulkWarnWs.warnings.some(w => w.code === 'UNKNOWN_REFERENCE' && w.message.includes('nonexistent')));
+  assert.ok(bulkWarnWs.warnings.some(w => w.code === 'UNKNOWN_REFERENCE' && w.message.includes('noRel')));
+  assert.ok(bulkWarnWs.warnings.some(w => w.code === 'UNSUPPORTED_SYNTAX'));
+
+  // 21. TC-STRUCTURIZR-029: ローカル !include / !docs / !adrs 前処理・パストラバーサル防止・循環検知・単一ファイルフォールバック
+  assert.deepStrictEqual(resolveSafeRelativePath('arch', './model/core.dsl'), { ok: true, path: 'arch/model/core.dsl' });
+  assert.deepStrictEqual(resolveSafeRelativePath('arch/sub', '../shared.dsl'), { ok: true, path: 'arch/shared.dsl' });
+  assert.strictEqual(resolveSafeRelativePath('arch', '../../etc/passwd').ok, false);
+  assert.strictEqual(resolveSafeRelativePath('arch', '../../etc/passwd').reason, 'traversal');
+  assert.strictEqual(resolveSafeRelativePath('arch', '/etc/passwd').reason, 'absolute_path');
+  assert.strictEqual(resolveSafeRelativePath('arch', 'C:\\secret.dsl').reason, 'absolute_path');
+  assert.strictEqual(resolveSafeRelativePath('arch', 'https://example.com/x.dsl').reason, 'external_url');
+
+  const virtualFiles = {
+    'arch/model/core.dsl': [
+      'u = person "利用者"',
+      '!include ./systems.dsl',
+      'u -> app "利用"'
+    ].join('\n'),
+    'arch/model/systems.dsl': 'app = softwareSystem "業務アプリ" "メイン機能"',
+    'arch/fragments/01-extra.dsl': 'ext = softwareSystem "外部決済"',
+    'arch/fragments/02-rel.dsl': 'app -> ext "決済要求"',
+    'arch/docs/01-overview.md': '# システム概要\n\n全体構成の説明です。',
+    'arch/adrs/0001-use-c4.md': '# 1. C4 モデルを採用する\n\n意思決定記録です。',
+    'arch/cycle-a.dsl': '!include cycle-b.dsl',
+    'arch/cycle-b.dsl': '!include cycle-a.dsl'
+  };
+  let readCallLog = [];
+  const virtualResolver = {
+    baseDir: 'arch',
+    async readFile(resolvedPath) {
+      readCallLog.push(resolvedPath);
+      return Object.prototype.hasOwnProperty.call(virtualFiles, resolvedPath) ? virtualFiles[resolvedPath] : null;
+    },
+    async listDir(resolvedDir) {
+      const prefix = resolvedDir ? `${resolvedDir}/` : '';
+      return Object.keys(virtualFiles)
+        .filter(k => k.startsWith(prefix) && !k.slice(prefix.length).includes('/'))
+        .map(k => k.slice(prefix.length))
+        .sort();
+    }
+  };
+
+  const includeRootDsl = [
+    'workspace "Modular" {',
+    '  !docs docs',
+    '  !adrs adrs',
+    '  // !include should-not-run.dsl',
+    '  /* !include also-ignored.dsl */',
+    '  model {',
+    '    !include "model/core.dsl"',
+    '    !include fragments',
+    '  }',
+    '  views {',
+    '    systemLandscape "Landscape" {',
+    '      include *',
+    '      autoLayout lr',
+    '    }',
+    '  }',
+    '}'
+  ].join('\n');
+
+  const incRes = await resolveStructurizrIncludes(includeRootDsl, virtualResolver);
+  assert.strictEqual(incRes.warnings.length, 0, `unexpected include warnings: ${JSON.stringify(incRes.warnings)}`);
+  assert.deepStrictEqual(incRes.includedPaths, [
+    'arch/model/core.dsl',
+    'arch/model/systems.dsl',
+    'arch/fragments/01-extra.dsl',
+    'arch/fragments/02-rel.dsl'
+  ]);
+  assert.strictEqual(incRes.docs.length, 2);
+  assert.strictEqual(incRes.docs[0].kind, 'docs');
+  assert.strictEqual(incRes.docs[0].title, 'システム概要');
+  assert.strictEqual(incRes.docs[1].kind, 'adrs');
+  assert.strictEqual(incRes.docs[1].title, '1. C4 モデルを採用する');
+
+  const incWs = parseStructurizrDsl(incRes.source);
+  assert.strictEqual(incWs.warnings.length, 0);
+  assert.strictEqual(Object.keys(incWs.elements).length, 3);
+  assert.strictEqual(incWs.relationships.length, 2);
+
+  // セキュリティ（外部 URL・パストラバーサル・循環参照）の安全なスキップ検証
+  readCallLog = [];
+  const secDsl = [
+    'workspace "Sec" {',
+    '  !include https://evil.example/remote.dsl',
+    '  !include ../../etc/passwd',
+    '  !include cycle-a.dsl',
+    '  !include missing.dsl',
+    '  model { a = softwareSystem "A" }',
+    '}'
+  ].join('\n');
+  const secRes = await resolveStructurizrIncludes(secDsl, virtualResolver);
+  assert.ok(!readCallLog.some(p => p.includes('evil.example') || p.includes('passwd')), 'external URL and traversal never read');
+  assert.ok(secRes.warnings.some(w => w.message.includes('外部 URL')));
+  assert.ok(secRes.warnings.some(w => w.message.includes('選択フォルダ外')));
+  assert.ok(secRes.warnings.some(w => w.message.includes('循環 !include')));
+  assert.ok(secRes.warnings.some(w => w.code === 'UNKNOWN_REFERENCE' && w.message.includes('missing.dsl')));
+  const secWs = parseStructurizrDsl(secRes.source);
+  assert.strictEqual(Object.keys(secWs.elements).length, 1);
+
+  // 単一ファイル開時（resolver なし）の安全スキップ＋案内警告検証
+  const singleRes = await resolveStructurizrIncludes('workspace "S" {\n  !include model/core.dsl\n  !docs docs\n  model { a = softwareSystem "A" }\n}');
+  assert.strictEqual(singleRes.warnings.length, 2);
+  assert.ok(singleRes.warnings.every(w => w.code === 'UNSUPPORTED_DIRECTIVE' && w.message.includes('フォルダを開いた状態')));
 
   console.log('PASS: structurizr-core.test.cjs (all assertions passed)');
 }

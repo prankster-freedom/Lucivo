@@ -10,6 +10,7 @@ import { downloadBlob } from '../../utils/download';
 import { escapeHtml } from '../../utils/escape';
 import { fnv1aHash } from '../../utils/hash';
 import { parseStructurizrDsl } from './parser';
+import { resolveStructurizrIncludes } from './include-resolver';
 import { resolveAllStructurizrViews, resolveStructurizrView } from './view-resolver';
 import { computeViewLayout } from './layout/layout-engine';
 import { ElkLayoutEngine } from './layout/elk-layout';
@@ -27,6 +28,8 @@ import {
   StructurizrSyntaxError,
   type ParseWarning,
   type ResolvedView,
+  type StructurizrDocEntry,
+  type StructurizrLocalFileResolver,
   type StructurizrWorkspace,
   type ViewLayout
 } from './types';
@@ -37,6 +40,10 @@ export interface MountStructurizrOptions {
   code: string;
   initialViewKey?: string;
   workspaceJson?: string;
+  localFileResolver?: StructurizrLocalFileResolver;
+  resolvedCode?: string;
+  includeWarnings?: ParseWarning[];
+  resolvedDocs?: StructurizrDocEntry[];
   isVisual: boolean;
   onRendered?: (svgEl: SVGSVGElement, viewKey: string) => void;
 }
@@ -88,6 +95,7 @@ export class StructurizrBlockController {
   private readonly workspace: StructurizrWorkspace;
   readonly views: ResolvedView[];
   private readonly warnings: ParseWarning[];
+  private readonly docs: StructurizrDocEntry[];
   private readonly onRendered?: (svgEl: SVGSVGElement, viewKey: string) => void;
   private activeViewIndex = 0;
   private readonly navHistory: number[] = [];
@@ -97,6 +105,7 @@ export class StructurizrBlockController {
   private readonly viewBarEl: HTMLElement;
   private readonly printAllEl: HTMLElement;
   private warningsOpen = false;
+  private docsOpen = false;
   private printAllPromise: Promise<void> | null = null;
   private printAllDirty = true;
   private modalRefreshFn: (() => Promise<void>) | null = null;
@@ -105,16 +114,21 @@ export class StructurizrBlockController {
   constructor(options: MountStructurizrOptions) {
     this.frameEl = options.frameEl;
     this.viewportEl = options.viewportEl;
+    const effectiveCode = options.resolvedCode ?? options.code;
     const layoutSalt = options.workspaceJson ? `:${fnv1aHash(options.workspaceJson)}` : '';
-    this.codeHash = `${fnv1aHash(options.code)}${layoutSalt}`;
+    this.codeHash = `${fnv1aHash(effectiveCode)}${layoutSalt}`;
     this.onRendered = options.onRendered;
 
-    this.workspace = parseStructurizrDsl(options.code);
+    this.workspace = parseStructurizrDsl(effectiveCode);
+    this.docs = options.resolvedDocs ? [...options.resolvedDocs] : [];
+    if (this.docs.length > 0) {
+      this.workspace.docs = this.docs;
+    }
     this.views = resolveAllStructurizrViews(this.workspace);
     if (options.workspaceJson) {
       applyWorkspaceJsonManualLayouts(this.workspace, this.views, options.workspaceJson);
     }
-    this.warnings = [...this.workspace.warnings];
+    this.warnings = [...(options.includeWarnings || []), ...this.workspace.warnings];
 
     this.activeViewIndex = this.resolveInitialViewIndex(options.initialViewKey);
     this.frameEl.classList.add('lucivo-structurizr-card');
@@ -392,10 +406,11 @@ export class StructurizrBlockController {
   private renderToolbar(): void {
     const showTabs = this.views.length > 1;
     const showBack = this.navHistory.length > 0;
+    const showDocs = this.docs.length > 0;
     const showWarn = this.warnings.length > 0;
     const showEditActions = this.hasLayoutEdits();
 
-    if (!showTabs && !showBack && !showWarn && !showEditActions) {
+    if (!showTabs && !showBack && !showDocs && !showWarn && !showEditActions) {
       this.viewBarEl.innerHTML = '';
       this.viewBarEl.classList.add('hidden');
       return;
@@ -427,12 +442,37 @@ export class StructurizrBlockController {
       }
     }
 
-    if (showEditActions || showWarn) {
+    if (showEditActions || showDocs || showWarn) {
       parts.push('<div class="c4-bar-spacer"></div>');
     }
 
     if (showEditActions) {
       parts.push(this.renderLayoutActionsHtml());
+    }
+
+    if (showDocs) {
+      const docsCount = this.docs.filter(d => d.kind === 'docs').length;
+      const adrsCount = this.docs.filter(d => d.kind === 'adrs').length;
+      const docsLabel = docsCount > 0 && adrsCount > 0
+        ? uiText(`ドキュメント / ADR (${this.docs.length})`, `Docs / ADRs (${this.docs.length})`)
+        : adrsCount > 0
+          ? uiText(`ADR (${adrsCount})`, `ADRs (${adrsCount})`)
+          : uiText(`ドキュメント (${docsCount})`, `Docs (${docsCount})`);
+      const docsPanelHtml = this.docsOpen
+        ? `<div class="c4-docs-panel" role="region">${this.docs.map(doc => {
+            const badge = doc.kind === 'adrs' ? 'ADR' : 'DOC';
+            const snippet = doc.content.trim().slice(0, 600);
+            return `<details class="c4-docs-item" data-c4-doc-kind="${doc.kind}" data-c4-doc-path="${escapeHtml(doc.path)}">`
+              + `<summary class="c4-docs-header"><span class="c4-docs-kind">${badge}</span><span class="c4-docs-title">${escapeHtml(doc.title)}</span><span class="c4-docs-path">${escapeHtml(doc.path)}</span></summary>`
+              + `<pre class="c4-docs-body">${escapeHtml(snippet)}</pre>`
+              + `</details>`;
+          }).join('')}</div>`
+        : '';
+      parts.push(
+        `<div class="c4-docs-wrap">`
+        + `<button type="button" class="c4-docs-badge" data-c4-docs-toggle="true" aria-expanded="${this.docsOpen}">${escapeHtml(docsLabel)}</button>`
+        + `${docsPanelHtml}</div>`
+      );
     }
 
     if (showWarn) {
@@ -484,11 +524,22 @@ export class StructurizrBlockController {
       };
     }
 
+    const docsBtn = this.viewBarEl.querySelector('[data-c4-docs-toggle]') as HTMLButtonElement | null;
+    if (docsBtn) {
+      docsBtn.onclick = ev => {
+        ev.stopPropagation();
+        this.docsOpen = !this.docsOpen;
+        if (this.docsOpen) this.warningsOpen = false;
+        this.renderToolbar();
+      };
+    }
+
     const warnBtn = this.viewBarEl.querySelector('[data-c4-warn-toggle]') as HTMLButtonElement | null;
     if (warnBtn) {
       warnBtn.onclick = ev => {
         ev.stopPropagation();
         this.warningsOpen = !this.warningsOpen;
+        if (this.warningsOpen) this.docsOpen = false;
         this.renderToolbar();
       };
     }
@@ -654,7 +705,13 @@ export async function mountStructurizrBlock(options: MountStructurizrOptions): P
   }
 
   try {
-    const controller = new StructurizrBlockController(options);
+    const includeResult = await resolveStructurizrIncludes(options.code, options.localFileResolver);
+    const controller = new StructurizrBlockController({
+      ...options,
+      resolvedCode: includeResult.source,
+      includeWarnings: includeResult.warnings,
+      resolvedDocs: includeResult.docs
+    });
     controllersByFrame.set(options.frameEl, controller);
     activeControllers.add(controller);
     await controller.mountInitial();

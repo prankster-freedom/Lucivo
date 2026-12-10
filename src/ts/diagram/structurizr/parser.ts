@@ -6,7 +6,14 @@
    ========================================================================== */
 import { tokenizeStructurizrDsl, type Token } from './lexer';
 import { resolveBuiltinTheme } from './themes';
-import { isFilterExpressionSyntax, normalizeFilterExpression } from './expression';
+import {
+  evaluateElementExpression,
+  evaluateRelationshipExpression,
+  isFilterExpressionSyntax,
+  normalizeFilterExpression,
+  parseElementExpression,
+  parseRelationshipExpression
+} from './expression';
 import {
   StructurizrSyntaxError,
   type AutoLayoutDirection,
@@ -60,11 +67,25 @@ interface RawRelationship {
   environment?: string;
   description?: string;
   technology?: string;
+  url?: string;
   tags: string[];
   properties: Record<string, string>;
   line: number;
   column: number;
   sourceOrder: number;
+}
+
+interface RawBulkMutation {
+  kind: 'elements' | 'element' | 'relationships' | 'relationship';
+  targetExpr: string;
+  scopePath: string[];
+  tags: string[];
+  description?: string;
+  technology?: string;
+  url?: string;
+  properties: Record<string, string>;
+  line: number;
+  column: number;
 }
 
 interface RawInstanceTarget {
@@ -150,6 +171,7 @@ class DslParser {
   private elementSeq = 0;
   private orderSeq = 0;
   private identifierMode: IdentifierMode = 'flat';
+  private impliedRelationships = true;
   private readonly constants = new Map<string, string>();
   private readonly immutableConstants = new Set<string>();
   private readonly elements: Record<string, StructurizrElement> = {};
@@ -160,6 +182,7 @@ class DslParser {
   private readonly envDeploymentGroupMaps = new Map<string, Map<string, string>>();
   private readonly rawInstanceTargets: RawInstanceTarget[] = [];
   private readonly rawRelationships: RawRelationship[] = [];
+  private readonly rawBulkMutations: RawBulkMutation[] = [];
   private readonly rawViews: RawView[] = [];
   private readonly themeElementStyles: ElementStyle[] = [];
   private readonly themeRelationshipStyles: RelationshipStyle[] = [];
@@ -300,7 +323,7 @@ class DslParser {
     return this.resolvePass2();
   }
 
-  private handleDirective(dir: Token): void {
+  private handleDirective(dir: Token, scopePath: string[] = []): void {
     const lower = dir.value.toLowerCase();
     const { args, hasBlock } = this.readLineTokens();
     if (lower === '!identifiers') {
@@ -311,6 +334,17 @@ class DslParser {
         return;
       }
       this.addWarning(dir.line, dir.column, 'UNSUPPORTED_DIRECTIVE', `未対応ディレクティブ "!identifiers ${args[0]?.value || ''}" は現在の設定（${this.identifierMode}）を維持します`);
+      if (hasBlock) this.skipBlockBody(dir.line, dir.column);
+      return;
+    }
+    if (lower === '!impliedrelationships') {
+      const val = (args[0]?.value || '').toLowerCase();
+      if (val === 'true' || val === 'false') {
+        this.impliedRelationships = val === 'true';
+        if (hasBlock) this.skipBlockBody(dir.line, dir.column);
+        return;
+      }
+      this.addWarning(dir.line, dir.column, 'UNSUPPORTED_DIRECTIVE', `ディレクティブ "!impliedRelationships" の値 "${args[0]?.value || ''}" は未対応のため既存設定を維持します`);
       if (hasBlock) this.skipBlockBody(dir.line, dir.column);
       return;
     }
@@ -336,8 +370,176 @@ class DslParser {
       if (hasBlock) this.skipBlockBody(dir.line, dir.column);
       return;
     }
+    if (lower === '!elements' || lower === '!element' || lower === '!relationships' || lower === '!relationship') {
+      const kind = lower.slice(1) as RawBulkMutation['kind'];
+      const targetExpr = this.reconstructDirectiveExpression(args);
+      let blockOpened = hasBlock;
+      if (!blockOpened) {
+        this.skipNewlines();
+        if (this.peek().type === 'LBRACE') {
+          this.next();
+          blockOpened = true;
+        }
+      }
+      if (!targetExpr) {
+        this.addWarning(dir.line, dir.column, 'UNSUPPORTED_DIRECTIVE', `ディレクティブ "${dir.value}" に対象式または識別子が指定されていません`);
+        if (blockOpened) this.skipBlockBody(dir.line, dir.column);
+        return;
+      }
+      const mutation: RawBulkMutation = {
+        kind,
+        targetExpr,
+        scopePath: [...scopePath],
+        tags: [],
+        properties: {},
+        line: dir.line,
+        column: dir.column
+      };
+      if (blockOpened) {
+        this.parseBulkMutationBlock(mutation, dir.value, dir.line, dir.column);
+      }
+      this.rawBulkMutations.push(mutation);
+      return;
+    }
     this.addWarning(dir.line, dir.column, 'UNSUPPORTED_DIRECTIVE', `未対応ディレクティブ "${dir.value}" をスキップしました`);
     if (hasBlock) this.skipBlockBody(dir.line, dir.column);
+  }
+
+  private reconstructDirectiveExpression(args: Token[]): string {
+    if (args.length === 0) return '';
+    if (args.length === 1) return args[0].value.trim();
+
+    interface Atom {
+      value: string;
+      line: number;
+      column: number;
+      quoted: boolean;
+    }
+    const atoms: Atom[] = [];
+    let i = 0;
+    while (i < args.length) {
+      const start = args[i];
+      if (start.type === 'STRING') {
+        atoms.push({ value: start.value, line: start.line, column: start.column, quoted: true });
+        i += 1;
+        continue;
+      }
+      let combined = start.value;
+      let endCol = start.column + start.value.length;
+      i += 1;
+      while (i < args.length) {
+        const cur = args[i];
+        if (cur.type === 'STRING') break;
+        if (cur.line === start.line && cur.column === endCol) {
+          combined += cur.value;
+          endCol += cur.value.length;
+          i += 1;
+        } else {
+          break;
+        }
+      }
+      atoms.push({ value: combined, line: start.line, column: start.column, quoted: false });
+    }
+
+    // element.tag== "Web App" のように比較演算子の直後に引用符付き値が続く場合を結合する
+    const mergedAssign: Atom[] = [];
+    for (let j = 0; j < atoms.length; j += 1) {
+      const cur = atoms[j];
+      if (!cur.quoted && (cur.value.endsWith('==') || cur.value.endsWith('!=')) && j + 1 < atoms.length) {
+        mergedAssign.push({ ...cur, value: `${cur.value}${atoms[j + 1].value}` });
+        j += 1;
+        continue;
+      }
+      if (!cur.quoted && (cur.value === '==' || cur.value === '!=') && mergedAssign.length > 0 && j + 1 < atoms.length) {
+        const prev = mergedAssign[mergedAssign.length - 1];
+        prev.value = `${prev.value}${cur.value}${atoms[j + 1].value}`;
+        j += 1;
+        continue;
+      }
+      mergedAssign.push({ ...cur });
+    }
+
+    const mergedArrows: Atom[] = [];
+    for (let j = 0; j < mergedAssign.length; j += 1) {
+      const cur = mergedAssign[j];
+      if (!cur.quoted && cur.value === '->' && mergedArrows.length > 0 && j + 1 < mergedAssign.length) {
+        const prev = mergedArrows[mergedArrows.length - 1];
+        const next = mergedAssign[j + 1];
+        if (!prev.quoted && !next.quoted) {
+          prev.value = `${prev.value}->${next.value}`;
+          j += 1;
+          continue;
+        }
+      }
+      mergedArrows.push({ ...cur });
+    }
+
+    const mergedLogical: Atom[] = [];
+    for (let j = 0; j < mergedArrows.length; j += 1) {
+      const cur = mergedArrows[j];
+      if (!cur.quoted && (cur.value === '&&' || cur.value === '||') && mergedLogical.length > 0 && j + 1 < mergedArrows.length) {
+        const prev = mergedLogical[mergedLogical.length - 1];
+        const next = mergedArrows[j + 1];
+        prev.value = `${prev.value} ${cur.value} ${next.value}`;
+        j += 1;
+        continue;
+      }
+      mergedLogical.push(cur);
+    }
+
+    return mergedLogical.map(a => a.value).join(' ').trim();
+  }
+
+  private parseBulkMutationBlock(
+    mutation: RawBulkMutation,
+    directiveName: string,
+    openLine: number,
+    openCol: number
+  ): void {
+    while (true) {
+      this.skipNewlines();
+      const tok = this.peek();
+      if (tok.type === 'RBRACE') {
+        this.next();
+        return;
+      }
+      if (tok.type === 'EOF') {
+        throw new StructurizrSyntaxError(`${directiveName} ブロックが "}" で閉じられていません`, openLine, openCol);
+      }
+      if (tok.type === 'WORD' && tok.value.startsWith('!')) {
+        this.handleDirective(this.next(), mutation.scopePath);
+        continue;
+      }
+      const kw = this.next();
+      const lower = kw.value.toLowerCase();
+      const { args, hasBlock } = this.readLineTokens();
+      if (lower === 'tag' || lower === 'tags') {
+        mutation.tags = mergeTags(mutation.tags, splitTags(args.map(a => a.value)));
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      } else if (lower === 'description' && args[0]) {
+        mutation.description = args[0].value;
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      } else if (lower === 'technology' && args[0]) {
+        mutation.technology = args[0].value;
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      } else if (lower === 'url' && args[0]) {
+        mutation.url = args[0].value;
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      } else if (lower === 'properties') {
+        if (hasBlock) {
+          this.parsePropertiesBlock(mutation.properties, kw.line, kw.column);
+        } else {
+          this.skipNewlines();
+          if (this.peek().type === 'LBRACE') {
+            this.next();
+            this.parsePropertiesBlock(mutation.properties, kw.line, kw.column);
+          }
+        }
+      } else {
+        this.addWarning(kw.line, kw.column, 'UNSUPPORTED_SYNTAX', `未対応構文 "${kw.value}" をスキップしました`);
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      }
+    }
   }
 
   private parseWorkspaceBlock(openLine: number, openCol: number): void {
@@ -406,7 +608,7 @@ class DslParser {
         throw new StructurizrSyntaxError('ブロックが "}" で閉じられていません', openLine, openCol);
       }
       if (tok.type === 'WORD' && tok.value.startsWith('!')) {
-        this.handleDirective(this.next());
+        this.handleDirective(this.next(), identifierScope);
         continue;
       }
       this.parseModelStatement(parentId, groupPath, identifierScope);
@@ -969,7 +1171,12 @@ class DslParser {
       if (hasBlock) this.skipBlockBody(kw.line, kw.column);
       return;
     }
-    if (lower === 'tags') {
+    if (lower === 'url' && args[0]) {
+      el.url = args[0].value;
+      if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      return;
+    }
+    if (lower === 'tag' || lower === 'tags') {
       el.tags = mergeTags(el.tags, splitTags(args.map(a => a.value)));
       if (hasBlock) this.skipBlockBody(kw.line, kw.column);
       return;
@@ -1070,7 +1277,7 @@ class DslParser {
       const kw = this.next();
       const lower = kw.value.toLowerCase();
       const { args, hasBlock } = this.readLineTokens();
-      if (lower === 'tags') {
+      if (lower === 'tag' || lower === 'tags') {
         rel.tags = mergeTags(rel.tags, splitTags(args.map(a => a.value)));
         if (hasBlock) this.skipBlockBody(kw.line, kw.column);
       } else if (lower === 'description' && args[0]) {
@@ -1078,6 +1285,9 @@ class DslParser {
         if (hasBlock) this.skipBlockBody(kw.line, kw.column);
       } else if (lower === 'technology' && args[0]) {
         rel.technology = args[0].value;
+        if (hasBlock) this.skipBlockBody(kw.line, kw.column);
+      } else if (lower === 'url' && args[0]) {
+        rel.url = args[0].value;
         if (hasBlock) this.skipBlockBody(kw.line, kw.column);
       } else if (lower === 'properties') {
         if (hasBlock) {
@@ -1922,6 +2132,7 @@ class DslParser {
         destinationId: destId,
         description: raw.description,
         technology: raw.technology,
+        url: raw.url,
         tags: raw.tags,
         properties: Object.keys(raw.properties).length > 0 ? raw.properties : undefined,
         implied: false,
@@ -1932,6 +2143,83 @@ class DslParser {
         relationshipMap.set(relIdentifier, relObj);
         if (raw.idTok && raw.idTok.value !== relIdentifier && !relationshipMap.has(raw.idTok.value) && !this.identifierMap.has(raw.idTok.value)) {
           relationshipMap.set(raw.idTok.value, relObj);
+        }
+      }
+    }
+
+    // !elements / !element / !relationships / !relationship をモデル構築後・ビュー解決前に宣言順で適用する
+    const applyToElement = (el: StructurizrElement, mut: RawBulkMutation): void => {
+      if (mut.tags.length > 0) el.tags = mergeTags(el.tags, mut.tags);
+      if (mut.description !== undefined) el.description = mut.description;
+      if (mut.technology !== undefined) el.technology = mut.technology;
+      if (mut.url !== undefined) el.url = mut.url;
+      if (Object.keys(mut.properties).length > 0) {
+        el.properties = { ...el.properties, ...mut.properties };
+      }
+    };
+    const applyToRelationship = (rel: StructurizrRelationship, mut: RawBulkMutation): void => {
+      if (mut.tags.length > 0) rel.tags = mergeTags(rel.tags, mut.tags);
+      if (mut.description !== undefined) rel.description = mut.description;
+      if (mut.technology !== undefined) rel.technology = mut.technology;
+      if (mut.url !== undefined) rel.url = mut.url;
+      if (Object.keys(mut.properties).length > 0) {
+        rel.properties = { ...(rel.properties || {}), ...mut.properties };
+      }
+    };
+
+    for (const mut of this.rawBulkMutations) {
+      if (mut.kind === 'element') {
+        const elId = this.resolveIdentifier(mut.targetExpr, mut.scopePath);
+        if (!elId || !this.elements[elId]) {
+          this.addWarning(mut.line, mut.column, 'UNKNOWN_REFERENCE', `!element の対象識別子 "${mut.targetExpr}" が未定義です`);
+          continue;
+        }
+        applyToElement(this.elements[elId], mut);
+        continue;
+      }
+      if (mut.kind === 'relationship') {
+        const rel = resolveRelIdentifier(mut.targetExpr, mut.scopePath);
+        if (!rel) {
+          this.addWarning(mut.line, mut.column, 'UNKNOWN_REFERENCE', `!relationship の対象識別子 "${mut.targetExpr}" が未定義です`);
+          continue;
+        }
+        applyToRelationship(rel, mut);
+        continue;
+      }
+      if (mut.kind === 'elements') {
+        const { normalized, issues } = normalizeFilterExpression(
+          mut.targetExpr,
+          id => this.resolveIdentifier(id, mut.scopePath),
+          'element'
+        );
+        for (const issue of issues) {
+          this.addWarning(mut.line, mut.column, issue.code, issue.message);
+        }
+        if (!normalized) continue;
+        const parsed = parseElementExpression(normalized);
+        if (!parsed) continue;
+        const matchedIds = evaluateElementExpression(parsed, this.elements, relationships, () => true);
+        for (const id of matchedIds) {
+          const el = this.elements[id];
+          if (el) applyToElement(el, mut);
+        }
+        continue;
+      }
+      if (mut.kind === 'relationships') {
+        const { normalized, issues } = normalizeFilterExpression(
+          mut.targetExpr,
+          id => this.resolveIdentifier(id, mut.scopePath),
+          'relationship'
+        );
+        for (const issue of issues) {
+          this.addWarning(mut.line, mut.column, issue.code, issue.message);
+        }
+        if (!normalized) continue;
+        const parsed = parseRelationshipExpression(normalized);
+        if (!parsed) continue;
+        const matchedIds = evaluateRelationshipExpression(parsed, this.elements, relationships);
+        for (const rel of relationships) {
+          if (matchedIds.has(rel.id)) applyToRelationship(rel, mut);
         }
       }
     }
@@ -2223,6 +2511,7 @@ class DslParser {
     return {
       name: this.workspaceName,
       description: this.workspaceDescription,
+      impliedRelationships: this.impliedRelationships,
       elements: this.elements,
       relationships,
       views,

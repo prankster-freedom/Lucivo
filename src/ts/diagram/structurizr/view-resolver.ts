@@ -977,7 +977,7 @@ export function resolveStructurizrView(
 ): ResolvedView {
   const combinedRelationships = allRelationships ?? [
     ...workspace.relationships,
-    ...buildImpliedRelationships(workspace.elements, workspace.relationships)
+    ...(workspace.impliedRelationships === false ? [] : buildImpliedRelationships(workspace.elements, workspace.relationships))
   ];
 
   if (view.kind === 'filtered') {
@@ -1107,7 +1107,7 @@ export function resolveStructurizrView(
 export function resolveAllStructurizrViews(workspace: StructurizrWorkspace): ResolvedView[] {
   const allRelationships = [
     ...workspace.relationships,
-    ...buildImpliedRelationships(workspace.elements, workspace.relationships)
+    ...(workspace.impliedRelationships === false ? [] : buildImpliedRelationships(workspace.elements, workspace.relationships))
   ];
   // 公式 Structurizr 仕様に従い、filtered ビューの baseKey として参照されたベースビューは表示一覧から除外する
   const hiddenBaseKeys = getHiddenBaseViewKeys(workspace.views);

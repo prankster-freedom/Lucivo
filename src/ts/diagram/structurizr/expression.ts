@@ -15,6 +15,7 @@ export type ExpressionDomain = 'element' | 'relationship';
 
 export type ParsedElementExpr =
   | { type: 'logical'; op: '&&' | '||'; left: ParsedElementExpr; right: ParsedElementExpr }
+  | { type: 'all' }
   | { type: 'id'; ref: string }
   | { type: 'coupling'; afferent: boolean; efferent: boolean; inner: ParsedElementExpr }
   | { type: 'elType'; negated: boolean; kind?: ElementKind; unsupportedType?: string }
@@ -29,6 +30,7 @@ export type ParsedRelationshipExpr =
   | { type: 'all' }
   | { type: 'endpoints'; sourceRef?: string; destRef?: string }
   | { type: 'relTag'; negated: boolean; tags: string[] }
+  | { type: 'relTechnology'; negated: boolean; value: string }
   | { type: 'relProperty'; negated: boolean; name: string; value: string };
 
 export type ParsedFilterExpr =
@@ -125,6 +127,12 @@ function parseRelationshipAtom(raw: string): ParsedRelationshipExpr | null {
     return { type: 'relTag', negated: tagMatch[1] === '!=', tags };
   }
 
+  // relationship.technology==... / !=...
+  const techMatch = /^relationship\.technology(==|!=)(.*)$/i.exec(s);
+  if (techMatch) {
+    return { type: 'relTechnology', negated: techMatch[1] === '!=', value: techMatch[2].trim() };
+  }
+
   // relationship.properties[name]==value / !=value
   const propMatch = /^relationship\.properties\[([^\]]+)\](==|!=)(.*)$/i.exec(s);
   if (propMatch) {
@@ -160,10 +168,14 @@ function parseElementAtom(raw: string): ParsedElementExpr | null {
   let s = raw.trim();
   if (!s) return null;
 
-  // element==... の接頭辞を剥がす（例: element==->api, element==api->, element==->api->, element==api）
+  // element==... の接頭辞を剥がす（例: element==->api, element==api->, element==->api->, element==api, element==*）
   if (/^element==/i.test(s)) {
     s = s.slice('element=='.length).trim();
     if (!s) return null;
+  }
+
+  if (s === '*') {
+    return { type: 'all' };
   }
 
   // カップリング表現: ->inner-> / ->inner / inner->
@@ -302,6 +314,19 @@ function parseRelationshipExpr(raw: string): ParsedRelationshipExpr | null {
   return parseRelationshipAtom(raw);
 }
 
+export function parseElementExpression(raw: string): ParsedElementExpr | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  return parseElementExpr(trimmed);
+}
+
+export function parseRelationshipExpression(raw: string): ParsedRelationshipExpr | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed === '*') return { type: 'all' };
+  return parseRelationshipExpr(trimmed);
+}
+
 /**
  * include / exclude に記述された 1 つの式文字列を解析して AST へ変換する。
  * 構文不正・未対応式の場合は null を返す。
@@ -345,6 +370,8 @@ function validateAndRewriteElementExpr(
       const right = validateAndRewriteElementExpr(expr.right, resolveId, issues);
       return `${left} ${expr.op} ${right}`;
     }
+    case 'all':
+      return 'element==*';
     case 'coupling': {
       const inner = validateAndRewriteElementExpr(expr.inner, resolveId, issues);
       return `${expr.afferent ? '->' : ''}${inner}${expr.efferent ? '->' : ''}`;
@@ -436,6 +463,8 @@ function validateAndRewriteRelationshipExpr(
     }
     case 'relTag':
       return `relationship.tag${expr.negated ? '!=' : '=='}${expr.tags.join(',')}`;
+    case 'relTechnology':
+      return `relationship.technology${expr.negated ? '!=' : '=='}${expr.value}`;
     case 'relProperty':
       return `relationship.properties[${expr.name}]${expr.negated ? '!=' : '=='}${expr.value}`;
   }
@@ -446,9 +475,19 @@ function validateAndRewriteRelationshipExpr(
  */
 export function normalizeFilterExpression(
   raw: string,
-  resolveId: (ref: string) => string | undefined
-): { normalized?: string; issues: ExpressionValidationIssue[] } {
-  const parsed = parseFilterExpression(raw);
+  resolveId: (ref: string) => string | undefined,
+  expectedDomain?: ExpressionDomain
+): { normalized?: string; domain?: ExpressionDomain; issues: ExpressionValidationIssue[] } {
+  let parsed: ParsedFilterExpr | null = null;
+  if (expectedDomain === 'element') {
+    const expr = parseElementExpression(raw);
+    if (expr) parsed = { domain: 'element', expr };
+  } else if (expectedDomain === 'relationship') {
+    const expr = parseRelationshipExpression(raw);
+    if (expr) parsed = { domain: 'relationship', expr };
+  } else {
+    parsed = parseFilterExpression(raw);
+  }
   if (!parsed) {
     return {
       issues: [{
@@ -461,7 +500,7 @@ export function normalizeFilterExpression(
   const normalized = parsed.domain === 'element'
     ? validateAndRewriteElementExpr(parsed.expr, resolveId, issues)
     : validateAndRewriteRelationshipExpr(parsed.expr, resolveId, issues);
-  return { normalized, issues };
+  return { normalized, domain: parsed.domain, issues };
 }
 
 function hasAllTags(itemTags: string[], requiredTags: string[]): boolean {
@@ -499,6 +538,13 @@ export function evaluateElementExpression(
         return out;
       }
       return new Set<string>([...left, ...right]);
+    }
+    case 'all': {
+      const out = new Set<string>();
+      for (const el of all) {
+        if (allowedElement(el)) out.add(el.id);
+      }
+      return out;
     }
     case 'coupling': {
       const seeds = evaluateElementExpression(expr.inner, elements, relationships, allowedElement, allowedCouplingNeighbor);
@@ -620,6 +666,15 @@ export function evaluateRelationshipExpression(
       const out = new Set<string>();
       for (const rel of relationships) {
         const match = hasAllTags(rel.tags, expr.tags);
+        if (expr.negated ? !match : match) out.add(rel.id);
+      }
+      return out;
+    }
+    case 'relTechnology': {
+      const target = expr.value.toLowerCase();
+      const out = new Set<string>();
+      for (const rel of relationships) {
+        const match = (rel.technology || '').toLowerCase() === target;
         if (expr.negated ? !match : match) out.add(rel.id);
       }
       return out;

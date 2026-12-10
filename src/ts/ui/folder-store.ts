@@ -72,6 +72,7 @@ export interface OpenedFolder {
   remoteTreeUrl?: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getFile: (path: string) => Promise<any>;
+  listDir?: (dirPath: string) => Promise<string[]>;
   getImageUrl?: (path: string) => string;
 }
 
@@ -156,6 +157,25 @@ export function makeHandleFolder(root: any, scan: { files: FolderFileEntry[]; tr
       } catch (_) {
         return null;
       }
+    },
+    async listDir(dirPath: string) {
+      try {
+        const segs = dirPath ? dirPath.split('/').filter(Boolean) : [];
+        let dir = root;
+        for (const seg of segs) {
+          if (isSkippedFolderName(seg)) return [];
+          dir = await dir.getDirectoryHandle(seg);
+        }
+        const entries: string[] = [];
+        for await (const [name, handle] of dir.entries()) {
+          if (handle.kind === 'file' && !isSkippedFolderName(name)) {
+            entries.push(name);
+          }
+        }
+        return entries.sort();
+      } catch (_) {
+        return [];
+      }
     }
   };
 }
@@ -182,6 +202,16 @@ export function makeInputFolder(fileList: Iterable<File>): OpenedFolder {
     truncated,
     async getFile(path: string) {
       return all.get(path) || null;
+    },
+    async listDir(dirPath: string) {
+      const prefix = dirPath ? `${dirPath}/` : '';
+      const entries: string[] = [];
+      for (const path of all.keys()) {
+        if (!path.startsWith(prefix)) continue;
+        const rest = path.slice(prefix.length);
+        if (rest && !rest.includes('/')) entries.push(rest);
+      }
+      return entries.sort();
     }
   };
 }
@@ -289,4 +319,49 @@ export async function loadFolderWorkspaceJson(layoutPath?: string): Promise<stri
   }
   return undefined;
 }
+
+/**
+ * フォルダ開時に Structurizr ローカル !include / !docs / !adrs 用のファイル解決器を生成する（DD-STRUCTURIZR-024）。
+ * 単一ファイル閲覧時およびリモート GitHub フォルダではオフライン完結原則（NFR-001）により undefined を返す。
+ */
+export function createFolderStructurizrFileResolver(): {
+  baseDir: string;
+  readFile: (resolvedPath: string) => Promise<string | null>;
+  listDir: (resolvedDir: string) => Promise<string[]>;
+} | undefined {
+  const folder = runtime.openedFolder;
+  const currentPath = runtime.currentFolderPath;
+  if (!folder || folder.isRemote || currentPath === null || typeof folder.getFile !== 'function') {
+    return undefined;
+  }
+  const baseDir = folderDirOf(currentPath);
+  return {
+    baseDir,
+    async readFile(resolvedPath: string): Promise<string | null> {
+      try {
+        const file = await folder.getFile(resolvedPath);
+        if (!file) return null;
+        if (typeof file.arrayBuffer === 'function') {
+          const buf = await file.arrayBuffer();
+          return new TextDecoder('utf-8').decode(buf);
+        }
+        if (typeof file.text === 'function') {
+          return await file.text();
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    },
+    async listDir(resolvedDir: string): Promise<string[]> {
+      if (typeof folder.listDir !== 'function') return [];
+      try {
+        return await folder.listDir(resolvedDir);
+      } catch {
+        return [];
+      }
+    }
+  };
+}
+
 

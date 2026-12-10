@@ -59,6 +59,7 @@ export interface StructurizrElement {
   name: string;
   description?: string;
   technology?: string;
+  url?: string;
   parentId?: string;
   environment?: string;
   instanceOfId?: string;
@@ -77,6 +78,7 @@ export interface StructurizrRelationship {
   destinationId: string;
   description?: string;
   technology?: string;
+  url?: string;
   tags: string[];
   properties?: Record<string, string>;
   implied: boolean;
@@ -171,13 +173,28 @@ export interface StructurizrStyles {
   relationships: RelationshipStyle[];
 }
 
+export interface StructurizrDocEntry {
+  kind: 'docs' | 'adrs';
+  path: string;
+  title: string;
+  content: string;
+}
+
+export interface StructurizrLocalFileResolver {
+  baseDir: string;
+  readFile: (resolvedPath: string) => Promise<string | null>;
+  listDir?: (resolvedDir: string) => Promise<string[]>;
+}
+
 export interface StructurizrWorkspace {
   name?: string;
   description?: string;
+  impliedRelationships?: boolean;
   elements: Record<string, StructurizrElement>;
   relationships: StructurizrRelationship[];
   views: StructurizrViewSpec[];
   styles: StructurizrStyles;
+  docs?: StructurizrDocEntry[];
   warnings: ParseWarning[];
 }
 
