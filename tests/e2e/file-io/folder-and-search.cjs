@@ -218,7 +218,9 @@ async function testFolder(browser) {
       async queryPermission() { return 'granted'; },
       async requestPermission() { return 'granted'; }
     });
-    const filler = Array.from({ length: 18 }, (_, i) => `段落 ${i + 1}: 背景説明テキストです。`).join('\n\n');
+    // 該当箇所へのスクロールを確かめるため、前置きの段落でプレビューの高さを十分に超えさせる。
+    // 18 段落では Chromium でもスクロールの余地が 300px 程度しかなく、書体や描画エンジンの差で文書が表示枠に収まると scrollTop が 0 のままになる
+    const filler = Array.from({ length: 60 },(_, i) => `段落 ${i + 1}: 背景説明テキストです。`).join('\n\n');
     window.__searchRoot = dir('検索資料', [
       file('01-overview.md', `# 概要仕様\n\n## 1. 目的\n\n本システムは REQ-ALPHA-101 を満たします。\n`, 'text/markdown'),
       dir('specs', [
@@ -271,7 +273,9 @@ async function testFolder(browser) {
       markCount: marks.length,
       markText: marks[0]?.textContent || '',
       selectedText,
-      scrollTop: Math.round(document.getElementById('preview-scroll').scrollTop)
+      scrollTop: Math.round(document.getElementById('preview-scroll').scrollTop),
+      scrollHeight: document.getElementById('preview-scroll').scrollHeight,
+      clientHeight: document.getElementById('preview-scroll').clientHeight
     };
   });
 

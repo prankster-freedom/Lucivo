@@ -95,6 +95,22 @@ const blockOrder = () => Array.from(document.querySelectorAll('#visual-stage-con
 const pageList = () => Array.from(document.querySelectorAll('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)'))
   .map(p => `${p.dataset.fitStep || '-'}|${p.dataset.pageNo || ''}/${p.dataset.pageCount || ''}`).join(',');
 
+// ページ割りが落ち着くまで待ってから、ページ割りを返す。
+// data-page-fit が外れた後も、画像の読み込みや遅れて終わる描画でページ割りが決め直されることがあるため（DD-VISUAL-106）、
+// 画像の読み込みを待ち、0.5 秒あけて 2 回続けて同じページ割りになるまで待つ。最終的に食い違う不具合は、この待ちでも食い違ったまま残る
+async function settledPageList(page) {
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('#visual-stage-container img')).every(img => img.complete), null, { timeout: 30000 });
+  let prev = null;
+  for (let i = 0; i < 20; i++) {
+    await waitPageFit(page);
+    const cur = await page.evaluate(pageList);
+    if (cur === prev) return cur;
+    prev = cur;
+    await page.waitForTimeout(500);
+  }
+  return prev;
+}
+
 function buildTwoColBookletFixture() {
   const lines = [
     '---',
@@ -342,11 +358,11 @@ async function testPageRatioPortrait(browser) {
   const extraMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample_extra1.md'), 'utf8');
   page = await reopen(page, '?mode=visual&layout=a4-portrait-1col');
   await openVisual(page, extraMd);
-  const fresh = await page.evaluate(pageList);
+  const fresh = await settledPageList(page);
   page = await reopen(page, '?mode=visual');
   await openVisual(page, extraMd);
   await selectLayout(page, 'a4-portrait-1col');
-  const switched = await page.evaluate(pageList);
+  const switched = await settledPageList(page);
   const continuations = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .exhibition-wrap > .is-continuation').length);
   await selectLayout(page, 'a4-portrait-2col');
   const twoColGridOnBooklet = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .pf-two-col-grid').length);
@@ -358,7 +374,7 @@ async function testPageRatioPortrait(browser) {
   const original = await page.evaluate(blockOrder);
   const misordered = original.map((x, i) => (x === restored[i] ? null : i)).filter(i => i !== null);
   const switchOk = fresh === switched && continuations > 0 && twoColGridOnBooklet > 0 && twoColGridAfterRestore === 0 && original.length > 0 && misordered.length === 0;
-  record('TC-VISUAL-063', switchOk, JSON.stringify({ samePages: fresh === switched, pages: fresh.split(',').length, continuations, twoColGridOnBooklet, twoColGridAfterRestore, misordered }));
+  record('TC-VISUAL-063', switchOk, JSON.stringify({ samePages: fresh === switched, pages: fresh.split(',').length, switchedPages: switched.split(',').length, ...(fresh === switched ? {} : { fresh, switched }), continuations, twoColGridOnBooklet, twoColGridAfterRestore, misordered }));
 
   // TC-VISUAL-074 冊子 2 段組み（a4-portrait-2col / a4-landscape-2col）の順次組版・均等バランス・広幅表退避・印刷（DD-VISUAL-116）
   const bookletMd = buildTwoColBookletFixture();
