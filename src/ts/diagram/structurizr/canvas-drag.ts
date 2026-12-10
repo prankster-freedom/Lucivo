@@ -4,7 +4,7 @@
    ・getScreenCTM() 逆変換により Fit / Ctrl+ホイール / Visual 版面縮尺すべてに追従
    ・移動 4px 以下はドリルダウン用 click / dblclick をそのまま通す
    ========================================================================== */
-import type { Point, ResolvedView, ViewLayout } from './types';
+import type { Point, ResolvedView, StructurizrStyles, ViewLayout } from './types';
 import { moveNodeInViewLayout } from './layout/manual-geometry';
 
 export const C4_DRAG_THRESHOLD_PX = 4;
@@ -12,6 +12,7 @@ export const C4_DRAG_THRESHOLD_PX = 4;
 export interface StructurizrCanvasDragCallbacks {
   getView: () => ResolvedView;
   getLayout: () => ViewLayout | undefined;
+  getStyles?: () => StructurizrStyles | undefined;
   onDragPreview: (layout: ViewLayout, draggingElementId: string) => void;
   onDragCommit: (layout: ViewLayout) => void;
 }
@@ -103,7 +104,8 @@ export function bindStructurizrCanvasDrag(
         startLayout,
         elementId,
         { x: startPos.x + delta.x, y: startPos.y + delta.y },
-        minDims
+        minDims,
+        callbacks.getStyles?.()
       );
     };
 

@@ -20,15 +20,192 @@ import { resolveElementShape, resolveMergedElementStyle } from './elk-layout';
 export interface ManualEdgeInput {
   vertices?: Point[];
   position?: number;
+  preservedPoints?: Point[];
+  preservedLabelPosition?: Point;
 }
 
 export interface AssembleManualLayoutOptions {
   normalizeOrigin?: boolean;
   minDimensions?: { width: number; height: number };
+  styles?: StructurizrStyles;
 }
+
+type EdgeRouting = 'Direct' | 'Orthogonal' | 'Curved';
 
 const CANVAS_MIN_MARGIN = 24;
 const CANVAS_PAD_END = 32;
+
+function round1(v: number): number {
+  return Math.round(v * 10) / 10;
+}
+
+function resolveEdgeRouting(rel: StructurizrRelationship, styles?: StructurizrStyles): EdgeRouting {
+  if (!styles) return 'Orthogonal';
+  let routing: EdgeRouting | undefined;
+  for (const style of styles.relationships) {
+    if (rel.tags.some(t => t.toLowerCase() === style.tag.toLowerCase()) && style.routing) {
+      routing = style.routing;
+    }
+  }
+  return routing ?? 'Orthogonal';
+}
+
+function clampPortCoord(center: number, offset: number, min: number, max: number): number {
+  const pad = Math.min(16, Math.max(0, (max - min) / 4));
+  return round1(Math.max(min + pad, Math.min(max - pad, center + offset)));
+}
+
+function simplifyOrthogonalPolyline(raw: Point[]): Point[] {
+  const dedup: Point[] = [];
+  for (const p of raw) {
+    const pt = { x: round1(p.x), y: round1(p.y) };
+    const prev = dedup[dedup.length - 1];
+    if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 0.1) {
+      dedup.push(pt);
+    }
+  }
+  if (dedup.length <= 2) return dedup;
+  const out: Point[] = [dedup[0]];
+  for (let i = 1; i < dedup.length - 1; i++) {
+    const prev = out[out.length - 1];
+    const curr = dedup[i];
+    const next = dedup[i + 1];
+    const sameX = Math.abs(prev.x - curr.x) < 0.1 && Math.abs(curr.x - next.x) < 0.1;
+    const sameY = Math.abs(prev.y - curr.y) < 0.1 && Math.abs(curr.y - next.y) < 0.1;
+    if (!sameX && !sameY) {
+      out.push(curr);
+    }
+  }
+  out.push(dedup[dedup.length - 1]);
+  return out;
+}
+
+function clipEndpointToRect(rect: BoxRect, target: Point, routing: EdgeRouting): Point {
+  if (routing === 'Orthogonal') {
+    const insideX = target.x >= rect.x && target.x <= rect.x + rect.width;
+    const insideY = target.y >= rect.y && target.y <= rect.y + rect.height;
+    if (insideX && !insideY) {
+      return {
+        x: round1(target.x),
+        y: round1(target.y < rect.y ? rect.y : rect.y + rect.height)
+      };
+    }
+    if (insideY && !insideX) {
+      return {
+        x: round1(target.x < rect.x ? rect.x : rect.x + rect.width),
+        y: round1(target.y)
+      };
+    }
+  }
+  return clipSegmentToRectBorder(rect, target);
+}
+
+export function computeOrthogonalPoints(
+  src: BoxRect,
+  dst: BoxRect,
+  preferHorizontal = false,
+  parallelOffset = 0
+): Point[] {
+  const isSameRect = Math.abs(src.x - dst.x) < 0.1
+    && Math.abs(src.y - dst.y) < 0.1
+    && Math.abs(src.width - dst.width) < 0.1
+    && Math.abs(src.height - dst.height) < 0.1;
+  if (isSameRect) {
+    const startY = clampPortCoord(src.y + src.height / 2, parallelOffset, src.y, src.y + src.height);
+    const endX = clampPortCoord(src.x + src.width / 2, parallelOffset, src.x, src.x + src.width);
+    const outX = round1(src.x + src.width + 28 + Math.abs(parallelOffset));
+    const outY = round1(src.y - 24 - Math.abs(parallelOffset));
+    return simplifyOrthogonalPolyline([
+      { x: src.x + src.width, y: startY },
+      { x: outX, y: startY },
+      { x: outX, y: outY },
+      { x: endX, y: outY },
+      { x: endX, y: src.y }
+    ]);
+  }
+
+  const gapRight = dst.x - (src.x + src.width);
+  const gapLeft = src.x - (dst.x + dst.width);
+  const horizGap = Math.max(gapRight, gapLeft);
+  const gapDown = dst.y - (src.y + src.height);
+  const gapUp = src.y - (dst.y + dst.height);
+  const vertGap = Math.max(gapDown, gapUp);
+
+  if (vertGap <= 0 && horizGap <= 0) {
+    // 重なり時は 90 度 L 字で直交性を維持する
+    const srcCx = src.x + src.width / 2;
+    const srcCy = src.y + src.height / 2;
+    const dstCx = dst.x + dst.width / 2;
+    const dstCy = dst.y + dst.height / 2;
+    if (Math.abs(dstCy - srcCy) >= Math.abs(dstCx - srcCx)) {
+      const sx = clampPortCoord(srcCx, parallelOffset, src.x, src.x + src.width);
+      const sy = dstCy >= srcCy ? src.y + src.height : src.y;
+      const ex = dstCx >= srcCx ? dst.x : dst.x + dst.width;
+      const ey = clampPortCoord(dstCy, parallelOffset, dst.y, dst.y + dst.height);
+      return simplifyOrthogonalPolyline([
+        { x: sx, y: sy },
+        { x: sx, y: ey },
+        { x: ex, y: ey }
+      ]);
+    }
+    const sx = dstCx >= srcCx ? src.x + src.width : src.x;
+    const sy = clampPortCoord(srcCy, parallelOffset, src.y, src.y + src.height);
+    const ex = clampPortCoord(dstCx, parallelOffset, dst.x, dst.x + dst.width);
+    const ey = dstCy >= srcCy ? dst.y : dst.y + dst.height;
+    return simplifyOrthogonalPolyline([
+      { x: sx, y: sy },
+      { x: ex, y: sy },
+      { x: ex, y: ey }
+    ]);
+  }
+
+  let useVertical: boolean;
+  if (vertGap >= 12 && horizGap < 12) {
+    useVertical = true;
+  } else if (horizGap >= 12 && vertGap < 12) {
+    useVertical = false;
+  } else if (vertGap >= 12 && horizGap >= 12) {
+    useVertical = preferHorizontal ? (vertGap > horizGap * 2) : (vertGap >= horizGap * 0.5);
+  } else if (vertGap > 0 && horizGap <= 0) {
+    useVertical = true;
+  } else if (horizGap > 0 && vertGap <= 0) {
+    useVertical = false;
+  } else {
+    useVertical = preferHorizontal ? (vertGap > horizGap) : (vertGap >= horizGap);
+  }
+
+  if (useVertical) {
+    const goingDown = gapDown >= gapUp;
+    const sx = clampPortCoord(src.x + src.width / 2, parallelOffset, src.x, src.x + src.width);
+    const ex = clampPortCoord(dst.x + dst.width / 2, parallelOffset, dst.x, dst.x + dst.width);
+    const sy = goingDown ? src.y + src.height : src.y;
+    const ey = goingDown ? dst.y : dst.y + dst.height;
+    const maxShift = Math.max(0, (Math.abs(ey - sy) - 12) / 2);
+    const midShift = Math.max(-maxShift, Math.min(maxShift, parallelOffset * 0.5));
+    const midY = round1((sy + ey) / 2 + midShift);
+    return simplifyOrthogonalPolyline([
+      { x: sx, y: sy },
+      { x: sx, y: midY },
+      { x: ex, y: midY },
+      { x: ex, y: ey }
+    ]);
+  }
+
+  const goingRight = gapRight >= gapLeft;
+  const sy = clampPortCoord(src.y + src.height / 2, parallelOffset, src.y, src.y + src.height);
+  const ey = clampPortCoord(dst.y + dst.height / 2, parallelOffset, dst.y, dst.y + dst.height);
+  const sx = goingRight ? src.x + src.width : src.x;
+  const ex = goingRight ? dst.x : dst.x + dst.width;
+  const maxShift = Math.max(0, (Math.abs(ex - sx) - 12) / 2);
+  const midShift = Math.max(-maxShift, Math.min(maxShift, parallelOffset * 0.5));
+  const midX = round1((sx + ex) / 2 + midShift);
+  return simplifyOrthogonalPolyline([
+    { x: sx, y: sy },
+    { x: midX, y: sy },
+    { x: midX, y: ey },
+    { x: ex, y: ey }
+  ]);
+}
 
 export function rectCenter(rect: BoxRect): Point {
   return {
@@ -214,24 +391,70 @@ function offsetOverlappingManualLabels(
 export function computeManualEdges(
   view: ResolvedView,
   allRects: Record<string, BoxRect>,
-  edgeInputs: Record<string, ManualEdgeInput> = {}
+  edgeInputs: Record<string, ManualEdgeInput> = {},
+  styles?: StructurizrStyles
 ): Record<string, EdgeLayout> {
   const edges: Record<string, EdgeLayout> = {};
+  const dir = view.spec.autoLayout?.direction;
+  const preferHorizontal = dir === 'lr' || dir === 'rl';
+
+  // 同一ノードペア間の多重エッジを識別して直交レーンを分散する
+  const pairGroups = new Map<string, string[]>();
+  for (const rel of view.edges) {
+    const input = edgeInputs[rel.id];
+    if (input?.preservedPoints && input.preservedPoints.length >= 2) continue;
+    if ((input?.vertices?.length ?? 0) > 0) continue;
+    const key = rel.sourceId < rel.destinationId
+      ? `${rel.sourceId}\0${rel.destinationId}`
+      : `${rel.destinationId}\0${rel.sourceId}`;
+    const list = pairGroups.get(key) || [];
+    list.push(rel.id);
+    pairGroups.set(key, list);
+  }
+
   for (const rel of view.edges) {
     const src = allRects[rel.sourceId];
     const dst = allRects[rel.destinationId];
     if (!src || !dst) continue;
     const input = edgeInputs[rel.id];
-    const bends = (input?.vertices || []).map(v => ({
-      x: Math.round(v.x * 10) / 10,
-      y: Math.round(v.y * 10) / 10
-    }));
-    const firstTarget = bends.length > 0 ? bends[0] : rectCenter(dst);
-    const lastTarget = bends.length > 0 ? bends[bends.length - 1] : rectCenter(src);
-    const startPt = clipSegmentToRectBorder(src, firstTarget);
-    const endPt = clipSegmentToRectBorder(dst, lastTarget);
-    const points = [startPt, ...bends, endPt];
     const pct = typeof input?.position === 'number' ? input.position : 50;
+
+    if (input?.preservedPoints && input.preservedPoints.length >= 2) {
+      const points = input.preservedPoints.map(p => ({ x: round1(p.x), y: round1(p.y) }));
+      edges[rel.id] = {
+        points,
+        labelPosition: input.preservedLabelPosition
+          ? { x: Math.round(input.preservedLabelPosition.x), y: Math.round(input.preservedLabelPosition.y) }
+          : pointAlongPolyline(points, pct)
+      };
+      continue;
+    }
+
+    const routing = resolveEdgeRouting(rel, styles);
+    const bends = (input?.vertices || []).map(v => ({
+      x: round1(v.x),
+      y: round1(v.y)
+    }));
+
+    let points: Point[];
+    if (bends.length === 0 && routing === 'Orthogonal') {
+      const key = rel.sourceId < rel.destinationId
+        ? `${rel.sourceId}\0${rel.destinationId}`
+        : `${rel.destinationId}\0${rel.sourceId}`;
+      const group = pairGroups.get(key) || [rel.id];
+      const idx = group.indexOf(rel.id);
+      const parallelOffset = group.length > 1
+        ? (idx - (group.length - 1) / 2) * 16
+        : 0;
+      points = computeOrthogonalPoints(src, dst, preferHorizontal, parallelOffset);
+    } else {
+      const firstTarget = bends.length > 0 ? bends[0] : rectCenter(dst);
+      const lastTarget = bends.length > 0 ? bends[bends.length - 1] : rectCenter(src);
+      const startPt = clipEndpointToRect(src, firstTarget, routing);
+      const endPt = clipEndpointToRect(dst, lastTarget, routing);
+      points = [startPt, ...bends, endPt];
+    }
+
     edges[rel.id] = {
       points,
       labelPosition: pointAlongPolyline(points, pct)
@@ -278,7 +501,7 @@ export function assembleManualViewLayout(
   }
   const boundaryRects = computeBoundaryRects(view, leafRects);
   const nodes: Record<string, BoxRect> = { ...boundaryRects, ...leafRects };
-  const edges = computeManualEdges(view, nodes, edgeInputs);
+  const edges = computeManualEdges(view, nodes, edgeInputs, options.styles);
 
   let minX = Infinity;
   let minY = Infinity;
@@ -329,16 +552,23 @@ export function assembleManualViewLayout(
   };
 }
 
+function rectsEqual(a: BoxRect | undefined, b: BoxRect | undefined): boolean {
+  if (!a || !b) return false;
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
 /**
  * 指定リーフ要素を nextPos へ移動した新しい ViewLayout を算出する（DD-STRUCTURIZR-023）。
- * 移動要素に接続しない既存エッジの中間 vertices は保持し、接続エッジの外周クリップと親複合境界を再計算する。
+ * 両端矩形が変化しない既存エッジは端点・折れ点・ラベル位置をそのまま保持し、
+ * 移動要素（または伸縮した親複合境界）に接続するエッジは routing 指定に従って再配線する。
  */
 export function moveNodeInViewLayout(
   view: ResolvedView,
   baseLayout: ViewLayout,
   elementId: string,
   nextPos: Point,
-  minDimensions?: { width: number; height: number }
+  minDimensions?: { width: number; height: number },
+  styles?: StructurizrStyles
 ): ViewLayout {
   const targetNode = view.nodes.find(n => n.element.id === elementId);
   if (!targetNode || !baseLayout.nodes[elementId]) {
@@ -364,15 +594,24 @@ export function moveNodeInViewLayout(
     }
   }
 
+  const nextBoundaryRects = computeBoundaryRects(view, leafRects);
+  const nextAllRects: Record<string, BoxRect> = { ...nextBoundaryRects, ...leafRects };
+
   const edgeInputs: Record<string, ManualEdgeInput> = {};
   for (const rel of view.edges) {
     if (rel.sourceId === elementId || rel.destinationId === elementId) {
       continue;
     }
     const prevEdge = baseLayout.edges[rel.id];
-    if (prevEdge && prevEdge.points.length > 2) {
+    if (!prevEdge || prevEdge.points.length < 2) {
+      continue;
+    }
+    const srcUnchanged = rectsEqual(baseLayout.nodes[rel.sourceId], nextAllRects[rel.sourceId]);
+    const dstUnchanged = rectsEqual(baseLayout.nodes[rel.destinationId], nextAllRects[rel.destinationId]);
+    if (srcUnchanged && dstUnchanged) {
       edgeInputs[rel.id] = {
-        vertices: prevEdge.points.slice(1, -1).map(p => ({ ...p }))
+        preservedPoints: prevEdge.points.map(p => ({ ...p })),
+        preservedLabelPosition: prevEdge.labelPosition ? { ...prevEdge.labelPosition } : undefined
       };
     }
   }
@@ -382,7 +621,8 @@ export function moveNodeInViewLayout(
     minDimensions: minDimensions ?? {
       width: baseLayout.width,
       height: baseLayout.height
-    }
+    },
+    styles
   });
 }
 

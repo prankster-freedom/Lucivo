@@ -253,6 +253,7 @@ export class StructurizrBlockController {
         const v = getView();
         return this.editedLayouts.get(v.spec.key) || this.resolvedLayouts.get(v.spec.key);
       },
+      getStyles: () => this.workspace.styles,
       onDragPreview: (nextLayout, draggingElementId) => {
         const v = getView();
         updateStructurizrSvgInPlace(svgEl, v, nextLayout, this.workspace.styles, draggingElementId);
