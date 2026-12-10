@@ -387,7 +387,10 @@ async function testLangPages(browser) {
         const { context, page } = await newWebContext(browser, { locale: lang === 'en' ? 'en-US' : 'ja-JP', viewport: { width: 1440, height: 900 } });
         await page.goto(`${root}${lang}/`);
         await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
-        await page.waitForFunction(() => Array.from(document.querySelectorAll('.empty-guide img')).every(img => img.complete), null, { timeout: 10000 }).catch(() => {});
+        await page.evaluate(() => {
+          document.querySelectorAll('.empty-guide img').forEach(img => img.scrollIntoView({ block: 'center' }));
+        });
+        await page.waitForFunction(() => Array.from(document.querySelectorAll('.empty-guide img')).every(img => img.complete && img.naturalWidth > 0), null, { timeout: 10000 }).catch(() => {});
         const startup = await page.evaluate(() => Array.from(document.querySelectorAll('.empty-guide img, #header-brand-logo img'))
           .filter(img => img.offsetParent !== null || img.closest('.empty-guide-sample-thumb'))
           .map(img => ({ src: img.getAttribute('src'), ok: img.complete && img.naturalWidth > 0 })));
