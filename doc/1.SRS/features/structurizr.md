@@ -31,13 +31,15 @@ tags: ["Lucivo", "SRS", "structurizr", "C4モデル"]
   - Markdown のコードブロック ```` ```structurizr ````（エイリアス ```` ```structurizr-dsl ````、大文字小文字不問）を、サーバー通信なし・ブラウザ単体（`NFR-001`）で解析し、C4 ダイアグラム（`<svg>`）として描画すること。
   - コードブロックの info string 引数 `view=<key>`（または `view="<key>"`）で初期表示ビューを指定できる。指定キーが存在しない場合は先頭ビューへフォールバックし、警告として通知する。
   - **手動配置座標の再現（`workspace.json` / `manualLayout`）**: ローカルフォルダを開いて閲覧している状態で同階層に `workspace.json` が存在する場合、またはフォルダ開時に info string 引数 `layout=<相対パス>`（クォート可、選択フォルダ外への脱出パスは無効）で JSON レイアウトファイルが明示指定された場合、ビューごとの要素配置座標（`elements[].x`, `y`）および関係折れ線頂点（`relationships[].vertices`）を読み込み、自動レイアウトの代わりに手動配置を再現して描画する。単一ファイル閲覧時・該当 JSON 不在時・および DSL と `workspace.json` の版ずれで表示要素の座標が揃わないビューについては、無断外部通信（`NFR-008`）やエラーを起こさず安全に自動レイアウトへフォールバックする。
+  - **フォルダ開時のローカル `!include`（`!docs` / `!adrs` 含む）解決**: ローカルフォルダを開いて閲覧している状態で、分割された `.dsl` ファイルやディレクトリに対する `!include`（入れ子展開対応）、および参照先ドキュメントに対する `!docs` / `!adrs` をアクセス許可済みローカルファイルから安全に読み込み、警告なしで統合描画・ドキュメント展開表示できること。選択フォルダ外へのパストラバーサル（`..`・絶対パス）・循環インクルード・外部 URL（`http://` / `https://` 等）・単一ファイル開時は、無断外部通信（`NFR-001`・`NFR-008`）や無限ループを起こさず安全にスキップして案内警告を表示すること。
 - **DSL 基本構文・Model 構文**:
   - **識別子スコープ**: `flat`（既定）および `hierarchical`（`!identifiers hierarchical`、ドット修飾参照 `ss.wa` / `ss.api.ctrl` およびブロック内相対・上位参照に対応。公式仕様に従い `group` は階層識別子に含めない）。
   - **定数・変数展開**: `!const` / `!constant`（再定義不可）および `!var`（再定義可）による `${NAME}` 文字列置換（未定義の `${...}` はそのまま保持）。
-  - **Model 要素・関係**: `person`, `softwareSystem`, `container`, `component`, `group`, `deploymentEnvironment`, `deploymentGroup`, `deploymentNode`（多段入れ子・`instances` 対応）, `infrastructureNode`, `softwareSystemInstance`, `containerInstance`（`deploymentGroups` 対応）, `[identifier =] <source> -> <destination>`（関係への識別子束縛およびブロック内省略記法を含む）, `tags`, `description`, `technology`, `properties`（要素および関係ブロック内）。
+  - **補助ディレクティブ**: `!elements <expression> { ... }` / `!element <identifier> { ... }` / `!relationships <expression> { ... }` / `!relationship <identifier> { ... }` による `tag` / `tags` / `description` / `technology` / `url` / `properties` の一括追加・上書き、および `!impliedRelationships true|false` による暗黙的関係生成の制御に対応する。
+  - **Model 要素・関係**: `person`, `softwareSystem`, `container`, `component`, `group`, `deploymentEnvironment`, `deploymentGroup`, `deploymentNode`（多段入れ子・`instances` 対応）, `infrastructureNode`, `softwareSystemInstance`, `containerInstance`（`deploymentGroups` 対応）, `[identifier =] <source> -> <destination>`（関係への識別子束縛およびブロック内省略記法を含む）, `tag` / `tags`, `description`, `technology`, `url`, `properties`（要素および関係ブロック内）。
   - **レイアウト・メタ情報**: `autoLayout [tb|bt|lr|rl] [rankSep] [nodeSep]`, `title`, `description`, `default`。`views` が省略または空の場合は、既定の `systemLandscape`（`include *`）を 1 件自動生成する。
 - **未対応構文とエラーの扱い**:
-  - 未対応構文（`!include`, `!script`, `!docs`, `!adrs`, `!elements`, `!relationships`, 外部 URL の `theme`, `animation` 等）は描画を止めずに安全にスキップし、図の隅に控えめな警告バッジ（クリックで行番号と理由を展開）を表示する。
+  - 未対応構文（`!script`, 外部 URL の `!include` / `theme`, 単一ファイル開時の `!include` / `!docs` / `!adrs`, `animation` 等）は描画を止めずに安全にスキップし、図の隅に控えめな警告バッジ（クリックで行番号と理由を展開）を表示する。
   - 波括弧不一致など致命的な構文エラーのみ行番号付きのエラーパネルを表示する。
 - **背景・根拠**: Structurizr の最大の価値は「1 つのアーキテクチャモデルから複数ビューを一貫生成し、階層を行き来できること」にある。Mermaid の C4 記法へ変換すると 1 図＝1 静的コードブロックに分解され、モデルの一貫性やビュー間のつながり、Lucivo の配色制御が失われるため、内部 IR と独自 SVG レンダラーを採用する。また論理（Model/View）と座標（`ViewLayout`）を分離し、公式標準の `workspace.json` 手動座標を独自 DSL 方言なしで透過的に再現できる構成とする。
 - **採らなかった案**:
