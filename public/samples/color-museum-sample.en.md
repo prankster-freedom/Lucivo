@@ -13,7 +13,7 @@ They say color has no right answer, yet every day we choose colors for someone. 
 
 ## Light Splits into Color
 
-![One white light splits into an infinite spectrum through a prism](images/color-museum-prism.en.svg)
+![One white light splits into an infinite spectrum through a prism](images/color-museum-prism.en.svg "“Prism of Light”")
 
 **From one light, to infinite stories.**
 
@@ -81,16 +81,16 @@ timeline
 
 Four posters, one template. Type and layout never changed; only color and picture did. Yet one hushes, one runs, one settles, one glows. Color is not decoration. It is a page's tone of voice.
 
-![Poster for Reading Night](images/color-museum/poster-reading-night.en.svg)
+![Poster for Reading Night](images/color-museum/poster-reading-night.en.svg "“Reading Night”")
 <span style="display:block;margin-top:.9em;padding-left:.8em;border-left:.12em solid currentColor;font-size:max(.56em, 13px);line-height:1.6;max-width:62em;"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.82em;letter-spacing:.2em;opacity:.65;">WORK 03　·　midnight-library</span><span style="display:block;font-weight:700;margin:.15em 0 .1em;">“Reading Night”　<span style="font-weight:400;opacity:.75;">Midnight Library</span></span>Gold appears in only one place, as the lamp. The dark is left wide on purpose, as room for the reader to fill with their own imagination. A kindness that lights everything takes away the freedom to read.</span>
 
-![Poster for Make Sunday](images/color-museum/poster-kids-fair.en.svg)
+![Poster for Make Sunday](images/color-museum/poster-kids-fair.en.svg "“Make Sunday”")
 <span style="display:block;margin-top:.9em;padding-left:.8em;border-left:.12em solid currentColor;font-size:max(.56em, 13px);line-height:1.6;max-width:62em;"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.82em;letter-spacing:.2em;opacity:.65;">WORK 04　·　cobalt-workshop</span><span style="display:block;font-weight:700;margin:.15em 0 .1em;">“Make Sunday”　<span style="font-weight:400;opacity:.75;">Cobalt Workshop</span></span>Primary colors quarrel. Children love a quarrel of colors anyway. Rather than impose an adult idea of harmony, the proportions of the band (7 : 2 : 1) alone decide who leads.</span>
 
-![Poster for Winter Tea](images/color-museum/poster-tea.en.svg)
+![Poster for Winter Tea](images/color-museum/poster-tea.en.svg "“Winter Tea”")
 <span style="display:block;margin-top:.9em;padding-left:.8em;border-left:.12em solid currentColor;font-size:max(.56em, 13px);line-height:1.6;max-width:62em;"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.82em;letter-spacing:.2em;opacity:.65;">WORK 05　·　matcha-wagashi</span><span style="display:block;font-weight:700;margin:.15em 0 .1em;">“Winter Tea”　<span style="font-weight:400;opacity:.75;">Matcha & Wasanbon</span></span>Muted colors do not raise their voices, just as no one shouts in a tearoom. The circle is left open on purpose. A broken circle keeps more of the hand than a perfect one.</span>
 
-![Poster for Tech Night](images/color-museum/poster-tech-night.en.svg)
+![Poster for Tech Night](images/color-museum/poster-tech-night.en.svg "“TECH NIGHT”")
 <span style="display:block;margin-top:.9em;padding-left:.8em;border-left:.12em solid currentColor;font-size:max(.56em, 13px);line-height:1.6;max-width:62em;"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.82em;letter-spacing:.2em;opacity:.65;">WORK 06　·　cyber-prism</span><span style="display:block;font-weight:700;margin:.15em 0 .1em;">“TECH NIGHT”　<span style="font-weight:400;opacity:.75;">Cyber Prism</span></span>No more than two colors glow. The future is always drawn dazzling, but dazzle makes people close their eyes. The dark borders and lines carry the rest, holding the light up.</span>
 
 ![The 4-layer anatomy of a color tone](images/color-museum-anatomy.svg)

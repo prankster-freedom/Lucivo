@@ -13,7 +13,7 @@ tags: ["Lucivo", "配色ミュージアム", "カラートーン", "ミュージ
 
 ## 光が、色に分かれる
 
-![一本の白い光がプリズムで無限の色彩に分かれる](images/color-museum-prism.svg)
+![一本の白い光がプリズムで無限の色彩に分かれる](images/color-museum-prism.svg "《光のプリズム》")
 
 **一本の光から、無限の物語へ。**
 
@@ -81,16 +81,16 @@ timeline
 
 4 枚のポスターは、同じ型紙から刷った。文字の大きさも置き場所も変えていない。変えたのは色と絵だけだ。それなのに、読書会は声をひそめ、工作フェアは走り出し、茶会は息を整え、テック・ナイトは目を光らせる。色は飾りではない。誌面の声色である。
 
-![夜の読書会 のポスター](images/color-museum/poster-reading-night.svg)
+![夜の読書会 のポスター](images/color-museum/poster-reading-night.svg "《夜の読書会》")
 <span style="display:block;margin-top:.9em;padding-left:.8em;border-left:.12em solid currentColor;font-size:max(.56em, 13px);line-height:1.6;max-width:62em;"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.82em;letter-spacing:.2em;opacity:.65;">WORK 03　·　midnight-library</span><span style="display:block;font-weight:700;margin:.15em 0 .1em;">《夜の読書会》　<span style="font-weight:400;opacity:.75;">夜を編む図書館／ナチュラルハーモニー</span></span>金は「灯り」として 1 か所にだけ置いた。暗がりを広く残したのは、読む人が自分の想像で埋める余白のためだ。照らしすぎる親切は、ときに読む自由を奪う。</span>
 
-![つくる日曜日 のポスター](images/color-museum/poster-kids-fair.svg)
+![つくる日曜日 のポスター](images/color-museum/poster-kids-fair.svg "《つくる日曜日》")
 <span style="display:block;margin-top:.9em;padding-left:.8em;border-left:.12em solid currentColor;font-size:max(.56em, 13px);line-height:1.6;max-width:62em;"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.82em;letter-spacing:.2em;opacity:.65;">WORK 04　·　cobalt-workshop</span><span style="display:block;font-weight:700;margin:.15em 0 .1em;">《つくる日曜日》　<span style="font-weight:400;opacity:.75;">晴天の工作舎／ドミナント・トーン</span></span>原色どうしは喧嘩する。それでも子どもは、喧嘩する色が好きだ。大人の「調和」を押しつけず、帯の比率（7 : 2 : 1）だけで主従を付けた。</span>
 
-![冬の茶会 のポスター](images/color-museum/poster-tea.svg)
+![冬の茶会 のポスター](images/color-museum/poster-tea.svg "《冬の茶会》")
 <span style="display:block;margin-top:.9em;padding-left:.8em;border-left:.12em solid currentColor;font-size:max(.56em, 13px);line-height:1.6;max-width:62em;"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.82em;letter-spacing:.2em;opacity:.65;">WORK 05　·　matcha-wagashi</span><span style="display:block;font-weight:700;margin:.15em 0 .1em;">《冬の茶会》　<span style="font-weight:400;opacity:.75;">抹茶と和三盆／ナチュラルハーモニー</span></span>にごりのある色は、声を張らない。茶室で誰も大きな声を出さないのと同じだ。円相はわざと閉じなかった。完全な円より、欠けた円のほうが人の手の跡を残す。</span>
 
-![TECH NIGHT のポスター](images/color-museum/poster-tech-night.svg)
+![TECH NIGHT のポスター](images/color-museum/poster-tech-night.svg "《TECH NIGHT》")
 <span style="display:block;margin-top:.9em;padding-left:.8em;border-left:.12em solid currentColor;font-size:max(.56em, 13px);line-height:1.6;max-width:62em;"><span style="display:block;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.82em;letter-spacing:.2em;opacity:.65;">WORK 06　·　cyber-prism</span><span style="display:block;font-weight:700;margin:.15em 0 .1em;">《TECH NIGHT》　<span style="font-weight:400;opacity:.75;">分光プリズムと黒曜石／コンプレックスハーモニー</span></span>光る色は 2 つまで。未来はいつも眩しく描かれるが、眩しさは人に目を閉じさせる。残りの色には、暗い境界と線として光を支える役を任せた。</span>
 
 ![カラートーンの 4 層分解図](images/color-museum-anatomy.svg)
