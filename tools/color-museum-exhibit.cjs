@@ -49,8 +49,15 @@ function exhibit(art, lbl) {
   return `${art}\n${lbl}`;
 }
 
-function image(file, alt) {
-  return `![${alt}](images/${ART_DIR}/${file})`;
+// title を渡すと、画像の題名（![代替](URL "題名")）を付ける。題名のある画像は、ミュージアム・ウォークで広間に立つ作品になる（#390）
+function image(file, alt, title) {
+  return `![${alt}](images/${ART_DIR}/${file}${title ? ` "${workTitle(title)}"` : ''})`;
+}
+
+// 作品の題名（日本語は《》、英語は“”で囲む。label() の作品名と同じ）
+function workTitle(name) {
+  const [q1, q2] = isJa() ? ['《', '》'] : ['“', '”'];
+  return `${q1}${name}${q2}`;
 }
 
 // 図や画像の後ろに置く解説（独立した段落）
@@ -272,7 +279,7 @@ function buildExhibitJa(tones, byId, imgDir) {
   // 作品ごとの小見出しは置かない。ミュージアム・ウォークの壁の 1 列（高さ 680）に、小見出し・作品・ラベルの
   // 3 つは収まらず、ラベルが床の下にもぐるため。作品名はラベルに書く
   const posterBlocks = POSTERS.map(x =>
-    exhibit(image(x.file, `${x.name} のポスター`), label(x.no, x.name, T(x.id), x.note))).join('\n\n');
+    exhibit(image(x.file, `${x.name} のポスター`, x.name), label(x.no, x.name, T(x.id), x.note))).join('\n\n');
 
   const seasonBlocks = SEASONS.map(s =>
     exhibit(image(s.file, `${s.glyph}の稜線`), label(s.no, `${s.glyph}の稜線`, T(s.id), s.line))).join('\n\n');
@@ -289,7 +296,7 @@ tags: ["Lucivo", "配色ミュージアム", "カラートーン", "ミュージ
 
 色に正解はない、と人は言う。それでも私たちは毎日、誰かのために色を選んでいる。この回廊には色見本を置かない。${tones.length} のトーンから色を借りて、ポスターを刷り、窓を開け、季節の山を描いた。選ぶことは、何かを選ばないことでもある。その跡をたどってほしい。
 
-![一本の白い光がプリズムで 20 のトーンに分かれる](images/color-museum-prism.svg)
+![一本の白い光がプリズムで 20 のトーンに分かれる](images/color-museum-prism.svg "《光のプリズム》")
 
 > [!NOTE]
 > 発表メニューから「ミュージアム・ウォーク」を選ぶと、この文書を立体の回廊として歩けます。\`↑\` \`↓\`・ホイールで歩き、ドラッグで見回し、\`T\` で展示照明（Dark / Light）を切り替え、\`Esc\` で戻ります。
@@ -420,7 +427,7 @@ function buildExhibitEn(tones, byId, imgDir) {
     const e = POSTERS_EN[i];
     const file = x.file.replace('.svg', '.en.svg');
     writeArt(artDir, file, posterSvg(T(x.id), x.mode, { ...x.w, ...e, kicker: x.w.kicker, date: x.w.date, art: x.w.art }));
-    return exhibit(image(file, e.alt), label(x.no, e.name, T(x.id), e.note));
+    return exhibit(image(file, e.alt, e.name), label(x.no, e.name, T(x.id), e.note));
   }).join('\n\n');
   const seasonBlocks = SEASONS.map((s, i) => {
     const e = SEASONS_EN[i];
@@ -443,7 +450,7 @@ tags: ["Lucivo", "Color Museum", "Color Tones", "Museum Walk"]
 
 They say color has no right answer, yet every day we choose colors for someone. Here are no swatch lists, only posters, windows, and mountains painted with Lucivo's ${tones.length} tones. To choose is to leave something unchosen.
 
-![One white light splits into 20 tones through a prism](images/color-museum-prism.en.svg)
+![One white light splits into 20 tones through a prism](images/color-museum-prism.en.svg "“Prism of Light”")
 
 > [!NOTE]
 > Choose "Museum Walk" from the Present menu to walk this document as a 3D corridor. Walk with \`↑\` \`↓\` or the wheel, look around by dragging, switch the gallery lighting (Dark / Light) with \`T\`, and return with \`Esc\`.
