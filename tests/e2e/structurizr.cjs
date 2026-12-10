@@ -1229,7 +1229,7 @@ workspace "Deployment E2E" {
       await setDocument(page, bulkDirectiveMd);
       await page.waitForFunction(() => {
         const svg = document.querySelector('#standard-doc-container #diagram-frame-0 svg.lucivo-c4-svg');
-        return svg && svg.getAttribute('data-c4-view-key') === 'Containers' && (svg.textContent || '').includes('Order Worker');
+        return svg && svg.getAttribute('data-c4-view-key') === 'Containers' && /Order\s*Worker/.test(svg.textContent || '');
       }, null, { timeout: 30000 });
       await waitStructurizrReady(page);
       const bulkE2eState = await page.evaluate(() => {
@@ -1243,7 +1243,7 @@ workspace "Deployment E2E" {
         return {
           hasWarn,
           goStyledNodes,
-          hasUpdatedDesc: svgText.includes('Go コンテナ'),
+          hasUpdatedDesc: /Go\s*コンテナ/.test(svgText),
           hasUpdatedTech: svgText.includes('Kafka'),
           hasDashedEdge
         };
