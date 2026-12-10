@@ -286,7 +286,7 @@ async function testStageShow(browser) {
   await page.keyboard.press('Home');
   await pressUntil(page, () => document.querySelector('.is-scene.vs-tpl-points'));
   await page.keyboard.press('a');
-  await page.waitForTimeout(2900);
+  await page.waitForFunction(() => document.querySelectorAll('.is-scene .is-built').length >= 1, null, { timeout: 8000 }).catch(() => {});
   const autoBuild = await page.evaluate(builtCount);
   await page.keyboard.press('a');
   const autoOff = await page.evaluate(() => LucivoStage.showState().auto);
@@ -322,7 +322,7 @@ async function testStageShow(browser) {
   await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
   await page.keyboard.press('End');
   await page.keyboard.press('a');
-  await page.waitForTimeout(7400);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().index === 0 && LucivoStage.showState().autoLooped, null, { timeout: 15000 }).catch(() => {});
   const looped = await page.evaluate(() => LucivoStage.showState());
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
