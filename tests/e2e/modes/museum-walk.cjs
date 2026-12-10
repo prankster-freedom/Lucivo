@@ -1,4 +1,4 @@
-// ミュージアム・ウォーク（TC-PRESENTMODE-101〜117、FR-PRESENTMODE-001）のテスト。tests/e2e.cjs が tests/e2e/modes/ のファイルを自動で集める（ARC-PRESENTMODE-008）。
+// ミュージアム・ウォーク（TC-PRESENTMODE-101〜120、FR-PRESENTMODE-001）のテスト。tests/e2e.cjs が tests/e2e/modes/ のファイルを自動で集める（ARC-PRESENTMODE-008）。
 // 共通の品質（始められる・エラーがない・スマホの幅ではみ出さない・Esc で戻る）は present-modes.cjs の関門で確かめる。ここでは体験の核心だけを確かめる。
 // 確かめた場面のスクリーンショット（ゲラ）を SHOT_DIR に mw-*.png で残す（dtp の校正で使う）。
 const path = require('path');
@@ -871,6 +871,119 @@ async function testMuseumWalkFeatures(browser) {
   }
 }
 
+// TC-PRESENTMODE-120: 題名のある画像（作品）を、図と同じく広間の中央に額装して立てる。動く画像は、広間でも動く（#390）
+async function testMuseumWalkWorks(browser) {
+  const server = await startWebServer();
+  try {
+    // 画像は試験のサーバーの絶対 URL で書く（ページは /ja/ にあり、Web 版の配布物には samples/ がない。TC-PRESENTMODE-112 と同じ）
+    const poster = `${server.rootUrl}samples/images/color-museum/poster-tea.svg`;
+    const doc = [
+      '# 作品の広間',
+      '',
+      '導入の文。',
+      '',
+      '## 章',
+      '',
+      '### 作品',
+      '',
+      // 題名のある画像と、同じ段落に続く解説（解説は広間の先の壁へ）
+      `![冬の茶会 のポスター](${poster} "《冬の茶会》")`,
+      '<span>作品の解説の文。</span>',
+      '',
+      // 題名のない画像は、壁に掛ける
+      `![題名のない画像](${poster})`,
+      '',
+      // 画像より前に文字がある段落は、題名があっても作品にしない
+      `前に文字がある ![前置き](${poster} "前置きのある画像")`,
+      '',
+      '```mermaid',
+      'flowchart LR',
+      '  A[はじめ] --> B[つぎ]',
+      '```'
+    ].join('\n');
+    const page = await openWebPageWithSample(browser, server);
+    await setDocument(page, doc);
+    await start(page);
+    const wi = await info(page);
+    const halls = wi.sections.filter(s => s.name === 'hall');
+    const work = wi.exhibits.find(e => e.kind === 'work');
+    const workHall = work ? halls.find(h => h.from >= work.z && h.to <= work.z) : null;
+    // 題名のない画像は、壁の図（幅 1000px）。解説は、作品の広間と壁の図の間の、ふつうの本文（幅 660px）
+    const wallImage = wi.parts.find(p => p.kind === 'body' && p.w === 1000);
+    const commentary = workHall && wallImage ? wi.parts.filter(p => p.kind === 'body' && p.w === 660 && p.z < workHall.to && p.z > wallImage.z).length : 0;
+    await walkTo(page, workHall ? workHall.from - 200 : wi.start);
+    await waitMuseumSettled(page);
+    const stand = await page.evaluate(() => {
+      const frame = document.querySelector('#museum-walk .mw-fig-frame.mw-work');
+      const img = frame && frame.querySelector('img.mw-work-img');
+      if (!frame || !img) return null;
+      const fr = frame.getBoundingClientRect();
+      const ir = img.getBoundingClientRect();
+      return {
+        label: frame.dataset.label,
+        caption: (frame.querySelector('span') || { textContent: '' }).textContent,
+        src: img.getAttribute('src'),
+        loaded: img.complete && img.naturalWidth > 0,
+        layers: document.querySelectorAll('#museum-walk .mw-fig-layer').length,
+        inFrame: ir.left >= fr.left - 2 && ir.right <= fr.right + 2 && ir.top >= fr.top - 2 && ir.bottom <= fr.bottom + 2,
+        inView: ir.left >= 0 && ir.right <= innerWidth && ir.top >= 0 && ir.bottom <= innerHeight,
+        willChange: getComputedStyle(img).willChange
+      };
+    });
+    await shot(page, 'work-hall');
+    // 動く画像（SVG の CSS アニメーション）が、広間でも動く: 間を置いた 2 枚の画像が違う
+    const imgLoc = page.locator('#museum-walk .mw-work-img');
+    const frameA = await imgLoc.screenshot();
+    await page.waitForTimeout(900);
+    const frameB = await imgLoc.screenshot();
+    const moving = Buffer.compare(frameA, frameB) !== 0;
+    // T で外観を切り替えると、額縁が追従し、画像は元の src のまま
+    await page.keyboard.press('t');
+    await page.waitForFunction(() => document.querySelector('#museum-walk .mw-work.is-light'), null, { timeout: 15000 });
+    const light = await page.evaluate(() => document.querySelector('#museum-walk .mw-work-img').getAttribute('src'));
+    // 外観を替えた直後は、額縁の描き直し（タイルのラスタライズ）が間に合わず、ゲラの中央が抜けることがある。少し待ってから撮る
+    await page.waitForTimeout(1500);
+    await shot(page, 'work-hall-light');
+    const mw20Ok = halls.length === 2 && wi.exhibits.length === 2 && wi.exhibits.map(e => e.kind).join() === 'work,figure'
+      && !!work && work.caption === '《冬の茶会》' && work.label === 'EXHIBIT 01' && wi.exhibits[1].label === 'EXHIBIT 02'
+      && commentary === 1 && !!wallImage
+      && !!stand && stand.label === 'EXHIBIT 01' && stand.caption === '《冬の茶会》' && stand.src === poster && stand.loaded
+      && stand.inFrame && stand.inView && stand.willChange === 'transform'
+      && moving && light === poster;
+    // 最も軽い段階（4）では、動く画像を掛けず、大きさを抑えた静止画（<canvas>）にする（スマホで描き直しが間に合わないため）
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(id => !window.LucivoModes.get(id).info().active, MODE, { timeout: 15000 });
+    await page.evaluate(() => localStorage.setItem('lucivo-museum-walk-light', '4'));
+    await start(page);
+    const li = await info(page);
+    const lightHall = li.sections.filter(s => s.name === 'hall')[0];
+    await walkTo(page, lightHall.from - 200);
+    await page.waitForFunction(() => {
+      const c = document.querySelector('#museum-walk .mw-work canvas.mw-work-img');
+      return !!c && c.dataset.drawn === '1';
+    }, null, { timeout: 15000 });
+    const still = await page.evaluate(() => {
+      const c = document.querySelector('#museum-walk .mw-work canvas.mw-work-img');
+      const fr = c.closest('.mw-work').getBoundingClientRect();
+      const r = c.getBoundingClientRect();
+      const px = c.getContext('2d').getImageData(Math.floor(c.width / 2), Math.floor(c.height / 2), 1, 1).data;
+      return {
+        still: window.LucivoModes.get('museum-walk').info().render.still,
+        imgs: document.querySelectorAll('#museum-walk .mw-work img').length,
+        width: c.width, height: c.height, painted: px[3] > 0,
+        inFrame: r.left >= fr.left - 2 && r.right <= fr.right + 2 && r.top >= fr.top - 2 && r.bottom <= fr.bottom + 2
+      };
+    });
+    await shot(page, 'work-hall-still');
+    const stillOk = still.still === true && still.imgs === 0 && still.width > 0 && still.width <= 1200 && still.painted && still.inFrame;
+    record('TC-PRESENTMODE-120', mw20Ok && stillOk && page.consoleErrors.length === 0,
+      JSON.stringify({ exhibits: wi.exhibits, halls: halls.length, commentary, wallImage, stand, moving, light, still, errors: page.consoleErrors }));
+    await page.context().close();
+  } finally {
+    await server.close();
+  }
+}
+
 // 向き（yaw）が止まるまで待つ。向きは ease で少しずつ追いつくため
 // 実時間ではなくコマ（requestAnimationFrame）で待つ。並列で動かすとコマが遅くなり、実時間の間隔では
 // 1 コマも進まないうちに「止まった」と誤って判定するため。6 コマごとに比べ、3 回続けて変わらなければ止まったとみなす
@@ -1143,6 +1256,7 @@ module.exports = {
     { name: 'testMuseumWalkPinch', tcPrefix: ['TC-PRESENTMODE-116'], fn: testMuseumWalkPinch, timeoutMs: 180000 },
     { name: 'testMuseumWalk', tcPrefix: ['TC-PRESENTMODE-101', 'TC-PRESENTMODE-102', 'TC-PRESENTMODE-103', 'TC-PRESENTMODE-104', 'TC-PRESENTMODE-105', 'TC-PRESENTMODE-106', 'TC-PRESENTMODE-107', 'TC-PRESENTMODE-108', 'TC-PRESENTMODE-109', 'TC-PRESENTMODE-110'], fn: testMuseumWalk, timeoutMs: 420000 },
     { name: 'testMuseumWalkFeatures', tcPrefix: ['TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114', 'TC-PRESENTMODE-118', 'TC-PRESENTMODE-119'], fn: testMuseumWalkFeatures, timeoutMs: 240000 },
-    { name: 'testMuseumWalkLook', tcPrefix: ['TC-PRESENTMODE-115'], fn: testMuseumWalkLook, timeoutMs: 300000 }
+    { name: 'testMuseumWalkLook', tcPrefix: ['TC-PRESENTMODE-115'], fn: testMuseumWalkLook, timeoutMs: 300000 },
+    { name: 'testMuseumWalkWorks', tcPrefix: ['TC-PRESENTMODE-120'], fn: testMuseumWalkWorks, timeoutMs: 120000 }
   ]
 };
