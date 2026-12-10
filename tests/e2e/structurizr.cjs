@@ -788,7 +788,7 @@ workspace "Deployment E2E" {
         const makeFile = (name, text, type) => ({
           kind: 'file',
           name,
-          getFile: async () => new File([text], name, { type })
+          getFile: async () => new File([text], name, { type, lastModified: 1700000000000 })
         });
         const makeDir = (name, children) => ({
           kind: 'directory',
@@ -1096,7 +1096,7 @@ workspace "Deployment E2E" {
         const makeFile = (name, text, type) => ({
           kind: 'file',
           name,
-          getFile: async () => new File([text], name, { type })
+          getFile: async () => new File([text], name, { type, lastModified: 1700000000000 })
         });
         const makeDir = (name, children) => ({
           kind: 'directory',
@@ -1181,6 +1181,7 @@ workspace "Deployment E2E" {
         && includeState.f1RenderedSafe
         && page.consoleErrors.length === 0;
       record('TC-STRUCTURIZR-031', ok54, JSON.stringify({ includeState, errors: page.consoleErrors }));
+      await page.click('#btn-folder-close');
 
       // TC-STRUCTURIZR-032: !elements / !element / !relationships / !relationship 補助ディレクティブによる一括属性・スタイル反映
       const bulkDirectiveMd = [
