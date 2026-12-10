@@ -1196,6 +1196,99 @@ workspace "Manual Layout Spec" {
   const personRect = movedUserLayout.nodes[rtUser.element.id];
   assert.ok(personRect.height >= 128, `Person box height (${personRect.height}) accommodates silhouette and text`);
 
+  // 20. ドラッグ移動後の直交（Orthogonal）エッジ保持・未接続エッジ端点保持・Direct 指定時の直線維持
+  const assertAllSegmentsOrthogonal = (points, label) => {
+    assert.ok(points.length >= 2, `${label}: expected >= 2 points`);
+    for (let i = 0; i < points.length - 1; i++) {
+      const dx = Math.abs(points[i + 1].x - points[i].x);
+      const dy = Math.abs(points[i + 1].y - points[i].y);
+      assert.ok(
+        dx < 0.2 || dy < 0.2,
+        `${label}: segment ${i} is diagonal (${points[i].x},${points[i].y}) -> (${points[i + 1].x},${points[i + 1].y})`
+      );
+    }
+  };
+
+  const orthoDsl = `
+    workspace "OrthoDrag" {
+      model {
+        u = person "User"
+        web = softwareSystem "Web App"
+        api = softwareSystem "API"
+        db = softwareSystem "Database"
+        u -> web "Uses"
+        web -> api "Calls"
+        api -> db "Reads" "SQL" "DirectEdge"
+      }
+      views {
+        systemLandscape "Landscape" {
+          include *
+          autoLayout tb
+        }
+        styles {
+          relationship "DirectEdge" {
+            routing Direct
+          }
+        }
+      }
+    }
+  `;
+  const orthoWs = parseStructurizrDsl(orthoDsl);
+  const orthoViews = resolveAllStructurizrViews(orthoWs);
+  const orthoView = orthoViews[0];
+  const orthoAutoLayout = await computeViewLayout(orthoView, orthoWs.styles, elkEngine);
+  const orthoUser = orthoView.nodes.find(n => n.element.name === 'User');
+  const orthoWeb = orthoView.nodes.find(n => n.element.name === 'Web App');
+  const orthoApi = orthoView.nodes.find(n => n.element.name === 'API');
+  const orthoDb = orthoView.nodes.find(n => n.element.name === 'Database');
+  const uToWeb = orthoView.edges.find(e => e.sourceId === orthoUser.element.id && e.destinationId === orthoWeb.element.id);
+  const webToApi = orthoView.edges.find(e => e.sourceId === orthoWeb.element.id && e.destinationId === orthoApi.element.id);
+  const apiToDb = orthoView.edges.find(e => e.sourceId === orthoApi.element.id && e.destinationId === orthoDb.element.id);
+
+  // User を斜めにドラッグ移動しても、接続エッジ (u->web) は直角を保ち、未接続エッジ (web->api) は元の端点・折れ点を完全保持すること
+  const userStart = orthoAutoLayout.nodes[orthoUser.element.id];
+  const draggedOrtho = moveNodeInViewLayout(
+    orthoView,
+    orthoAutoLayout,
+    orthoUser.element.id,
+    { x: userStart.x + 185, y: userStart.y + 70 },
+    undefined,
+    orthoWs.styles
+  );
+  assertAllSegmentsOrthogonal(draggedOrtho.edges[uToWeb.id].points, 'u->web after diagonal drag');
+  assert.ok(draggedOrtho.edges[uToWeb.id].points.length >= 3, 'u->web has orthogonal bend points after diagonal drag');
+  assert.deepStrictEqual(
+    draggedOrtho.edges[webToApi.id].points,
+    orthoAutoLayout.edges[webToApi.id].points,
+    'unconnected edge preserves exact ELK endpoints and bends'
+  );
+
+  // Direct スタイル指定エッジに接続するノード (Database) を斜めに移動した場合は 2 点の直線のままになること
+  const dbStart = draggedOrtho.nodes[orthoDb.element.id];
+  const draggedDirect = moveNodeInViewLayout(
+    orthoView,
+    draggedOrtho,
+    orthoDb.element.id,
+    { x: dbStart.x + 210, y: dbStart.y + 85 },
+    undefined,
+    orthoWs.styles
+  );
+  assert.strictEqual(draggedDirect.edges[apiToDb.id].points.length, 2, 'Direct routing edge remains a 2-point straight segment');
+  assertAllSegmentsOrthogonal(draggedDirect.edges[uToWeb.id].points, 'u->web stays orthogonal after moving unrelated node');
+
+  // ドラッグ後の直交エッジが workspace.json 往復後も直交性を維持すること
+  const orthoJson = serializeStructurizrWorkspaceJson(orthoWs, orthoViews, { Landscape: draggedOrtho });
+  const orthoReloadWs = parseStructurizrDsl(orthoDsl);
+  const orthoReloadViews = resolveAllStructurizrViews(orthoReloadWs);
+  assert.strictEqual(applyWorkspaceJsonManualLayouts(orthoReloadWs, orthoReloadViews, orthoJson), 1);
+  const reloadedUToWeb = orthoReloadViews[0].edges.find(
+    e => e.description === 'Uses'
+  );
+  assertAllSegmentsOrthogonal(
+    orthoReloadViews[0].spec.manualLayout.edges[reloadedUToWeb.id].points,
+    'u->web after workspace.json round-trip'
+  );
+
   console.log('PASS: structurizr-core.test.cjs (all assertions passed)');
 }
 

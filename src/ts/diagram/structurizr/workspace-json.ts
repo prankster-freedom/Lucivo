@@ -386,7 +386,8 @@ export function buildViewLayoutFromJsonEntry(
 
   return assembleManualViewLayout(view, leafRects, edgeInputs, {
     normalizeOrigin: true,
-    minDimensions
+    minDimensions,
+    styles: workspace.styles
   });
 }
 
