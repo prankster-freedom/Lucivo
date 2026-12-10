@@ -56,7 +56,8 @@ export type PartKind = 'h3' | 'h3shadow' | 'body' | 'bullet' | 'plate' | 'aside'
 
 export interface Section { from: number; to: number; half: number; ceil: number; elev: number; name?: 'hall' | 'alcove'; }
 export interface GatePlan { z: number; no: string; title: string; sub?: string; cover?: boolean; }
-export interface StandPlan { z: number; label: string; caption: string; figure: number; }
+// 広間に立てるもの。図は figure（Outline.figures の添字）、画像の作品は work（Outline.works の添字）を持つ
+export interface StandPlan { z: number; label: string; caption: string; figure?: number; work?: number; }
 // small は、長い引用の銘板の文字を小さくするとき
 export interface PartPlan { kind: PartKind; side: 'L' | 'R'; z: number; y: number; w: number; html: string; label?: string; small?: boolean; }
 
@@ -112,6 +113,8 @@ export function layout(outline: Outline, measure: Measure): Plan {
   // 箇条書きの階段（直前の項目）
   let stair: null | { listId: number; z: number; y: number; h: number } = null;
   let figureCount = 0;
+  // 作品の説明の文は、作品の題名
+  const workTitle = (i: number) => (outline.works[i] ? outline.works[i].title : '');
 
   const put = (kind: PartKind, z: number, top: number, w: number, html: string, label?: string) => {
     parts.push({ kind, side: 'L', z, y: top, w, html, label });
@@ -223,14 +226,17 @@ export function layout(outline: Outline, measure: Measure): Plan {
           stair = { listId, z: colZ, y, h };
           y += h + L.stackGap;
         }
-      } else if (b.kind === 'figure') {
-        // 広間を開き、真ん中に立体図を立てる。広間の壁にはパーツを置かない
+      } else if (b.kind === 'figure' || b.kind === 'work') {
+        // 広間を開き、真ん中に立体図（図）または額装した作品（題名のある画像。DD-PRESENTMODE-023）を立てる。広間の壁にはパーツを置かない
         closeColumn();
         const from = Math.min(edge - L.hallBefore, rightEdge - 100);
         const to = from - L.hallLen;
         specials.push({ from, to, ...SHAPES.hall, elev: 0, name: 'hall' });
         figureCount++;
-        stands.push({ z: (from + to) / 2, label: `EXHIBIT ${String(figureCount).padStart(2, '0')}`, caption, figure: b.figure || 0 });
+        const label = `EXHIBIT ${String(figureCount).padStart(2, '0')}`;
+        const z = (from + to) / 2;
+        if (b.kind === 'work') stands.push({ z, label, caption: workTitle(b.work || 0), work: b.work || 0 });
+        else stands.push({ z, label, caption, figure: b.figure || 0 });
         edge = to;
         gap = L.hallAfter;
       } else if (b.kind === 'quote') {

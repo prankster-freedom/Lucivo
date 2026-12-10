@@ -23,6 +23,8 @@ interface ModeHost {
 }
 
 const APPEARANCE_KEY = 'lucivo-museum-walk-appearance';
+// 大きさの分からない作品（読み込めなかった画像）の、仮の大きさ（3:2 の横長）
+const WORK_FALLBACK = { width: 1200, height: 800 };
 
 function loadAppearance(): 'dark' | 'light' {
   try {
@@ -382,7 +384,12 @@ async function enter(host: ModeHost, opts: { appearance?: 'dark' | 'light' } = {
     S.figuresByAppearance = { [appearance]: initialFigs };
     // 描画の軽さの段階で、見える距離と床・天井の届く距離を決め、同時に描く面を減らす（#426）
     S.lightness = resolveLight();
-    S.refs = buildWorld(root, S.plan, initialFigs, appearance, RENDER_LEVELS[S.lightness]);
+    // 画像の作品は、割り付けの前に読み込んだ大きさで額縁を組む（読み込めなかったときは、横長の仮の大きさ。DD-PRESENTMODE-023）
+    const works = outline.works.map(w => {
+      const size = imageSizes.get(w.src);
+      return { src: w.src, alt: w.alt, width: size ? size.w : WORK_FALLBACK.width, height: size ? size.h : WORK_FALLBACK.height };
+    });
+    S.refs = buildWorld(root, S.plan, initialFigs, appearance, RENDER_LEVELS[S.lightness], works);
     buildChrome(root, en);
     S.panel = /museum-tune/.test(location.search + location.hash) ? buildPanel(root) : null;
 
@@ -461,6 +468,8 @@ function info() {
     sections: plan ? plan.sections.map(s => ({ name: s.name || 'passage', from: s.from, to: s.to, elev: s.elev })) : [],
     ramps: plan ? rampSpans(plan) : [],
     stands: plan ? plan.stands.length : 0,
+    // 広間に立てたもの（図は figure、題名のある画像は work。DD-PRESENTMODE-023）
+    exhibits: plan ? plan.stands.map(s => ({ kind: s.work !== undefined ? 'work' : 'figure', z: s.z, label: s.label, caption: s.caption })) : [],
     parts: plan ? plan.parts.map(p => ({ kind: p.kind, side: p.side, z: p.z, y: p.y, w: p.w, small: !!p.small })) : []
   };
 }

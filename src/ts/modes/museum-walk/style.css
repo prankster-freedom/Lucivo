@@ -190,6 +190,19 @@ html.is-museum-walk body { overflow: hidden; }
 }
 #museum-walk .mw-fig-frame.is-light::before { color: color-mix(in oklab, rgb(var(--tint)) 42%, #141720); }
 #museum-walk .mw-fig-frame.is-light span { border-top-color: rgba(24, 28, 36, .12); color: rgba(24, 28, 36, .86); }
+/* 画像の作品の額装（DTP-MWLK-050、#390）。図と同じ額縁に、画像を 1 枚だけ掛ける。
+   画像のまわりに細いマット（余白の線）を付け、題名は明朝体の銘板にする。
+   動く画像（SVG の CSS アニメーション、アニメーション WebP など）は、画像だけを別の層にして、額縁や壁を描き直さない（DTP-MWLK-070）。
+   軽い段階（3・4）の静止画（<canvas>）は、描き直さないため、別の層にしない */
+#museum-walk .mw-work-img {
+  position: absolute; display: block; object-fit: contain;
+  /* 背景が透明な画像でも、奥の門や文字が透けないよう、不透明な台紙を敷く */
+  background: #0b0e14;
+  box-shadow: 0 0 0 4px rgba(var(--tint), .28), 0 0 0 22px rgba(255, 255, 255, .05), 0 28px 64px rgba(0, 0, 0, .55);
+}
+#museum-walk img.mw-work-img { will-change: transform; }
+#museum-walk .mw-work span { font: 600 52px/1.2 "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; letter-spacing: .06em; }
+#museum-walk .mw-work.is-light .mw-work-img { background: #fbfaf6; box-shadow: 0 0 0 4px color-mix(in oklab, rgb(var(--tint)) 55%, #161922), 0 0 0 22px rgba(24, 28, 36, .05), 0 28px 64px rgba(36, 30, 20, .2); }
 #museum-walk .mw-fig-layer img { position: absolute; display: block; }
 #museum-walk .mw-fig-layer.is-nodes img { filter: drop-shadow(0 24px 32px rgba(0, 0, 0, .45)); }
 

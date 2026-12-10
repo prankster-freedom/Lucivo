@@ -1,7 +1,7 @@
 // Visualモードの DOM から、ミュージアム・ウォークで使う文書の構造を読み取る（DD-PRESENTMODE-012）。
 // 読むだけで、元の DOM は書き換えない。中身は複製し、id・ボタン・飾りを消してから使う。
 
-export type BlockKind = 'heading' | 'body' | 'bullet' | 'plate' | 'quote' | 'figure';
+export type BlockKind = 'heading' | 'body' | 'bullet' | 'plate' | 'quote' | 'figure' | 'work';
 
 export interface Block {
   kind: BlockKind;
@@ -13,6 +13,8 @@ export interface Block {
   listId?: number;
   // 図の番号（Outline.figures の添字）
   figure?: number;
+  // 作品の番号（Outline.works の添字）。html には作品の <img> を入れる（読み込みを待って大きさを測るため）
+  work?: number;
   // ページ割りで行の途中から分けた段落・項目の続き（data-pf-split。DD-VISUAL-104）。直前の同じ種類のブロックにつなげる
   joinPrev?: boolean;
 }
@@ -38,6 +40,9 @@ function pushBlocks(target: Block[], blocks: Block[], keepMark = false) {
 
 export interface Chapter { no: string; title: string; blocks: Block[]; }
 
+// 広間に立てる画像の作品（DD-PRESENTMODE-023）。src は文書の <img> の src 属性のまま
+export interface Work { src: string; title: string; alt: string; }
+
 export interface Outline {
   title: string;
   sub: string;
@@ -45,6 +50,7 @@ export interface Outline {
   intro: Block[];
   chapters: Chapter[];
   figures: SVGSVGElement[];
+  works: Work[];
 }
 
 // 取り出す要素。取り出した要素の中にある要素は、重ねて取り出さない
@@ -66,7 +72,34 @@ function hasContent(el: Element): boolean {
   return !!(el.textContent && el.textContent.trim()) || !!el.querySelector('img, svg, .katex, .lucivo-math');
 }
 
-function readBlocks(slab: Element, figures: SVGSVGElement[]): Block[] {
+// 段落が作品か（DD-PRESENTMODE-023）。段落の中の画像が 1 枚だけで、その画像に題名（Markdown の ![代替](URL "題名")）があり、
+// 画像より前に文字がないとき。画像の後ろの文字（作品の解説など）は rest に返す（広間の先の壁に置く）
+function readWork(p: Element): { work: Work; img: string; rest: string } | null {
+  if (p.hasAttribute('data-pf-split')) return null;
+  const imgs = p.querySelectorAll('img');
+  if (imgs.length !== 1) return null;
+  const img = imgs[0];
+  const title = (img.getAttribute('title') || '').trim();
+  const src = img.getAttribute('src') || '';
+  if (!title || !src) return null;
+  const copy = cleanClone(p);
+  const copyImg = copy.querySelector('img') as HTMLImageElement;
+  // 画像を包む要素（文字のないリンクなど）ごと外す
+  let holder: Element = copyImg;
+  while (holder.parentElement && holder.parentElement !== copy && !(holder.parentElement.textContent || '').trim()) holder = holder.parentElement;
+  const before = document.createRange();
+  before.setStart(copy, 0);
+  before.setEndBefore(holder);
+  if (before.toString().trim()) return null;
+  holder.remove();
+  // 画像の後ろの改行（<br>）と空白を除いた残りを、後ろの文字とする
+  const isBlank = (n: ChildNode) => (n.nodeType === Node.TEXT_NODE && !(n.textContent || '').trim()) || (n as Element).tagName === 'BR';
+  while (copy.firstChild && isBlank(copy.firstChild)) copy.firstChild.remove();
+  const rest = hasContent(copy) ? copy.innerHTML : '';
+  return { work: { src, title, alt: img.getAttribute('alt') || '' }, img: copyImg.outerHTML, rest };
+}
+
+function readBlocks(slab: Element, figures: SVGSVGElement[], works: Work[]): Block[] {
   const blocks: Block[] = [];
   const lists = new Map<Element, number>();
   const picked = Array.from(slab.querySelectorAll(PICK)).filter(el => {
@@ -99,6 +132,13 @@ function readBlocks(slab: Element, figures: SVGSVGElement[]): Block[] {
       pushBlocks(blocks, [{ kind: 'bullet', html: cleanClone(el).innerHTML, listId: lists.get(list), joinPrev: el.hasAttribute('data-pf-split') }], true);
     } else if (tag === 'P') {
       if (!hasContent(el)) continue;
+      const found = readWork(el);
+      if (found) {
+        works.push(found.work);
+        blocks.push({ kind: 'work', html: found.img, work: works.length - 1 });
+        if (found.rest) blocks.push({ kind: 'body', html: found.rest });
+        continue;
+      }
       pushBlocks(blocks, [{ kind: 'body', html: cleanClone(el).innerHTML, joinPrev: el.hasAttribute('data-pf-split') }], true);
     }
   }
@@ -119,13 +159,14 @@ export function readOutline(root: HTMLElement): Outline {
     sub: (hero?.querySelector('.vs-cover-deck')?.textContent || '').trim(),
     intro: [],
     chapters: [],
-    figures: []
+    figures: [],
+    works: []
   };
   let count = 0;
   // 冊子で追い込んだ章（ARC-VISUAL-014）は受けるページの中にあるが、文書の順のまま独立した章として読む
   wrap.querySelectorAll(':scope > .exhibition-slab, :scope > .exhibition-slab > .exhibition-slab.is-pf-tucked').forEach(slab => {
     const h2 = slab.querySelector('h2');
-    const blocks = readBlocks(slab, outline.figures);
+    const blocks = readBlocks(slab, outline.figures, outline.works);
     // 続きのページ（版面の比率で分けた章。ARC-VISUAL-012）は、直前の章の展示に足す。行の途中で分けた段落は 1 つに戻す
     if (slab.classList.contains('is-continuation')) {
       const prev = outline.chapters[outline.chapters.length - 1];

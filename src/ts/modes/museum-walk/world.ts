@@ -12,14 +12,18 @@ import type { FigureImages } from './figure';
 // tile: 壁・床・天井のタイル 1 枚の長さ。手前の 1〜2 枚は必ず描かれるため、距離を 1000px 未満に縮めても、タイルが 1000px のままでは、面積が減らない。
 // 最も軽い段階は、タイルを短くして、切り取る範囲を細かくする（枚数は増えるが、描く面積は減る）
 // 同時に描く面を減らし、描画のメモリが足りない端末で、門や壁の文字が欠けたり描かれなかったりするのを減らす（#421）
+// still: 広間の作品（題名のある画像）を、動く画像のまま掛けず、大きさを抑えた 1 枚の静止画（<canvas>）にして掛ける。
+// 動く画像は毎コマ描き直され、スマホでは描き直しが間に合わず、画像の大半が描かれなかったため（#390）
 export type LightLevel = 1 | 2 | 3 | 4;
-export interface RenderLevel { fog0: number; fog1: number; flat: number; tile: number; }
+export interface RenderLevel { fog0: number; fog1: number; flat: number; tile: number; still: boolean; }
 export const RENDER_LEVELS: Record<LightLevel, RenderLevel> = {
-  1: { fog0: 900, fog1: 7000, flat: 7000, tile: 1000 },
-  2: { fog0: 750, fog1: 5000, flat: 5000, tile: 1000 },
-  3: { fog0: 450, fog1: 2500, flat: 1500, tile: 1000 },
-  4: { fog0: 300, fog1: 1800, flat: 900, tile: 500 }
+  1: { fog0: 900, fog1: 7000, flat: 7000, tile: 1000, still: false },
+  2: { fog0: 750, fog1: 5000, flat: 5000, tile: 1000, still: false },
+  3: { fog0: 450, fog1: 2500, flat: 1500, tile: 1000, still: true },
+  4: { fog0: 300, fog1: 1800, flat: 900, tile: 500, still: true }
 };
+// 静止画にした作品の、画素の幅の上限（px）。画面の画素密度によらず、描く面積とメモリを抑える
+const STILL_MAX_PX = 1200;
 let FOG0 = RENDER_LEVELS[1].fog0;
 let FOG1 = RENDER_LEVELS[1].fog1;
 let FLAT = RENDER_LEVELS[1].flat;
@@ -220,7 +224,10 @@ function fitTitle(title: HTMLElement, start: number): void {
   }
 }
 
-export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[], figureAppearance: 'dark' | 'light', render: RenderLevel = RENDER_LEVELS[1]): WorldRefs {
+// 広間に立てる画像の作品（DD-PRESENTMODE-023）。width / height は画像の内在の大きさ（読み込めなかったときは仮の大きさ）
+export interface WorkImage { src: string; alt: string; width: number; height: number; }
+
+export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[], figureAppearance: 'dark' | 'light', render: RenderLevel = RENDER_LEVELS[1], works: WorkImage[] = []): WorldRefs {
   FOG0 = render.fog0;
   FOG1 = render.fog1;
   FLAT = render.flat;
@@ -308,11 +315,36 @@ export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[
   const isEnDoc = typeof document !== 'undefined' && document.documentElement.lang === 'en';
   const stands: StandRef[] = [];
   plan.stands.forEach(s => {
-    const fig = figures[s.figure];
-    if (!fig) return;
-    const g = standGeometry(fig);
     const elev = sectionAt(plan, s.z).elev;
     const tint = tintAt(plan, s.z);
+    // 画像の作品は、額縁の中に 1 枚で掛ける（線とノードの層に分けない。動く画像も、そのまま動く。DTP-MWLK-050）
+    if (s.work !== undefined) {
+      const work = works[s.work];
+      if (!work) return;
+      const g = standGeometry(work);
+      const frame = el(`mw-stand mw-fig-frame mw-work is-${figureAppearance}`, world);
+      frame.dataset.label = s.label;
+      // 軽い段階（still）では、動く画像を掛けず、1 枚の静止画にする（DTP-MWLK-070）
+      const pic = render.still ? stillWork(work, g.iw, g.ih) : document.createElement('img');
+      if (pic instanceof HTMLImageElement) {
+        pic.src = work.src;
+        pic.alt = work.alt;
+        pic.decoding = 'async';
+      }
+      pic.classList.add('mw-work-img');
+      pic.style.cssText = `left:${STAND.padX * 2}px;top:${STAND.padTop * 2}px;width:${g.iw * 2}px;height:${g.ih * 2}px`;
+      frame.appendChild(pic);
+      const caption = document.createElement('span');
+      caption.textContent = s.caption;
+      frame.appendChild(caption);
+      frame.style.cssText = `transform:${standLayerTransform(g, s.z, 0, elev)};width:${g.fw * 2}px;height:${g.fh * 2}px;--tint:${tint}`;
+      stands.push({ el: frame, z: s.z, baseZ: s.z, dz: 0, elev, key: -1, frame: true, figure: -1 });
+      return;
+    }
+    const figure = s.figure ?? -1;
+    const fig = figures[figure];
+    if (!fig) return;
+    const g = standGeometry(fig);
     if (fig.isEmotionMap) {
       const boxW = 360, boxH = 240, boxD = 340;
       const cube = el(`mw-stand mw-emotion-cube is-${figureAppearance}`, world);
@@ -352,12 +384,12 @@ export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[
         node.style.cssText = `transform:translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,${pz.toFixed(1)}px)`;
         node.innerHTML = `<i style="background:radial-gradient(circle at 32% 28%,#fff 0%,${t.c2} 28%,${t.c1} 74%,rgba(10,15,28,.88) 100%);box-shadow:0 0 26px ${t.c2}88"></i><b>${isEnDoc ? t.en : t.ja}</b>`;
       });
-      stands.push({ el: cube, z: s.z, baseZ: s.z, dz: 0, elev, key: -1, frame: true, figure: s.figure });
+      stands.push({ el: cube, z: s.z, baseZ: s.z, dz: 0, elev, key: -1, frame: true, figure });
       return;
     }
     const place = (node: HTMLElement, dz: number, role?: 'lines' | 'nodes' | 'all', img?: HTMLImageElement) => {
       node.style.cssText = `transform:${standLayerTransform(g, s.z, dz, elev)};width:${g.fw * 2}px;height:${g.fh * 2}px;--tint:${tint}`;
-      stands.push({ el: node, z: s.z + dz, baseZ: s.z, dz, elev, key: -1, frame: dz === 0, figure: s.figure, role, img });
+      stands.push({ el: node, z: s.z + dz, baseZ: s.z, dz, elev, key: -1, frame: dz === 0, figure, role, img });
     };
     const frame = el(`mw-stand mw-fig-frame is-${figureAppearance}`, world);
     frame.dataset.label = s.label;
@@ -430,7 +462,28 @@ export function perspectiveFor(fov: number, width: number): number {
   return fov * clamp(width / 1290, 0.45, 1);
 }
 
-function standGeometry(fig: FigureImages): { iw: number; ih: number; fw: number; fh: number; x: number; top: number } {
+// 作品を 1 枚の静止画（<canvas>）にする。画素は、表示の大きさ（iw × ih）を基準に、画面の画素密度（2 倍まで）を掛け、
+// 幅 STILL_MAX_PX までに抑える。画像を読み込めたら 1 度だけ描く（動く画像は、描いた時点の 1 コマになる）
+function stillWork(work: WorkImage, iw: number, ih: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  const k = Math.min(Math.min(2, window.devicePixelRatio || 1), STILL_MAX_PX / iw);
+  canvas.width = Math.max(1, Math.round(iw * k));
+  canvas.height = Math.max(1, Math.round(ih * k));
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', work.alt);
+  const img = new Image();
+  img.decoding = 'async';
+  const draw = () => {
+    const ctx = canvas.getContext('2d');
+    if (ctx && img.naturalWidth > 0) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.dataset.drawn = '1';
+  };
+  img.addEventListener('load', draw, { once: true });
+  img.src = work.src;
+  return canvas;
+}
+
+function standGeometry(fig: { width: number; height: number }): { iw: number; ih: number; fw: number; fh: number; x: number; top: number } {
   const k = Math.min(STAND.maxW / fig.width, STAND.maxH / fig.height);
   const iw = fig.width * k;
   const ih = fig.height * k;
