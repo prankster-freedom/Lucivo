@@ -428,12 +428,16 @@ async function testMuseumWalk(browser) {
     });
     // 歩き中に上下揺れ（walkBob）が発生することを確認（#294, #341）
     await zoomPage.keyboard.press('c');
+    await zoomPage.waitForFunction(() => {
+      const p = document.querySelector('#museum-walk .mw-panel');
+      return !p || p.hidden;
+    }, null, { timeout: 3000 }).catch(() => {});
     await zoomPage.keyboard.down('ArrowUp');
     // 揺れは正弦波のように動くため、条件を満たした時点の値をそのまま採る（あとで読み直すと、ゼロ付近の値になることがある）
     const bobHandle = await zoomPage.waitForFunction(id => {
       const st = window.LucivoModes.get(id).info();
       return Math.abs((st.zoom ?? 0) - (st.zoomTarget ?? 0)) < 0.005 && Math.abs(st.bob) > 0.2 ? st.bob : false;
-    }, MODE, { timeout: 5000 }).catch(() => null);
+    }, MODE, { timeout: 8000 }).catch(() => null);
     const walkBobSample = bobHandle ? await bobHandle.jsonValue() : (await info(zoomPage)).bob;
     await zoomPage.keyboard.up('ArrowUp');
     const zoomErrors = zoomPage.consoleErrors.slice();

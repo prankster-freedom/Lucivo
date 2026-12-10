@@ -259,7 +259,7 @@ async function testFolder(browser) {
   await page.click('#folder-search-results .folder-search-item[data-path="specs/02-detail.md"]');
   await page.waitForFunction(() => document.title === '02-detail.md - Lucivo');
   await waitRendered(page);
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.getElementById('preview-scroll').scrollTop > 0, null, { timeout: 5000 }).catch(() => {});
 
   const fastJumpState = await page.evaluate(() => {
     const std = document.getElementById('standard-doc-container');
