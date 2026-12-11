@@ -2,6 +2,12 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.4.0 (2026-12-11)
+
+- feat(museum-walk): Added support for framing and displaying titled images as centerpiece exhibits in Museum Walk halls
+- feat(diagram): Added support for local `!include` (including `!docs` / `!adrs`) when opening a folder, as well as `!elements` / `!relationships` bulk directives in Structurizr DSL
+- fix(diagram): Fixed an issue where orthogonal arrows turned into diagonal straight lines when dragging elements in Structurizr DSL diagrams
+
 ## 1.3.0 (2026-12-10)
 
 - feat(diagram): Added support for dragging elements to adjust layout directly in Structurizr DSL diagrams, as well as saving and reloading custom positions

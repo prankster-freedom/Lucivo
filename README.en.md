@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4 model"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.3.0`
+- **Version**: `1.4.0`
 - **Language**: [日本語](README.md) | English
 
 Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diagrams, and C4 model diagrams written in Structurizr DSL. Simply open a local Markdown file to switch instantaneously between two viewing modes: a **lightweight specification layout for reading** and an **exhibition- and presentation-grade layout for showcasing**.
@@ -235,11 +235,13 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.4.0 (2026-12-11)
+
+- feat(museum-walk): Added support for framing and displaying titled images as centerpiece exhibits in Museum Walk halls
+- feat(diagram): Added support for local `!include` (including `!docs` / `!adrs`) when opening a folder, as well as `!elements` / `!relationships` bulk directives in Structurizr DSL
+- fix(diagram): Fixed an issue where orthogonal arrows turned into diagonal straight lines when dragging elements in Structurizr DSL diagrams
+
 ### 1.3.0 (2026-12-10)
 
 - feat(diagram): Added support for dragging elements to adjust layout directly in Structurizr DSL diagrams, as well as saving and reloading custom positions
 - feat(workspace): Added syntax highlighting for headings, links, and other Markdown syntax in the editor, along with a color picker for applying text colors and color codes
-
-### 1.2.2 (2026-12-07)
-
-- feat(file-io): Removed filename suffixes from bundled sample items in the Open menu, renamed them to clearer purpose-based labels ("Visual Mode Effects Sample", "Beginner Markdown / Mermaid Notation Sample"), and split the extended notation sample by topic under an expandable "Advanced & Detailed Notation Samples" submenu

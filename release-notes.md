@@ -2,6 +2,12 @@
 
 Lucivo の全版のリリースノートです。最新の 2 版は [README.md](README.md#リリースノート) にも載せています。（[English](release-notes.en.md)）
 
+## 1.4.0（2026-12-11）
+
+- feat(museum-walk): 題名のある画像を、作品として広間の中央に額装して立てられるようにしました
+- feat(diagram): Structurizr DSL で、フォルダを開いた際のローカル `!include`（`!docs` / `!adrs` を含む）と `!elements` / `!relationships` 補助ディレクティブに対応しました
+- fix(diagram): Structurizr DSL の図で要素をドラッグした際、直角折れ線の矢印が斜め直線に崩れる不具合を修正しました
+
 ## 1.3.0（2026-12-10）
 
 - feat(diagram): Structurizr DSL の図で要素をドラッグして配置を調整できるようになり、調整した配置の保存や再読み込みにも対応しました
