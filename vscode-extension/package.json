@@ -1,0 +1,74 @@
+{
+  "name": "lucivo",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.0.0-dev",
+  "publisher": "prankster-freedom",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/prankster-freedom/Lucivo.git"
+  },
+  "homepage": "https://prankster-freedom.github.io/Lucivo/",
+  "bugs": {
+    "url": "https://github.com/prankster-freedom/Lucivo/issues"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "mermaid",
+    "preview",
+    "presentation",
+    "plantuml"
+  ],
+  "main": "./out/extension.js",
+  "l10n": "./l10n",
+  "contributes": {
+    "commands": [
+      {
+        "command": "lucivo.showPreviewToSide",
+        "title": "%command.showPreviewToSide%",
+        "category": "Lucivo",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "lucivo.showPreview",
+        "title": "%command.showPreview%",
+        "category": "Lucivo"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "lucivo.showPreviewToSide",
+          "when": "editorLangId == markdown && !notebookEditorFocused",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "lucivo.showPreviewToSide",
+          "when": "resourceLangId == markdown",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "lucivo.showPreviewToSide",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "lucivo.showPreview",
+          "when": "editorLangId == markdown"
+        }
+      ]
+    }
+  }
+}

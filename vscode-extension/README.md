@@ -1,0 +1,58 @@
+# Lucivo Markdown Presenter for VS Code
+
+[English](#english) | [日本語](#日本語)
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/doc/images/readme/visual-cover.en.png" alt="Lucivo Visual Mode" width="49%">
+  <img src="https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/doc/images/readme/visual-cards.en.png" alt="Lucivo Visual Mode cards" width="49%">
+</p>
+
+## English
+
+Preview the Markdown file you are editing in [Lucivo](https://github.com/prankster-freedom/Lucivo), the exhibition-grade Markdown viewer, without leaving VS Code.
+
+### Usage
+
+1. Open a Markdown file (`.md`).
+2. Click the **Open Preview to the Side** button in the editor title bar, or run **Lucivo: Open Preview to the Side** from the Command Palette. You can also right-click a Markdown file in the Explorer.
+3. The preview follows the active Markdown editor and updates as you type.
+
+- Switch between **Fast Mode** (specification layout) and **Visual Mode** (exhibition layout), styles, color tones, and stage presentations in the preview toolbar.
+- Relative image paths are resolved from the Markdown file's folder. Clicking a relative link to another `.md` file opens it in the editor.
+
+### Features
+
+The VS Code edition offers the same features as the Standalone Edition (ZIP): Markdown, Mermaid, PlantUML (use case diagrams), KaTeX math, Visual Mode and stage presentations. Web-only features (Structurizr C4 diagrams, Museum Walk and other Web-first presentation modes, style-specific heading fonts) are not included.
+
+### Privacy
+
+The preview runs entirely inside VS Code. It does not collect usage data and does not send your documents anywhere. It only loads images that your document itself references from the internet.
+
+### License
+
+MIT. Third-party licenses are listed in `media/app/THIRD_PARTY_LICENSES.txt` in the extension and in "About Lucivo" in the preview.
+
+## 日本語
+
+編集中の Markdown を、展示品質の Markdown ビューアー [Lucivo](https://github.com/prankster-freedom/Lucivo) で、VS Code の中でプレビューします。
+
+### 使い方
+
+1. Markdown ファイル（`.md`）を開きます。
+2. エディタ右上の **プレビューを横に開く** ボタンを押すか、コマンドパレットで **Lucivo: プレビューを横に開く** を実行します。エクスプローラーで Markdown ファイルを右クリックしても開けます。
+3. プレビューは表示中の Markdown のエディタに追従し、入力に合わせて更新されます。
+
+- プレビューの上部で、**高速モード**（仕様書レイアウト）と **Visualモード**（展示レイアウト）、スタイル、トーン、ステージ発表を切り替えられます。
+- 相対パスの画像は Markdown ファイルのフォルダを基準に表示します。他の `.md` への相対パスのリンクを押すと、エディタで開きます。
+
+### 機能
+
+VS Code 版の機能は、スタンドアロン版（ZIP）と同じです（Markdown・Mermaid・PlantUML（ユースケース図）・KaTeX 数式・Visualモード・ステージ発表）。Web 版限定の機能（Structurizr の C4 モデル図、ミュージアム・ウォークなど Web 版先行の発表モード、スタイル別の見出し書体）は含みません。
+
+### プライバシー
+
+プレビューは VS Code の中だけで動きます。利用状況を計測せず、文書をどこへも送りません。インターネットから読み込むのは、文書の中で参照している画像だけです。
+
+### ライセンス
+
+MIT。第三者ライセンスは、拡張の `media/app/THIRD_PARTY_LICENSES.txt` と、プレビューの「Lucivo について」に記載しています。

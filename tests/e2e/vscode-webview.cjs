@@ -1,0 +1,131 @@
+// VS Code 拡張版の Webview の中の Lucivo（テスト仕様: doc/4.test_spec/delivery.md TC-DELIVERY-027・028）。
+// 実際の Webview と同じく、アセットと文書を https: の URL から配り、拡張と同じ HTML（<base>・CSP）で開く。
+// acquireVsCodeApi は、送ったメッセージを記録する代わりのものにする（実機の確認は tests/vscode-extension/）
+const path = require('path');
+const fs = require('fs');
+const { ROOT_DIR, SHOT_DIR, record } = require('./helpers.cjs');
+const { buildWebviewHtml } = require('../../vscode-extension/src/webview-html.cjs');
+
+const ORIGIN = 'https://lucivo-webview.test';
+const APP_DIR = path.join(ROOT_DIR, 'vscode-extension', 'media', 'app');
+const DOCS_DIR = path.join(ROOT_DIR, 'tests', 'vscode-extension', 'fixtures', 'docs');
+const CONTENT_TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json', '.md': 'text/markdown', '.txt': 'text/plain' };
+
+function serveFile(route, baseDir, relPath) {
+  const file = path.join(baseDir, decodeURIComponent(relPath));
+  if (!file.startsWith(baseDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: '' });
+  return route.fulfill({ status: 200, body: fs.readFileSync(file), contentType: CONTENT_TYPES[path.extname(file)] || 'application/octet-stream' });
+}
+
+async function openWebview(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  const external = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const html = buildWebviewHtml(fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8'), { baseUri: `${ORIGIN}/app/`, cspSource: ORIGIN });
+  await ctx.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== ORIGIN) {
+      external.push(url.href);
+      return route.abort();
+    }
+    if (url.pathname === '/webview.html') return route.fulfill({ status: 200, body: html, contentType: 'text/html' });
+    if (url.pathname.startsWith('/app/')) return serveFile(route, APP_DIR, url.pathname.slice('/app/'.length));
+    if (url.pathname.startsWith('/docs/')) return serveFile(route, DOCS_DIR, url.pathname.slice('/docs/'.length));
+    return route.fulfill({ status: 404, body: '' });
+  });
+  await page.addInitScript(() => {
+    window.__vscodeMessages = [];
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', e => window.__cspViolations.push(`${e.violatedDirective} ${e.blockedURI}`));
+    window.acquireVsCodeApi = () => ({ postMessage: message => window.__vscodeMessages.push(message) });
+  });
+  await page.goto(`${ORIGIN}/webview.html`);
+  return { ctx, page, errors, external };
+}
+
+async function postDocument(page, fileName) {
+  const text = fs.readFileSync(path.join(DOCS_DIR, fileName), 'utf8');
+  await page.evaluate(([text, fileName, baseUrl]) => {
+    window.postMessage({ type: 'document', text, fileName, baseUrl }, '*');
+  }, [text, fileName, `${ORIGIN}/docs/${fileName}`]);
+}
+
+async function testVscodeWebview(browser) {
+  if (!fs.existsSync(path.join(APP_DIR, 'index.html'))) {
+    record('TC-DELIVERY-027', false, 'vscode-extension/media/app/ がありません（node tools/build-app.cjs --prod --channel vscode）');
+    record('TC-DELIVERY-028', false, 'vscode-extension/media/app/ がありません');
+    return;
+  }
+  const { ctx, page, errors, external } = await openWebview(browser);
+  try {
+    await page.waitForFunction(() => window.__vscodeMessages.some(m => m.type === 'ready'), null, { timeout: 20000 });
+    await postDocument(page, 'sample.md');
+    await page.waitForFunction(() => document.querySelector('#standard-doc-container svg[id^="mermaid"], #standard-doc-container .diagram-card svg')
+      && window.__vscodeMessages.some(m => m.type === 'rendered'), null, { timeout: 30000 });
+    await page.waitForFunction(() => {
+      const img = document.querySelector('#preview-scroll img[alt="ロゴ"]');
+      return img && img.complete && img.naturalWidth > 0;
+    }, null, { timeout: 10000 }).catch(() => {});
+
+    // TC-DELIVERY-027: 文書を受け取って描き、相対パスの画像を文書の URL を基準に読み、CSP の違反とエラーを起こさない
+    const render = await page.evaluate(() => {
+      const img = document.querySelector('#preview-scroll img[alt="ロゴ"]');
+      const rendered = window.__vscodeMessages.filter(m => m.type === 'rendered').pop();
+      return {
+        h1: document.querySelector('#preview-scroll h1')?.textContent.trim(),
+        mermaid: Boolean(document.querySelector('#standard-doc-container svg[id^="mermaid"], #standard-doc-container .diagram-card svg')),
+        imgSrc: img ? img.getAttribute('src') : null,
+        imgLoaded: Boolean(img && img.naturalWidth > 0),
+        rendered,
+        title: document.title,
+        csp: window.__cspViolations
+      };
+    });
+    record('TC-DELIVERY-027',
+      render.h1 === 'VS Code 拡張版の確認' && render.mermaid && render.imgLoaded
+        && render.imgSrc === 'https://lucivo-webview.test/docs/images/logo.svg'
+        && render.rendered && render.rendered.headingCount === 3
+        && render.csp.length === 0 && errors.length === 0 && external.length === 0,
+      JSON.stringify({ ...render, errors: errors.slice(0, 5), external: external.slice(0, 5) }));
+
+    fs.mkdirSync(SHOT_DIR, { recursive: true });
+    await page.screenshot({ path: path.join(SHOT_DIR, 'vscode-webview.png') });
+
+    // TC-DELIVERY-028: ファイル操作・保存・Lucivo 側のエディタ・更新確認・計測の設定を出さず、相対パスの .md へのリンクは拡張へ渡す
+    const hidden = await page.evaluate(() => {
+      const shown = id => {
+        const el = document.getElementById(id);
+        return Boolean(el) && getComputedStyle(el).display !== 'none' && !el.hidden;
+      };
+      return {
+        openMenu: shown('open-menu-wrap'),
+        mobileFile: shown('mobile-file-wrap'),
+        saveMenu: shown('save-menu-wrap'),
+        editor: shown('pane-editor'),
+        viewPills: shown('desktop-view-pills'),
+        update: shown('header-update-wrap'),
+        analytics: shown('setting-analytics-section'),
+        preview: shown('pane-preview'),
+        channel: document.documentElement.getAttribute('data-channel')
+      };
+    });
+    await page.click('#preview-scroll a[href="other.md"]');
+    await page.waitForFunction(() => window.__vscodeMessages.some(m => m.type === 'openLink'), null, { timeout: 5000 }).catch(() => {});
+    const link = await page.evaluate(() => ({
+      message: window.__vscodeMessages.find(m => m.type === 'openLink') || null,
+      h1: document.querySelector('#preview-scroll h1')?.textContent.trim()
+    }));
+    const allHidden = !hidden.openMenu && !hidden.mobileFile && !hidden.saveMenu && !hidden.editor && !hidden.viewPills && !hidden.update && !hidden.analytics;
+    record('TC-DELIVERY-028',
+      hidden.channel === 'vscode' && hidden.preview && allHidden
+        && link.message && link.message.href === 'other.md' && link.h1 === 'VS Code 拡張版の確認',
+      JSON.stringify({ hidden, link }));
+  } finally {
+    await ctx.close();
+  }
+}
+
+module.exports = { testVscodeWebview };

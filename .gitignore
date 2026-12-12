@@ -17,6 +17,13 @@ work/
 # スタンドアロン版のビルド出力（tools/build-app.cjs --channel standalone）
 dist/
 
+# VS Code 拡張版のビルド出力（tools/build-vscode-extension.cjs。doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-014・015）
+/vscode-extension/media/
+/vscode-extension/out/
+/vscode-extension/.vscode-test/
+/dist-vscode/
+*.vsix
+
 # エディタのローカル設定
 .vscode/
 modern-web-guidance
