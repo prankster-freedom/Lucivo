@@ -10,15 +10,24 @@ const appVersion = (process.env.LUCIVO_VERSION_OVERRIDE || '').trim() || version
 const isProd = process.argv.includes('--prod');
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-// 配布先（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-010）。web は public/ に出す（既定）。standalone は public/ を dist/ に写し、ビルドの出力だけを dist/ に上書きする
+// 配布先（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-010・014）。web は public/ に出す（既定）。standalone は public/ を dist/ に写し、ビルドの出力だけを dist/ に上書きする。
+// vscode（VS Code 拡張版の Webview）は standalone と同じ機能の選び方で vscode-extension/media/app/ に出す
+const CHANNELS = ['web', 'standalone', 'vscode'];
 const channelIndex = process.argv.indexOf('--channel');
 const channel = channelIndex === -1 ? 'web' : process.argv[channelIndex + 1];
-if (channel !== 'web' && channel !== 'standalone') {
-  console.error('Unknown channel: ' + channel + ' (use web or standalone)');
+if (!CHANNELS.includes(channel)) {
+  console.error('Unknown channel: ' + channel + ' (use ' + CHANNELS.join(', ') + ')');
   process.exit(1);
 }
+// public/ を写して作る配布先（web 以外）。機能の選び方はどちらも standalone と同じ
+const isPackaged = channel !== 'web';
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
-const OUT_DIR = channel === 'standalone' ? path.join(ROOT_DIR, 'dist') : PUBLIC_DIR;
+const OUT_DIRS = {
+  web: PUBLIC_DIR,
+  standalone: path.join(ROOT_DIR, 'dist'),
+  vscode: path.join(ROOT_DIR, 'vscode-extension', 'media', 'app')
+};
+const OUT_DIR = OUT_DIRS[channel];
 // ビルドの出力（コミットしない。doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-001）の public/ からの相対パス（POSIX 区切り）。
 // standalone は、これ以外のファイル（コミットするファイル）だけを public/ から写し、出力は dist/ にビルドで作る
 // index.html・ja/・en/ は、ひな形 src/index.html から作る（ARC-DELIVERY-009）
@@ -50,7 +59,7 @@ const STYLE_FONT_SPECS = [
 // web は全部、standalone は stage: "all"（スタンドアロン版にも展開したもの）だけ。ビルドするモードも、本体に埋め込む表も、この絞った表で決める
 const MODES_DIR = path.join(ROOT_DIR, 'src', 'ts', 'modes');
 const ALL_MODES = require(path.join(MODES_DIR, 'modes.json'));
-const MODES = ALL_MODES.filter(mode => channel === 'web' || mode.stage === 'all');
+const MODES = ALL_MODES.filter(mode => !isPackaged || mode.stage === 'all');
 
 // 本体と同じく起動時に読む部品（光の演出）。Visualモードに初めて入ったときに読み込む
 const STAGE_MODE_ENTRIES = [
@@ -147,7 +156,7 @@ function buildStyleFonts() {
 async function build() {
   const start = Date.now();
   console.log(`Building app (${channel}, ${isProd ? 'production' : 'development'})...`);
-  if (channel === 'standalone') copyPublicToStandalone();
+  if (isPackaged) copyPublicToStandalone();
   else buildStyleFonts();
   cleanModeOutputs();
   // web は言語別のページと転送用のページ、standalone は計測のスニペットを除いた 1 つの index.html（ARC-DELIVERY-009、NFR-008）
@@ -171,6 +180,8 @@ async function build() {
       outfile: path.join(OUT_DIR, 'js', 'app.js'),
       define: {
         __LUCIVO_VERSION__: JSON.stringify(appVersion),
+        // 配布先（web / standalone / vscode）。vscode のときだけ VS Code との受け渡しを動かす（ARC-DELIVERY-014）
+        __LUCIVO_CHANNEL__: JSON.stringify(channel),
         // この配布先で発表のドロップダウンに出すモード（stage は配布先で決まったあとは要らない）
         __LUCIVO_PRESENT_MODES__: JSON.stringify(MODES.map(({ id, label, labelEn }) => ({ id, label, labelEn }))),
         // Web 版のみスタイル別の見出し書体を遅延読み込みする（#218）
@@ -178,7 +189,7 @@ async function build() {
         // Web 版のみ Structurizr（C4 モデル）描画を有効化する（FR-STRUCTURIZR-001, ARC-STRUCTURIZR-002）
         __LUCIVO_STRUCTURIZR__: JSON.stringify(channel === 'web'),
         // standalone だけがサンプルを同梱する。Web 版は GitHub 上のサンプルを読む（ARC-DELIVERY-007）
-        __LUCIVO_BUNDLED_SAMPLES__: JSON.stringify(channel === 'standalone'),
+        __LUCIVO_BUNDLED_SAMPLES__: JSON.stringify(isPackaged),
         __LUCIVO_SAMPLES_REF__: JSON.stringify((process.env.LUCIVO_SAMPLES_REF || '').trim() || 'main')
       }
     }),
@@ -227,7 +238,7 @@ async function build() {
   ));
 
   // file:// 直開き用の同梱サンプルのデータ（コミットしない出力）。Web 版は同梱しないため、前回のビルドの残りも消す
-  if (channel === 'standalone') {
+  if (isPackaged) {
     buildSamplesData(OUT_DIR);
   } else {
     fs.rmSync(path.join(OUT_DIR, 'samples', 'samples-data.js'), { force: true });

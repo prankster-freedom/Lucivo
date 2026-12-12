@@ -90,7 +90,9 @@ export function setupAmbientEffectsToggle(): void {
 export function setupAnalyticsOptOutToggle(): void {
   const section = document.getElementById('setting-analytics-section');
   if (!section) return;
-  const isWeb = typeof window !== 'undefined' && window.location && window.location.protocol !== 'file:';
+  // VS Code 拡張版（Webview は file: ではない）も計測コードを持たないため、配布先でも判定する（ARC-DELIVERY-014）
+  const isPackagedChannel = typeof __LUCIVO_CHANNEL__ !== 'undefined' && __LUCIVO_CHANNEL__ !== 'web';
+  const isWeb = !isPackagedChannel && typeof window !== 'undefined' && window.location && window.location.protocol !== 'file:';
   section.hidden = !isWeb;
   if (!isWeb) return;
 

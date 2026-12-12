@@ -1,6 +1,7 @@
 // HTML のひな形（src/index.html）から、配布先ごとの HTML を作る（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-009、FR-I18N-001、#443）。
 // - web: 言語別のページ（ja/index.html・en/index.html）と、ルートの転送用のページ（index.html）
 // - standalone: 1 つの index.html（ひな形から計測のスニペットを除いたもの。ARC-WORKSPACE-008）
+// - vscode: standalone と同じ内容に、配布先の印と Webview の <head> の差し込み位置を加えた index.html（ARC-DELIVERY-014）
 const fs = require('fs');
 const path = require('path');
 const esbuild = require('esbuild');
@@ -149,6 +150,15 @@ function buildStandalonePage(template) {
   return template.replace(ANALYTICS_PATTERN, '');
 }
 
+// VS Code 拡張版の Webview 用のひな形（ARC-DELIVERY-014）。計測を除き、<html> に配布先の印を付け、
+// 文字コードの直後に差し込み位置の印を置く。拡張は表示のたびに、この印を <base>・CSP に置き換える（vscode-extension/src/webview-html.cjs）
+const VSCODE_HEAD_MARKER = '<!-- LUCIVO_VSCODE_HEAD -->';
+function buildVscodePage(template) {
+  const html = buildStandalonePage(template)
+    .replace(/<html lang="([a-z]+)">/, '<html lang="$1" data-channel="vscode">');
+  return insertAfterCharset(html, [VSCODE_HEAD_MARKER]);
+}
+
 // outDir に、配布先の HTML を書く。target は LUCIVO_PAGES_TARGET（production（既定）/ preview）
 function writeHtmlPages(outDir, channel, target = 'production') {
   if (!PAGES_TARGETS.includes(target)) {
@@ -159,6 +169,10 @@ function writeHtmlPages(outDir, channel, target = 'production') {
     fs.writeFileSync(path.join(outDir, 'index.html'), buildStandalonePage(template), 'utf8');
     return;
   }
+  if (channel === 'vscode') {
+    fs.writeFileSync(path.join(outDir, 'index.html'), buildVscodePage(template), 'utf8');
+    return;
+  }
   for (const lang of LANGS) {
     fs.mkdirSync(path.join(outDir, lang), { recursive: true });
     fs.writeFileSync(path.join(outDir, lang, 'index.html'), buildLanguagePage(template, lang, target), 'utf8');
@@ -166,4 +180,4 @@ function writeHtmlPages(outDir, channel, target = 'production') {
   fs.writeFileSync(path.join(outDir, 'index.html'), buildRedirectPage(target), 'utf8');
 }
 
-module.exports = { writeHtmlPages, buildLanguagePage, buildRedirectPage, buildStandalonePage, readTemplate, LANGS, SITE_URL, PAGE_META, OGP_IMAGE };
+module.exports = { writeHtmlPages, buildLanguagePage, buildRedirectPage, buildStandalonePage, buildVscodePage, VSCODE_HEAD_MARKER, readTemplate, LANGS, SITE_URL, PAGE_META, OGP_IMAGE };
