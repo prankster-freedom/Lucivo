@@ -6,7 +6,7 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 
 # DELIVERY（配布とオフライン動作）の詳細設計
 
-要求: `NFR-008`, `NFR-009`（[1.SRS.md](../../1.SRS.md) 5 章）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-001`〜`013`）／主なソース: `tools/build-vendor.cjs`, `public/vendor/`, `tools/build-app.cjs`, `tools/check-ci-changes.cjs`, `tools/check-doc-quality.cjs`, `tools/check-traceability.cjs`, `tools/doc-id-refs.cjs`
+要求: `NFR-008`, `NFR-009`（[1.SRS.md](../../1.SRS.md) 5 章）、`FR-WORKSPACE-014`／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-001`〜`015`）／主なソース: `tools/build-vendor.cjs`, `public/vendor/`, `tools/build-app.cjs`, `tools/build-vscode-extension.cjs`, `vscode-extension/`, `src/ts/ui/vscode-bridge.ts`, `tools/check-ci-changes.cjs`, `tools/check-doc-quality.cjs`, `tools/check-traceability.cjs`, `tools/doc-id-refs.cjs`
 
 `DELIVERY` は 9 ドメインに属さない横断領域で、アーキテクチャ設計書の識別子と同じにしている。テストは [delivery.md](../../4.test_spec/delivery.md) を参照する。
 
@@ -54,6 +54,24 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 
 - **背景（DD-DELIVERY-014）**: `DD-DELIVERY-012` の書き出しはアプリの画面（`document.documentElement.outerHTML`）をそのまま保存するため、アプリ自身の CSS・JS・ロゴの相対パスが残り、持ち出した先でスタイルが外れる。CSS と JS が読める場所に置いても `app.js` が起動し直して書き出した誌面を消す。`file://` で開いたアプリは自分の CSS の中身を読み出せない（`cssRules` は SecurityError、`fetch` は失敗）ため、すぐには直せない。動かない機能を出さないよう、ボタンだけを外した。
   - 採らなかった案: アプリの CSS・JS も CDN の URL に置き換える案。`app.js` が書き出した誌面を消す問題が残る。
+
+## VS Code 拡張版（Webview の受け渡し・包装・公開）
+
+要求は `FR-WORKSPACE-014`、アーキテクチャは `ARC-DELIVERY-014`・`015`。テストは [delivery.md](../../4.test_spec/delivery.md) の `TC-DELIVERY-025`〜`030`。
+
+| ID              | 項目                       | 設計 |
+| :-------------- | :------------------------- | :--- |
+| DD-DELIVERY-024 | 配布先 `vscode` のビルド    | `tools/build-app.cjs` の `--channel vscode` は、`public/` のコミットするファイルを `vscode-extension/media/app/` に写し（`WEB_ONLY` は除く）、standalone と同じ定数（`__LUCIVO_STYLE_FONTS__`・`__LUCIVO_STRUCTURIZR__` は `false`、`__LUCIVO_BUNDLED_SAMPLES__` は `true`、発表モードは `stage: "all"` のみ）でビルドする。加えて `__LUCIVO_CHANNEL__` に `vscode` を埋め込む。HTML は `buildVscodePage()`（`tools/build-html-pages.cjs`）が計測を除き、`<html data-channel="vscode">` と、`<meta charset>` の直後の差し込み位置の印 `<!-- LUCIVO_VSCODE_HEAD -->` を加えて作る |
+| DD-DELIVERY-025 | Webview の HTML            | 拡張は表示のたびに `media/app/index.html` を読み、`buildWebviewHtml()`（`vscode-extension/src/webview-html.cjs`）で印を CSP の `<meta>` と `<base href="<media/app の Webview URL>/">` に置き換える。CSP は `default-src 'none'` を基本に、スクリプト・スタイルは `webview.cspSource` とインライン、画像・メディアは `https:`・`data:`・`blob:` も許し、`connect-src` は `cspSource` と `https:`（同梱サンプルの取得と公開画像）、`worker-src blob:` とする。`eval` は許さない。アセットは `./` の相対参照のまま `<base>` で解決し、`assetUrl()` の仕組みは変えない |
+| DD-DELIVERY-026 | 文書の受け渡し              | 拡張は Webview の `{ type: 'ready' }` を待ってから `{ type: 'document', text, fileName, baseUrl }` を送る。`text` は改行を LF にそろえ、`baseUrl` は文書そのものの Webview URL（無題の文書は `null`）とする。Lucivo（`src/ts/ui/vscode-bridge.ts`）は `applyLoadedMarkdown()` の公開 URL（`remoteFetchUrl`）に `baseUrl` を渡し、相対パスの画像を `ARC-FILEIO-006` の解決で読む。同じ文書（名前と `baseUrl` が同じ）の書き換えは読んでいた位置を保ち、内容が同じなら描き直さない。描いたあと `{ type: 'rendered', fileName, headingCount }` を返す。拡張はエディタの書き換えを 300ms 待ってから送り、表示中のエディタが別の Markdown に替わったら、その文書を送る |
+| DD-DELIVERY-027 | 読めるフォルダとリンク      | `localResourceRoots` は `media/app/`・ワークスペースのフォルダ・文書のフォルダとする。文書の切り替えで読めるフォルダが変わったときは、Webview の `options` を変えて HTML を読み込み直し、`ready` を待って送り直す。文書の中の相対パスの `.md`（`DROPPABLE_FILE_PATTERN`）へのリンクは、既存のリンクの処理（`setupDocumentLinks()`）より先にキャプチャの段階で止め、`{ type: 'openLink', href }` で拡張へ渡す。拡張は文書のフォルダを基準に開いてエディタに表示する（プレビューは追従する） |
+| DD-DELIVERY-028 | 画面の出し分け              | `src/css/channel-vscode.css` が `html[data-channel="vscode"]` のときだけ、開くメニュー（`#open-menu-wrap`・`#mobile-file-wrap`）、保存メニュー（`#save-menu-wrap`。Markdown の保存と、Webview で動かない印刷）、Lucivo 側のエディタと表示の切り替え（`#pane-editor`・`#split-resizer`・`#desktop-view-pills`・`[data-mobile-view-mode]`）、最新版の確認（`#header-update-wrap`）、フォルダの一覧を隠す。受け渡しの開始時に表示を `canvas` にする。計測の設定（`setupAnalyticsOptOutToggle()`）は、Webview が `file:` でないため、`__LUCIVO_CHANNEL__` が `web` 以外のときも隠す |
+| DD-DELIVERY-029 | 包装と公開                  | `tools/build-vscode-extension.cjs` は、(1) 本体を `--prod --channel vscode` でビルド、(2) `vscode-extension/src/extension.cjs` を esbuild（`platform: node`、`format: cjs`、`vscode` は外部）で `out/extension.js` に、(3) `dist-vscode/` に `README.md`・`package.nls*.json`・`l10n/`・`images/`・`out/`・`media/` とリポジトリの `LICENSE` を写し、`vscode-extension/package.json` の `version` を本体の版に置き換えた manifest を書く、(4) `--package` のとき `vsce package --no-dependencies` で `Lucivo-vscode-vX.Y.Z.vsix` を作る。`release.yml` は (4) の `.vsix` を GitHub Release に添付し、`VSCE_PAT`・`OVSX_PAT` がある場合だけ `vsce publish --packagePath`・`ovsx publish` で公開する。publisher は `vscode-extension/package.json` の `publisher`（Marketplace で作った publisher ID と同じにする） |
+
+- **背景（DD-DELIVERY-024・028）**: Webview の URL は `vscode-webview:` で、文書・アセットは `https:`（`*.vscode-cdn.net`）から配られる。`location.protocol !== 'file:'` で Web 版と判断している箇所（更新確認・計測の設定・サンプルの取得）は、そのままでは VS Code 拡張版を Web 版と取り違えるため、配布先の判断を要する箇所はビルド時の `__LUCIVO_CHANNEL__` で行う。更新確認は Web 版と同じく出さない（拡張の更新は VS Code が行う）。
+  - 採らなかった案: 実行時に `acquireVsCodeApi` の有無で配布先を判断する案。ビルド時に決まる配布先を実行時の推測で決めることになり、他の判断（発表モードの表、サンプルの同梱）と食い違う余地が残る。
+- **背景（DD-DELIVERY-026）**: 相対パスの画像の解決に、公開 URL で開いた文書の仕組み（`remoteFetchUrl`）を使うのは、Webview の文書の URL が `https:` で、そのまま基準 URL に使えるため。新しい解決の経路を作らずに済む。
+- **背景（DD-DELIVERY-029）**: 拡張の版を本体と同じにし、manifest の版を包装の時に入れるのは、`release/*` で書き換えるファイル（`package.json`・`README*.md`・`release-notes*.md`）を増やさないため（`AGENTS.repo.md` 4 章）。
 
 ## 文書の静的検査（`tools/check-doc-quality.cjs`）
 

@@ -4,7 +4,7 @@
 
 ## 1. リポジトリの概要
 
-**Lucivo** は、ブラウザ単体で動く Markdown / Mermaid ビューアーで、Web 版 `public/` とスタンドアロン版 `dist/`（git 管理外）を配布する。
+**Lucivo** は、ブラウザ単体で動く Markdown / Mermaid ビューアーで、Web 版 `public/`、スタンドアロン版 `dist/`（git 管理外）、VS Code 拡張版 `vscode-extension/`（機能はスタンドアロン版と同じ。包装は `npm run build:vscode`）を配布する。
 
 | 知りたいこと                                 | 正とする文書                                                     |
 | :------------------------------------------- | :--------------------------------------------------------------- |
@@ -38,14 +38,15 @@
 - 開発 PC は Windows（Git Bash / PowerShell）。Python は `uv` 管理（`uv run --with <pkg>`）。
 - **ファイルの書き込み（`AGENTS.md` 1.5 の補足）**: コミットメッセージ・PR/Issue 本文は一時ファイルへエディタ系ツールで書き、`git commit -F` / `--body-file` で渡す。`node -e`・Python の文字列埋め込みでの書き換えも禁止する。ツールの警告（`SyntaxWarning` 等）は誤りとして即修正し、規則違反に気付いたら気付いたタイミングと破損の有無を報告する（事後発覚時は再発防止策を提案する）。
 - **Lint**: `npm run lint` で制御文字・不可視文字（BOM・ゼロ幅空白等、全角空白は除く）と eslint を検査する。`public/js/` 等のビルド生成物があると eslint が失敗するため、クリーンな状態で実行する。
-- **テスト**: `npm test`（`pretest` でビルド後に `node tests/e2e.cjs` を Playwright で実行）。個別再テストは `node tests/e2e.cjs <関数名またはTC ID>` で部分実行する。
+- **テスト**: `npm test`（`pretest` でビルド後に `node tests/e2e.cjs` を Playwright で実行）。個別再テストは `node tests/e2e.cjs <関数名またはTC ID>` で部分実行する。VS Code 拡張版の実機テストは `npm run test:vscode`（VS Code を取得・起動。CI 外。画面のない Linux では `xvfb-run -a` を付ける）で、`vscode-extension/` や受け渡し（`src/ts/ui/vscode-bridge.ts`）を変えたときに実行する。
 - `tests/`・`tools/` のスクリプトは CommonJS（`.cjs`）。
 
 ## 4. 版番号とリリース（`release` スキルの例外と具体値）
 
 Lucivo は配布ファイルを GitHub Release に付けるほか、Web 版を GitHub Pages へ公開するため、`release` スキルの「リリースの標準構成」とは次の点が異なる。
 
-- 版番号は `package.json` の `version` と `README.md`・`README.en.md` 本文の「**Version**」に揃え、`release/*` ブランチではこれらと `release-notes.md`・`release-notes.en.md` のみを更新する（版表記の `<run_id>` は CI が `LUCIVO_VERSION_OVERRIDE` で注入、E2E は `tools/check-ci-changes.cjs` により自動スキップ）。
+- 版番号は `package.json` の `version` と `README.md`・`README.en.md` 本文の「**Version**」に揃え（VS Code 拡張版も同じ版。`vscode-extension/package.json` の `version` は包装時に自動で入るため書き換えない）、`release/*` ブランチではこれらと `release-notes.md`・`release-notes.en.md` のみを更新する（版表記の `<run_id>` は CI が `LUCIVO_VERSION_OVERRIDE` で注入、E2E は `tools/check-ci-changes.cjs` により自動スキップ）。
+- `release.yml` は ZIP に加えて `Lucivo-vscode-vX.Y.Z.vsix` を GitHub Release に付け、Secrets の `VSCE_PAT`・`OVSX_PAT` があれば VS Code Marketplace・Open VSX へ公開する。
 - ワークフローは `deploy.yml`（Pages 公開。`canary` への push でテスト用 URL `/preview/` へも公開）・`e2e.yml`・`release.yml`・`canary-auto-merge.yml`・`self-approve.yml`。Canary のプレリリース（`canary-release.yml`）は使わず、Canary の確認は `/preview/` で行う。
 - 詳細な GitHub Release・Pages 公開・確認手順は **[doc/9.運用資料_リリース手順.md](doc/9.運用資料_リリース手順.md)** を参照する。
 
