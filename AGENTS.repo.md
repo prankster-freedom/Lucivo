@@ -46,7 +46,7 @@
 Lucivo は配布ファイルを GitHub Release に付けるほか、Web 版を GitHub Pages へ公開するため、`release` スキルの「リリースの標準構成」とは次の点が異なる。
 
 - 版番号は `package.json` の `version` と `README.md`・`README.en.md` 本文の「**Version**」に揃え（VS Code 拡張版も同じ版。`vscode-extension/package.json` の `version` は包装時に自動で入るため書き換えない）、`release/*` ブランチではこれらと `release-notes.md`・`release-notes.en.md` のみを更新する（版表記の `<run_id>` は CI が `LUCIVO_VERSION_OVERRIDE` で注入、E2E は `tools/check-ci-changes.cjs` により自動スキップ）。
-- `release.yml` は ZIP に加えて `Lucivo-vscode-vX.Y.Z.vsix` を GitHub Release に付け、Secrets の `VSCE_PAT`・`OVSX_PAT` があれば VS Code Marketplace・Open VSX へ公開する。
+- `release.yml` は ZIP に加えて `Lucivo-vscode-vX.Y.Z.vsix` を GitHub Release に付け、VS Code Marketplace・Open VSX へ Trusted Publishing（OIDC。Secrets 不要）で公開する。
 - ワークフローは `deploy.yml`（Pages 公開。`canary` への push でテスト用 URL `/preview/` へも公開）・`e2e.yml`・`release.yml`・`canary-auto-merge.yml`・`self-approve.yml`。Canary のプレリリース（`canary-release.yml`）は使わず、Canary の確認は `/preview/` で行う。
 - 詳細な GitHub Release・Pages 公開・確認手順は **[doc/9.運用資料_リリース手順.md](doc/9.運用資料_リリース手順.md)** を参照する。
 
