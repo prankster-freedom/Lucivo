@@ -1,0 +1,70 @@
+// VS Code 拡張版（Webview）と拡張本体との受け渡し（FR-WORKSPACE-014、doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-014）。
+// 文書は VS Code のエディタから一方向に受け取り、Lucivo 側では編集しない。
+// 受け取る: { type: 'document', text, fileName, baseUrl }（baseUrl は文書そのものの Webview 用 URL。相対パスの画像の基準）
+// 送る: { type: 'ready' }（受け取る準備ができた）、{ type: 'rendered', fileName, headingCount }（描いた結果）、
+//       { type: 'openLink', href }（文書の中の相対パスの .md へのリンク）
+import { applyLoadedMarkdown } from './document-session';
+import { runtime, DROPPABLE_FILE_PATTERN } from './state';
+import { isRelativeSrc } from '../markdown/local-images';
+
+interface VsCodeApi {
+  postMessage: (message: unknown) => void;
+}
+
+export interface VscodeDocumentMessage {
+  type: 'document';
+  text: string;
+  fileName: string;
+  baseUrl?: string | null;
+}
+
+declare const acquireVsCodeApi: (() => VsCodeApi) | undefined;
+
+// 同じ文書の書き換えは、読んでいた位置を保ったまま描き直す。別の文書に替わったら先頭から表示する
+export function applyVscodeDocument(message: VscodeDocumentMessage): void {
+  const text = String(message.text ?? '');
+  const fileName = String(message.fileName || 'untitled.md');
+  const baseUrl = message.baseUrl ? String(message.baseUrl) : null;
+  const sameDocument = runtime.currentFileName === fileName && runtime.currentRemoteFetchUrl === baseUrl;
+  if (sameDocument && runtime.lastLoadedMarkdown === text) return;
+  applyLoadedMarkdown(text, fileName, null, false, 'UTF-8', null, null, baseUrl, {
+    preserveScroll: sameDocument,
+    silentToast: true
+  });
+}
+
+export function setupVscodeBridge(): void {
+  if (typeof acquireVsCodeApi !== 'function') return;
+  const vscode = acquireVsCodeApi();
+  // 文書は VS Code のエディタで書くため、Lucivo 側はプレビューだけを出す
+  runtime.applyViewModeFn?.('canvas');
+
+  window.addEventListener('message', event => {
+    const data = event.data;
+    if (!data || data.type !== 'document') return;
+    applyVscodeDocument(data as VscodeDocumentMessage);
+    // 描いた結果（文書名と見出しの数）を返す。拡張は表示の状態を把握し、拡張のテストで確かめる
+    requestAnimationFrame(() => {
+      vscode.postMessage({
+        type: 'rendered',
+        fileName: runtime.currentFileName,
+        headingCount: document.querySelectorAll('#preview-scroll h1, #preview-scroll h2, #preview-scroll h3').length
+      });
+    });
+  });
+
+  // 文書の中の相対パスの .md へのリンクは、VS Code のエディタで開く（開くとプレビューも追従する）。
+  // 既存のリンクの処理（folder-browser.ts）より先に受け取るため、キャプチャの段階で止める
+  document.getElementById('preview-scroll')?.addEventListener('click', event => {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    if (!link || event.button !== 0) return;
+    const href = link.getAttribute('href') || '';
+    if (!isRelativeSrc(href)) return;
+    if (!DROPPABLE_FILE_PATTERN.test(href.split('#')[0].split('?')[0])) return;
+    event.preventDefault();
+    event.stopPropagation();
+    vscode.postMessage({ type: 'openLink', href });
+  }, true);
+
+  vscode.postMessage({ type: 'ready' });
+}

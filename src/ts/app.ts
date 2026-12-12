@@ -122,6 +122,7 @@ import {
   applyInitialDisplayStateFromUrl
 } from './ui/view-controls';
 import { renderApp } from './ui/render-pipeline';
+import { setupVscodeBridge } from './ui/vscode-bridge';
 
 export { PREVIEW_SCROLL_MARGIN, scrollBehavior, previewScrollTopOf };
 
@@ -483,6 +484,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   });
   renderApp();
+  // VS Code 拡張版だけ、文書を VS Code のエディタから受け取る（ARC-DELIVERY-014）。他の配布先ではビルド時に取り除かれる
+  if (typeof __LUCIVO_CHANNEL__ !== 'undefined' && __LUCIVO_CHANNEL__ === 'vscode') setupVscodeBridge();
   // present は最初の文書の読み込みで URL から取り除かれるため、先に読み取っておく（FR-STAGE-009）
   void loadMarkdownFromUrlParam().then(() => startPendingPresent(pendingPresent));
 

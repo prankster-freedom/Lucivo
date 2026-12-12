@@ -1,0 +1,19 @@
+/* ==========================================================================
+   VS Code 拡張版（Webview）の画面（FR-WORKSPACE-014、doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-014）
+   文書は VS Code のエディタから受け取るため、ファイル・フォルダを開く操作、Markdown の保存、
+   Lucivo 側のエディタ、最新版の確認（拡張の更新は VS Code が行う）、Webview で動かない印刷を出さない。
+   <html data-channel="vscode"> は tools/build-html-pages.cjs が vscode の配布先だけに付ける
+   ========================================================================== */
+
+html[data-channel="vscode"] #open-menu-wrap,
+html[data-channel="vscode"] #mobile-file-wrap,
+html[data-channel="vscode"] #save-menu-wrap,
+html[data-channel="vscode"] #desktop-view-pills,
+html[data-channel="vscode"] [data-mobile-view-mode],
+html[data-channel="vscode"] #header-update-wrap,
+html[data-channel="vscode"] #pane-editor,
+html[data-channel="vscode"] #split-resizer,
+html[data-channel="vscode"] #folder-pane,
+html[data-channel="vscode"] #btn-folder-show {
+  display: none !important;
+}
