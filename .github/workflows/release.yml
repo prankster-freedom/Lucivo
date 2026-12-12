@@ -71,6 +71,10 @@ jobs:
           mkdir -p "/tmp/release-pkg/${ZIP_DIR}"
           cp -R dist/. "/tmp/release-pkg/${ZIP_DIR}/"
           (cd /tmp/release-pkg && zip -rq "$GITHUB_WORKSPACE/${ZIP_NAME}" "${ZIP_DIR}")
+          # VS Code 拡張版（Lucivo-vscode-vX.Y.Z.vsix）を同じ版の表記で作る（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-015）
+          LUCIVO_VERSION_OVERRIDE="$BUILD_VERSION" node tools/build-vscode-extension.cjs --package
+          VSIX_NAME="Lucivo-vscode-v${VERSION}.vsix"
+          test -f "$VSIX_NAME"
           # Web 版（Actions アーティファクト）にはサンプルを含めない。GitHub 上のサンプルを読む（ARC-DELIVERY-007）
           rm -rf public/samples
 
@@ -105,6 +109,7 @@ jobs:
             `- Note: \`Source code (zip / tar.gz)\` below is the full developer repository. Please download **\`${zipName}\`**.`,
             '- Web Edition (no installation required, full feature set): https://prankster-freedom.github.io/Lucivo/',
             '- The Standalone Edition runs completely offline without internet access (Web-only presentation modes such as Museum Walk are excluded).',
+            `- VS Code Edition: install "Lucivo Markdown Presenter" from the VS Code Marketplace / Open VSX, or download **Lucivo-vscode-v${ver}.vsix** below and run "Extensions: Install from VSIX...". It offers the same features as the Standalone Edition.`,
             ''
           ].join('\n');
 
@@ -115,6 +120,7 @@ jobs:
             `- ※ 下部の \`Source code (zip / tar.gz)\` は仕様書やテストを含む開発者向けリポジトリ全体です。利用者は必ず **\`${zipName}\`** を選んでください。`,
             '- Web 版（インストール不要。最新の機能をすべて使えます）: https://prankster-freedom.github.io/Lucivo/',
             '- スタンドアロン版は、Web 版限定の発表機能（ミュージアム・ウォーク）を省く代わりに、インターネットに接続せずに使えます。',
+            `- VS Code 拡張版: VS Code Marketplace・Open VSX で「Lucivo Markdown Presenter」を入れるか、下の **Lucivo-vscode-v${ver}.vsix** を「拡張機能: VSIX からのインストール...」で入れてください。機能はスタンドアロン版と同じです。`,
             ''
           ].join('\n');
 
@@ -132,7 +138,33 @@ jobs:
           git tag -a "$TAG" HEAD -F /tmp/tag-message.txt
           git push origin "$TAG"
 
-          gh release create "$TAG" "$ZIP_NAME" --verify-tag --title "Lucivo ${VERSION}" --notes-file /tmp/release-notes.md
+          gh release create "$TAG" "$ZIP_NAME" "$VSIX_NAME" --verify-tag --title "Lucivo ${VERSION}" --notes-file /tmp/release-notes.md
+      # VS Code Marketplace・Open VSX へ公開する（ARC-DELIVERY-015）。トークンが Secrets にないときは公開を飛ばし、注記だけを残す。
+      # GitHub Release はすでに公開済みのため、公開の失敗でリリース全体を失敗扱いにしない（Actions の画面で失敗が分かるよう continue-on-error にする）
+      - name: Publish VS Code extension to Marketplace
+        if: steps.check.outputs.exists == 'false'
+        continue-on-error: true
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then
+            echo "::notice::VSCE_PAT が未登録のため、VS Code Marketplace への公開を飛ばしました"
+            exit 0
+          fi
+          node node_modules/@vscode/vsce/vsce publish --packagePath "Lucivo-vscode-v${VERSION}.vsix"
+      - name: Publish VS Code extension to Open VSX
+        if: steps.check.outputs.exists == 'false'
+        continue-on-error: true
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then
+            echo "::notice::OVSX_PAT が未登録のため、Open VSX への公開を飛ばしました"
+            exit 0
+          fi
+          node node_modules/ovsx/bin/ovsx publish "Lucivo-vscode-v${VERSION}.vsix" -p "$OVSX_PAT"
       - name: Upload Web production build artifact
         if: steps.check.outputs.exists == 'false'
         uses: actions/upload-artifact@v7.0.2
