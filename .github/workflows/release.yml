@@ -15,6 +15,8 @@ on:
 
 permissions:
   contents: write
+  # VS Code Marketplace・Open VSX の Trusted Publishing（OIDC）で、Secrets を置かずに短命の公開用トークンを得るため
+  id-token: write
 
 concurrency:
   group: release
@@ -139,32 +141,21 @@ jobs:
           git push origin "$TAG"
 
           gh release create "$TAG" "$ZIP_NAME" "$VSIX_NAME" --verify-tag --title "Lucivo ${VERSION}" --notes-file /tmp/release-notes.md
-      # VS Code Marketplace・Open VSX へ公開する（ARC-DELIVERY-015）。トークンが Secrets にないときは公開を飛ばし、注記だけを残す。
-      # GitHub Release はすでに公開済みのため、公開の失敗でリリース全体を失敗扱いにしない（Actions の画面で失敗が分かるよう continue-on-error にする）
+      # VS Code Marketplace・Open VSX へ Trusted Publishing（OIDC）で公開する（ARC-DELIVERY-015）。各ストアにこのリポジトリと
+      # release.yml を信頼する設定がないと失敗する。GitHub Release はすでに公開済みのため、公開の失敗でリリース全体を失敗扱いにしない
+      # （Actions の画面で失敗が分かるよう continue-on-error にする）
       - name: Publish VS Code extension to Marketplace
         if: steps.check.outputs.exists == 'false'
         continue-on-error: true
         env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
           VERSION: ${{ steps.check.outputs.version }}
-        run: |
-          if [ -z "$VSCE_PAT" ]; then
-            echo "::notice::VSCE_PAT が未登録のため、VS Code Marketplace への公開を飛ばしました"
-            exit 0
-          fi
-          node node_modules/@vscode/vsce/vsce publish --packagePath "Lucivo-vscode-v${VERSION}.vsix"
+        run: node node_modules/@vscode/vsce/vsce publish --oidc --packagePath "Lucivo-vscode-v${VERSION}.vsix"
       - name: Publish VS Code extension to Open VSX
         if: steps.check.outputs.exists == 'false'
         continue-on-error: true
         env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
           VERSION: ${{ steps.check.outputs.version }}
-        run: |
-          if [ -z "$OVSX_PAT" ]; then
-            echo "::notice::OVSX_PAT が未登録のため、Open VSX への公開を飛ばしました"
-            exit 0
-          fi
-          node node_modules/ovsx/bin/ovsx publish "Lucivo-vscode-v${VERSION}.vsix" -p "$OVSX_PAT"
+        run: node node_modules/ovsx/bin/ovsx publish "Lucivo-vscode-v${VERSION}.vsix" --trusted-publishing
       - name: Upload Web production build artifact
         if: steps.check.outputs.exists == 'false'
         uses: actions/upload-artifact@v7.0.2
