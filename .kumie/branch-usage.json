@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "branches": {
+    "feature/Claude-Code-version-scheme": [
+      {
+        "user": "prankster-freedom",
+        "host": "pc-591cf4",
+        "worktree": "wt-feature-Claude-Code-version-scheme",
+        "assignee": "claude-code",
+        "since": "2026-12-12T17:45:40.614Z"
+      }
+    ]
+  }
+}
