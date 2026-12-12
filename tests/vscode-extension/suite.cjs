@@ -3,7 +3,7 @@
 const vscode = require('vscode');
 const fs = require('fs');
 
-const EXTENSION_ID = 'prankster-freedom.lucivo';
+const EXTENSION_ID = 'miyabitones.lucivo';
 const results = [];
 
 function record(id, ok, detail) {
