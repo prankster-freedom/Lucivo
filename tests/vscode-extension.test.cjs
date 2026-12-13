@@ -45,6 +45,12 @@ const template = readTemplate();
   assert.strictEqual(manifest.main, './out/extension.js', '入口はまとめた拡張本体');
   const commands = extPackage.contributes.commands.map(c => c.command);
   assert.deepStrictEqual(commands.sort(), ['lucivo.showPreview', 'lucivo.showPreviewToSide'], 'コマンドは 2 つ');
+  const customEditors = extPackage.contributes.customEditors || [];
+  assert.strictEqual(customEditors.length, 1, 'カスタムエディターを 1 つ登録する');
+  assert.strictEqual(customEditors[0].viewType, 'lucivo.customPreview');
+  assert.strictEqual(customEditors[0].displayName, '%customEditor.displayName%');
+  assert.strictEqual(customEditors[0].priority, 'option', '既定のテキストエディターを奪わず選択肢として出す');
+  assert.deepStrictEqual(customEditors[0].selector, [{ filenamePattern: '*.md' }]);
   for (const item of ['out', 'media', 'images', 'README.md']) assert.ok(STAGE_ITEMS.includes(item), `${item} を包む`);
 }
 
@@ -67,6 +73,7 @@ const template = readTemplate();
     const canaryNls = stagedNls(file, { canary: true });
     assert.strictEqual(canaryNls.displayName, `${official.displayName} Canary`, `${file} の表示名の末尾に Canary`);
     assert.ok(canaryNls.description.includes('Canary') && canaryNls.description !== official.description, `${file} の説明文にも Canary の注意を付ける`);
+    assert.ok(official['customEditor.displayName'] && canaryNls['customEditor.displayName'], `${file} にカスタムエディターの表示名がある`);
   }
   const officialReadme = stagedReadme({ canary: false });
   const canaryReadme = stagedReadme({ canary: true });
@@ -78,7 +85,7 @@ const template = readTemplate();
   assert.strictEqual(conflictingExtensionId(officialId), null, '正式版は警告しない');
   assert.strictEqual(conflictingExtensionId(undefined), null, 'ID がなければ null');
 
-  // Canary の起動時に正式版が有効なら、警告を出してコマンド登録の前に中断する
+  // Canary の起動時に正式版が有効なら、警告を出してコマンド・カスタムエディター登録の前に中断する
   const warnings = [];
   const registered = [];
   const origLoad = Module._load;
@@ -88,7 +95,8 @@ const template = readTemplate();
         extensions: { getExtension: id => (id === officialId ? { id } : undefined) },
         window: {
           showWarningMessage: msg => warnings.push(msg),
-          onDidChangeActiveTextEditor: () => ({ dispose() {} })
+          onDidChangeActiveTextEditor: () => ({ dispose() {} }),
+          registerCustomEditorProvider: id => { registered.push(id); return { dispose() {} }; }
         },
         commands: { registerCommand: id => { registered.push(id); return { dispose() {} }; } },
         workspace: { onDidChangeTextDocument: () => ({ dispose() {} }) },
@@ -102,12 +110,56 @@ const template = readTemplate();
     const ext = require('../vscode-extension/src/extension.cjs');
     const res = ext.activate({ extension: { id: `${officialId}-canary` }, subscriptions: [] });
     assert.strictEqual(warnings.length, 1, '競合の警告を 1 回出す');
-    assert.strictEqual(registered.length, 0, '正式版のコマンド登録を妨げないよう中断する');
+    assert.strictEqual(registered.length, 0, '正式版のコマンド・カスタムエディター登録を妨げないよう中断する');
     assert.strictEqual(res.preview, null);
+    assert.strictEqual(res.customEditorProvider, null);
   } finally {
     Module._load = origLoad;
     delete require.cache[require.resolve('../vscode-extension/src/extension.cjs')];
   }
 }
 
-console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031)');
+// TC-DELIVERY-035: 発表モードと VS Code Zen モードの連動制御（重複通知・複数パネル・パネル破棄）
+{
+  const { createStageZenController } = require('../vscode-extension/src/stage-zen.cjs');
+  const executed = [];
+  const zen = createStageZenController(async cmd => { executed.push(cmd); });
+
+  (async () => {
+    // 未開始状態で終了通知が来てもトグルしない
+    await zen.setActive('preview', false);
+    assert.strictEqual(executed.length, 0);
+    assert.strictEqual(zen.isZenEntered(), false);
+
+    // 発表開始で 1 回トグル、重複通知ではトグルしない
+    await zen.setActive('preview', true);
+    await zen.setActive('preview', true);
+    assert.deepStrictEqual(executed, ['workbench.action.toggleZenMode']);
+    assert.strictEqual(zen.isZenEntered(), true);
+
+    // 別パネルが同時に発表開始しても追加トグルしない
+    await zen.setActive('custom:1', true);
+    assert.strictEqual(executed.length, 1);
+    assert.strictEqual(zen.activeCount(), 2);
+
+    // 片方が終了しても、もう片方が発表中なら Zen モードを維持する
+    await zen.setActive('preview', false);
+    assert.strictEqual(executed.length, 1);
+    assert.strictEqual(zen.isZenEntered(), true);
+
+    // 最後のパネルが破棄（release）されたら Zen モードを解除して元に戻す
+    await zen.release('custom:1');
+    assert.deepStrictEqual(executed, ['workbench.action.toggleZenMode', 'workbench.action.toggleZenMode']);
+    assert.strictEqual(zen.isZenEntered(), false);
+    assert.strictEqual(zen.activeCount(), 0);
+
+    // 解除後の重複 release でもトグルしない
+    await zen.release('custom:1');
+    assert.strictEqual(executed.length, 2);
+
+    console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031, TC-DELIVERY-035)');
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+}

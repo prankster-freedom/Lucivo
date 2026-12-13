@@ -38,6 +38,7 @@ export interface StageHost {
   setModalOpen(id: string, open: boolean): void;
   toast(message: string): void;
   lang(): StageLang;
+  onShowStateChange?(active: boolean): void;
 }
 
 export interface StageLightEdge {

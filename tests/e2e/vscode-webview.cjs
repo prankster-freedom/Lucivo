@@ -123,6 +123,16 @@ async function testVscodeWebview(browser) {
       hidden.channel === 'vscode' && hidden.preview && allHidden
         && link.message && link.message.href === 'other.md' && link.h1 === 'VS Code 拡張版の確認',
       JSON.stringify({ hidden, link }));
+
+    // TC-DELIVERY-036: ステージ発表モードの開始・終了で stageShow メッセージを拡張へ送る（#586）
+    await page.click('#btn-stage-show');
+    await page.waitForFunction(() => window.__vscodeMessages.some(m => m.type === 'stageShow' && m.active === true), null, { timeout: 10000 });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.__vscodeMessages.some(m => m.type === 'stageShow' && m.active === false), null, { timeout: 10000 });
+    const stageMessages = await page.evaluate(() => window.__vscodeMessages.filter(m => m.type === 'stageShow'));
+    record('TC-DELIVERY-036',
+      stageMessages.length === 2 && stageMessages[0].active === true && stageMessages[1].active === false,
+      JSON.stringify({ stageMessages }));
   } finally {
     await ctx.close();
   }

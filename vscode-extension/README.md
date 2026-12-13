@@ -14,10 +14,11 @@ Preview the Markdown file you are editing in [Lucivo](https://github.com/prankst
 ### Usage
 
 1. Open a Markdown file (`.md`).
-2. Click the **Open Preview to the Side** button in the editor title bar, or run **Lucivo: Open Preview to the Side** from the Command Palette. You can also right-click a Markdown file in the Explorer.
+2. Click the **Open Preview to the Side** button in the editor title bar, run **Lucivo: Open Preview to the Side** from the Command Palette, right-click a Markdown file in the Explorer, or switch via the editor's **Reopen Editor With...** menu (`Lucivo Preview`). You can also set `Lucivo Preview` as the default editor for `*.md`.
 3. The preview follows the active Markdown editor and updates as you type.
 
 - Switch between **Fast Mode** (specification layout) and **Visual Mode** (exhibition layout), styles, color tones, and stage presentations in the preview toolbar.
+- Starting stage presentation automatically enters VS Code **Zen Mode** (fullscreen) and restores the previous layout when presentation ends.
 - Relative image paths are resolved from the Markdown file's folder. Clicking a relative link to another `.md` file opens it in the editor.
 
 ### Features
@@ -39,10 +40,11 @@ MIT. Third-party licenses are listed in `media/app/THIRD_PARTY_LICENSES.txt` in 
 ### 使い方
 
 1. Markdown ファイル（`.md`）を開きます。
-2. エディタ右上の **プレビューを横に開く** ボタンを押すか、コマンドパレットで **Lucivo: プレビューを横に開く** を実行します。エクスプローラーで Markdown ファイルを右クリックしても開けます。
+2. エディタ右上の **プレビューを横に開く** ボタンを押すか、コマンドパレットで **Lucivo: プレビューを横に開く** を実行します。エクスプローラーで Markdown ファイルを右クリックしたり、エディタ右上の **テキスト エディター ∨**（エディターの再オープン）メニューから **Lucivo プレビュー** を選んだりしても開けます（`*.md` の既定ビューアーに設定することもできます）。
 3. プレビューは表示中の Markdown のエディタに追従し、入力に合わせて更新されます。
 
 - プレビューの上部で、**高速モード**（仕様書レイアウト）と **Visualモード**（展示レイアウト）、スタイル、トーン、ステージ発表を切り替えられます。
+- ステージ発表を開始すると自動的に VS Code の **Zen モード**（全画面）へ切り替わり、発表を終了すると元の表示へ戻ります。
 - 相対パスの画像は Markdown ファイルのフォルダを基準に表示します。他の `.md` への相対パスのリンクを押すと、エディタで開きます。
 
 ### 機能

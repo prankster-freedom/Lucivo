@@ -1,13 +1,17 @@
-// Lucivo for VS Code の拡張本体（FR-WORKSPACE-014、doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-014）。
+// Lucivo for VS Code の拡張本体（FR-WORKSPACE-014、doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-014、#585・#586）。
 // 開いている Markdown を、Webview の中の Lucivo（スタンドアロン版と同じ機能）で表示する。
-// プレビューは 1 枚で、表示中の Markdown のエディタに追従し、書き換えを少し待ってから送る（VS Code → Lucivo の一方向）
+// - コマンド起動パネル（lucivo.preview）: プレビューは 1 枚で、表示中の Markdown のエディタに追従する（VS Code → Lucivo の一方向）
+// - カスタムエディター（lucivo.customPreview）: 「テキスト エディター ∨」や既定ビューアー設定からタブ単位で Lucivo 表示する
+// - 発表モード連動: Webview からの stageShow 通知を受けて VS Code の Zen モード（全画面）を自動切替する
 const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const { buildWebviewHtml } = require('./webview-html.cjs');
 const { conflictingExtensionId } = require('./channel.cjs');
+const { createStageZenController } = require('./stage-zen.cjs');
 
 const VIEW_TYPE = 'lucivo.preview';
+const CUSTOM_VIEW_TYPE = 'lucivo.customPreview';
 // 打鍵のたびに描き直さず、書き換えが止まってから送る
 const UPDATE_DELAY_MS = 300;
 
@@ -24,9 +28,55 @@ function dirUri(uri) {
   return uri.with({ path: path.posix.dirname(uri.path) });
 }
 
+// 拡張の同梱ファイルに加えて、ワークスペースと文書のフォルダの画像を読めるようにする
+function resourceRoots(appRoot, document) {
+  const roots = [appRoot, ...(vscode.workspace.workspaceFolders || []).map(folder => folder.uri)];
+  if (document && document.uri.scheme !== 'untitled') roots.push(dirUri(document.uri));
+  return roots;
+}
+
+function buildHtml(webview, appRoot) {
+  const template = fs.readFileSync(vscode.Uri.joinPath(appRoot, 'index.html').fsPath, 'utf8');
+  return buildWebviewHtml(template, {
+    baseUri: webview.asWebviewUri(appRoot).toString(),
+    cspSource: webview.cspSource
+  });
+}
+
+function postDocumentToWebview(webview, document) {
+  webview.postMessage({
+    type: 'document',
+    text: document.getText().replace(/\r\n?/g, '\n'),
+    fileName: displayName(document),
+    // 文書そのものの Webview 用 URL。Lucivo は、これを基準に相対パスの画像を解決する
+    baseUrl: document.uri.scheme === 'untitled' ? null : webview.asWebviewUri(document.uri).toString()
+  });
+}
+
+async function openRelativeLink(document, href) {
+  if (!document || typeof href !== 'string') return;
+  // 文書の中の相対パスの .md を、文書のフォルダを基準にエディタで開く
+  const [pathPart] = href.split('#');
+  let relative;
+  try {
+    relative = decodeURIComponent(pathPart.split('?')[0]);
+  } catch (_) {
+    relative = pathPart;
+  }
+  const target = vscode.Uri.joinPath(dirUri(document.uri), relative);
+  try {
+    const doc = await vscode.workspace.openTextDocument(target);
+    const editorColumn = vscode.window.visibleTextEditors.find(e => e.document === document)?.viewColumn;
+    await vscode.window.showTextDocument(doc, { viewColumn: editorColumn || vscode.ViewColumn.One });
+  } catch (_) {
+    vscode.window.showWarningMessage(vscode.l10n.t('Lucivo: Could not open {0}', relative));
+  }
+}
+
 class LucivoPreview {
-  constructor(context) {
+  constructor(context, stageZen) {
     this.context = context;
+    this.stageZen = stageZen;
     this.appRoot = vscode.Uri.joinPath(context.extensionUri, 'media', 'app');
     this.panel = null;
     this.document = null;
@@ -37,13 +87,6 @@ class LucivoPreview {
     this.lastRendered = null;
   }
 
-  // 拡張の同梱ファイルに加えて、ワークスペースと文書のフォルダの画像を読めるようにする
-  resourceRoots(document) {
-    const roots = [this.appRoot, ...(vscode.workspace.workspaceFolders || []).map(folder => folder.uri)];
-    if (document && document.uri.scheme !== 'untitled') roots.push(dirUri(document.uri));
-    return roots;
-  }
-
   show(document, viewColumn) {
     if (this.panel) {
       this.panel.reveal(viewColumn, true);
@@ -51,7 +94,7 @@ class LucivoPreview {
       this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, 'Lucivo', { viewColumn, preserveFocus: true }, {
         enableScripts: true,
         retainContextWhenHidden: true,
-        localResourceRoots: this.resourceRoots(document)
+        localResourceRoots: resourceRoots(this.appRoot, document)
       });
       this.panel.iconPath = {
         light: vscode.Uri.joinPath(this.appRoot, 'assets', 'logos', 'light', 'favicon.svg'),
@@ -68,38 +111,22 @@ class LucivoPreview {
     if (!this.panel || !document) return;
     this.document = document;
     this.panel.title = `Lucivo: ${displayName(document)}`;
-    const roots = this.resourceRoots(document);
+    const roots = resourceRoots(this.appRoot, document);
     const key = roots.map(uri => uri.toString()).join('\n');
     if (key !== this.rootsKey) {
       // 読めるフォルダが変わったときは、Webview を作り直して読み込み直す（準備ができたら文書を送る）
       this.rootsKey = key;
       this.ready = false;
       this.panel.webview.options = { enableScripts: true, localResourceRoots: roots };
-      this.panel.webview.html = this.html();
+      this.panel.webview.html = buildHtml(this.panel.webview, this.appRoot);
       return;
     }
     this.postDocument();
   }
 
-  html() {
-    const webview = this.panel.webview;
-    const template = fs.readFileSync(vscode.Uri.joinPath(this.appRoot, 'index.html').fsPath, 'utf8');
-    return buildWebviewHtml(template, {
-      baseUri: webview.asWebviewUri(this.appRoot).toString(),
-      cspSource: webview.cspSource
-    });
-  }
-
   postDocument() {
     if (!this.panel || !this.ready || !this.document) return;
-    const document = this.document;
-    this.panel.webview.postMessage({
-      type: 'document',
-      text: document.getText().replace(/\r\n?/g, '\n'),
-      fileName: displayName(document),
-      // 文書そのものの Webview 用 URL。Lucivo は、これを基準に相対パスの画像を解決する
-      baseUrl: document.uri.scheme === 'untitled' ? null : this.panel.webview.asWebviewUri(document.uri).toString()
-    });
+    postDocumentToWebview(this.panel.webview, this.document);
   }
 
   scheduleUpdate(document) {
@@ -119,23 +146,12 @@ class LucivoPreview {
       this.lastRendered = { fileName: String(message.fileName || ''), headingCount: Number(message.headingCount) || 0 };
       return;
     }
+    if (message.type === 'stageShow') {
+      await this.stageZen.setActive(VIEW_TYPE, Boolean(message.active));
+      return;
+    }
     if (message.type === 'openLink' && typeof message.href === 'string' && this.document) {
-      // 文書の中の相対パスの .md を、文書のフォルダを基準にエディタで開く
-      const [pathPart] = message.href.split('#');
-      let relative;
-      try {
-        relative = decodeURIComponent(pathPart.split('?')[0]);
-      } catch (_) {
-        relative = pathPart;
-      }
-      const target = vscode.Uri.joinPath(dirUri(this.document.uri), relative);
-      try {
-        const doc = await vscode.workspace.openTextDocument(target);
-        const editorColumn = vscode.window.visibleTextEditors.find(e => e.document === this.document)?.viewColumn;
-        await vscode.window.showTextDocument(doc, { viewColumn: editorColumn || vscode.ViewColumn.One });
-      } catch (_) {
-        vscode.window.showWarningMessage(vscode.l10n.t('Lucivo: Could not open {0}', relative));
-      }
+      await openRelativeLink(this.document, message.href);
     }
   }
 
@@ -145,6 +161,67 @@ class LucivoPreview {
     this.document = null;
     this.ready = false;
     this.rootsKey = '';
+    void this.stageZen.release(VIEW_TYPE);
+  }
+}
+
+class LucivoCustomEditorProvider {
+  constructor(context, stageZen) {
+    this.context = context;
+    this.stageZen = stageZen;
+    this.appRoot = vscode.Uri.joinPath(context.extensionUri, 'media', 'app');
+    this.seq = 0;
+    this.lastRendered = null;
+  }
+
+  resolveCustomTextEditor(document, webviewPanel) {
+    const panelId = `${CUSTOM_VIEW_TYPE}:${++this.seq}`;
+    let ready = false;
+    let timer = null;
+
+    webviewPanel.webview.options = {
+      enableScripts: true,
+      localResourceRoots: resourceRoots(this.appRoot, document)
+    };
+    webviewPanel.webview.html = buildHtml(webviewPanel.webview, this.appRoot);
+
+    const post = () => {
+      if (!ready) return;
+      postDocumentToWebview(webviewPanel.webview, document);
+    };
+
+    const changeSub = vscode.workspace.onDidChangeTextDocument(event => {
+      if (event.document.uri.toString() !== document.uri.toString()) return;
+      clearTimeout(timer);
+      timer = setTimeout(post, UPDATE_DELAY_MS);
+    });
+
+    const msgSub = webviewPanel.webview.onDidReceiveMessage(async message => {
+      if (!message || typeof message !== 'object') return;
+      if (message.type === 'ready') {
+        ready = true;
+        post();
+        return;
+      }
+      if (message.type === 'rendered') {
+        this.lastRendered = { fileName: String(message.fileName || ''), headingCount: Number(message.headingCount) || 0 };
+        return;
+      }
+      if (message.type === 'stageShow') {
+        await this.stageZen.setActive(panelId, Boolean(message.active));
+        return;
+      }
+      if (message.type === 'openLink' && typeof message.href === 'string') {
+        await openRelativeLink(document, message.href);
+      }
+    });
+
+    webviewPanel.onDidDispose(() => {
+      clearTimeout(timer);
+      changeSub.dispose();
+      msgSub.dispose();
+      void this.stageZen.release(panelId);
+    });
   }
 }
 
@@ -153,10 +230,12 @@ function activate(context) {
   const conflicting = conflictingExtensionId(context.extension.id);
   if (conflicting && vscode.extensions.getExtension(conflicting)) {
     vscode.window.showWarningMessage(vscode.l10n.t('Lucivo Canary: The official Lucivo extension is also enabled. Disable one of them, because their commands conflict.'));
-    return { preview: null };
+    return { preview: null, customEditorProvider: null, stageZen: null };
   }
 
-  const preview = new LucivoPreview(context);
+  const stageZen = createStageZenController(command => vscode.commands.executeCommand(command));
+  const preview = new LucivoPreview(context, stageZen);
+  const customEditorProvider = new LucivoCustomEditorProvider(context, stageZen);
 
   const targetDocument = async uri => {
     if (uri instanceof vscode.Uri) return vscode.workspace.openTextDocument(uri);
@@ -177,16 +256,20 @@ function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand('lucivo.showPreviewToSide', open(true)),
     vscode.commands.registerCommand('lucivo.showPreview', open(false)),
+    vscode.window.registerCustomEditorProvider(CUSTOM_VIEW_TYPE, customEditorProvider, {
+      webviewOptions: { retainContextWhenHidden: true },
+      supportsMultipleEditorsPerDocument: false
+    }),
     vscode.workspace.onDidChangeTextDocument(event => preview.scheduleUpdate(event.document)),
     vscode.window.onDidChangeActiveTextEditor(editor => {
       if (preview.panel && editor && isMarkdown(editor.document)) preview.setDocument(editor.document);
     })
   );
 
-  // 拡張のテスト（vscode-extension/test/）から、プレビューの状態を確かめるための入口
-  return { preview };
+  // 拡張のテスト（tests/vscode-extension/）から、プレビューの状態を確かめるための入口
+  return { preview, customEditorProvider, stageZen };
 }
 
 function deactivate() {}
 
-module.exports = { activate, deactivate };
+module.exports = { activate, deactivate, VIEW_TYPE, CUSTOM_VIEW_TYPE };

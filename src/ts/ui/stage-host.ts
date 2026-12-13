@@ -16,6 +16,7 @@ import {
 } from './state';
 import { applyBatchDisplayState, setAppearance, setStageMode } from './view-controls';
 import { runWithoutFeatureTracking, trackWebEvent } from './analytics';
+import { notifyVscodeStageShow } from './vscode-bridge';
 
 const stageHost: StageHost = {
   getSnapshot() {
@@ -97,6 +98,9 @@ const stageHost: StageHost = {
   },
   lang() {
     return getLang();
+  },
+  onShowStateChange(active: boolean) {
+    notifyVscodeStageShow(active);
   }
 };
 

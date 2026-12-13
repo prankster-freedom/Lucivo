@@ -2,7 +2,8 @@
 // 文書は VS Code のエディタから一方向に受け取り、Lucivo 側では編集しない。
 // 受け取る: { type: 'document', text, fileName, baseUrl }（baseUrl は文書そのものの Webview 用 URL。相対パスの画像の基準）
 // 送る: { type: 'ready' }（受け取る準備ができた）、{ type: 'rendered', fileName, headingCount }（描いた結果）、
-//       { type: 'openLink', href }（文書の中の相対パスの .md へのリンク）
+//       { type: 'openLink', href }（文書の中の相対パスの .md へのリンク）、
+//       { type: 'stageShow', active }（ステージ発表モードの開始・終了）
 import { applyLoadedMarkdown } from './document-session';
 import { runtime, DROPPABLE_FILE_PATTERN } from './state';
 import { isRelativeSrc } from '../markdown/local-images';
@@ -20,6 +21,13 @@ export interface VscodeDocumentMessage {
 
 declare const acquireVsCodeApi: (() => VsCodeApi) | undefined;
 
+let vscodeApi: VsCodeApi | null = null;
+
+// 発表モードの開始・終了を拡張本体へ伝える（VS Code の Zen モード連動）
+export function notifyVscodeStageShow(active: boolean): void {
+  vscodeApi?.postMessage({ type: 'stageShow', active: Boolean(active) });
+}
+
 // 同じ文書の書き換えは、読んでいた位置を保ったまま描き直す。別の文書に替わったら先頭から表示する
 export function applyVscodeDocument(message: VscodeDocumentMessage): void {
   const text = String(message.text ?? '');
@@ -36,6 +44,7 @@ export function applyVscodeDocument(message: VscodeDocumentMessage): void {
 export function setupVscodeBridge(): void {
   if (typeof acquireVsCodeApi !== 'function') return;
   const vscode = acquireVsCodeApi();
+  vscodeApi = vscode;
   // 文書は VS Code のエディタで書くため、Lucivo 側はプレビューだけを出す
   runtime.applyViewModeFn?.('canvas');
 

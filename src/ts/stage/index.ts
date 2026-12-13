@@ -799,6 +799,7 @@ function enterShow(): void {
       () => {}
     );
   }
+  host.onShowStateChange?.(true);
 }
 
 function refitScene(): void {
@@ -860,6 +861,7 @@ function exitShow(): void {
   window.removeEventListener('resize', refitScene);
   document.removeEventListener('lucivo:pagefit', onPageFit);
   if (getFullscreenElement() && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  host.onShowStateChange?.(false);
 
   show.scenes.forEach(scene => {
     scene.classList.remove('is-scene', 'is-scene-in', 'is-ov-selected', 'is-ov-zooming');

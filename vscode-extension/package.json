@@ -69,6 +69,18 @@
           "when": "editorLangId == markdown"
         }
       ]
-    }
+    },
+    "customEditors": [
+      {
+        "viewType": "lucivo.customPreview",
+        "displayName": "%customEditor.displayName%",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          }
+        ],
+        "priority": "option"
+      }
+    ]
   }
 }
