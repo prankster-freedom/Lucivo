@@ -5,6 +5,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const { buildWebviewHtml } = require('./webview-html.cjs');
+const { conflictingExtensionId } = require('./channel.cjs');
 
 const VIEW_TYPE = 'lucivo.preview';
 // 打鍵のたびに描き直さず、書き換えが止まってから送る
@@ -148,6 +149,13 @@ class LucivoPreview {
 }
 
 function activate(context) {
+  // Canary は正式版と同時に有効にしない前提。コマンド登録の重複例外を起こさず正式版を優先させるため、警告して中断する（FR-WORKSPACE-015）
+  const conflicting = conflictingExtensionId(context.extension.id);
+  if (conflicting && vscode.extensions.getExtension(conflicting)) {
+    vscode.window.showWarningMessage(vscode.l10n.t('Lucivo Canary: The official Lucivo extension is also enabled. Disable one of them, because their commands conflict.'));
+    return { preview: null };
+  }
+
   const preview = new LucivoPreview(context);
 
   const targetDocument = async uri => {

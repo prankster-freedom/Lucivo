@@ -1,4 +1,5 @@
 {
   "Lucivo: Open a Markdown file first.": "Lucivo: 先に Markdown ファイルを開いてください。",
-  "Lucivo: Could not open {0}": "Lucivo: {0} を開けませんでした"
+  "Lucivo: Could not open {0}": "Lucivo: {0} を開けませんでした",
+  "Lucivo Canary: The official Lucivo extension is also enabled. Disable one of them, because their commands conflict.": "Lucivo Canary: 正式版の Lucivo 拡張も有効になっています。コマンドが重なるため、どちらかを無効にしてください。"
 }

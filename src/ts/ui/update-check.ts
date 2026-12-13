@@ -9,6 +9,7 @@ declare const __LUCIVO_VERSION__: string;
 export const APP_VERSION: string = typeof __LUCIVO_VERSION__ === 'string' ? __LUCIVO_VERSION__ : '0.0.0';
 
 export const LATEST_RELEASE_API = 'https://api.github.com/repos/prankster-freedom/Lucivo/releases/latest';
+export const CANARY_RELEASE_API = 'https://api.github.com/repos/prankster-freedom/Lucivo/releases/tags/lucivo-canary';
 // 取得に失敗したときの案内先（リリースの一覧）
 const RELEASES_URL = 'https://github.com/prankster-freedom/Lucivo/releases';
 const TIMEOUT_MS = 10000;
@@ -22,10 +23,33 @@ type CheckResult =
 // 案内は描画のたびに作り直すため、結果を覚えておき、描画の後に書き戻す
 let lastResult: CheckResult | null = null;
 
-// タグ（lucivo-v0.7.0 など）から版番号を取り出す。取り出せなければ null
+// 埋め込まれた版が Canary（X.Y.P-canary ...）かどうかを判定する（FR-WORKSPACE-009・015）
+export function isCanaryBuild(ver: string = APP_VERSION): boolean {
+  return typeof ver === 'string' && ver.includes('-canary');
+}
+
+// 正式版のタグ（lucivo-v0.7.0 など）から版番号を取り出す。取り出せなければ null
 export function parseReleaseVersion(tag: string): string | null {
   const m = /(\d+)\.(\d+)\.(\d+)/.exec(tag || '');
   return m ? `${m[1]}.${m[2]}.${m[3]}` : null;
+}
+
+// Canary プレリリースの題名（Lucivo Canary 1.4.261213032-canary (build id: ...)）から版表記を取り出す
+export function parseCanaryReleaseVersion(text: string): string | null {
+  const m = /(\d+\.\d+\.\d+-canary)\b/.exec(text || '');
+  return m ? m[1] : null;
+}
+
+export function resolveReleaseApiUrl(ver: string = APP_VERSION): string {
+  return isCanaryBuild(ver) ? CANARY_RELEASE_API : LATEST_RELEASE_API;
+}
+
+export function extractReleaseVersion(data: { tag_name?: unknown; name?: unknown } | null | undefined, canary: boolean = isCanaryBuild()): string | null {
+  if (!data || typeof data !== 'object') return null;
+  if (canary) {
+    return parseCanaryReleaseVersion(String(data.name || '')) || parseCanaryReleaseVersion(String(data.tag_name || ''));
+  }
+  return parseReleaseVersion(String(data.tag_name || ''));
 }
 
 function parseSemver(ver: string): { nums: [number, number, number]; pre: string } {
@@ -139,15 +163,16 @@ export function applyUpdateCheckState(root: ParentNode = document): void {
 async function fetchLatest(): Promise<CheckResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const canary = isCanaryBuild(APP_VERSION);
   try {
-    const res = await fetch(LATEST_RELEASE_API, {
+    const res = await fetch(resolveReleaseApiUrl(APP_VERSION), {
       headers: { Accept: 'application/vnd.github+json' },
       cache: 'no-store',
       signal: controller.signal
     });
     if (!res.ok) return { kind: 'error' };
     const data = await res.json();
-    const version = parseReleaseVersion(String(data.tag_name || ''));
+    const version = extractReleaseVersion(data, canary);
     if (!version) return { kind: 'error' };
     if (compareVersions(version, APP_VERSION) > 0) {
       const url = typeof data.html_url === 'string' && data.html_url.startsWith('https://github.com/') ? data.html_url : RELEASES_URL;
