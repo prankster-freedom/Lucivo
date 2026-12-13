@@ -1,0 +1,6 @@
+{
+  "displayName": "Lucivo Markdown Presenter",
+  "description": "Markdown・Mermaid・PlantUML を、Lucivo の展示品質のレイアウトで VS Code の中でプレビューします。",
+  "command.showPreviewToSide": "プレビューを横に開く",
+  "command.showPreview": "プレビューを開く"
+}

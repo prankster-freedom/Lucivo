@@ -70,6 +70,7 @@ const { testStageShow, testStageOverviewPointer } = require('./e2e/stage/show-an
 
 const { testI18n, testLangPages } = require('./e2e/i18n.cjs');
 const { testOffline } = require('./e2e/delivery.cjs');
+const { testVscodeWebview } = require('./e2e/vscode-webview.cjs');
 
 const { testStartupAndCache } = require('./e2e/performance/startup-and-cache.cjs');
 const { testPerfBudget } = require('./e2e/performance/budget.cjs');
@@ -155,7 +156,9 @@ const SUITES = [
   { name: 'testPerfOptimizations', tcPrefix: ['TC-PERFORMANCE-009', 'TC-PERFORMANCE-010', 'TC-PERFORMANCE-011', 'TC-PERFORMANCE-012', 'TC-PERFORMANCE-013', 'TC-PERFORMANCE-014', 'TC-PERFORMANCE-015', 'TC-PERFORMANCE-017', 'TC-PERFORMANCE-018'], fn: testPerfOptimizations, serial: true },
   { name: 'testResponsiveAndWebUi', tcPrefix: ['TC-WORKSPACE-016', 'TC-WORKSPACE-022', 'TC-WORKSPACE-023', 'TC-WORKSPACE-034'], fn: testResponsiveAndWebUi },
   { name: 'testInteractionDetails', tcPrefix: ['TC-WORKSPACE-024'], fn: testInteractionDetails },
-  { name: 'testOffline', tcPrefix: ['TC-DELIVERY-01'], fn: testOffline }
+  { name: 'testOffline', tcPrefix: ['TC-DELIVERY-01'], fn: testOffline },
+  // VS Code 拡張版の Webview（FR-WORKSPACE-014, ARC-DELIVERY-014）。実機の確認は npm run test:vscode
+  { name: 'testVscodeWebview', tcPrefix: ['TC-DELIVERY-027', 'TC-DELIVERY-028'], fn: testVscodeWebview }
 ];
 
 function runWithTimeout(fn, ms, label) {

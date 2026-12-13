@@ -1,7 +1,8 @@
 // 既存のコードへの大量の指摘を避けるため、規則は壊れた文字列の検出に絞る
 module.exports = [
   {
-    ignores: ['public/vendor/**', 'dist/**', 'node_modules/**', 'work/**']
+    // VS Code 拡張版のビルド出力と、実機テストが取得する VS Code（vscode-extension/.vscode-test/）も検査しない
+    ignores: ['public/vendor/**', 'dist/**', 'node_modules/**', 'work/**', 'dist-vscode/**', 'vscode-extension/media/**', 'vscode-extension/out/**', 'vscode-extension/.vscode-test/**']
   },
   {
     files: ['public/js/**/*.js'],
@@ -14,7 +15,7 @@ module.exports = [
     }
   },
   {
-    files: ['tests/**/*.cjs', 'tools/**/*.cjs', 'agents-support-tools/**/*.cjs', 'eslint.config.cjs'],
+    files: ['tests/**/*.cjs', 'tools/**/*.cjs', 'agents-support-tools/**/*.cjs', 'vscode-extension/src/**/*.cjs', 'eslint.config.cjs'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'commonjs' },
     rules: {
       'no-control-regex': 'error',
