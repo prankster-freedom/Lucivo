@@ -27,8 +27,6 @@ jobs:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled' }}
     timeout-minutes: 30
     runs-on: ubuntu-latest
-    env:
-      TAG: lucivo-canary
     steps:
     # Release がタグ作成済みでスキップ終了したときは main からの作り直しを行わない
     - name: Check trigger
@@ -109,12 +107,16 @@ jobs:
         LABEL: ${{ steps.v.outputs.label }}
         SHA: ${{ steps.v.outputs.sha }}
       run: |
+        TAG="lucivo-canary-v${VERSION}"
         node tools/release-body.cjs "$VERSION" "$TAG" "${{ github.repository }}" "$RUNNER_TEMP/body.md" --canary "$LABEL" "$SHA"
-        # 前回の Canary の Release とタグを消してから、今回のコミットで作り直す
-        gh release delete "$TAG" --cleanup-tag --yes || echo "前回の Canary の Release はありません。"
-        git push origin ":refs/tags/$TAG" 2>/dev/null || true
+        # Immutable Releases 環境では同一タグを再利用できないため、版付きタグで新規作成し、古い Canary リリースを削除して一覧を最新 1 件に保つ
         gh release create "$TAG" "Lucivo-canary-v${VERSION}.zip" "Lucivo-canary-vscode-v${VERSION}.vsix" --target "$SHA" --prerelease --latest=false \
           --title "Lucivo Canary ${LABEL}" --notes-file "$RUNNER_TEMP/body.md"
+        for old_tag in $(gh release list --limit 30 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease and (.tagName == "lucivo-canary" or (.tagName | startswith("lucivo-canary-v")))) | .tagName'); do
+          if [ "$old_tag" != "$TAG" ]; then
+            gh release delete "$old_tag" --yes || echo "旧 Canary リリース（${old_tag}）の削除をスキップしました。"
+          fi
+        done
     # deploy.yml がテスト用 URL に使い回す（ARC-DELIVERY-005）。ストアへの公開の成否に左右されないよう先に置く
     - name: Upload Web canary build artifact
       if: steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false'

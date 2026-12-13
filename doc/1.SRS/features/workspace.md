@@ -116,7 +116,7 @@ tags: ["Lucivo", "SRS", "workspace"]
 - ボタンを押さない限り、インターネットへは接続しない。
 - 確認の結果は、画面を描き直しても（Visualモードへの切り替えなど）、ページを開き直すまで表示を保つ。
 - **背景・根拠**: `FR-WORKSPACE-008` のリンクだけでは、利用者は配布元を開いて版を見比べないと、手元の版が古いか分からない。起動時に自動で問い合わせると、オフラインで使えること（`NFR-008`）と、利用者の知らないうちに外部へ接続しないことを損なうため、利用者が押したときだけ接続する。文書を読み込んだ後でもヘッダーから版確認・README 参照ができるよう常設導線を設ける。
-- **背景・根拠（問い合わせ先と版の注入）**: チャネル別の更新確認と単一版定義の原則（`release` スキルの `versioning.md` 4 章）に従い、正式版は `https://api.github.com/repos/prankster-freedom/Lucivo/releases/latest` を、Canary のスタンドアロン版（`FR-WORKSPACE-015`）は `https://api.github.com/repos/prankster-freedom/Lucivo/releases/tags/lucivo-canary` を参照する（認証不要・`file://` からの CORS 可。IP あたり毎時 60 回の制限は手動押下のみで十分足りる）。表示する版は `package.json` の `version`（CI ビルドでは `LUCIVO_VERSION_OVERRIDE`）をビルド時に埋め込む（`AGENTS.repo.md` 4 章）。
+- **背景・根拠（問い合わせ先と版の注入）**: チャネル別の更新確認と単一版定義の原則（`release` スキルの `versioning.md` 4 章）に従い、正式版は `https://api.github.com/repos/prankster-freedom/Lucivo/releases/latest` を、Canary のスタンドアロン版（`FR-WORKSPACE-015`）は `https://api.github.com/repos/prankster-freedom/Lucivo/releases?per_page=10`（`lucivo-canary-v*` プレリリース）を参照する（認証不要・`file://` からの CORS 可。IP あたり毎時 60 回の制限は手動押下のみで十分足りる）。表示する版は `package.json` の `version`（CI ビルドでは `LUCIVO_VERSION_OVERRIDE`）をビルド時に埋め込む（`AGENTS.repo.md` 4 章）。
 
 ### FR-WORKSPACE-010: Web 版の利用状況計測
 

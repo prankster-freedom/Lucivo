@@ -90,13 +90,19 @@ const run = (script, args, opts = {}) => spawnSync(process.execPath, [path.join(
   assert.strictEqual(uc.isCanaryBuild('1.4.261213032-canary (build id: 42)'), true);
   assert.strictEqual(uc.isCanaryBuild('1.4.0 (build id: 42)'), false);
   assert.strictEqual(uc.resolveReleaseApiUrl('1.4.0 (build id: 42)'), uc.LATEST_RELEASE_API, '正式版は latest API');
-  assert.strictEqual(uc.resolveReleaseApiUrl('1.4.261213032-canary (build id: 42)'), uc.CANARY_RELEASE_API, 'Canary は lucivo-canary タグ API');
+  assert.strictEqual(uc.resolveReleaseApiUrl('1.4.261213032-canary (build id: 42)'), uc.CANARY_RELEASE_API, 'Canary は releases 一覧 API');
 
-  const sameCanary = uc.extractReleaseVersion({ tag_name: 'lucivo-canary', name: 'Lucivo Canary 1.4.261213032-canary (build id: 42)' }, true);
+  const sameCanary = uc.extractReleaseVersion([
+    { tag_name: 'lucivo-v1.4.0', name: 'Lucivo 1.4.0', prerelease: false, draft: false },
+    { tag_name: 'lucivo-canary-v1.4.261213032', name: 'Lucivo Canary 1.4.261213032-canary (build id: 42)', prerelease: true, draft: false }
+  ], true);
   assert.strictEqual(sameCanary, '1.4.261213032-canary');
   assert.strictEqual(uc.compareVersions(sameCanary, '1.4.261213032-canary (build id: 42)'), 0, '同じ Canary ビルドは最新と判定する');
 
-  const newerCanary = uc.extractReleaseVersion({ tag_name: 'lucivo-canary', name: 'Lucivo Canary 1.4.261214100-canary (build id: 55)' }, true);
+  const newerCanary = uc.extractReleaseVersion([
+    { tag_name: 'lucivo-canary-v1.4.261214100', name: 'Lucivo Canary 1.4.261214100-canary (build id: 55)', prerelease: true, draft: false },
+    { tag_name: 'lucivo-v1.4.0', name: 'Lucivo 1.4.0', prerelease: false, draft: false }
+  ], true);
   assert.ok(uc.compareVersions(newerCanary, '1.4.261213032-canary (build id: 42)') > 0, 'より新しい Canary ビルドを検知する');
 
   const officialVer = uc.extractReleaseVersion({ tag_name: 'lucivo-v1.4.1', name: 'Lucivo 1.4.1' }, false);

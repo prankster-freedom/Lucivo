@@ -9,10 +9,18 @@ declare const __LUCIVO_VERSION__: string;
 export const APP_VERSION: string = typeof __LUCIVO_VERSION__ === 'string' ? __LUCIVO_VERSION__ : '0.0.0';
 
 export const LATEST_RELEASE_API = 'https://api.github.com/repos/prankster-freedom/Lucivo/releases/latest';
-export const CANARY_RELEASE_API = 'https://api.github.com/repos/prankster-freedom/Lucivo/releases/tags/lucivo-canary';
+export const CANARY_RELEASE_API = 'https://api.github.com/repos/prankster-freedom/Lucivo/releases?per_page=10';
 // 取得に失敗したときの案内先（リリースの一覧）
 const RELEASES_URL = 'https://github.com/prankster-freedom/Lucivo/releases';
 const TIMEOUT_MS = 10000;
+
+interface ReleaseRecord {
+  tag_name?: unknown;
+  name?: unknown;
+  html_url?: unknown;
+  prerelease?: unknown;
+  draft?: unknown;
+}
 
 type CheckResult =
   | { kind: 'checking' }
@@ -44,12 +52,23 @@ export function resolveReleaseApiUrl(ver: string = APP_VERSION): string {
   return isCanaryBuild(ver) ? CANARY_RELEASE_API : LATEST_RELEASE_API;
 }
 
-export function extractReleaseVersion(data: { tag_name?: unknown; name?: unknown } | null | undefined, canary: boolean = isCanaryBuild()): string | null {
+// releases 一覧配列（Canary）または単一リリースオブジェクト（正式版）から対象リリースを選ぶ
+export function pickTargetRelease(data: ReleaseRecord | ReleaseRecord[] | null | undefined, canary: boolean = isCanaryBuild()): ReleaseRecord | null {
   if (!data || typeof data !== 'object') return null;
-  if (canary) {
-    return parseCanaryReleaseVersion(String(data.name || '')) || parseCanaryReleaseVersion(String(data.tag_name || ''));
+  if (Array.isArray(data)) {
+    if (!canary) return data.find(r => r && !r.prerelease && !r.draft) || null;
+    return data.find(r => r && Boolean(r.prerelease) && !r.draft && typeof r.tag_name === 'string' && r.tag_name.startsWith('lucivo-canary')) || null;
   }
-  return parseReleaseVersion(String(data.tag_name || ''));
+  return data;
+}
+
+export function extractReleaseVersion(data: ReleaseRecord | ReleaseRecord[] | null | undefined, canary: boolean = isCanaryBuild()): string | null {
+  const target = pickTargetRelease(data, canary);
+  if (!target) return null;
+  if (canary) {
+    return parseCanaryReleaseVersion(String(target.name || '')) || parseCanaryReleaseVersion(String(target.tag_name || ''));
+  }
+  return parseReleaseVersion(String(target.tag_name || ''));
 }
 
 function parseSemver(ver: string): { nums: [number, number, number]; pre: string } {
@@ -172,10 +191,11 @@ async function fetchLatest(): Promise<CheckResult> {
     });
     if (!res.ok) return { kind: 'error' };
     const data = await res.json();
-    const version = extractReleaseVersion(data, canary);
-    if (!version) return { kind: 'error' };
+    const target = pickTargetRelease(data, canary);
+    const version = extractReleaseVersion(target, canary);
+    if (!target || !version) return { kind: 'error' };
     if (compareVersions(version, APP_VERSION) > 0) {
-      const url = typeof data.html_url === 'string' && data.html_url.startsWith('https://github.com/') ? data.html_url : RELEASES_URL;
+      const url = typeof target.html_url === 'string' && target.html_url.startsWith('https://github.com/') ? target.html_url : RELEASES_URL;
       return { kind: 'newer', version, url };
     }
     return { kind: 'latest', version: APP_VERSION };

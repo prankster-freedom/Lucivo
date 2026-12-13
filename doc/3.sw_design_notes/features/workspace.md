@@ -100,7 +100,7 @@ flowchart TD
 
 ### DD-WORKSPACE-032 最新リリースの問い合わせ（`FR-WORKSPACE-009`, `FR-WORKSPACE-015`）
 
-- 正式版は `fetch(LATEST_RELEASE_API)` で最新リリースを取り、Canary（`APP_VERSION` が `-canary` を含むとき。`isCanaryBuild()`）は `fetch(CANARY_RELEASE_API)`（`releases/tags/lucivo-canary`）を取る（`resolveReleaseApiUrl()`）。`Accept: application/vnd.github+json`、`cache: 'no-store'`。10 秒で `AbortController` により打ち切る。
+- 正式版は `fetch(LATEST_RELEASE_API)` で最新リリースを取り、Canary（`APP_VERSION` が `-canary` を含むとき。`isCanaryBuild()`）は `fetch(CANARY_RELEASE_API)`（`releases?per_page=10`）から最新の `lucivo-canary-v*` プレリリースを取る（`resolveReleaseApiUrl()`・`pickTargetRelease()`）。`Accept: application/vnd.github+json`、`cache: 'no-store'`。10 秒で `AbortController` により打ち切る。
 - 正式版は応答の `tag_name`（`lucivo-v0.7.0` など）から `数字.数字.数字` を取り出し（`parseReleaseVersion()`）、Canary は応答の `name`（`Lucivo Canary X.Y.P-canary ...`）から `X.Y.P-canary` を取り出して（`parseCanaryReleaseVersion()`、`extractReleaseVersion()`）、`APP_VERSION` と数値・チャネルで比べる（`compareVersions()`）。新しければ `html_url`（`https://github.com/` で始まるときだけ。それ以外はリリースの一覧）へのリンクを出す。
 - 応答が 200 以外、JSON を読めない、版を取り出せない、通信の失敗・打ち切りは、すべて `error` として扱う。
 - `Accept` だけを付けた GET は CORS の単純なリクエストで、事前の確認（preflight）は起きない。
