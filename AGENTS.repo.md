@@ -4,7 +4,7 @@
 
 ## 1. リポジトリの概要
 
-**Lucivo** は、ブラウザ単体で動く Markdown / Mermaid ビューアーで、Web 版 `public/` とスタンドアロン版 `dist/`（git 管理外）を配布する。
+**Lucivo** は、ブラウザ単体で動く Markdown / Mermaid ビューアーで、Web 版 `public/`、スタンドアロン版 `dist/`（git 管理外）、VS Code 拡張版 `vscode-extension/`（機能はスタンドアロン版と同じ。包装は `npm run build:vscode`）を配布する。
 
 | 知りたいこと                                 | 正とする文書                                                     |
 | :------------------------------------------- | :--------------------------------------------------------------- |
@@ -38,16 +38,17 @@
 - 開発 PC は Windows（Git Bash / PowerShell）。Python は `uv` 管理（`uv run --with <pkg>`）。
 - **ファイルの書き込み（`AGENTS.md` 1.5 の補足）**: コミットメッセージ・PR/Issue 本文は一時ファイルへエディタ系ツールで書き、`git commit -F` / `--body-file` で渡す。`node -e`・Python の文字列埋め込みでの書き換えも禁止する。ツールの警告（`SyntaxWarning` 等）は誤りとして即修正し、規則違反に気付いたら気付いたタイミングと破損の有無を報告する（事後発覚時は再発防止策を提案する）。
 - **Lint**: `npm run lint` で制御文字・不可視文字（BOM・ゼロ幅空白等、全角空白は除く）と eslint を検査する。`public/js/` 等のビルド生成物があると eslint が失敗するため、クリーンな状態で実行する。
-- **テスト**: `npm test`（`pretest` でビルド後に `node tests/e2e.cjs` を Playwright で実行）。個別再テストは `node tests/e2e.cjs <関数名またはTC ID>` で部分実行する。
+- **テスト**: `npm test`（`pretest` でビルド後に `node tests/e2e.cjs` を Playwright で実行）。個別再テストは `node tests/e2e.cjs <関数名またはTC ID>` で部分実行する。VS Code 拡張版の実機テストは `npm run test:vscode`（VS Code を取得・起動。CI 外。画面のない Linux では `xvfb-run -a` を付ける）で、`vscode-extension/` や受け渡し（`src/ts/ui/vscode-bridge.ts`）を変えたときに実行する。
 - `tests/`・`tools/` のスクリプトは CommonJS（`.cjs`）。
 
-## 4. 版番号とリリース（`release` スキルの例外と具体値）
+## 4. 版番号とリリース（`release` スキルの具体値と例外）
 
-Lucivo は配布ファイルを GitHub Release に付けるほか、Web 版を GitHub Pages へ公開するため、`release` スキルの「リリースの標準構成」とは次の点が異なる。
+`release` スキルの標準構成（`.claude/skills/release/SKILL.md`・`versioning.md`・`vscode-publishing.md`）に従う。本リポジトリの具体値と標準からの例外は次のとおり。
 
-- 版番号は `package.json` の `version` と `README.md`・`README.en.md` 本文の「**Version**」に揃え、`release/*` ブランチではこれらと `release-notes.md`・`release-notes.en.md` のみを更新する（版表記の `<run_id>` は CI が `LUCIVO_VERSION_OVERRIDE` で注入、E2E は `tools/check-ci-changes.cjs` により自動スキップ）。
-- ワークフローは `deploy.yml`（Pages 公開。`canary` への push でテスト用 URL `/preview/` へも公開）・`e2e.yml`・`release.yml`・`canary-auto-merge.yml`・`self-approve.yml`。Canary のプレリリース（`canary-release.yml`）は使わず、Canary の確認は `/preview/` で行う。
-- 詳細な GitHub Release・Pages 公開・確認手順は **[doc/9.運用資料_リリース手順.md](doc/9.運用資料_リリース手順.md)** を参照する。
+- **具体値**: 単位名は `lucivo`（製品名 `Lucivo` / `Lucivo Canary`、版注入環境変数 `LUCIVO_VERSION_OVERRIDE`、VS Code 拡張 Publisher `miyabitones`、拡張 ID `lucivo` / `lucivo-canary`）。配布先は GitHub Release（ZIP・`.vsix`）、GitHub Pages（本番 `/`・Canary `/preview/`）、VS Code Marketplace・Open VSX。`release/*` PR の E2E 自動スキップ判定は `tools/check-ci-changes.cjs` で行う。
+- **例外 1（PR 検証ワークフロー名）**: 標準の `ci.yml` に当たるファイル名は `e2e.yml` とし、必須チェックは `lint`・`test` に加え WebKit 検証の `test-webkit` とする。
+- **例外 2（配布ファイル名）**: 公開済みの名前との後方互換を保つため、正式版は `Lucivo-vX.Y.Z.zip`・`Lucivo-vscode-vX.Y.Z.vsix`、Canary は `Lucivo-canary-vX.Y.P.zip`・`Lucivo-canary-vscode-vX.Y.P.vsix` とする。
+- 公開後の確認項目とストア初回準備の具体値は **[doc/9.運用資料_リリース手順.md](doc/9.運用資料_リリース手順.md)** を参照する。
 
 ## 5. 「Visualモードの追加訴求ポイントの提案依頼」の定型ワークフロー
 
@@ -55,8 +56,8 @@ Lucivo は配布ファイルを GitHub Release に付けるほか、Web 版を G
 
 ## 6. ブランチ運用・`main` への反映（`branch-strategy` スキル補足）
 
-- **Canary 検証（`canary`）**: Push で `deploy.yml` がテスト用 URL（`/preview/`）へ自動デプロイ。履歴整理・ツリー完全一致検証後に `main` 向け PR を出し、`lint`・`test` 通過で `canary-auto-merge.yml` が自動 FF マージ＆ブランチ削除する（識別は `build id` で一意に行う）。
-- **正式リリース（`release/vX.Y.Z`）**: `main` 向け PR へユーザーが `/self-approve` コメントすることで FF マージ → `release.yml` → `deploy.yml` が連鎖実行される。
+- **Canary 検証（`canary`）**: Push で `canary-release.yml` が Canary の配布物を作り、続く `deploy.yml` がテスト用 URL（`/preview/`）へ自動デプロイ。履歴整理・ツリー完全一致検証後に `main` 向け PR を出し、`lint`・`test` 通過で `canary-auto-merge.yml` が自動 FF マージ＆ブランチ削除する（識別は `build id` で一意に行う）。
+- **正式リリース（`release/vX.Y.Z`）**: `main` 向け PR へユーザーが `/self-approve` コメントすることで FF マージ → `release.yml` → `deploy.yml`・`canary-release.yml`（`main` から Canary を作り直す）→ `deploy.yml` が連鎖実行される。
 - **ツール別個別ブランチ名**: 進行中の `canary`（なければ `origin/main`）から分岐し、Claude Code は `feature/Claude-Code-<変更内容>`、Antigravity（Gemini）は `feature/Gemini-<変更内容>`（ケバブケース）とする。
 - 当面関係者はユーザー本人のみのため、整合が取れていれば `canary` や feature ブランチの履歴書き換え可。
 

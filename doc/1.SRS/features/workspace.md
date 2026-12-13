@@ -25,6 +25,8 @@ tags: ["Lucivo", "SRS", "workspace"]
 | FR-WORKSPACE-008 | FR-024 | 公開リポジトリと README への導線         | ヘッダー・起動画面のロゴから正式版のトップページを、「最新版はこちら」から公開リポジトリを開けるようにする |
 | FR-WORKSPACE-009 | FR-049 | 更新の確認とヘルプ                       | スタンドアロン版で押したときだけ最新の GitHub Release を問い合わせる更新確認 UI と、両版共通の README ヘルプリンクを提供する |
 | FR-WORKSPACE-010 | FR-063 | Web 版の利用状況計測                     | Web 版でデザインスタイル・トーン・発表モードおよび主要 UI 操作が行われたときに配布種別とともに GA4 へ送信する |
+| FR-WORKSPACE-014 | —      | VS Code 拡張版のプレビュー               | VS Code で開いている Markdown を、スタンドアロン版と同じ機能の Lucivo で横に表示し、エディタに追従させる   |
+| FR-WORKSPACE-015 | —      | 正式版と Canary の区別                   | Canary を正式版と別のアプリ（名称・拡張 ID）として配り、版と表示で取り違えないようにする                   |
 
 ---
 
@@ -114,8 +116,7 @@ tags: ["Lucivo", "SRS", "workspace"]
 - ボタンを押さない限り、インターネットへは接続しない。
 - 確認の結果は、画面を描き直しても（Visualモードへの切り替えなど）、ページを開き直すまで表示を保つ。
 - **背景・根拠**: `FR-WORKSPACE-008` のリンクだけでは、利用者は配布元を開いて版を見比べないと、手元の版が古いか分からない。起動時に自動で問い合わせると、オフラインで使えること（`NFR-008`）と、利用者の知らないうちに外部へ接続しないことを損なうため、利用者が押したときだけ接続する。文書を読み込んだ後でもヘッダーから版確認・README 参照ができるよう常設導線を設ける。
-- **背景・根拠（問い合わせ先）**: GitHub の REST API（`https://api.github.com/repos/prankster-freedom/Lucivo/releases/latest`）を使う。認証が要らず、`file://` で開いたページからも読める（CORS を許している）。認証なしの API は IP アドレスごとに 1 時間に 60 回までの制限があるが、押したときだけの問い合わせでは足りる。
-- **背景・根拠（版の出どころ）**: 表示する版は、`package.json` の `version` をビルドのときに埋め込む。版を書く場所を増やさず、リリースのときに `package.json` と README の 2 か所をそろえれば足りるようにするため（`AGENTS.repo.md` 4 章）。
+- **背景・根拠（問い合わせ先と版の注入）**: チャネル別の更新確認と単一版定義の原則（`release` スキルの `versioning.md` 4 章）に従い、正式版は `https://api.github.com/repos/prankster-freedom/Lucivo/releases/latest` を、Canary のスタンドアロン版（`FR-WORKSPACE-015`）は `https://api.github.com/repos/prankster-freedom/Lucivo/releases/tags/lucivo-canary` を参照する（認証不要・`file://` からの CORS 可。IP あたり毎時 60 回の制限は手動押下のみで十分足りる）。表示する版は `package.json` の `version`（CI ビルドでは `LUCIVO_VERSION_OVERRIDE`）をビルド時に埋め込む（`AGENTS.repo.md` 4 章）。
 
 ### FR-WORKSPACE-010: Web 版の利用状況計測
 
@@ -171,4 +172,27 @@ tags: ["Lucivo", "SRS", "workspace"]
   - テキストを選択している場合（文字色装飾モード時）: `<span style="color: #RRGGBB">選択テキスト</span>` で装飾する。
   - 選択がない場合: カーソル位置へ `#RRGGBB`（または文字色装飾タグ）を挿入する。
 - **背景・根拠**: Markdown 内の配色記述や装飾用カラーコードを手入力に頼らず視覚的に指定・編集できるようにし、編集体験を向上させる。
+
+### FR-WORKSPACE-014: VS Code 拡張版のプレビュー
+
+- VS Code の拡張機能として、開いている Markdown ファイル（言語 `markdown`）を Lucivo で表示できること。起動はエディタのタイトルバーのボタン、コマンドパレット（「Lucivo: プレビューを横に開く」「Lucivo: プレビューを開く」）、エクスプローラーの右クリックメニューから行う。
+- プレビューは 1 枚とし、表示中の Markdown のエディタに追従すること（書き換えは入力が止まってから反映し、同じ文書の書き換えでは読んでいた位置を保つ。別の文書に替わったら先頭から表示する）。文書の受け渡しは VS Code から Lucivo への一方向とし、Lucivo 側では編集しない。
+- 機能の選び方はスタンドアロン版（ZIP）と同じにすること（Structurizr・Web 版先行の発表モード・スタイル別見出し書体・利用状況計測を含まない。1.2 の提供形態別の機能差）。
+- VS Code の操作と重なるもの（ファイル・フォルダを開く、Markdown の保存、Lucivo 側のエディタと `Split`／`Code` 表示、最新版の確認）と、Webview で動かない印刷は表示しないこと。
+- 相対パスの画像は Markdown ファイルのフォルダを基準に表示し、相対パスの `.md` へのリンクは VS Code のエディタで開くこと。
+- 版番号は本体（Web 版・スタンドアロン版）と同じとし、GitHub Release・VS Code Marketplace・Open VSX で配布すること（`ARC-DELIVERY-015`）。
+- **背景・根拠**: Markdown を VS Code で書く利用者が、ブラウザとエディタを行き来せずに Lucivo の見せ方を確かめられるようにする。初版は利用者の判断で、機能の選び方をスタンドアロン版にそろえ（外部通信なし・同梱サイズを抑える）、プレビュー専用とした。
+- **採らなかった案**:
+  - Lucivo 単体（スタンドアロン版の画面そのまま）を Webview に入れる案: Webview ではフォルダを開く機能（File System Access API）が動かず、エディタとも連動しないため不採用。
+  - Lucivo 側の編集を VS Code へ書き戻す双方向同期: 初版の範囲を超え、編集の競合の扱いが要るため見送り。
+
+### FR-WORKSPACE-015: 正式版と Canary の区別
+
+- Canary（検証用のビルド）は、正式版と別のアプリとして配ること。VS Code 拡張版は拡張 ID を `lucivo-canary`、表示名の末尾を「Canary」とし、正式版と並んだときに誤って入れられないよう Preview バッジおよび説明文・同梱 `README.md` 冒頭の注意書きを付け、配布ファイルは `Lucivo-canary-…` とする。Web 版はテスト用 URL（`/preview/`）とする。
+- 版は、正式版は人が決めた `X.Y.Z`、Canary は直前の正式版の `X.Y` とビルド日時（JST）から単調増加に決まる整数版 `X.Y.P` とし、画面・配布ファイル名・GitHub Release・各ストアで同じ数字を示すこと。画面の表記は Canary に `-canary` を付け、スタンドアロン版の更新確認（`FR-WORKSPACE-009`）も正式版と Canary のそれぞれのリリースを参照すること（`ARC-DELIVERY-003`・`016`）。
+- VS Code 拡張版の Canary は、正式版の拡張も有効なときに、どちらかを無効にするよう起動時に警告して処理を中断すること（コマンド重複を防ぎ、正式版の動作を妨げない）。
+- **背景・根拠**: VS Code Marketplace に限らず、版が増分（単調増加）かつ整数のみで更新される配布サービス・更新機構全般において、同一アプリのまま Canary を出すと「正式版の版を `README.md` と一致させること」と「Canary 利用者に正式版の更新を届けること」を両立できない。別アプリにすれば各チャネルの利用者が増分で正しく更新され、設定・保存データも分離される。採番・包装規則の詳細は共有ルール（`release` スキルの `versioning.md`・`vscode-publishing.md`）による。
+- **採らなかった案**:
+  - 同じ拡張 ID の Pre-release として出す案: 上記の両立ができないため不採用。
+  - Canary のビルドでコマンド ID を書き換えて同時利用可能にする案: ビルドが複雑になるため不採用（同時に使わない前提とする）。
 

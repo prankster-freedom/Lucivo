@@ -98,10 +98,10 @@ flowchart TD
 - 案内は描画のたびに `innerHTML` で作り直すため、確認ボタン（`.btn-check-update, #menu-check-update`）の押下は `document` の `click` で受け（`setupUpdateCheck()`）、結果はモジュールの変数に覚える。`#btn-header-update` は `HEADER_MENUS` のドロップダウンメニューとして開閉のみを行い（開いただけでは通信しない）、`renderApp()` は案内を描いた後に `applyUpdateCheckState(container)` で版・結果および `#header-update-label`（確認中:「確認中…」、更新あり:「更新あり」、最新版:「更新なし」、失敗・未確認:「最新版確認」）と `#btn-header-update` の状態を同期する。
 - 結果の状態は `data-state` に入れる（`checking` / `newer` / `latest` / `error`）。確認中はボタンを押せなくし、開始時・完了時にトーストでも結果を知らせる（ヘッダーから起動した場合も状態を把握できるようにするため）。
 
-### DD-WORKSPACE-032 最新リリースの問い合わせ（`FR-WORKSPACE-009`）
+### DD-WORKSPACE-032 最新リリースの問い合わせ（`FR-WORKSPACE-009`, `FR-WORKSPACE-015`）
 
-- `fetch(LATEST_RELEASE_API)` で最新リリースを取る。`Accept: application/vnd.github+json`、`cache: 'no-store'`。10 秒で `AbortController` により打ち切る。
-- 応答の `tag_name`（`lucivo-v0.7.0` など）から `数字.数字.数字` を取り出し（`parseReleaseVersion()`）、`APP_VERSION` と数値で比べる（`compareVersions()`）。新しければ `html_url`（`https://github.com/` で始まるときだけ。それ以外はリリースの一覧）へのリンクを出す。
+- 正式版は `fetch(LATEST_RELEASE_API)` で最新リリースを取り、Canary（`APP_VERSION` が `-canary` を含むとき。`isCanaryBuild()`）は `fetch(CANARY_RELEASE_API)`（`releases/tags/lucivo-canary`）を取る（`resolveReleaseApiUrl()`）。`Accept: application/vnd.github+json`、`cache: 'no-store'`。10 秒で `AbortController` により打ち切る。
+- 正式版は応答の `tag_name`（`lucivo-v0.7.0` など）から `数字.数字.数字` を取り出し（`parseReleaseVersion()`）、Canary は応答の `name`（`Lucivo Canary X.Y.P-canary ...`）から `X.Y.P-canary` を取り出して（`parseCanaryReleaseVersion()`、`extractReleaseVersion()`）、`APP_VERSION` と数値・チャネルで比べる（`compareVersions()`）。新しければ `html_url`（`https://github.com/` で始まるときだけ。それ以外はリリースの一覧）へのリンクを出す。
 - 応答が 200 以外、JSON を読めない、版を取り出せない、通信の失敗・打ち切りは、すべて `error` として扱う。
 - `Accept` だけを付けた GET は CORS の単純なリクエストで、事前の確認（preflight）は起きない。
 
