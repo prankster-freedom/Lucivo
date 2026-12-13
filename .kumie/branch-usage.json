@@ -1,4 +1,14 @@
 {
   "version": 1,
-  "branches": {}
+  "branches": {
+    "canary": [
+      {
+        "user": "prankster-freedom",
+        "host": "pc-591cf4",
+        "worktree": "wt-canary",
+        "assignee": "human",
+        "since": "2026-12-13T15:27:29.447Z"
+      }
+    ]
+  }
 }
