@@ -44,7 +44,11 @@ const template = readTemplate();
   assert.ok(manifest.repository && manifest.license === 'MIT' && manifest.icon === 'images/icon.png', 'repository・license・icon がある');
   assert.strictEqual(manifest.main, './out/extension.js', '入口はまとめた拡張本体');
   const commands = extPackage.contributes.commands.map(c => c.command);
-  assert.deepStrictEqual(commands.sort(), ['lucivo.showPreview', 'lucivo.showPreviewToSide'], 'コマンドは 2 つ');
+  assert.deepStrictEqual(
+    commands.sort(),
+    ['lucivo.convertPdfToMarkdown', 'lucivo.showPreview', 'lucivo.showPreviewToSide'],
+    'コマンドは 3 つ'
+  );
   const customEditors = extPackage.contributes.customEditors || [];
   assert.strictEqual(customEditors.length, 1, 'カスタムエディターを 1 つ登録する');
   assert.strictEqual(customEditors[0].viewType, 'lucivo.customPreview');
@@ -74,6 +78,7 @@ const template = readTemplate();
     assert.strictEqual(canaryNls.displayName, `${official.displayName} Canary`, `${file} の表示名の末尾に Canary`);
     assert.ok(canaryNls.description.includes('Canary') && canaryNls.description !== official.description, `${file} の説明文にも Canary の注意を付ける`);
     assert.ok(official['customEditor.displayName'] && canaryNls['customEditor.displayName'], `${file} にカスタムエディターの表示名がある`);
+    assert.ok(official['command.convertPdfToMarkdown'] && canaryNls['command.convertPdfToMarkdown'], `${file} に PDF 変換コマンドの表示名がある`);
   }
   const officialReadme = stagedReadme({ canary: false });
   const canaryReadme = stagedReadme({ canary: true });

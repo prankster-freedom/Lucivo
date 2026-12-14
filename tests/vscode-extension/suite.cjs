@@ -1,7 +1,10 @@
-// VS Code 拡張版の実機テスト（VS Code の拡張ホストの中で動く。テスト仕様: doc/4.test_spec/delivery.md TC-DELIVERY-029・030）。
+// VS Code 拡張版の実機テスト（VS Code の拡張ホストの中で動く。テスト仕様: doc/4.test_spec/delivery.md TC-DELIVERY-029・030、doc/4.test_spec/pdf2md.md TC-PDF2MD-030）。
 // tests/vscode-extension/run.cjs が、ビルドした拡張（dist-vscode/）とこのファイルを VS Code に渡して起動する
 const vscode = require('vscode');
 const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { createSamplePdfBuffer } = require('../helpers/sample-pdf.cjs');
 
 const EXTENSION_ID = 'miyabitones.lucivo';
 const results = [];
@@ -46,6 +49,47 @@ async function run() {
 
   // 書き換えた見本を保存しないで閉じる
   await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+
+  // TC-PDF2MD-030: lucivo.convertPdfToMarkdown によるローカル出力とエディタ・プレビュー自動起動
+  const pdfTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucivo-vscode-pdf2md-'));
+  try {
+    const pdfPath = path.join(pdfTmpDir, 'vscode-demo.pdf');
+    fs.writeFileSync(pdfPath, createSamplePdfBuffer());
+    await vscode.commands.executeCommand('lucivo.convertPdfToMarkdown', vscode.Uri.file(pdfPath));
+
+    const outDir = path.join(pdfTmpDir, 'vscode-demo_md');
+    const mdFile = path.join(outDir, 'vscode-demo.md');
+    const metaFile = path.join(outDir, 'metadata.json');
+    const assetsDir = path.join(outDir, 'assets');
+
+    const mdExists = fs.existsSync(mdFile);
+    const metaExists = fs.existsSync(metaFile);
+    const assetFiles = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir) : [];
+    const mdText = mdExists ? fs.readFileSync(mdFile, 'utf8') : '';
+    const pdfRendered = await waitFor(
+      () => preview.lastRendered && preview.lastRendered.fileName === 'vscode-demo.md' && preview.lastRendered
+    );
+
+    record(
+      'TC-PDF2MD-030',
+      mdExists &&
+        metaExists &&
+        assetFiles.some(n => n.endsWith('.webp')) &&
+        assetFiles.some(n => n.endsWith('.svg')) &&
+        mdText.includes('# Chapter 1 Overview') &&
+        mdText.includes('## Section 2 Architecture Diagram') &&
+        Boolean(pdfRendered) &&
+        pdfRendered.headingCount >= 2,
+      JSON.stringify({
+        mdExists,
+        metaExists,
+        assetFiles,
+        rendered: pdfRendered
+      })
+    );
+  } finally {
+    fs.rmSync(pdfTmpDir, { recursive: true, force: true });
+  }
 
   const outFile = process.env.LUCIVO_VSCODE_RESULT;
   if (outFile) fs.writeFileSync(outFile, JSON.stringify(results, null, 2), 'utf8');

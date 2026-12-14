@@ -3,5 +3,6 @@
   "description": "Preview Markdown, Mermaid and PlantUML in Lucivo's exhibition-grade layouts, right inside VS Code.",
   "command.showPreviewToSide": "Open Preview to the Side",
   "command.showPreview": "Open Preview",
+  "command.convertPdfToMarkdown": "Convert PDF to Markdown and Open",
   "customEditor.displayName": "Lucivo Preview"
 }

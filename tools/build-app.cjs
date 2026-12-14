@@ -79,11 +79,84 @@ const LAZY_ENTRIES = [
   { entry: path.join(ROOT_DIR, 'src', 'ts', 'emoji', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'emoji.js') },
   // Structurizr（C4 モデル）描画エンジン（FR-STRUCTURIZR-001, ARC-STRUCTURIZR-002）。Web 版のみビルドし elkjs を同梱する
   ...(channel === 'web'
-    ? [{ entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'structurizr', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'structurizr.js') }]
+    ? [
+        { entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'structurizr', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'structurizr.js') },
+        { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'web-client.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md.js') },
+        { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'web-worker.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md-worker.js') }
+      ]
     : []),
   // PlantUML ユースケース図描画エンジン（FR-PLANTUML-001, ARC-PLANTUML-002）。依存ゼロのため Web 版・スタンドアロン版の双方でビルドする
   { entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'plantuml', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'plantuml.js') }
 ];
+
+const PDF2MD_PACKAGES = ['pdfjs-dist', '@jsquash/webp', '@jsquash/jxl'];
+
+function formatPdf2MdLicenseText(headerNote) {
+  const modulesDir = path.join(ROOT_DIR, 'node_modules');
+  const sections = [];
+  for (const pkgName of PDF2MD_PACKAGES) {
+    const pkgDir = path.join(modulesDir, pkgName);
+    if (!fs.existsSync(pkgDir)) continue;
+    const pkgJson = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
+    const licenseFile = fs.readdirSync(pkgDir).find(f => /^LICENSE/i.test(f));
+    if (licenseFile) {
+      const body = fs.readFileSync(path.join(pkgDir, licenseFile), 'utf8').trim();
+      sections.push(`${'='.repeat(72)}\n${pkgName} ${pkgJson.version}\n${'='.repeat(72)}\n\n${body}\n`);
+    }
+  }
+  return `${headerNote}\n\n${sections.join('\n')}`;
+}
+
+function buildPdf2MdWebAssets() {
+  const modulesDir = path.join(ROOT_DIR, 'node_modules');
+  const pdf2mdDir = path.join(OUT_DIR, 'js', 'pdf2md');
+  const stampPath = path.join(pdf2mdDir, '.stamp');
+  const licensePath = path.join(OUT_DIR, 'js', 'PDF2MD_LICENSES.txt');
+
+  const versions = PDF2MD_PACKAGES.map(pkgName => {
+    const pkgJsonPath = path.join(modulesDir, pkgName, 'package.json');
+    if (!fs.existsSync(pkgJsonPath)) return `${pkgName}@missing`;
+    const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
+    return `${pkgName}@${pkgJson.version}`;
+  }).join('|') + '|v1';
+
+  const hasAssets =
+    fs.existsSync(path.join(pdf2mdDir, 'webp_enc.wasm')) &&
+    fs.existsSync(path.join(pdf2mdDir, 'jxl_enc.wasm')) &&
+    fs.existsSync(path.join(pdf2mdDir, 'cmaps')) &&
+    fs.existsSync(path.join(pdf2mdDir, 'standard_fonts')) &&
+    fs.existsSync(licensePath);
+
+  if (hasAssets && fs.existsSync(stampPath) && fs.readFileSync(stampPath, 'utf8').trim() === versions) {
+    return;
+  }
+
+  fs.rmSync(pdf2mdDir, { recursive: true, force: true });
+  fs.mkdirSync(pdf2mdDir, { recursive: true });
+
+  fs.copyFileSync(
+    path.join(modulesDir, '@jsquash', 'webp', 'codec', 'enc', 'webp_enc.wasm'),
+    path.join(pdf2mdDir, 'webp_enc.wasm')
+  );
+  fs.copyFileSync(
+    path.join(modulesDir, '@jsquash', 'jxl', 'codec', 'enc', 'jxl_enc.wasm'),
+    path.join(pdf2mdDir, 'jxl_enc.wasm')
+  );
+  fs.cpSync(path.join(modulesDir, 'pdfjs-dist', 'cmaps'), path.join(pdf2mdDir, 'cmaps'), { recursive: true });
+  fs.cpSync(
+    path.join(modulesDir, 'pdfjs-dist', 'standard_fonts'),
+    path.join(pdf2mdDir, 'standard_fonts'),
+    { recursive: true }
+  );
+  fs.writeFileSync(
+    licensePath,
+    formatPdf2MdLicenseText(
+      'Lucivo Web 版の PDF to Markdown 変換機能（js/pdf2md*.js）に同梱している第三者ソフトウェアのライセンスです。'
+    ),
+    'utf8'
+  );
+  fs.writeFileSync(stampPath, versions + '\n', 'utf8');
+}
 
 function copyPublicToStandalone() {
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
@@ -188,6 +261,8 @@ async function build() {
         __LUCIVO_STYLE_FONTS__: JSON.stringify(channel === 'web'),
         // Web 版のみ Structurizr（C4 モデル）描画を有効化する（FR-STRUCTURIZR-001, ARC-STRUCTURIZR-002）
         __LUCIVO_STRUCTURIZR__: JSON.stringify(channel === 'web'),
+        // Web 版のみ PDF to Markdown 変換機能を有効化する（FR-PDF2MD-004〜007, ARC-PDF2MD-005）
+        __LUCIVO_PDF2MD__: JSON.stringify(channel === 'web'),
         // standalone だけがサンプルを同梱する。Web 版は GitHub 上のサンプルを読む（ARC-DELIVERY-007）
         __LUCIVO_BUNDLED_SAMPLES__: JSON.stringify(isPackaged),
         __LUCIVO_SAMPLES_REF__: JSON.stringify((process.env.LUCIVO_SAMPLES_REF || '').trim() || 'main')
@@ -207,6 +282,10 @@ async function build() {
         // 同梱するライブラリ（markdownlint の文字幅の判定など）は、ゼロ幅接合子などの見えない文字を
         // そのまま含む。出力では ASCII 以外をエスケープで書き、npm run lint の見えない文字の検査に合わせる
         charset: 'ascii',
+        // Emscripten 生成の ESM グルー（@jsquash/* 等）が IIFE 化後も基準 URL を解決できるようにする
+        define: {
+          'import.meta.url': 'self.location.href'
+        },
         entryPoints: [entry],
         outfile
       })
@@ -242,6 +321,7 @@ async function build() {
     buildSamplesData(OUT_DIR);
   } else {
     fs.rmSync(path.join(OUT_DIR, 'samples', 'samples-data.js'), { force: true });
+    buildPdf2MdWebAssets();
     // Web 版限定バンドル（js/structurizr.js）に同梱する elkjs のライセンス表記を出力する（ARC-STRUCTURIZR-002）
     const elkDir = path.join(ROOT_DIR, 'node_modules', 'elkjs');
     if (fs.existsSync(elkDir)) {

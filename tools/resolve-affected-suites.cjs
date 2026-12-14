@@ -64,6 +64,10 @@ const DIRECT_SUITE_MAP = [
     suites: () => ['testFormatter', 'testFileLoading', 'testUrlLoading']
   },
   {
+    match: /^src\/ts\/pdf2md\//,
+    suites: () => ['testPdf2Md']
+  },
+  {
     match: /^src\/ts\/emoji\/|^src\/ts\/markdown\/emoji\.ts$/,
     suites: () => ['testEmojiShortcodes']
   },

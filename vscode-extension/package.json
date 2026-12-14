@@ -26,7 +26,8 @@
     "mermaid",
     "preview",
     "presentation",
-    "plantuml"
+    "plantuml",
+    "pdf"
   ],
   "main": "./out/extension.js",
   "l10n": "./l10n",
@@ -41,6 +42,11 @@
       {
         "command": "lucivo.showPreview",
         "title": "%command.showPreview%",
+        "category": "Lucivo"
+      },
+      {
+        "command": "lucivo.convertPdfToMarkdown",
+        "title": "%command.convertPdfToMarkdown%",
         "category": "Lucivo"
       }
     ],
@@ -57,6 +63,11 @@
           "command": "lucivo.showPreviewToSide",
           "when": "resourceLangId == markdown",
           "group": "navigation"
+        },
+        {
+          "command": "lucivo.convertPdfToMarkdown",
+          "when": "resourceExtname == .pdf",
+          "group": "navigation"
         }
       ],
       "commandPalette": [
@@ -67,6 +78,10 @@
         {
           "command": "lucivo.showPreview",
           "when": "editorLangId == markdown"
+        },
+        {
+          "command": "lucivo.convertPdfToMarkdown",
+          "when": "true"
         }
       ]
     },

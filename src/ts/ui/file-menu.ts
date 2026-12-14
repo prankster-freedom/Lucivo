@@ -10,7 +10,14 @@ import { applyUpdateCheckState, checkForUpdate } from './update-check';
 import { setupPresentModes } from './present-modes';
 import { enterStageShow } from './stage-host';
 import { trackFeatureSelect } from './analytics';
-import { DROPPABLE_FILE_PATTERN, normalizeVisualLayout, runtime, state } from './state';
+import {
+  DROPPABLE_FILE_PATTERN,
+  loadLibrary,
+  normalizeVisualLayout,
+  runtime,
+  setModalOpen,
+  state
+} from './state';
 import { makeInputFolder, scanEntryDirectory } from './folder-store';
 import {
   HEADER_MENUS,
@@ -24,18 +31,91 @@ import {
 } from './document-session';
 import {
   setOpenedFolder,
+  closeFolder,
   openFolder,
   openFolderFromHandle,
   reopenRecentFolder,
   saveRecentFolderHandle,
-  loadMarkdownFromPublicUrl
+  loadMarkdownFromPublicUrl,
+  syncPdf2MdSaveMenuVisibility
 } from './folder-browser';
 
 export { closeFileMenu, loadBundledSample };
 
+const PDF_FILE_PATTERN = /\.pdf$/i;
+const PDF2MD_FORMAT_STORAGE_KEY = 'lucivo.pdf2mdFormat';
+
+function isWebPdf2MdEnabled(): boolean {
+  return typeof __LUCIVO_PDF2MD__ !== 'undefined' && Boolean(__LUCIVO_PDF2MD__);
+}
+
+function getSelectedPdf2MdFormat(): 'webp' | 'jxl' {
+  try {
+    const saved = localStorage.getItem(PDF2MD_FORMAT_STORAGE_KEY);
+    if (saved === 'jxl' || saved === 'webp') return saved;
+  } catch (_) {
+    // storage 非対応環境では既定値を使用
+  }
+  return 'webp';
+}
+
+function setSelectedPdf2MdFormat(format: 'webp' | 'jxl', notifyToast = false): void {
+  try {
+    localStorage.setItem(PDF2MD_FORMAT_STORAGE_KEY, format);
+  } catch (_) {
+    // ignore
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-pdf2md-format]').forEach(btn => {
+    const isMatch = btn.getAttribute('data-pdf2md-format') === format;
+    btn.classList.toggle('is-active', isMatch);
+    btn.setAttribute('aria-pressed', String(isMatch));
+  });
+  if (notifyToast) {
+    showToast(t('pdf2md.formatSwitchedToast', { format: format === 'jxl' ? 'JPEG XL (.jxl)' : 'WebP (.webp)' }));
+  }
+}
+
+export async function convertAndOpenPdfFile(file: File): Promise<void> {
+  if (!isWebPdf2MdEnabled()) return;
+  if (!confirmDiscardEdits(file.name)) return;
+  const loaded = await loadLibrary('pdf2md');
+  if (!loaded || !window.LucivoPdf2Md) {
+    showToast(t('pdf2md.loadFailedToast'));
+    return;
+  }
+  const format = getSelectedPdf2MdFormat();
+  trackFeatureSelect('pdf2md_convert', format);
+  await window.LucivoPdf2Md.convertPdfFileInWeb(file, format, {
+    t,
+    showToast,
+    setModalOpen,
+    setOpenedFolder,
+    applyLoadedMarkdown,
+    getCurrentMarkdown: () => (document.getElementById('markdown-editor') as HTMLTextAreaElement)?.value || '',
+    downloadBlob
+  });
+  syncPdf2MdSaveMenuVisibility();
+}
+
+export function saveConvertedPdfZip(): void {
+  if (!isWebPdf2MdEnabled() || !window.LucivoPdf2Md) return;
+  const ok = window.LucivoPdf2Md.saveVirtualPdfFolderZip(runtime.openedFolder, {
+    getCurrentMarkdown: () => (document.getElementById('markdown-editor') as HTMLTextAreaElement)?.value || '',
+    downloadBlob,
+    showToast,
+    t
+  });
+  if (ok) {
+    runtime.lastLoadedMarkdown = (document.getElementById('markdown-editor') as HTMLTextAreaElement)?.value || '';
+  }
+}
+
 // ファイルのバイト列を読み、文字コードを判定してから開く（FR-FILEIO-005, DD-FILEIO-060, FR-FILEIO-014, DD-FILEIO-090）
 export async function loadMarkdownFile(file, fileHandle = null) {
   if (!confirmDiscardEdits(file.name)) return;
+  if (runtime.openedFolder && runtime.openedFolder.isPdf2MdVirtual) {
+    closeFolder();
+  }
   let decoded;
   try {
     decoded = decodeMarkdown(await file.arrayBuffer());
@@ -101,7 +181,9 @@ export function setupMobileMenus() {
   document.getElementById('mobile-menu-open-markdown')?.addEventListener('click', () => document.getElementById('menu-open-markdown')?.click());
   document.getElementById('mobile-menu-open-folder')?.addEventListener('click', () => document.getElementById('menu-open-folder')?.click());
   document.getElementById('mobile-menu-open-recent-folder')?.addEventListener('click', () => document.getElementById('menu-open-recent-folder')?.click());
+  document.getElementById('mobile-menu-open-pdf')?.addEventListener('click', () => document.getElementById('menu-open-pdf')?.click());
   document.getElementById('mobile-menu-save-markdown')?.addEventListener('click', () => document.getElementById('btn-save-markdown')?.click());
+  document.getElementById('mobile-menu-save-pdf2md-zip')?.addEventListener('click', () => document.getElementById('btn-save-pdf2md-zip')?.click());
   document.getElementById('mobile-menu-print')?.addEventListener('click', () => document.getElementById('menu-print')?.click());
   document.querySelectorAll('[data-mobile-sample]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -151,6 +233,20 @@ export function setupMobileMenus() {
 
 export function setupFileMenu() {
   const input = document.getElementById('file-input') as HTMLInputElement;
+  const pdfInput = document.getElementById('pdf-input') as HTMLInputElement | null;
+
+  if (isWebPdf2MdEnabled()) {
+    document.getElementById('menu-open-pdf')?.classList.remove('hidden');
+    document.getElementById('mobile-menu-open-pdf')?.classList.remove('hidden');
+    document.getElementById('pdf2md-format-row')?.classList.remove('hidden');
+    document.getElementById('mobile-pdf2md-format-row')?.classList.remove('hidden');
+    const dropNote = document.querySelector('#drop-overlay .drop-overlay-note');
+    if (dropNote) {
+      dropNote.setAttribute('data-i18n', 'drop.noteWeb');
+      dropNote.textContent = t('drop.noteWeb');
+    }
+    setSelectedPdf2MdFormat(getSelectedPdf2MdFormat(), false);
+  }
 
   HEADER_MENUS.forEach(([btnId, menuId]) => {
     const btn = document.getElementById(btnId);
@@ -177,6 +273,17 @@ export function setupFileMenu() {
     closeHeaderMenus();
     reopenRecentFolder();
   };
+  document.getElementById('menu-open-pdf')?.addEventListener('click', () => {
+    closeHeaderMenus();
+    if (pdfInput) pdfInput.click();
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-pdf2md-format]').forEach(btn => {
+    btn.onclick = event => {
+      event.stopPropagation();
+      const fmt = btn.getAttribute('data-pdf2md-format') === 'jxl' ? 'jxl' : 'webp';
+      setSelectedPdf2MdFormat(fmt, true);
+    };
+  });
   fileMenu.querySelectorAll('[data-sample-file]').forEach((btn: any) => {
     btn.onclick = () => {
       const fileName = btn.getAttribute('data-sample-file');
@@ -256,6 +363,10 @@ export function setupFileMenu() {
     closeHeaderMenus();
     saveMarkdownFile();
   };
+  document.getElementById('btn-save-pdf2md-zip')?.addEventListener('click', () => {
+    closeHeaderMenus();
+    saveConvertedPdfZip();
+  });
   document.getElementById('menu-check-update')?.addEventListener('click', () => {
     closeHeaderMenus();
   });
@@ -279,11 +390,26 @@ export function setupFileMenu() {
     input.value = '';
     if (file) loadMarkdownFile(file);
   };
+  if (pdfInput) {
+    pdfInput.onchange = () => {
+      const file = pdfInput.files && pdfInput.files[0];
+      pdfInput.value = '';
+      if (file) void convertAndOpenPdfFile(file);
+    };
+  }
   document.addEventListener('click', event => {
     if (!HEADER_MENUS.some(([, menuId]) => document.getElementById(menuId)?.contains(event.target as Node))) closeHeaderMenus();
   });
   registerEscapeHandler('header-menus', 80, () => {
     closeHeaderMenus();
+    return false;
+  });
+  registerEscapeHandler('pdf2md-modal', 95, () => {
+    const modal = document.getElementById('pdf2md-modal');
+    if (modal && !modal.classList.contains('hidden')) {
+      window.LucivoPdf2Md?.cancelActivePdfConversion?.();
+      return true;
+    }
     return false;
   });
 }
@@ -348,6 +474,13 @@ export async function handleDroppedDataTransfer(dt: DataTransfer) {
   const fileIdx = droppedFiles.findIndex(f => DROPPABLE_FILE_PATTERN.test(f.name));
   const file = fileIdx >= 0 ? droppedFiles[fileIdx] : null;
   if (!file) {
+    if (isWebPdf2MdEnabled()) {
+      const pdfFile = droppedFiles.find(f => PDF_FILE_PATTERN.test(f.name));
+      if (pdfFile) {
+        await convertAndOpenPdfFile(pdfFile);
+        return;
+      }
+    }
     if (droppedFiles.length === 0 && items.length === 0) {
       const droppedUrl = extractDroppedUrl(droppedUriList, droppedPlain);
       if (droppedUrl) {

@@ -436,7 +436,26 @@ export const ja = {
   'render.plantumlConvertToMermaid': 'Mermaid に変換',
   'render.plantumlSeqUnsupported': '⚠ Mermaid 未対応の PlantUML 文法が {count} 件あるため変換できません',
   'render.plantumlConvertConfirmEdit': '現在読み取り専用です。編集モードに切り替えて Mermaid に変換しますか？',
-  'render.plantumlConvertedToast': 'Mermaid シーケンス図に変換しました'
+  'render.plantumlConvertedToast': 'Mermaid シーケンス図に変換しました',
+  'menu.openPdf': 'PDF を変換して開く…',
+  'menu.pdfFormatLabel': 'PDF 切り出し画像形式',
+  'menu.pdfFormatWebp': 'WebP（可逆・プレビュー推奨）',
+  'menu.pdfFormatJxl': 'JPEG XL（外部 OCR 用）',
+  'menu.savePdf2MdZip': '変換結果（ZIP）を保存',
+  'menu.savePdf2MdZipTitle': '変換された Markdown・切り出し画像アセット・metadata.json を一式 ZIP でダウンロード',
+  'drop.noteWeb': '.md / .markdown / .txt / .pdf・フォルダ・公開 URL',
+  'pdf2md.modalTitle': 'PDF を Markdown に変換しています',
+  'pdf2md.cancelBtn': 'キャンセル',
+  'pdf2md.phaseOpening': '変換エンジンと PDF を準備しています…',
+  'pdf2md.phaseParsing': 'ページ解析・信頼性判定中（{current} / {total} ページ）',
+  'pdf2md.phaseEncoding': '非テキスト領域を切り出し中（{current} / {total} ページ）',
+  'pdf2md.phaseBuilding': 'Markdown とメタデータを構築しています…',
+  'pdf2md.completedToast': '「{name}」（全 {pages} ページ）を変換しました（テキスト {textBlocks} 件・画像 {imageBlocks} 件）',
+  'pdf2md.cancelledToast': 'PDF の変換をキャンセルしました',
+  'pdf2md.failedToast': '「{name}」の PDF 変換に失敗しました',
+  'pdf2md.loadFailedToast': 'PDF 変換エンジンを読み込めませんでした',
+  'pdf2md.savedZipToast': '変換結果一式「{name}」を保存しました',
+  'pdf2md.formatSwitchedToast': 'PDF 切り出し画像形式: {format}'
 } as const;
 
 export type I18nKey = keyof typeof ja;

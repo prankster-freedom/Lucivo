@@ -3,6 +3,7 @@
 declare const marked: any;
 declare const DOMPurify: any;
 declare const __LUCIVO_STRUCTURIZR__: boolean;
+declare const __LUCIVO_PDF2MD__: boolean;
 // 配布先（tools/build-app.cjs --channel。doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-010・014）
 declare const __LUCIVO_CHANNEL__: 'web' | 'standalone' | 'vscode';
 
@@ -10,6 +11,7 @@ interface Window {
   LucivoEmoji: any;
   LucivoStructurizr: any;
   LucivoPlantUml: any;
+  LucivoPdf2Md?: any;
   LucivoStage?: import('./stage/contract').LucivoStageApi;
   katex: any;
 }

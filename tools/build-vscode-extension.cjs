@@ -78,19 +78,75 @@ function stagedReadme({ canary = false } = {}) {
   return `${notice}${readme}`;
 }
 
+const PDF2MD_PACKAGES = ['pdfjs-dist', '@jsquash/webp', '@jsquash/jxl'];
+
+function buildPdf2MdNodeAssets(outDir) {
+  const modulesDir = path.join(ROOT_DIR, 'node_modules');
+  const pdf2mdDir = path.join(outDir, 'pdf2md');
+  fs.rmSync(pdf2mdDir, { recursive: true, force: true });
+  fs.mkdirSync(pdf2mdDir, { recursive: true });
+
+  fs.copyFileSync(
+    path.join(modulesDir, '@jsquash', 'webp', 'codec', 'enc', 'webp_enc.wasm'),
+    path.join(pdf2mdDir, 'webp_enc.wasm')
+  );
+  fs.copyFileSync(
+    path.join(modulesDir, '@jsquash', 'jxl', 'codec', 'enc', 'jxl_enc.wasm'),
+    path.join(pdf2mdDir, 'jxl_enc.wasm')
+  );
+  fs.cpSync(path.join(modulesDir, 'pdfjs-dist', 'cmaps'), path.join(pdf2mdDir, 'cmaps'), { recursive: true });
+  fs.cpSync(
+    path.join(modulesDir, 'pdfjs-dist', 'standard_fonts'),
+    path.join(pdf2mdDir, 'standard_fonts'),
+    { recursive: true }
+  );
+
+  const sections = [];
+  for (const pkgName of PDF2MD_PACKAGES) {
+    const pkgDir = path.join(modulesDir, pkgName);
+    if (!fs.existsSync(pkgDir)) continue;
+    const pkgJson = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
+    const licenseFile = fs.readdirSync(pkgDir).find(f => /^LICENSE/i.test(f));
+    if (licenseFile) {
+      const body = fs.readFileSync(path.join(pkgDir, licenseFile), 'utf8').trim();
+      sections.push(`${'='.repeat(72)}\n${pkgName} ${pkgJson.version}\n${'='.repeat(72)}\n\n${body}\n`);
+    }
+  }
+  fs.writeFileSync(
+    path.join(pdf2mdDir, 'PDF2MD_LICENSES.txt'),
+    `Lucivo VS Code 拡張版の PDF to Markdown 変換機能（out/pdf2md-node.js）に同梱している第三者ソフトウェアのライセンスです。\n\n${sections.join('\n')}`,
+    'utf8'
+  );
+}
+
 async function buildExtension() {
-  await esbuild.build({
-    entryPoints: [path.join(EXT_DIR, 'src', 'extension.cjs')],
-    outfile: path.join(EXT_DIR, 'out', 'extension.js'),
-    bundle: true,
-    platform: 'node',
-    format: 'cjs',
-    target: ['node20'],
-    external: ['vscode'],
-    minify: true,
-    charset: 'utf8',
-    legalComments: 'inline'
-  });
+  const outDir = path.join(EXT_DIR, 'out');
+  await Promise.all([
+    esbuild.build({
+      entryPoints: [path.join(EXT_DIR, 'src', 'extension.cjs')],
+      outfile: path.join(outDir, 'extension.js'),
+      bundle: true,
+      platform: 'node',
+      format: 'cjs',
+      target: ['node20'],
+      external: ['vscode', './pdf2md-node.js'],
+      minify: true,
+      charset: 'utf8',
+      legalComments: 'inline'
+    }),
+    esbuild.build({
+      entryPoints: [path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'node-entry.ts')],
+      outfile: path.join(outDir, 'pdf2md-node.js'),
+      bundle: true,
+      platform: 'node',
+      format: 'cjs',
+      target: ['node20'],
+      minify: true,
+      charset: 'utf8',
+      legalComments: 'inline'
+    })
+  ]);
+  buildPdf2MdNodeAssets(outDir);
 }
 
 function stage(ver, opts) {

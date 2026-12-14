@@ -71,6 +71,7 @@ const { testStageShow, testStageOverviewPointer } = require('./e2e/stage/show-an
 const { testI18n, testLangPages } = require('./e2e/i18n.cjs');
 const { testOffline } = require('./e2e/delivery.cjs');
 const { testVscodeWebview } = require('./e2e/vscode-webview.cjs');
+const { testPdf2Md } = require('./e2e/pdf2md.cjs');
 
 const { testStartupAndCache } = require('./e2e/performance/startup-and-cache.cjs');
 const { testPerfBudget } = require('./e2e/performance/budget.cjs');
@@ -158,7 +159,8 @@ const SUITES = [
   { name: 'testInteractionDetails', tcPrefix: ['TC-WORKSPACE-024'], fn: testInteractionDetails },
   { name: 'testOffline', tcPrefix: ['TC-DELIVERY-01'], fn: testOffline },
   // VS Code 拡張版の Webview（FR-WORKSPACE-014, ARC-DELIVERY-014）。実機の確認は npm run test:vscode
-  { name: 'testVscodeWebview', tcPrefix: ['TC-DELIVERY-027', 'TC-DELIVERY-028'], fn: testVscodeWebview }
+  { name: 'testVscodeWebview', tcPrefix: ['TC-DELIVERY-027', 'TC-DELIVERY-028'], fn: testVscodeWebview },
+  { name: 'testPdf2Md', tcPrefix: ['TC-PDF2MD-020', 'TC-PDF2MD-021', 'TC-PDF2MD-022'], fn: testPdf2Md, timeoutMs: 120000 }
 ];
 
 function runWithTimeout(fn, ms, label) {
@@ -250,7 +252,8 @@ const WEBKIT_SUITE_NAMES = new Set([
   'testStructurizr',
   'testResponsiveAndWebUi',
   'testInteractionDetails',
-  'testOffline'
+  'testOffline',
+  'testPdf2Md'
 ]);
 
 (async () => {

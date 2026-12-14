@@ -1,0 +1,192 @@
+// PDF to Markdown 変換パイプライン 共通中間表現（IR v1.0）および Port / Adapter 型定義（DD-PDF2MD-010）
+
+/** 上端左原点の PDF ポイント座標 [x0, y0, x1, y1]（x0 < x1, y0 < y1） */
+export type BBox = [number, number, number, number];
+
+export type ImageFormat = 'webp' | 'jxl' | 'svg';
+export type RasterImageFormat = 'webp' | 'jxl';
+export type OcrStatus = 'pending' | 'optional';
+
+export type FallbackReason =
+  | 'garbled_text'
+  | 'scanned_image'
+  | 'formula_or_symbol'
+  | 'complex_table'
+  | 'raster_figure'
+  | 'vector_figure';
+
+export type SemanticType = 'heading' | 'paragraph' | 'list_item';
+
+export interface RgbaBitmap {
+  width: number;
+  height: number;
+  /** RGBA 8bit ピクセル配列（長さ = width * height * 4） */
+  data: Uint8ClampedArray;
+}
+
+export interface VectorPathCommand {
+  op: 'M' | 'L' | 'C' | 'Z';
+  coords: number[];
+}
+
+export interface VectorPathSpec {
+  bbox: BBox;
+  commands: VectorPathCommand[];
+  strokeColor?: string | null;
+  fillColor?: string | null;
+  lineWidth?: number;
+}
+
+export interface RawTextLine {
+  text: string;
+  bbox: BBox;
+  fontSize: number;
+  fontName: string;
+  hasToUnicode: boolean;
+  /** 同一行内で大きく離れた列ギャップの数（表検知用） */
+  columnGaps?: number;
+}
+
+export interface RawVisualRegion {
+  kind: 'raster' | 'vector';
+  bbox: BBox;
+  rasterImage?: RgbaBitmap;
+  vectorPaths?: VectorPathSpec[];
+}
+
+export interface RawPageData {
+  page: number;
+  pageSize: { width: number; height: number };
+  textLines: RawTextLine[];
+  visualRegions: RawVisualRegion[];
+}
+
+export interface ParserBlockMeta {
+  type: 'text' | 'image' | 'vector' | 'mixed';
+  font_size?: number;
+  font_name?: string;
+  has_tounicode: boolean;
+  garbled_ratio: number;
+  math_symbol_ratio?: number;
+  column_gaps?: number;
+  line_count?: number;
+}
+
+export interface TextBlockEvaluation {
+  extraction_mode: 'text';
+  semantic_type: SemanticType;
+  heading_level?: 1 | 2 | 3;
+  list_ordered?: boolean;
+}
+
+export interface ImageBlockEvaluation {
+  extraction_mode: 'image';
+  ocr_status: OcrStatus;
+  reason: FallbackReason;
+  preferred_format: ImageFormat;
+}
+
+export type BlockEvaluation = TextBlockEvaluation | ImageBlockEvaluation;
+
+export interface AssetInfo {
+  path: string;
+  format: ImageFormat;
+  width: number;
+  height: number;
+}
+
+export interface IrBlock {
+  id: string;
+  bbox: BBox;
+  reading_order: number;
+  parser_meta: ParserBlockMeta;
+  evaluation: BlockEvaluation;
+  content?: string;
+  asset?: AssetInfo;
+}
+
+export interface PageIr {
+  schema_version: '1.0';
+  source_name: string;
+  page: number;
+  page_size: { width: number; height: number };
+  blocks: IrBlock[];
+}
+
+export interface IPdfDocumentSession {
+  readonly pageCount: number;
+  parsePage(pageNumber: number): Promise<RawPageData>;
+  renderRegion(pageNumber: number, bbox: BBox, dpi: number, rawPage?: RawPageData): Promise<RgbaBitmap>;
+  extractSvg(pageNumber: number, bbox: BBox, rawPage: RawPageData): string | null;
+  close(): Promise<void>;
+}
+
+export interface IPdfParser {
+  open(pdfData: Uint8Array): Promise<IPdfDocumentSession>;
+}
+
+export interface EncodeOptions {
+  lossless?: boolean;
+  quality?: number;
+}
+
+export interface IImageEncoder {
+  encode(bitmap: RgbaBitmap, format: RasterImageFormat, options?: EncodeOptions): Promise<Uint8Array>;
+}
+
+export interface ConvertProgress {
+  phase: 'opening' | 'parsing' | 'encoding' | 'building' | 'done';
+  currentPage: number;
+  totalPages: number;
+}
+
+export interface ConvertOptions {
+  sourceName?: string;
+  baseName?: string;
+  defaultImageFormat?: RasterImageFormat;
+  enableSvgExtraction?: boolean;
+  renderDpi?: number;
+  includeMetadata?: boolean;
+  pageRange?: { start?: number; end?: number };
+  signal?: AbortSignal;
+  onProgress?: (progress: ConvertProgress) => void;
+}
+
+export interface VirtualFile {
+  path: string;
+  data: Uint8Array | string;
+  mimeType: string;
+}
+
+export interface OcrTargetEntry {
+  id: string;
+  page: number;
+  path: string;
+  format: ImageFormat;
+  ocr_status: OcrStatus;
+  reason: FallbackReason;
+  bbox: BBox;
+}
+
+export interface ConvertSummaryMetadata {
+  schema_version: '1.0';
+  source_name: string;
+  markdown_file: string;
+  total_pages: number;
+  default_image_format: RasterImageFormat;
+  summary: {
+    text_blocks: number;
+    image_blocks: number;
+    ocr_pending_blocks: number;
+    ocr_optional_blocks: number;
+  };
+  ocr_targets: OcrTargetEntry[];
+  pages: PageIr[];
+}
+
+export interface ConvertResult {
+  markdownPath: string;
+  markdown: string;
+  metadata: ConvertSummaryMetadata;
+  files: VirtualFile[];
+}

@@ -1,0 +1,390 @@
+/**
+ * tests/pdf2md-core.test.cjs
+ *
+ * PDF to Markdown 変換コアパイプライン・WASM 画像エンコーダ・PDF.js アダプタ・配布境界の単体テスト
+ * （FR-PDF2MD-001〜007, ARC-PDF2MD-001〜006, DD-PDF2MD-010〜080, TC-PDF2MD-010〜014）。
+ * 実行: node tests/pdf2md-core.test.cjs
+ */
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const esbuild = require('esbuild');
+const { createSamplePdfBuffer } = require('./helpers/sample-pdf.cjs');
+
+const ROOT = path.join(__dirname, '..');
+
+function loadPdf2MdNodeModule() {
+  const built = esbuild.buildSync({
+    entryPoints: [path.join(ROOT, 'src', 'ts', 'pdf2md', 'node-entry.ts')],
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    target: ['node20'],
+    write: false
+  });
+  const code = built.outputFiles[0].text;
+  const mod = { exports: {} };
+  const fakeDir = path.join(ROOT, 'src', 'ts', 'pdf2md');
+  const fakeFile = path.join(fakeDir, 'node-entry.js');
+  const fn = new Function('module', 'exports', 'require', '__dirname', '__filename', code);
+  fn(mod, mod.exports, require, fakeDir, fakeFile);
+  return mod.exports;
+}
+
+(async () => {
+  const pdf2md = loadPdf2MdNodeModule();
+
+  // TC-PDF2MD-010: IR v1.0 スキーマと Evaluator のテキスト確実性判定・文字化け検知・読み順分類
+  {
+    const rawPage = {
+      page: 1,
+      pageSize: { width: 595, height: 842 },
+      textLines: [
+        // 読み順逆順で入力しても座標順に整列されることを確認
+        {
+          text: '1. 番号付きリスト項目',
+          bbox: [72, 180, 320, 194],
+          fontSize: 11,
+          fontName: 'F1',
+          hasToUnicode: true
+        },
+        {
+          text: '第1章 概要と目的',
+          bbox: [72, 60, 360, 84],
+          fontSize: 20,
+          fontName: 'F1',
+          hasToUnicode: true
+        },
+        {
+          text: '確実にテキスト抽出できる通常の本文段落です。',
+          bbox: [72, 110, 480, 124],
+          fontSize: 11,
+          fontName: 'F1',
+          hasToUnicode: true
+        },
+        {
+          text: '文字化け領域 \uFFFD\uFFFD\uE001\uE002',
+          bbox: [72, 240, 420, 260],
+          fontSize: 11,
+          fontName: 'F2',
+          hasToUnicode: false
+        },
+        {
+          text: '∑ ∫ ∂x ∀y ∈ ℝ ∞ ≠ ≤ ≥',
+          bbox: [72, 300, 350, 320],
+          fontSize: 11,
+          fontName: 'F3',
+          hasToUnicode: true
+        },
+        {
+          text: '項目A   値1   備考1',
+          bbox: [72, 370, 500, 384],
+          fontSize: 10.5,
+          fontName: 'F1',
+          hasToUnicode: true,
+          columnGaps: 2
+        },
+        {
+          text: '項目B   値2   備考2',
+          bbox: [72, 388, 500, 402],
+          fontSize: 10.5,
+          fontName: 'F1',
+          hasToUnicode: true,
+          columnGaps: 2
+        }
+      ],
+      visualRegions: [
+        {
+          kind: 'vector',
+          bbox: [100, 460, 380, 580],
+          vectorPaths: [
+            {
+              bbox: [100, 460, 380, 580],
+              commands: [
+                { op: 'M', coords: [100, 460] },
+                { op: 'L', coords: [380, 460] },
+                { op: 'L', coords: [380, 580] },
+                { op: 'Z', coords: [] }
+              ],
+              strokeColor: '#2563eb',
+              fillColor: '#eff6ff',
+              lineWidth: 2
+            }
+          ]
+        }
+      ]
+    };
+
+    const pageIr = pdf2md.evaluatePage(rawPage, {
+      sourceName: 'spec.pdf',
+      defaultImageFormat: 'webp',
+      enableSvgExtraction: true
+    });
+
+    assert.strictEqual(pageIr.schema_version, '1.0');
+    assert.strictEqual(pageIr.source_name, 'spec.pdf');
+    assert.strictEqual(pageIr.blocks.length, 7);
+
+    // 1. 見出し L1
+    assert.strictEqual(pageIr.blocks[0].id, 'p001_b001');
+    assert.strictEqual(pageIr.blocks[0].evaluation.extraction_mode, 'text');
+    assert.strictEqual(pageIr.blocks[0].evaluation.semantic_type, 'heading');
+    assert.strictEqual(pageIr.blocks[0].evaluation.heading_level, 1);
+    assert.strictEqual(pageIr.blocks[0].content, '第1章 概要と目的');
+
+    // 2. 段落
+    assert.strictEqual(pageIr.blocks[1].evaluation.extraction_mode, 'text');
+    assert.strictEqual(pageIr.blocks[1].evaluation.semantic_type, 'paragraph');
+
+    // 3. 番号付きリスト
+    assert.strictEqual(pageIr.blocks[2].evaluation.extraction_mode, 'text');
+    assert.strictEqual(pageIr.blocks[2].evaluation.semantic_type, 'list_item');
+    assert.strictEqual(pageIr.blocks[2].evaluation.list_ordered, true);
+    assert.strictEqual(pageIr.blocks[2].content, '番号付きリスト項目');
+
+    // 4. 文字化けフォールバック
+    assert.strictEqual(pageIr.blocks[3].evaluation.extraction_mode, 'image');
+    assert.strictEqual(pageIr.blocks[3].evaluation.ocr_status, 'pending');
+    assert.strictEqual(pageIr.blocks[3].evaluation.reason, 'garbled_text');
+    assert.strictEqual(pageIr.blocks[3].evaluation.preferred_format, 'webp');
+
+    // 5. 数式・特殊記号フォールバック
+    assert.strictEqual(pageIr.blocks[4].evaluation.extraction_mode, 'image');
+    assert.strictEqual(pageIr.blocks[4].evaluation.ocr_status, 'pending');
+    assert.strictEqual(pageIr.blocks[4].evaluation.reason, 'formula_or_symbol');
+
+    // 6. 複雑表フォールバック
+    assert.strictEqual(pageIr.blocks[5].evaluation.extraction_mode, 'image');
+    assert.strictEqual(pageIr.blocks[5].evaluation.ocr_status, 'pending');
+    assert.strictEqual(pageIr.blocks[5].evaluation.reason, 'complex_table');
+
+    // 7. 純粋ベクター図形 SVG
+    assert.strictEqual(pageIr.blocks[6].evaluation.extraction_mode, 'image');
+    assert.strictEqual(pageIr.blocks[6].evaluation.ocr_status, 'optional');
+    assert.strictEqual(pageIr.blocks[6].evaluation.reason, 'vector_figure');
+    assert.strictEqual(pageIr.blocks[6].evaluation.preferred_format, 'svg');
+  }
+
+  // TC-PDF2MD-011: Markdown Builder の構文出力・OCR 連携 <img> 属性・metadata.json 出力
+  {
+    const sampleIrPages = [
+      {
+        schema_version: '1.0',
+        source_name: 'test.pdf',
+        page: 1,
+        page_size: { width: 595, height: 842 },
+        blocks: [
+          {
+            id: 'p001_b001',
+            bbox: [72, 50, 520, 80],
+            reading_order: 1,
+            parser_meta: { type: 'text', font_size: 20, has_tounicode: true, garbled_ratio: 0 },
+            evaluation: { extraction_mode: 'text', semantic_type: 'heading', heading_level: 1 },
+            content: '第1章 概要'
+          },
+          {
+            id: 'p001_b002',
+            bbox: [72, 100, 400, 115],
+            reading_order: 2,
+            parser_meta: { type: 'text', font_size: 11, has_tounicode: true, garbled_ratio: 0 },
+            evaluation: { extraction_mode: 'text', semantic_type: 'list_item', list_ordered: false },
+            content: '箇条書きA'
+          },
+          {
+            id: 'p001_b003',
+            bbox: [72, 140, 520, 310],
+            reading_order: 3,
+            parser_meta: { type: 'text', has_tounicode: false, garbled_ratio: 0.45 },
+            evaluation: {
+              extraction_mode: 'image',
+              ocr_status: 'pending',
+              reason: 'garbled_text',
+              preferred_format: 'jxl'
+            },
+            asset: {
+              path: './assets/p001_b003.jxl',
+              format: 'jxl',
+              width: 900,
+              height: 340
+            }
+          }
+        ]
+      }
+    ];
+
+    const { markdown, metadata } = pdf2md.buildMarkdownAndMetadata(sampleIrPages, {
+      sourceName: 'test.pdf',
+      markdownFileName: 'test.md',
+      defaultImageFormat: 'jxl'
+    });
+
+    assert.ok(markdown.startsWith('# 第1章 概要\n\n- 箇条書きA\n\n<img '), 'FR-FILEIO-006 準拠の空行整形');
+    assert.ok(markdown.includes('src="./assets/p001_b003.jxl"'));
+    assert.ok(markdown.includes('data-ocr-status="pending"'));
+    assert.ok(markdown.includes('data-reason="garbled_text"'));
+    assert.ok(markdown.includes('data-page="1"'));
+    assert.ok(markdown.includes('data-bbox="72,140,520,310"'));
+    assert.ok(markdown.endsWith('\n'));
+
+    assert.strictEqual(metadata.summary.text_blocks, 2);
+    assert.strictEqual(metadata.summary.image_blocks, 1);
+    assert.strictEqual(metadata.summary.ocr_pending_blocks, 1);
+    assert.strictEqual(metadata.ocr_targets.length, 1);
+    assert.strictEqual(metadata.ocr_targets[0].path, './assets/p001_b003.jxl');
+  }
+
+  // TC-PDF2MD-012: WASM Image Encoder（Lossless WebP / JPEG XL）とベクター SVG 抽出
+  {
+    const w = 16;
+    const h = 16;
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i += 1) {
+      rgba[i * 4] = (i * 13) & 0xff;
+      rgba[i * 4 + 1] = (i * 7) & 0xff;
+      rgba[i * 4 + 2] = 200;
+      rgba[i * 4 + 3] = 255;
+    }
+
+    const encoder = new pdf2md.WasmImageEncoder(async fileName => {
+      const wasmPath =
+        fileName === 'webp_enc.wasm'
+          ? path.join(ROOT, 'node_modules', '@jsquash', 'webp', 'codec', 'enc', 'webp_enc.wasm')
+          : path.join(ROOT, 'node_modules', '@jsquash', 'jxl', 'codec', 'enc', 'jxl_enc.wasm');
+      return fs.promises.readFile(wasmPath);
+    });
+
+    const webpBytes = await encoder.encode({ width: w, height: h, data: rgba }, 'webp', { lossless: true });
+    assert.ok(webpBytes instanceof Uint8Array && webpBytes.byteLength > 20);
+    // RIFF....WEBP シグネチャ確認
+    assert.strictEqual(Buffer.from(webpBytes.subarray(0, 4)).toString('ascii'), 'RIFF');
+    assert.strictEqual(Buffer.from(webpBytes.subarray(8, 12)).toString('ascii'), 'WEBP');
+
+    const jxlBytes = await encoder.encode({ width: w, height: h, data: rgba }, 'jxl', { lossless: true });
+    assert.ok(jxlBytes instanceof Uint8Array && jxlBytes.byteLength > 10);
+    // JPEG XL codestream (0xFF 0x0A) または container box シグネチャ確認
+    const isCodestream = jxlBytes[0] === 0xff && jxlBytes[1] === 0x0a;
+    const isContainer =
+      jxlBytes[0] === 0x00 &&
+      jxlBytes[1] === 0x00 &&
+      jxlBytes[2] === 0x00 &&
+      jxlBytes[3] === 0x0c &&
+      jxlBytes[4] === 0x4a &&
+      jxlBytes[5] === 0x58 &&
+      jxlBytes[6] === 0x4c &&
+      jxlBytes[7] === 0x20;
+    assert.ok(isCodestream || isContainer, '正規の JPEG XL バイナリヘッダを持つ');
+
+    const svg = pdf2md.extractVectorRegionSvg([90, 100, 310, 220], {
+      page: 1,
+      pageSize: { width: 595, height: 842 },
+      textLines: [],
+      visualRegions: [
+        {
+          kind: 'vector',
+          bbox: [90, 100, 310, 220],
+          vectorPaths: [
+            {
+              bbox: [90, 100, 310, 220],
+              commands: [
+                { op: 'M', coords: [90, 100] },
+                { op: 'L', coords: [310, 220] }
+              ],
+              strokeColor: '#1e293b',
+              fillColor: 'none',
+              lineWidth: 2
+            }
+          ]
+        }
+      ]
+    });
+    assert.ok(svg && svg.startsWith('<svg ') && svg.includes('viewBox='), '有効なベクター SVG を生成');
+  }
+
+  // TC-PDF2MD-013: Orchestrator + PDF.js Adapter による実 PDF 変換・進捗・キャンセル・ZIP 生成
+  {
+    const samplePdf = new Uint8Array(createSamplePdfBuffer());
+    const progressEvents = [];
+    const result = await pdf2md.convertPdfBufferInNode(samplePdf, {
+      sourceName: 'sample-report.pdf',
+      defaultImageFormat: 'webp',
+      onProgress: p => progressEvents.push(p)
+    });
+
+    assert.strictEqual(result.markdownPath, 'sample-report.md');
+    assert.strictEqual(result.metadata.total_pages, 2);
+    assert.ok(result.markdown.includes('# Chapter 1 Overview'), '1ページ目の見出しを抽出');
+    assert.ok(result.markdown.includes('Reliable embedded text paragraph'), '1ページ目の本文を抽出');
+    assert.ok(result.markdown.includes('- First reliable list item'), '箇条書きを抽出');
+    assert.ok(result.markdown.includes('## Section 2 Architecture Diagram'), '2ページ目の見出しを抽出');
+    assert.ok(result.markdown.includes('.webp"'), '1ページ目のラスタ画像を可逆 WebP で切り出し');
+    assert.ok(result.markdown.includes('.svg"'), '2ページ目の純粋ベクター図を SVG で切り出し');
+    assert.ok(progressEvents.some(p => p.phase === 'parsing' && p.totalPages === 2), '進捗通知が発火');
+
+    // ZIP パッケージ生成とエントリ検証
+    const zipBytes = pdf2md.buildZipArchive(result.files);
+    assert.strictEqual(zipBytes[0], 0x50); // 'P'
+    assert.strictEqual(zipBytes[1], 0x4b); // 'K'
+    const entries = pdf2md.readStoredZipEntries(zipBytes);
+    const paths = entries.map(e => e.path);
+    assert.ok(paths.includes('sample-report.md'));
+    assert.ok(paths.includes('metadata.json'));
+    assert.ok(paths.some(p => p.startsWith('assets/') && p.endsWith('.webp')));
+    assert.ok(paths.some(p => p.startsWith('assets/') && p.endsWith('.svg')));
+
+    // キャンセル（AbortController）動作確認
+    const abortCtrl = new AbortController();
+    abortCtrl.abort();
+    await assert.rejects(
+      () =>
+        pdf2md.convertPdfBufferInNode(samplePdf, {
+          sourceName: 'aborted.pdf',
+          signal: abortCtrl.signal
+        }),
+      err => err && err.name === 'AbortError'
+    );
+  }
+
+  // TC-PDF2MD-014: 提供チャネル境界・常駐 app.js 非混入・第三者ライセンス定義の確認
+  {
+    const appMeta = esbuild.buildSync({
+      entryPoints: [path.join(ROOT, 'src', 'ts', 'app.ts')],
+      bundle: true,
+      format: 'iife',
+      metafile: true,
+      write: false,
+      define: {
+        __LUCIVO_VERSION__: '"1.4.0"',
+        __LUCIVO_CHANNEL__: '"web"',
+        __LUCIVO_PRESENT_MODES__: '[]',
+        __LUCIVO_STYLE_FONTS__: 'true',
+        __LUCIVO_STRUCTURIZR__: 'true',
+        __LUCIVO_PDF2MD__: 'true',
+        __LUCIVO_BUNDLED_SAMPLES__: 'false',
+        __LUCIVO_SAMPLES_REF__: '"main"'
+      }
+    });
+    const appInputs = Object.keys(appMeta.metafile.inputs);
+    assert.ok(
+      !appInputs.some(p => p.includes('pdfjs-dist') || p.includes('@jsquash') || p.includes('src/ts/pdf2md/')),
+      '常駐 app.js に pdfjs-dist / @jsquash / pdf2md コアが一切混入しない（NFR-006）'
+    );
+
+    const buildAppSrc = fs.readFileSync(path.join(ROOT, 'tools', 'build-app.cjs'), 'utf8');
+    assert.ok(buildAppSrc.includes("__LUCIVO_PDF2MD__: JSON.stringify(channel === 'web')"));
+    assert.ok(buildAppSrc.includes('PDF2MD_LICENSES.txt'));
+
+    for (const pkg of ['pdfjs-dist', '@jsquash/webp', '@jsquash/jxl']) {
+      const pkgJson = JSON.parse(
+        fs.readFileSync(path.join(ROOT, 'node_modules', pkg, 'package.json'), 'utf8')
+      );
+      assert.strictEqual(pkgJson.license, 'Apache-2.0', `${pkg} が MIT 互換の Apache-2.0 である`);
+    }
+  }
+
+  console.log('pdf2md-core tests passed (TC-PDF2MD-010〜014)');
+})().catch(err => {
+  console.error(err);
+  process.exit(1);
+});

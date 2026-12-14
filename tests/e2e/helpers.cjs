@@ -181,7 +181,7 @@ const MD_MODES = [
 // notFound には、見つからなかったリクエストのパスを貯める（言語別のページの相対パスの確認に使う）
 async function startWebServer() {
   const http = require('http');
-  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png' };
+  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.wasm': 'application/wasm', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
   const notFound = [];
   const server = http.createServer((req, res) => {
     const rel = (req.url || '/').split(/[?#]/)[0].replace(/^\/+/, '');

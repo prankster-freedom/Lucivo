@@ -9,6 +9,7 @@ const path = require('path');
 const { buildWebviewHtml } = require('./webview-html.cjs');
 const { conflictingExtensionId } = require('./channel.cjs');
 const { createStageZenController } = require('./stage-zen.cjs');
+const { convertPdfFileToDirectory } = require('./pdf2md-host.cjs');
 
 const VIEW_TYPE = 'lucivo.preview';
 const CUSTOM_VIEW_TYPE = 'lucivo.customPreview';
@@ -253,9 +254,70 @@ function activate(context) {
     preview.show(document, sideBySide ? vscode.ViewColumn.Beside : (active || vscode.ViewColumn.Active));
   };
 
+  const convertPdf = async (uri, options = {}) => {
+    let targetUri = uri instanceof vscode.Uri ? uri : null;
+    if (!targetUri) {
+      const activeUri = vscode.window.activeTextEditor?.document?.uri;
+      if (activeUri && activeUri.scheme === 'file' && /\.pdf$/i.test(activeUri.fsPath)) {
+        targetUri = activeUri;
+      }
+    }
+    if (!targetUri) {
+      const picked = await vscode.window.showOpenDialog({
+        canSelectFiles: true,
+        canSelectFolders: false,
+        canSelectMany: false,
+        filters: { PDF: ['pdf'] }
+      });
+      if (!picked || picked.length === 0) return null;
+      targetUri = picked[0];
+    }
+
+    try {
+      const converted = await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: vscode.l10n.t('Lucivo: Converting PDF "{0}" to Markdown…', path.basename(targetUri.fsPath)),
+          cancellable: true
+        },
+        async (progressReporter, token) => {
+          let lastPage = 0;
+          return convertPdfFileToDirectory(targetUri.fsPath, {
+            outputDir: options && options.outputDir,
+            defaultImageFormat: options && options.defaultImageFormat,
+            cancellationToken: token,
+            onProgress: p => {
+              if (p && p.totalPages > 0 && p.currentPage >= lastPage) {
+                const delta = ((p.currentPage - lastPage) / p.totalPages) * 100;
+                lastPage = p.currentPage;
+                progressReporter.report({
+                  increment: delta > 0 ? delta : 0,
+                  message: `${p.currentPage} / ${p.totalPages}`
+                });
+              }
+            }
+          });
+        }
+      );
+
+      const mdUri = vscode.Uri.file(converted.markdownFilePath);
+      const doc = await vscode.workspace.openTextDocument(mdUri);
+      await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One });
+      preview.show(doc, vscode.ViewColumn.Beside);
+      return converted;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return null;
+      vscode.window.showErrorMessage(
+        vscode.l10n.t('Lucivo: Failed to convert PDF "{0}" ({1})', path.basename(targetUri.fsPath), String(err && err.message ? err.message : err))
+      );
+      throw err;
+    }
+  };
+
   context.subscriptions.push(
     vscode.commands.registerCommand('lucivo.showPreviewToSide', open(true)),
     vscode.commands.registerCommand('lucivo.showPreview', open(false)),
+    vscode.commands.registerCommand('lucivo.convertPdfToMarkdown', convertPdf),
     vscode.window.registerCustomEditorProvider(CUSTOM_VIEW_TYPE, customEditorProvider, {
       webviewOptions: { retainContextWhenHidden: true },
       supportsMultipleEditorsPerDocument: false

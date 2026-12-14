@@ -48,6 +48,15 @@ export const RECENT_FOLDER_DB = 'lucivo';
 export const RECENT_FOLDER_STORE = 'handles';
 export const RECENT_FOLDER_KEY = 'recentFolder';
 
+export function syncPdf2MdSaveMenuVisibility() {
+  const showZipSave =
+    typeof __LUCIVO_PDF2MD__ !== 'undefined' &&
+    __LUCIVO_PDF2MD__ &&
+    Boolean(runtime.openedFolder && runtime.openedFolder.isPdf2MdVirtual);
+  document.getElementById('btn-save-pdf2md-zip')?.classList.toggle('hidden', !showZipSave);
+  document.getElementById('mobile-menu-save-pdf2md-zip')?.classList.toggle('hidden', !showZipSave);
+}
+
 export function setOpenedFolder(folder, pushHistory = false) {
   clearFolderImageUrls();
   resetFolderSearchUi();
@@ -56,6 +65,7 @@ export function setOpenedFolder(folder, pushHistory = false) {
   runtime.currentFolderPath = null;
   runtime.currentRemoteUrl = folder.isRemote ? folder.remoteTreeUrl : null;
   runtime.currentRemoteFetchUrl = null;
+  syncPdf2MdSaveMenuVisibility();
   runtime.syncUrlFromState(pushHistory);
   setFolderPaneCollapsed(false);
   renderFolderList();
@@ -70,6 +80,7 @@ export function closeFolder() {
   resetFolderSearchUi();
   runtime.openedFolder = null;
   runtime.currentFolderPath = null;
+  syncPdf2MdSaveMenuVisibility();
   if (wasRemote) {
     runtime.currentRemoteUrl = null;
     runtime.currentRemoteFetchUrl = null;

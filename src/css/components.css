@@ -596,3 +596,108 @@ html.is-stage-show.is-stage-ambient .is-scene .vs-cover-title {
   }
 }
 
+/* ==================== PDF to Markdown 変換メニュー・進行モーダル（DTP-008, DTP-011, FR-PDF2MD-004） ==================== */
+.pdf2md-format-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.35rem 0.65rem 0.45rem;
+}
+.pdf2md-format-row.hidden {
+  display: none;
+}
+.pdf2md-format-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+.pdf2md-format-pills {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.15rem;
+  border-radius: 0.5rem;
+  background: var(--panel-sub);
+  border: 1px solid var(--border-subtle);
+}
+.pdf2md-format-pill {
+  flex: 1;
+  padding: 0.22rem 0.45rem;
+  border: 0;
+  border-radius: 0.38rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pdf2md-format-pill.is-active {
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.pdf2md-modal-card {
+  width: min(100%, 24rem);
+  padding: 1.15rem 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.pdf2md-modal-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.pdf2md-modal-filename {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdf2md-modal-status {
+  margin: 0;
+  font-size: 0.72rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--text-muted);
+}
+.pdf2md-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--panel-sub);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+.pdf2md-progress-fill {
+  height: 100%;
+  width: 6%;
+  border-radius: 9999px;
+  background: var(--accent, #2563eb);
+  transition: width 0.16s ease-out;
+}
+.pdf2md-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdf2md-progress-fill {
+    transition: none;
+  }
+}
+@media print {
+  #pdf2md-modal {
+    display: none !important;
+  }
+}
+
