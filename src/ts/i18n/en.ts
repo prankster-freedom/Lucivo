@@ -355,7 +355,15 @@ export const en: I18nDict = {
 
   // Empty guide (EMPTY_GUIDE_HTML)
   'empty.title': 'Open a Markdown Document',
-  'empty.desc': 'Simply drag & drop a Markdown file anywhere on this window to open it. For documents with local images or links, drag & drop the entire folder to browse files in the sidebar. You can also paste a public URL below, try a bundled sample, use the "Open" menu, or type directly in the editor.',
+  'empty.howtoLabel': 'How to open',
+  'empty.howtoMdTitle': 'Drop a Markdown file',
+  'empty.howtoMdDesc': 'Opens instantly',
+  'empty.howtoFolderTitle': 'Drop a folder',
+  'empty.howtoFolderDesc': 'Images & links included',
+  'empty.howtoPdfTitle': 'Drop a PDF',
+  'empty.howtoPdfDesc': 'Converted to Markdown',
+  'empty.howtoMenuTitle': '"Open" / "Save" menus',
+  'empty.howtoMenuDesc': 'Same, plus save & print',
   'empty.urlLabel': 'Open Markdown from a public URL',
   'empty.urlPlaceholder': 'https://… (Paste a Markdown or GitHub URL)',
   'empty.urlOpen': 'Open URL',

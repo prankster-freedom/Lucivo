@@ -47,6 +47,7 @@ async function testFileLoading(browser) {
     const guideIcons = guideEl ? guideEl.querySelectorAll('.empty-guide-card h4 svg.empty-guide-icon').length : 0;
     const featuredCard = guideEl ? guideEl.querySelector('.empty-guide-card-featured') : null;
     const styleIcons = document.querySelectorAll('#style-bar .info-style-btn svg').length;
+    const howto = guideEl ? Array.from(guideEl.querySelectorAll('.empty-guide-howto-item')).map(li => ({ id: li.dataset.howto, icon: !!li.querySelector('svg'), text: li.textContent.trim() })) : [];
     const hasEmoji = /[🎨📋⭕📖⚡🎤💡]/u.test((guideEl ? guideEl.textContent : '') + (document.getElementById('style-bar')?.textContent || ''));
     return {
       editor: document.getElementById('markdown-editor').value,
@@ -55,6 +56,7 @@ async function testFileLoading(browser) {
       hasVisualModeDesc: guideEl ? guideEl.textContent.includes('Visualモード') : false,
       hasShowModeDesc: guideEl ? guideEl.textContent.includes('ステージ発表') : false,
       guideIcons,
+      howto,
       hasFeaturedCard: !!featuredCard,
       styleIcons,
       hasEmoji,
@@ -97,6 +99,10 @@ async function testFileLoading(browser) {
   record('TC-FILEIO-010',
     init.editor === '' && init.guide && init.hasFastModeDesc && init.hasVisualModeDesc && init.hasShowModeDesc
     && init.guideIcons === 3 && init.hasFeaturedCard && init.styleIcons === 4 && !init.hasEmoji
+    // 使い方（操作 → 結果）。PDF の項目は PDF 変換のある Web 版だけ（FR-FILEIO-001）
+    && init.howto.map(h => h.id).filter(id => id !== 'pdf').join(',') === 'md,folder,menu'
+    && init.howto.every(h => h.icon && h.text.length > 0)
+    && init.howto.some(h => h.id === 'menu' && h.text.includes('保存・印刷'))
     && guideRowTops.count === 3 && guideRowTops.sameRow && init.fastBtnActive
     && init.favHref === './assets/logos/light/favicon.svg'
     && init.headerLightVisible && init.headerDarkHidden && init.guideLightVisible && init.guideDarkHidden

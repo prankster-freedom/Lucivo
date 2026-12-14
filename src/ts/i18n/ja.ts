@@ -353,7 +353,15 @@ export const ja = {
 
   // 起動画面（EMPTY_GUIDE_HTML）
   'empty.title': 'Markdown を開いてください',
-  'empty.desc': 'Markdown ファイルは、ウィンドウにドラッグ&ドロップするだけで簡単に開けます。別の文書へのリンクや画像を含む文書は、フォルダごとドラッグ&ドロップすれば、左の一覧から開けて、リンクと画像も表示できます。公開 URL の貼り付けや、下の同梱サンプル・ヘッダーの「開く」メニューからもすぐ試せます。',
+  'empty.howtoLabel': '使い方',
+  'empty.howtoMdTitle': 'Markdown をドロップ',
+  'empty.howtoMdDesc': 'すぐ表示',
+  'empty.howtoFolderTitle': 'フォルダをドロップ',
+  'empty.howtoFolderDesc': '画像・リンクも表示',
+  'empty.howtoPdfTitle': 'PDF をドロップ',
+  'empty.howtoPdfDesc': 'Markdown に変換',
+  'empty.howtoMenuTitle': '「開く」「保存」メニュー',
+  'empty.howtoMenuDesc': '同じ操作＋保存・印刷',
   'empty.urlLabel': '公開 URL から Markdown を開く',
   'empty.urlPlaceholder': 'https://...（Markdown や GitHub の URL を貼り付け）',
   'empty.urlOpen': 'URL を開く',

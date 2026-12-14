@@ -83,6 +83,25 @@ export function getSampleCardsHtml(): string {
     .join('\n');
 }
 
+// 起動画面の「使い方」（FR-FILEIO-001）。長い説明文の代わりに「操作 → 結果」を 1 行ずつ並べ、一目で伝える。
+// PDF の変換は Web 版だけ（FR-PDF2MD-004）なので、ほかの版では項目ごと出さない。
+const HOWTO_ICON_ATTRS = 'class="empty-guide-howto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const HOWTO_ITEMS: { id: string; title: I18nKey; desc: I18nKey; icon: string; webOnly?: boolean }[] = [
+  { id: 'md', title: 'empty.howtoMdTitle', desc: 'empty.howtoMdDesc', icon: '<path d="M14 3.5H7A2 2 0 0 0 5 5.5V18.5A2 2 0 0 0 7 20.5H17A2 2 0 0 0 19 18.5V8.5Z"/><path d="M14 3.5V8.5H19"/><path d="M8.5 16V12.5L10.25 14.5L12 12.5V16M14.5 12.5V16M13.25 14.75L14.5 16L15.75 14.75"/>' },
+  { id: 'folder', title: 'empty.howtoFolderTitle', desc: 'empty.howtoFolderDesc', icon: '<path d="M3.5 7A2 2 0 0 1 5.5 5H9.5L11.5 7H18.5A2 2 0 0 1 20.5 9V17A2 2 0 0 1 18.5 19H5.5A2 2 0 0 1 3.5 17Z"/><path d="M8 16L10.5 13L12.5 15L14 13.5L16 16Z" fill="currentColor" fill-opacity="0.22"/>' },
+  { id: 'pdf', title: 'empty.howtoPdfTitle', desc: 'empty.howtoPdfDesc', webOnly: true, icon: '<path d="M14 3.5H7A2 2 0 0 0 5 5.5V18.5A2 2 0 0 0 7 20.5H17A2 2 0 0 0 19 18.5V8.5Z"/><path d="M14 3.5V8.5H19"/><path d="M8.5 15H15.5M13 12.5L15.5 15L13 17.5"/>' },
+  { id: 'menu', title: 'empty.howtoMenuTitle', desc: 'empty.howtoMenuDesc', icon: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9H20.5"/><path d="M7.5 13H12M7.5 16H10.5"/><path d="M15.5 12.5V16.5M13.75 14.75L15.5 16.5L17.25 14.75"/>' },
+];
+
+function getHowtoHtml(): string {
+  const pdf = typeof __LUCIVO_PDF2MD__ !== 'undefined' && Boolean(__LUCIVO_PDF2MD__);
+  const items = HOWTO_ITEMS.filter(item => !item.webOnly || pdf);
+  const rows = items
+    .map(item => `    <li class="empty-guide-howto-item" data-howto="${item.id}"><svg ${HOWTO_ICON_ATTRS}>${item.icon}</svg><span class="empty-guide-howto-text"><strong>${t(item.title)}</strong><span class="empty-guide-howto-result">${t(item.desc)}</span></span></li>`)
+    .join('\n');
+  return `<ul class="empty-guide-howto" data-count="${items.length}" aria-label="${t('empty.howtoLabel')}">\n${rows}\n  </ul>`;
+}
+
 export function getEmptyGuideHtml(): string {
   const homeAttrs = `href="${getHomeUrl()}" target="_blank" rel="noopener noreferrer"`;
   const urlIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>';
@@ -95,7 +114,7 @@ export function getEmptyGuideHtml(): string {
     </a>
   </div>
   <h3 class="empty-guide-title">${t('empty.title')}</h3>
-  <p class="empty-guide-desc">${t('empty.desc')}</p>
+  ${getHowtoHtml()}
 
   <form class="empty-guide-url-form" data-empty-url-form novalidate>
     <input type="url" inputmode="url" class="empty-guide-url-input" data-empty-url-input aria-label="${t('empty.urlLabel')}" placeholder="${t('empty.urlPlaceholder')}" autocomplete="off" autocapitalize="off" spellcheck="false" />
