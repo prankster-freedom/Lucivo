@@ -39,6 +39,7 @@ tags: ["Lucivo", "SRS", "PDF", "Markdown", "WASM", "OCR"]
   - 複雑な数式・特殊記号群が密集しプレーンテキスト化で構造が崩れる領域（`formula_or_symbol`）。
   - 複雑な段組・結合セルを含み標準 GFM テーブル構文で構造を維持できない領域（`complex_table`）。
   - ベクター図解・グラフ・イラスト領域（`vector_figure`）。
+  - 近接・横並びの図表と周辺ラベル、または多分割・横長スライド・段組混在などで分割すると 2 次元レイアウト情報が失われる領域・ページ全体（`complex_layout`、細切れにせず一体画像またはページ丸ごと画像として保全する）。
 - **スコープの境界（外部委譲）**:
   - 手書き文字認識・複雑な数式 OCR・VLM 文字起こし等の高度な OCR 処理自体、および切り出し画像タグを OCR 結果テキストへ置換する後処理は本機能では行わず、外部 OCR / VLM ツールへ疎結合に委譲する。
 - **背景・根拠**: 無理に全領域をテキスト抽出すると文字化けや図表崩壊による情報欠損が起き、逆に全ページを画像化すると検索性・再利用性が失われる。「確実に抽出できる箇所のみテキスト化し、不確実な箇所は画像として保全して外部 OCR へ委譲する」ことで情報欠損ゼロと再利用性を両立する。
@@ -60,7 +61,7 @@ tags: ["Lucivo", "SRS", "PDF", "Markdown", "WASM", "OCR"]
     - `src="./assets/p<3桁ページ>_b<3桁ブロック>.<ext>"`
     - `alt="Page <p> Block <b> ..."`
     - `data-ocr-status="pending"`（文字・数式・表など OCR 対象フォールバック領域）または `"optional"`（純粋図版・ベクター図領域）
-    - `data-reason="<判定理由>"`（`garbled_text` / `scanned_image` / `formula_or_symbol` / `complex_table` / `raster_figure` / `vector_figure`）
+    - `data-reason="<判定理由>"`（`garbled_text` / `scanned_image` / `formula_or_symbol` / `complex_table` / `complex_layout` / `raster_figure` / `vector_figure`）
     - `data-page="<1始まりページ番号>"`
     - `data-bbox="<x0>,<y0>,<x1>,<y1>"`（PDF ポイント座標）
 - **抽象ストレージ出力（仮想ファイルマップ）と中間表現（IR v1.0）**:

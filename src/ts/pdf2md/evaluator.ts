@@ -323,21 +323,68 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
 
   const drafts: DraftBlock[] = [];
 
-  // 1. 視覚領域（ラスタ画像・ベクター図形）と、その内部・重なりテキストの統合評価
-  for (const vis of significantVisuals) {
+  // 0. 近接・横並びの視覚領域を先に統合し、図の端や部品が別画像に細切れになるのを防ぐ
+  interface CompositeVisual {
+    kind: 'raster' | 'vector' | 'mixed';
+    bbox: BBox;
+  }
+  const compositeVisuals: CompositeVisual[] = significantVisuals.map(v => ({
+    kind: v.kind,
+    bbox: normalizeBBox(v.bbox, pageWidth, pageHeight),
+  }));
+  let visualMerged = true;
+  while (visualMerged) {
+    visualMerged = false;
+    for (let i = 0; i < compositeVisuals.length; i += 1) {
+      for (let j = i + 1; j < compositeVisuals.length; j += 1) {
+        const a = compositeVisuals[i].bbox;
+        const b = compositeVisuals[j].bbox;
+        const yOverlap = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+        const yGap = Math.max(a[1] - b[3], b[1] - a[3]);
+        const xGap = Math.max(a[0] - b[2], b[0] - a[2]);
+        const closeBox = bboxesOverlap(a, b, 24);
+        const sideBySide = (yOverlap > 0 || yGap <= 16) && xGap <= 48;
+        if (closeBox || sideBySide) {
+          compositeVisuals[i].bbox = normalizeBBox(mergeBBoxes(a, b), pageWidth, pageHeight);
+          if (compositeVisuals[i].kind !== compositeVisuals[j].kind) {
+            compositeVisuals[i].kind = 'mixed';
+          }
+          compositeVisuals.splice(j, 1);
+          visualMerged = true;
+          break;
+        }
+      }
+      if (visualMerged) break;
+    }
+  }
+
+  // 1. 視覚領域（ラスタ画像・ベクター図形）と、その内部・近傍テキストの統合評価
+  for (const vis of compositeVisuals) {
     let mergedBox = normalizeBBox(vis.bbox, pageWidth, pageHeight);
     const overlappingTexts: CandidateTextCluster[] = [];
 
-    textClusters.forEach((tc, idx) => {
-      if (consumedClusterIndices.has(idx)) return;
-      const inter = bboxIntersectionArea(mergedBox, tc.bbox);
-      const tcArea = Math.max(1, bboxArea(tc.bbox));
-      if (inter / tcArea >= 0.25 || bboxesOverlap(mergedBox, tc.bbox, 1)) {
-        consumedClusterIndices.add(idx);
-        overlappingTexts.push(tc);
-        mergedBox = normalizeBBox(mergeBBoxes(mergedBox, tc.bbox), pageWidth, pageHeight);
-      }
-    });
+    let absorbed = true;
+    while (absorbed) {
+      absorbed = false;
+      textClusters.forEach((tc, idx) => {
+        if (consumedClusterIndices.has(idx)) return;
+        const inter = bboxIntersectionArea(mergedBox, tc.bbox);
+        const tcArea = Math.max(1, bboxArea(tc.bbox));
+        const tcText = tc.lines.map(l => l.text.trim()).join(' ');
+        const tcWidth = tc.bbox[2] - tc.bbox[0];
+        const isShortLabel = tcText.length <= 48 && tcWidth <= pageWidth * 0.45;
+        if (
+          inter / tcArea >= 0.25 ||
+          bboxesOverlap(mergedBox, tc.bbox, 6) ||
+          (isShortLabel && bboxesOverlap(mergedBox, tc.bbox, 14))
+        ) {
+          consumedClusterIndices.add(idx);
+          overlappingTexts.push(tc);
+          mergedBox = normalizeBBox(mergeBBoxes(mergedBox, tc.bbox), pageWidth, pageHeight);
+          absorbed = true;
+        }
+      });
+    }
 
     const hasOverlappingText = overlappingTexts.length > 0;
     const combinedText = overlappingTexts.flatMap(c => c.lines.map(l => l.text)).join(' ');
@@ -370,7 +417,7 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
       drafts.push({
         bbox: mergedBox,
         parser_meta: {
-          type: hasOverlappingText ? 'mixed' : 'image',
+          type: hasOverlappingText || vis.kind === 'mixed' ? 'mixed' : 'image',
           has_tounicode: hasToUnicode,
           garbled_ratio: garbledRatio,
         },
@@ -381,7 +428,9 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
             ? 'scanned_image'
             : vis.kind === 'vector'
               ? 'vector_figure'
-              : 'raster_figure',
+              : vis.kind === 'mixed'
+                ? 'complex_layout'
+                : 'raster_figure',
           preferred_format: options.defaultImageFormat,
         },
       });
@@ -520,6 +569,153 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
       content: normalizeExtractedContent(joined, evaluation),
     });
   });
+
+  // 2.5. 近接・横並びの画像ブロックを統合し、図の横に並ぶテキストも一体化する
+  let consolidated = true;
+  while (consolidated) {
+    consolidated = false;
+
+    // 2.5a. 近接または同一水平帯（横並び）にある画像ブロック同士を 1 つに統合
+    for (let i = 0; i < drafts.length; i += 1) {
+      if (drafts[i].evaluation.extraction_mode !== 'image') continue;
+      for (let j = i + 1; j < drafts.length; j += 1) {
+        if (drafts[j].evaluation.extraction_mode !== 'image') continue;
+        const a = drafts[i].bbox;
+        const b = drafts[j].bbox;
+        const yOverlap = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+        const closeImages = bboxesOverlap(a, b, 28);
+        const sideBySideImages = yOverlap > 0;
+        if (closeImages || sideBySideImages) {
+          drafts[i].bbox = normalizeBBox(mergeBBoxes(a, b), pageWidth, pageHeight);
+          const evalA = drafts[i].evaluation;
+          const evalB = drafts[j].evaluation;
+          if (evalA.extraction_mode === 'image' && evalB.extraction_mode === 'image') {
+            evalA.ocr_status =
+              evalA.ocr_status === 'pending' || evalB.ocr_status === 'pending'
+                ? 'pending'
+                : 'optional';
+            evalA.preferred_format = options.defaultImageFormat;
+            if (evalA.reason !== evalB.reason) {
+              evalA.reason = 'complex_layout';
+            }
+          }
+          drafts[i].parser_meta = {
+            type: 'mixed',
+            has_tounicode: drafts[i].parser_meta.has_tounicode && drafts[j].parser_meta.has_tounicode,
+            garbled_ratio: Math.max(drafts[i].parser_meta.garbled_ratio, drafts[j].parser_meta.garbled_ratio),
+          };
+          drafts.splice(j, 1);
+          consolidated = true;
+          break;
+        }
+      }
+      if (consolidated) break;
+    }
+
+    if (consolidated) continue;
+
+    // 2.5b. 画像ブロックと重なる・または横並びのテキストブロックを画像へ吸収し、2D レイアウト崩れを防ぐ
+    for (let i = 0; i < drafts.length; i += 1) {
+      if (drafts[i].evaluation.extraction_mode !== 'image') continue;
+      for (let j = 0; j < drafts.length; j += 1) {
+        if (i === j || drafts[j].evaluation.extraction_mode !== 'text') continue;
+        const imgBox = drafts[i].bbox;
+        const txtBox = drafts[j].bbox;
+        const yOverlap = Math.min(imgBox[3], txtBox[3]) - Math.max(imgBox[1], txtBox[1]);
+        const minH = Math.max(1, Math.min(imgBox[3] - imgBox[1], txtBox[3] - txtBox[1]));
+        const overlapsImg = bboxesOverlap(imgBox, txtBox, 4);
+        const sideBySideWithImg = yOverlap >= minH * 0.45;
+        if (overlapsImg || sideBySideWithImg) {
+          drafts[i].bbox = normalizeBBox(mergeBBoxes(imgBox, txtBox), pageWidth, pageHeight);
+          const evalI = drafts[i].evaluation;
+          if (evalI.extraction_mode === 'image') {
+            evalI.ocr_status = 'pending';
+            evalI.preferred_format = options.defaultImageFormat;
+            if (evalI.reason === 'vector_figure' || evalI.reason === 'raster_figure') {
+              evalI.reason = 'complex_layout';
+            }
+          }
+          drafts[i].parser_meta = {
+            type: 'mixed',
+            has_tounicode: drafts[i].parser_meta.has_tounicode && drafts[j].parser_meta.has_tounicode,
+            garbled_ratio: Math.max(drafts[i].parser_meta.garbled_ratio, drafts[j].parser_meta.garbled_ratio),
+          };
+          drafts.splice(j, 1);
+          consolidated = true;
+          break;
+        }
+      }
+      if (consolidated) break;
+    }
+  }
+
+  // 2.6. 複雑レイアウト・スライド・多分割ページのページ丸ごと画像化フォールバック
+  const imageDrafts = drafts.filter(d => d.evaluation.extraction_mode === 'image');
+  const textDrafts = drafts.filter(d => d.evaluation.extraction_mode === 'text');
+  const visualOrMixedImages = imageDrafts.filter(d => d.parser_meta.type !== 'text');
+  const totalImageArea = imageDrafts.reduce((sum, d) => sum + bboxArea(d.bbox), 0);
+  const contentBBox = drafts.length > 0
+    ? drafts.reduce<BBox>((acc, d) => mergeBBoxes(acc, d.bbox), drafts[0].bbox)
+    : null;
+  const contentArea = contentBBox ? Math.max(1, bboxArea(contentBBox)) : pageArea;
+
+  let hasSideBySideTextWithVisuals = false;
+  if (imageDrafts.length >= 1 && textDrafts.length >= 2) {
+    for (let i = 0; i < textDrafts.length && !hasSideBySideTextWithVisuals; i += 1) {
+      for (let j = i + 1; j < textDrafts.length; j += 1) {
+        const a = textDrafts[i].bbox;
+        const b = textDrafts[j].bbox;
+        const yOverlap = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+        const minH = Math.max(1, Math.min(a[3] - a[1], b[3] - b[1]));
+        const disjointX = a[2] < b[0] || b[2] < a[0];
+        if (disjointX && yOverlap >= minH * 0.5) {
+          hasSideBySideTextWithVisuals = true;
+          break;
+        }
+      }
+    }
+  }
+
+  const isLandscapeSlide = pageWidth > pageHeight && (
+    imageDrafts.length >= 2 ||
+    (imageDrafts.length >= 1 && totalImageArea / pageArea >= 0.25)
+  );
+  const shouldFallbackWholePage =
+    imageDrafts.length >= 5 ||
+    visualOrMixedImages.length >= 3 ||
+    (imageDrafts.length >= 2 && (
+      totalImageArea / pageArea >= 0.42 ||
+      (contentArea / pageArea >= 0.35 && totalImageArea / contentArea >= 0.65)
+    )) ||
+    hasSideBySideTextWithVisuals ||
+    isLandscapeSlide;
+
+  if (shouldFallbackWholePage && drafts.length > 1) {
+    return {
+      schema_version: '1.0',
+      source_name: options.sourceName,
+      page: raw.page,
+      page_size: { width: roundCoord(pageWidth), height: roundCoord(pageHeight) },
+      blocks: [
+        {
+          id: formatBlockId(raw.page, 1),
+          bbox: [0, 0, roundCoord(pageWidth), roundCoord(pageHeight)],
+          reading_order: 1,
+          parser_meta: {
+            type: 'mixed',
+            has_tounicode: allHaveUnicode,
+            garbled_ratio: pageGarbled,
+          },
+          evaluation: {
+            extraction_mode: 'image',
+            ocr_status: 'pending',
+            reason: 'complex_layout',
+            preferred_format: options.defaultImageFormat,
+          },
+        },
+      ],
+    };
+  }
 
   // 3. 読み順ソート（上→下、ほぼ同じ高さなら左→右）と ID 採番
   drafts.sort((a, b) => {
