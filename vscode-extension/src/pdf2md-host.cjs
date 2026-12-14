@@ -113,6 +113,10 @@ async function convertPdfFileToDirectory(pdfFilePath, options = {}) {
     });
   });
 
+  return writeVirtualFilesToDirectory(outputDir, result);
+}
+
+async function writeVirtualFilesToDirectory(outputDir, result) {
   await fs.promises.mkdir(outputDir, { recursive: true });
   for (const vf of result.files) {
     const rel = String(vf.path || '').replace(/^\.?\//, '');
@@ -123,7 +127,11 @@ async function convertPdfFileToDirectory(pdfFilePath, options = {}) {
       throw new Error(`Invalid virtual file path: ${vf.path}`);
     }
     await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
-    if (typeof vf.data === 'string') {
+    if (typeof vf.text === 'string') {
+      await fs.promises.writeFile(targetPath, vf.text, 'utf8');
+    } else if (typeof vf.dataBase64 === 'string') {
+      await fs.promises.writeFile(targetPath, Buffer.from(vf.dataBase64, 'base64'));
+    } else if (typeof vf.data === 'string') {
       await fs.promises.writeFile(targetPath, vf.data, 'utf8');
     } else {
       await fs.promises.writeFile(targetPath, Buffer.from(vf.data));
@@ -140,6 +148,7 @@ async function convertPdfFileToDirectory(pdfFilePath, options = {}) {
 
 module.exports = {
   convertPdfFileToDirectory,
+  writeVirtualFilesToDirectory,
   sanitizeDirBaseName,
   chooseUniqueOutputDir
 };

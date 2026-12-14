@@ -19,7 +19,7 @@ async function getJxlDecoderModule(): Promise<any> {
       }
       const wasmBytes = await response.arrayBuffer();
       const wasmModule = await WebAssembly.compile(wasmBytes);
-      return initEmscriptenModule(jxlDecoderFactory, wasmModule);
+      return initEmscriptenModule(jxlDecoderFactory, wasmModule, { locateFile: (p: string) => p });
     })().catch(err => {
       decoderModulePromise = null;
       throw err;

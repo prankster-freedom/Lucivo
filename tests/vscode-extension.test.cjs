@@ -241,7 +241,51 @@ const template = readTemplate();
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
 
-    console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031, TC-DELIVERY-035, TC-PDF2MD-015)');
+    // TC-PDF2MD-016: VS Code 変換専用 Webview の CSP 生成と base64 仮想ファイル書き出し・境界検証（DD-PDF2MD-086）
+    const { buildPdf2MdRunnerHtml } = require('../vscode-extension/src/pdf2md-webview-host.cjs');
+    const { writeVirtualFilesToDirectory } = require('../vscode-extension/src/pdf2md-host.cjs');
+    const runnerCspSource = 'https://file+.vscode-resource.vscode-cdn.net';
+    const runnerHtml = buildPdf2MdRunnerHtml({
+      scriptUri: `${runnerCspSource}/ext/out/pdf2md/pdf2md-webview.js`,
+      cspSource: runnerCspSource,
+      title: 'Lucivo: Converting demo.pdf…'
+    });
+    const runnerCsp = (runnerHtml.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
+    assert.ok(runnerCsp.includes("default-src 'none'"), '変換専用 Webview の CSP は既定拒否');
+    assert.ok(runnerCsp.includes(`script-src ${runnerCspSource} 'wasm-unsafe-eval'`), 'WASM 実行のみ許可');
+    assert.ok(!runnerCsp.includes("'unsafe-eval'"), 'unsafe-eval は許可しない');
+
+    const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'lucivo-pdf2md-out-'));
+    try {
+      const sampleBin = Buffer.from([0x00, 0x01, 0x02, 0xff]);
+      const written = await writeVirtualFilesToDirectory(tmpOut, {
+        markdownPath: 'demo.md',
+        metadata: { totalPages: 1 },
+        files: [
+          { path: 'demo.md', text: '# Hello\n', mimeType: 'text/markdown' },
+          { path: 'assets/p001_b001.jxl', dataBase64: sampleBin.toString('base64'), mimeType: 'image/jxl' }
+        ]
+      });
+      assert.strictEqual(fs.readFileSync(written.markdownFilePath, 'utf8'), '# Hello\n');
+      assert.deepStrictEqual(
+        fs.readFileSync(path.join(tmpOut, 'assets', 'p001_b001.jxl')),
+        sampleBin,
+        'base64 バイナリが欠損なく書き出される'
+      );
+      await assert.rejects(
+        () => writeVirtualFilesToDirectory(tmpOut, {
+          markdownPath: 'demo.md',
+          metadata: {},
+          files: [{ path: '../escape.txt', text: 'bad', mimeType: 'text/plain' }]
+        }),
+        /Invalid virtual file path/,
+        'パストラバーサルを拒否する'
+      );
+    } finally {
+      fs.rmSync(tmpOut, { recursive: true, force: true });
+    }
+
+    console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031, TC-DELIVERY-035, TC-PDF2MD-015, TC-PDF2MD-016)');
   })().catch(err => {
     console.error(err);
     process.exit(1);
