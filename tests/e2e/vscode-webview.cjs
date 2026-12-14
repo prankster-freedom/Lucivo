@@ -63,20 +63,26 @@ async function testVscodeWebview(browser) {
   try {
     await page.waitForFunction(() => window.__vscodeMessages.some(m => m.type === 'ready'), null, { timeout: 20000 });
     await postDocument(page, 'sample.md');
-    await page.waitForFunction(() => document.querySelector('#standard-doc-container svg[id^="mermaid"], #standard-doc-container .diagram-card svg')
+    await page.waitForFunction(() => document.querySelector('#visual-stage-container svg[id^="mermaid"], #visual-stage-container .diagram-card svg')
       && window.__vscodeMessages.some(m => m.type === 'rendered'), null, { timeout: 30000 });
     await page.waitForFunction(() => {
       const img = document.querySelector('#preview-scroll img[alt="ロゴ"]');
       return img && img.complete && img.naturalWidth > 0;
     }, null, { timeout: 10000 }).catch(() => {});
 
-    // TC-DELIVERY-027: 文書を受け取って描き、相対パスの画像を文書の URL を基準に読み、CSP の違反とエラーを起こさない
+    // TC-DELIVERY-027: 既定で Visualモード・縦スクロールで文書を受け取って描き、相対パスの画像を文書の URL を基準に読み、CSP の違反とエラーを起こさない
     const render = await page.evaluate(() => {
       const img = document.querySelector('#preview-scroll img[alt="ロゴ"]');
       const rendered = window.__vscodeMessages.filter(m => m.type === 'rendered').pop();
+      const visContainer = document.getElementById('visual-stage-container');
+      const wrap = visContainer?.querySelector('.exhibition-wrap');
       return {
         h1: document.querySelector('#preview-scroll h1')?.textContent.trim(),
-        mermaid: Boolean(document.querySelector('#standard-doc-container svg[id^="mermaid"], #standard-doc-container .diagram-card svg')),
+        isVisualMode: Boolean(window.state && window.state.isVisualMode),
+        visualLayout: window.state ? window.state.visualLayout : null,
+        htmlVisualLayout: document.documentElement.dataset.visualLayout || null,
+        singlePageWrap: Boolean(wrap && wrap.classList.contains('is-single-page')),
+        mermaid: Boolean(document.querySelector('#visual-stage-container svg[id^="mermaid"], #visual-stage-container .diagram-card svg')),
         imgSrc: img ? img.getAttribute('src') : null,
         imgLoaded: Boolean(img && img.naturalWidth > 0),
         rendered,
@@ -85,7 +91,10 @@ async function testVscodeWebview(browser) {
       };
     });
     record('TC-DELIVERY-027',
-      render.h1 === 'VS Code 拡張版の確認' && render.mermaid && render.imgLoaded
+      render.h1 === 'VS Code 拡張版の確認'
+        && render.isVisualMode && render.visualLayout === 'scroll'
+        && render.htmlVisualLayout === 'scroll' && render.singlePageWrap
+        && render.mermaid && render.imgLoaded
         && render.imgSrc === 'https://lucivo-webview.test/docs/images/logo.svg'
         && render.rendered && render.rendered.headingCount === 3
         && render.csp.length === 0 && errors.length === 0 && external.length === 0,

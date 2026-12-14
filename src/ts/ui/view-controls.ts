@@ -690,7 +690,8 @@ export function setupViewModeControls() {
   });
 
   setupSplitResizer(applySplitRatio);
-  setViewMode(window.innerWidth < 1024 ? 'canvas' : 'split');
+  const isVscode = typeof __LUCIVO_CHANNEL__ !== 'undefined' && __LUCIVO_CHANNEL__ === 'vscode';
+  setViewMode(isVscode || window.innerWidth < 1024 ? 'canvas' : 'split');
 }
 
 export function syncUrlFromState(push = false) {
@@ -701,6 +702,7 @@ export function syncUrlFromState(push = false) {
 }
 
 export function applyInitialDisplayStateFromUrl() {
+  const isVscode = typeof __LUCIVO_CHANNEL__ !== 'undefined' && __LUCIVO_CHANNEL__ === 'vscode';
   const params = parseDisplayStateParams(
     window.location.search,
     window.location.hash,
@@ -724,13 +726,15 @@ export function applyInitialDisplayStateFromUrl() {
   }
   if (typeof params.isVisualMode === 'boolean') {
     state.isVisualMode = params.isVisualMode;
-    syncStageModeUi(state.isVisualMode);
-    if (state.isVisualMode) void ensureStyleFont(state.infographicStyle);
+  } else if (isVscode) {
+    state.isVisualMode = true;
   }
+  syncStageModeUi(state.isVisualMode);
+  if (state.isVisualMode) void ensureStyleFont(state.infographicStyle);
   if (params.tone) {
     state.tone = params.tone;
   }
-  state.visualLayout = params.visualLayout || 'slide';
+  state.visualLayout = params.visualLayout || (isVscode ? 'scroll' : 'slide');
   syncLayoutUi();
   if (params.appearance || params.infographicStyle || params.tone) {
     syncToneUi();

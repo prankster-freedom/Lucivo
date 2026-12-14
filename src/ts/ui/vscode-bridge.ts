@@ -6,6 +6,7 @@
 //       { type: 'stageShow', active }（ステージ発表モードの開始・終了）
 import { applyLoadedMarkdown } from './document-session';
 import { runtime, DROPPABLE_FILE_PATTERN } from './state';
+import { applyBatchDisplayState } from './view-controls';
 import { isRelativeSrc } from '../markdown/local-images';
 
 interface VsCodeApi {
@@ -45,8 +46,13 @@ export function setupVscodeBridge(): void {
   if (typeof acquireVsCodeApi !== 'function') return;
   const vscode = acquireVsCodeApi();
   vscodeApi = vscode;
-  // 文書は VS Code のエディタで書くため、Lucivo 側はプレビューだけを出す
-  runtime.applyViewModeFn?.('canvas');
+  // 文書は VS Code のエディタで書くため、Lucivo 側はプレビューだけ（既定: Visualモード・縦スクロール）を出す
+  applyBatchDisplayState({
+    viewMode: 'canvas',
+    isVisualMode: true,
+    visualLayout: 'scroll',
+    skipUrlSync: true
+  });
 
   window.addEventListener('message', event => {
     const data = event.data;

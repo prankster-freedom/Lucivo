@@ -136,14 +136,16 @@ export interface AppState {
   gitGraphStepByIndex: Map<number, number>;
 }
 
+const isVscodeChannel = typeof __LUCIVO_CHANNEL__ !== 'undefined' && __LUCIVO_CHANNEL__ === 'vscode';
+
 export const state: AppState = {
   appearance: 'light',
   palette: 'cobalt',
   tone: 'default',
-  viewMode: 'split',
-  isVisualMode: false,
+  viewMode: isVscodeChannel ? 'canvas' : 'split',
+  isVisualMode: isVscodeChannel,
   infographicStyle: 'shapes',
-  visualLayout: 'slide',
+  visualLayout: isVscodeChannel ? 'scroll' : 'slide',
   pageScale: 'fit',
   showFrontMatter: false,
   signalLightsEnabled: true,
