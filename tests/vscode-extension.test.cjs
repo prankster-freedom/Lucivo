@@ -162,7 +162,86 @@ const template = readTemplate();
     await zen.release('custom:1');
     assert.strictEqual(executed.length, 2);
 
-    console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031, TC-DELIVERY-035)');
+    // TC-PDF2MD-015: VS Code 拡張ホスト側 .jxl デコード・PNG 変換・許可ルート境界検証（DD-PDF2MD-085）
+    const fs = require('fs');
+    const os = require('os');
+    const path = require('path');
+    const {
+      encodeRgbaToPng,
+      decodeJxlBufferToPngDataUrl,
+      resolveAllowedJxlPath,
+      decodeJxlFileToDataUrl
+    } = require('../vscode-extension/src/jxl-decoder-host.cjs');
+
+    // 1. RGBA -> PNG エンコードのマジックバイト確認
+    const sampleRgba = new Uint8ClampedArray([
+      255, 0, 0, 255,   0, 255, 0, 255,
+      0, 0, 255, 255,   255, 255, 255, 255
+    ]);
+    const rawPng = encodeRgbaToPng(sampleRgba, 2, 2);
+    assert.deepStrictEqual(
+      Array.from(rawPng.subarray(0, 8)),
+      [137, 80, 78, 71, 13, 10, 26, 10],
+      'PNG シグネチャが正しい'
+    );
+
+    // 2. パス解決と許可ルート境界検証
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lucivo-jxl-test-'));
+    try {
+      const docPath = path.join(tmpRoot, 'docs', 'sample.md');
+      const assetPath = path.join(tmpRoot, 'docs', 'assets', 'fig.jxl');
+      fs.mkdirSync(path.dirname(assetPath), { recursive: true });
+
+      assert.strictEqual(
+        resolveAllowedJxlPath({ rawSrc: './assets/fig.jxl', documentFsPath: docPath, allowedRoots: [tmpRoot] }),
+        assetPath,
+        '許可ルート内の相対 .jxl パスを解決できる'
+      );
+      assert.strictEqual(
+        resolveAllowedJxlPath({ rawSrc: '../../../outside.jxl', documentFsPath: docPath, allowedRoots: [tmpRoot] }),
+        null,
+        '許可ルート外へのパストラバーサルを拒否する'
+      );
+      assert.strictEqual(
+        resolveAllowedJxlPath({ rawSrc: './assets/fig.png', documentFsPath: docPath, allowedRoots: [tmpRoot] }),
+        null,
+        '.jxl 以外の拡張子を拒否する'
+      );
+      assert.strictEqual(
+        resolveAllowedJxlPath({ rawSrc: 'https://example.com/a.jxl', documentFsPath: docPath, allowedRoots: [tmpRoot] }),
+        null,
+        'リモート URL はローカルファイルとして解決しない'
+      );
+
+      // 3. 実 .jxl バイナリのエンコード → デコード往復検証
+      const [jxlEncMod, jxlMetaMod, webpUtilsMod] = await Promise.all([
+        import('@jsquash/jxl/codec/enc/jxl_enc.js'),
+        import('@jsquash/jxl/meta.js'),
+        import('@jsquash/webp/utils.js')
+      ]);
+      const encWasmBytes = fs.readFileSync(
+        path.resolve(__dirname, '..', 'node_modules', '@jsquash', 'jxl', 'codec', 'enc', 'jxl_enc.wasm')
+      );
+      const encWasmMod = await WebAssembly.compile(encWasmBytes);
+      const enc = await webpUtilsMod.initEmscriptenModule(jxlEncMod.default || jxlEncMod, encWasmMod);
+      const jxlBytes = enc.encode(sampleRgba, 2, 2, { ...jxlMetaMod.defaultOptions, lossless: true, effort: 1 });
+      assert.ok(jxlBytes && jxlBytes.byteLength > 0, 'テスト用 .jxl バイナリを生成できる');
+
+      const dataUrl = await decodeJxlBufferToPngDataUrl(new Uint8Array(jxlBytes));
+      assert.ok(typeof dataUrl === 'string' && dataUrl.startsWith('data:image/png;base64,'), '.jxl を PNG data URL へデコードできる');
+      const decodedPng = Buffer.from(dataUrl.slice('data:image/png;base64,'.length), 'base64');
+      assert.deepStrictEqual(Array.from(decodedPng.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
+
+      // 4. ファイル読み込み＋キャッシュ動作
+      fs.writeFileSync(assetPath, Buffer.from(jxlBytes));
+      const fromFile1 = await decodeJxlFileToDataUrl(assetPath);
+      const fromFile2 = await decodeJxlFileToDataUrl(assetPath);
+      assert.strictEqual(fromFile1, fromFile2, '同一ファイル再要求時はキャッシュから同じ data URL を返す');
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+
+    console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031, TC-DELIVERY-035, TC-PDF2MD-015)');
   })().catch(err => {
     console.error(err);
     process.exit(1);

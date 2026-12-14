@@ -7,7 +7,7 @@
 import { applyLoadedMarkdown } from './document-session';
 import { runtime, DROPPABLE_FILE_PATTERN } from './state';
 import { applyBatchDisplayState } from './view-controls';
-import { isRelativeSrc } from '../markdown/local-images';
+import { isRelativeSrc, setJxlFallbackDecoder } from '../markdown/local-images';
 
 interface VsCodeApi {
   postMessage: (message: unknown) => void;
@@ -46,6 +46,27 @@ export function setupVscodeBridge(): void {
   if (typeof acquireVsCodeApi !== 'function') return;
   const vscode = acquireVsCodeApi();
   vscodeApi = vscode;
+  let jxlReqSeq = 0;
+  const pendingJxl = new Map<number, (url: string | null) => void>();
+
+  // VS Code Webview（Electron）は .jxl ネイティブ描画に非対応のため、読み込み失敗時に拡張ホストへデコードを依頼する
+  setJxlFallbackDecoder(({ src, originalSrc }) => new Promise<string | null>(resolve => {
+    const requestId = ++jxlReqSeq;
+    const timer = window.setTimeout(() => {
+      if (pendingJxl.delete(requestId)) resolve(null);
+    }, 15000);
+    pendingJxl.set(requestId, url => {
+      window.clearTimeout(timer);
+      resolve(url);
+    });
+    vscode.postMessage({
+      type: 'decodeJxl',
+      requestId,
+      rawSrc: originalSrc,
+      src
+    });
+  }));
+
   // 文書は VS Code のエディタで書くため、Lucivo 側はプレビューだけ（既定: Visualモード・縦スクロール）を出す
   applyBatchDisplayState({
     viewMode: 'canvas',
@@ -56,7 +77,16 @@ export function setupVscodeBridge(): void {
 
   window.addEventListener('message', event => {
     const data = event.data;
-    if (!data || data.type !== 'document') return;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'jxlDecoded') {
+      const resolver = pendingJxl.get(Number(data.requestId));
+      if (resolver) {
+        pendingJxl.delete(Number(data.requestId));
+        resolver(typeof data.dataUrl === 'string' && data.dataUrl ? data.dataUrl : null);
+      }
+      return;
+    }
+    if (data.type !== 'document') return;
     applyVscodeDocument(data as VscodeDocumentMessage);
     // 描いた結果（文書名と見出しの数）を返す。拡張は表示の状態を把握し、拡張のテストで確かめる
     requestAnimationFrame(() => {

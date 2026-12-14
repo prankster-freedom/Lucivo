@@ -17,9 +17,40 @@ export interface LocalImageResolver {
   getFolderImageUrl: (folder: LocalImageFolder, folderPath: string) => Promise<string | null>;
   folderDirOf: (path: string) => string;
   resolveFolderPath: (base: string, src: string) => string | null;
+  onImageDecoded?: (img: HTMLImageElement) => void;
 }
 
+export interface JxlFallbackRequest {
+  img: HTMLImageElement;
+  src: string;
+  folderSrc: string | null;
+  originalSrc: string | null;
+}
+
+export type JxlFallbackDecoder = (req: JxlFallbackRequest) => Promise<string | null>;
+
 let activeResolver: LocalImageResolver | null = null;
+let jxlFallbackDecoder: JxlFallbackDecoder | null = null;
+
+export function setJxlFallbackDecoder(decoder: JxlFallbackDecoder | null): void {
+  jxlFallbackDecoder = decoder;
+}
+
+export function isJxlImageSource(value: string | null | undefined): boolean {
+  const s = String(value || '').trim();
+  if (!s) return false;
+  if (/^data:image\/jxl[;,]/i.test(s)) return true;
+  const clean = s.split('#')[0].split('?')[0];
+  return /\.jxl$/i.test(clean);
+}
+
+function isJxlImageElement(img: HTMLImageElement): boolean {
+  return (
+    isJxlImageSource(img.getAttribute('data-folder-src'))
+    || isJxlImageSource(img.getAttribute('data-original-src'))
+    || isJxlImageSource(img.getAttribute('src'))
+  );
+}
 
 export function toLocalImageUrl(value: string | null | undefined): string | null {
   const src = String(value || '').trim().replace(/%5C/gi, '/').replace(/\\/g, '/');
@@ -105,13 +136,14 @@ export function setupLocalImages(resolver: LocalImageResolver): void {
       data.forceKeepAttr = true;
       return;
     }
-    // 公開 URL で開いた単一文書の相対パスは、取得元の公開 URL を基準に絶対 URL へ解決する（FR-FILEIO-013, #280）
+    // 公開 URL で開いた単一文書（および VS Code Webview）の相対パスは、取得元の基準 URL から絶対 URL へ解決する（FR-FILEIO-013, #280）
     const remoteFetchUrl = currentResolver.getCurrentRemoteFetchUrl();
     if (remoteFetchUrl && isRelativeSrc(data.attrValue)) {
       try {
         const resolved = new URL(data.attrValue, remoteFetchUrl);
         if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
           const resolvedStr = resolved.toString();
+          node.setAttribute('data-original-src', data.attrValue);
           node.setAttribute('src', resolvedStr);
           data.attrValue = resolvedStr;
           data.forceKeepAttr = true;
@@ -132,12 +164,47 @@ export function setupLocalImages(resolver: LocalImageResolver): void {
   document.addEventListener('error', event => {
     const img = event.target;
     if (!(img instanceof HTMLImageElement) || !img.closest('#preview-scroll')) return;
-    const src = img.getAttribute('data-folder-src') || img.getAttribute('src') || '';
+    const displaySrc = img.getAttribute('data-folder-src')
+      || img.getAttribute('data-original-src')
+      || img.getAttribute('src')
+      || '';
     // 相対パスは、ファイルを開いた場合、ブラウザの制約で Markdown ファイルの場所を基準にできない（DD-MARKDOWN-052）
-    const hint = isRelativeSrc(src) && !img.hasAttribute('data-folder-src')
+    const hint = isRelativeSrc(displaySrc)
+      && !img.hasAttribute('data-folder-src')
+      && !img.hasAttribute('data-original-src')
       ? t('render.missingImageRelativeHint')
       : '';
-    img.replaceWith(makeMissingImageBox(src, img.getAttribute('alt'), hint));
+
+    const decoder = jxlFallbackDecoder;
+    if (decoder && isJxlImageElement(img) && !img.hasAttribute('data-jxl-fallback-attempted')) {
+      img.setAttribute('data-jxl-fallback-attempted', '1');
+      const req: JxlFallbackRequest = {
+        img,
+        src: img.getAttribute('src') || '',
+        folderSrc: img.getAttribute('data-folder-src'),
+        originalSrc: img.getAttribute('data-original-src')
+      };
+      void decoder(req)
+        .then(decodedUrl => {
+          if (!img.isConnected) return;
+          if (decodedUrl) {
+            img.addEventListener('load', () => {
+              activeResolver?.onImageDecoded?.(img);
+            }, { once: true });
+            img.setAttribute('src', decodedUrl);
+          } else {
+            img.replaceWith(makeMissingImageBox(displaySrc, img.getAttribute('alt'), hint));
+          }
+        })
+        .catch(() => {
+          if (img.isConnected) {
+            img.replaceWith(makeMissingImageBox(displaySrc, img.getAttribute('alt'), hint));
+          }
+        });
+      return;
+    }
+
+    img.replaceWith(makeMissingImageBox(displaySrc, img.getAttribute('alt'), hint));
   }, true);
 }
 
