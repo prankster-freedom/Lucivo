@@ -22,6 +22,19 @@ declare module '@jsquash/jxl/codec/enc/jxl_enc.js' {
   export default factory;
 }
 
+declare module '@jsquash/jxl/codec/dec/jxl_dec.js' {
+  const factory: (options?: Record<string, unknown>) => Promise<any>;
+  export default factory;
+}
+
+declare module '@jsquash/jxl/utils.js' {
+  export function initEmscriptenModule(
+    moduleFactory: (options?: Record<string, unknown>) => Promise<any>,
+    wasmModule?: WebAssembly.Module,
+    moduleOptionOverrides?: Record<string, unknown>
+  ): Promise<any>;
+}
+
 declare module '@jsquash/jxl/meta.js' {
   export const defaultOptions: Record<string, unknown>;
 }

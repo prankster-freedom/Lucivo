@@ -10,6 +10,11 @@ const { buildWebviewHtml } = require('./webview-html.cjs');
 const { conflictingExtensionId } = require('./channel.cjs');
 const { createStageZenController } = require('./stage-zen.cjs');
 const { convertPdfFileToDirectory } = require('./pdf2md-host.cjs');
+const {
+  resolveAllowedJxlPath,
+  decodeJxlFileToDataUrl,
+  decodeJxlBufferToPngDataUrl
+} = require('./jxl-decoder-host.cjs');
 
 const VIEW_TYPE = 'lucivo.preview';
 const CUSTOM_VIEW_TYPE = 'lucivo.customPreview';
@@ -71,6 +76,48 @@ async function openRelativeLink(document, href) {
     await vscode.window.showTextDocument(doc, { viewColumn: editorColumn || vscode.ViewColumn.One });
   } catch (_) {
     vscode.window.showWarningMessage(vscode.l10n.t('Lucivo: Could not open {0}', relative));
+  }
+}
+
+async function handleDecodeJxlMessage(webview, document, appRoot, message) {
+  const requestId = Number(message.requestId);
+  if (!Number.isFinite(requestId)) return;
+  const reply = dataUrl => {
+    try {
+      void webview.postMessage({ type: 'jxlDecoded', requestId, dataUrl: dataUrl || null });
+    } catch (_) {
+      // パネル破棄後の返信は無視する
+    }
+  };
+  try {
+    const src = typeof message.src === 'string' ? message.src : '';
+    const rawSrc = typeof message.rawSrc === 'string' ? message.rawSrc : '';
+    const dataMatch = /^data:image\/jxl;base64,(.+)$/i.exec(src.trim());
+    if (dataMatch) {
+      const buf = Buffer.from(dataMatch[1], 'base64');
+      reply(await decodeJxlBufferToPngDataUrl(buf));
+      return;
+    }
+    if (!document) {
+      reply(null);
+      return;
+    }
+    const allowedRoots = resourceRoots(appRoot, document)
+      .filter(uri => uri && uri.scheme === 'file')
+      .map(uri => uri.fsPath);
+    const resolved = resolveAllowedJxlPath({
+      rawSrc,
+      src,
+      documentFsPath: document.uri && document.uri.scheme === 'file' ? document.uri.fsPath : null,
+      allowedRoots
+    });
+    if (!resolved) {
+      reply(null);
+      return;
+    }
+    reply(await decodeJxlFileToDataUrl(resolved));
+  } catch (_) {
+    reply(null);
   }
 }
 
@@ -151,6 +198,10 @@ class LucivoPreview {
       await this.stageZen.setActive(VIEW_TYPE, Boolean(message.active));
       return;
     }
+    if (message.type === 'decodeJxl' && this.panel) {
+      await handleDecodeJxlMessage(this.panel.webview, this.document, this.appRoot, message);
+      return;
+    }
     if (message.type === 'openLink' && typeof message.href === 'string' && this.document) {
       await openRelativeLink(this.document, message.href);
     }
@@ -210,6 +261,10 @@ class LucivoCustomEditorProvider {
       }
       if (message.type === 'stageShow') {
         await this.stageZen.setActive(panelId, Boolean(message.active));
+        return;
+      }
+      if (message.type === 'decodeJxl') {
+        await handleDecodeJxlMessage(webviewPanel.webview, document, this.appRoot, message);
         return;
       }
       if (message.type === 'openLink' && typeof message.href === 'string') {

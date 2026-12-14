@@ -94,6 +94,10 @@ function buildPdf2MdNodeAssets(outDir) {
     path.join(modulesDir, '@jsquash', 'jxl', 'codec', 'enc', 'jxl_enc.wasm'),
     path.join(pdf2mdDir, 'jxl_enc.wasm')
   );
+  fs.copyFileSync(
+    path.join(modulesDir, '@jsquash', 'jxl', 'codec', 'dec', 'jxl_dec.wasm'),
+    path.join(pdf2mdDir, 'jxl_dec.wasm')
+  );
   fs.cpSync(path.join(modulesDir, 'pdfjs-dist', 'cmaps'), path.join(pdf2mdDir, 'cmaps'), { recursive: true });
   fs.cpSync(
     path.join(modulesDir, 'pdfjs-dist', 'standard_fonts'),

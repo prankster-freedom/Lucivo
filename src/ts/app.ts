@@ -36,11 +36,12 @@ import {
   ensureSlabVisibilityTracking,
   updateAllSlabSplits
 } from './diagram/svg-postprocess';
-import { isPageBoxActive } from './ui/page-fit';
+import { isPageBoxActive, requestPageFit } from './ui/page-fit';
 import { setupVisualStageInteractions } from './ui/slab-export';
 import { enterStageShow } from './ui/stage-host';
 import { setupSplitTermLinks } from './ui/split-term-links';
-import { setupLocalImages } from './markdown/local-images';
+import { setupLocalImages, setJxlFallbackDecoder } from './markdown/local-images';
+import { loadLibrary } from './ui/library-loader';
 import { setupMarkedFootnotes } from './markdown/footnotes';
 import { setupMarkedEmoji } from './markdown/emoji';
 import {
@@ -441,8 +442,49 @@ window.addEventListener('DOMContentLoaded', () => {
     },
     getFolderImageUrl: (folder, folderPath) => getFolderImageUrl(folder as any, folderPath),
     folderDirOf,
-    resolveFolderPath
+    resolveFolderPath,
+    onImageDecoded: (img) => {
+      if (isPageBoxActive()) requestPageFit(img);
+    }
   });
+  if (__LUCIVO_CHANNEL__ === 'web') {
+    const remoteJxlCache = new Map<string, Promise<string | null>>();
+    setJxlFallbackDecoder(async ({ src, folderSrc }) => {
+      const loaded = await loadLibrary('jxlDecoder');
+      if (!loaded || !window.LucivoJxlDecoder) return null;
+
+      if (folderSrc) {
+        const folder = runtime.openedFolder;
+        if (!folder || typeof folder.getFile !== 'function') return null;
+        const file = await folder.getFile(folderSrc);
+        if (!file || typeof file.arrayBuffer !== 'function') return null;
+        const bytes = await file.arrayBuffer();
+        const decodedUrl = await window.LucivoJxlDecoder.decodeJxlBytesToBlobUrl(bytes);
+        if (!decodedUrl) return null;
+        if (folder !== runtime.openedFolder) {
+          URL.revokeObjectURL(decodedUrl);
+          return null;
+        }
+        const prev = folderImageUrls.get(folderSrc);
+        if (typeof prev === 'string' && prev !== decodedUrl) {
+          URL.revokeObjectURL(prev);
+        }
+        folderImageUrls.set(folderSrc, decodedUrl);
+        return decodedUrl;
+      }
+
+      if (!src) return null;
+      if (!remoteJxlCache.has(src)) {
+        remoteJxlCache.set(src, (async () => {
+          const res = await fetch(src);
+          if (!res.ok) return null;
+          const bytes = await res.arrayBuffer();
+          return window.LucivoJxlDecoder!.decodeJxlBytesToBlobUrl(bytes);
+        })().catch(() => null));
+      }
+      return remoteJxlCache.get(src) ?? null;
+    });
+  }
   setupFrontMatterToggle();
   setupAnimationToggle();
   setupAmbientEffectsToggle();

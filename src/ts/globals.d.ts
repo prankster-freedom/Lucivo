@@ -12,6 +12,9 @@ interface Window {
   LucivoStructurizr: any;
   LucivoPlantUml: any;
   LucivoPdf2Md?: any;
+  LucivoJxlDecoder?: {
+    decodeJxlBytesToBlobUrl: (bytes: ArrayBuffer | Uint8Array) => Promise<string | null>;
+  };
   LucivoStage?: import('./stage/contract').LucivoStageApi;
   katex: any;
 }

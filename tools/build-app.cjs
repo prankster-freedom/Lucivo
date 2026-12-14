@@ -82,7 +82,8 @@ const LAZY_ENTRIES = [
     ? [
         { entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'structurizr', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'structurizr.js') },
         { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'web-client.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md.js') },
-        { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'web-worker.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md-worker.js') }
+        { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'web-worker.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md-worker.js') },
+        { entry: path.join(ROOT_DIR, 'src', 'ts', 'jxl', 'web-decoder.ts'), outfile: path.join(OUT_DIR, 'js', 'jxl-decoder.js') }
       ]
     : []),
   // PlantUML ユースケース図描画エンジン（FR-PLANTUML-001, ARC-PLANTUML-002）。依存ゼロのため Web 版・スタンドアロン版の双方でビルドする
@@ -118,11 +119,12 @@ function buildPdf2MdWebAssets() {
     if (!fs.existsSync(pkgJsonPath)) return `${pkgName}@missing`;
     const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
     return `${pkgName}@${pkgJson.version}`;
-  }).join('|') + '|v1';
+  }).join('|') + '|v2';
 
   const hasAssets =
     fs.existsSync(path.join(pdf2mdDir, 'webp_enc.wasm')) &&
     fs.existsSync(path.join(pdf2mdDir, 'jxl_enc.wasm')) &&
+    fs.existsSync(path.join(pdf2mdDir, 'jxl_dec.wasm')) &&
     fs.existsSync(path.join(pdf2mdDir, 'cmaps')) &&
     fs.existsSync(path.join(pdf2mdDir, 'standard_fonts')) &&
     fs.existsSync(licensePath);
@@ -142,6 +144,10 @@ function buildPdf2MdWebAssets() {
     path.join(modulesDir, '@jsquash', 'jxl', 'codec', 'enc', 'jxl_enc.wasm'),
     path.join(pdf2mdDir, 'jxl_enc.wasm')
   );
+  fs.copyFileSync(
+    path.join(modulesDir, '@jsquash', 'jxl', 'codec', 'dec', 'jxl_dec.wasm'),
+    path.join(pdf2mdDir, 'jxl_dec.wasm')
+  );
   fs.cpSync(path.join(modulesDir, 'pdfjs-dist', 'cmaps'), path.join(pdf2mdDir, 'cmaps'), { recursive: true });
   fs.cpSync(
     path.join(modulesDir, 'pdfjs-dist', 'standard_fonts'),
@@ -151,7 +157,7 @@ function buildPdf2MdWebAssets() {
   fs.writeFileSync(
     licensePath,
     formatPdf2MdLicenseText(
-      'Lucivo Web 版の PDF to Markdown 変換機能（js/pdf2md*.js）に同梱している第三者ソフトウェアのライセンスです。'
+      'Lucivo Web 版の PDF to Markdown 変換機能（js/pdf2md*.js）および JPEG XL フォールバックデコーダ（js/jxl-decoder.js）に同梱している第三者ソフトウェアのライセンスです。'
     ),
     'utf8'
   );
