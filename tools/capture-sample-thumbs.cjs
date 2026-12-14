@@ -262,13 +262,16 @@ async function main() {
       );
       }
 
-      // 4. ステージ発表（光のポインター → 円形拡大鏡 2.7x の Animated WebP・Dark）
+      // 4. ステージ発表（光のポインター → 円形拡大鏡 2.7x の Animated WebP・Light）
+      // 舞台は Dark で始まるが、小さなサムネイルでは暗い地にポインターと拡大鏡の縁が沈むため、T キーで Light に切り替えて撮る
       if (TARGETS.includes('stage')) {
       const stageUrl = `https://raw.githubusercontent.com/prankster-freedom/Lucivo/main/public/samples/stage-demo-sample${suffix}`;
       await page.goto(`${server.url}${lang}/?url=${encodeURIComponent(stageUrl)}&mode=visual&theme=dark&present=stage`);
       await page.addStyleTag({ content: HIDE_CSS });
       await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show'), null, { timeout: 25000 });
       await page.waitForTimeout(1000);
+      await page.keyboard.press('t');
+      await page.waitForTimeout(600);
       // シーン 04（「2. 要点を光のポインターで導く」— 本文＋比較表で文字密度が高いシーン）へ進む
       await page.keyboard.press('ArrowRight');
       await page.waitForTimeout(600);
