@@ -12,6 +12,7 @@ export type FallbackReason =
   | 'scanned_image'
   | 'formula_or_symbol'
   | 'complex_table'
+  | 'complex_layout'
   | 'raster_figure'
   | 'vector_figure';
 

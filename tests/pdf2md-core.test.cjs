@@ -165,6 +165,51 @@ function loadPdf2MdNodeModule() {
     assert.strictEqual(pageIr.blocks[6].evaluation.ocr_status, 'optional');
     assert.strictEqual(pageIr.blocks[6].evaluation.reason, 'vector_figure');
     assert.strictEqual(pageIr.blocks[6].evaluation.preferred_format, 'svg');
+
+    // 7b. 近接・横並びの図形部品と周辺ラベルは細切れにせず 1 枚の画像へ統合される
+    const fragmentedDiagramIr = pdf2md.evaluatePage({
+      page: 2,
+      pageSize: { width: 595, height: 842 },
+      textLines: [
+        { text: '図解タイトル', bbox: [72, 60, 260, 84], fontSize: 18, fontName: 'F1', hasToUnicode: true },
+        { text: 'ノードA', bbox: [90, 210, 140, 224], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+        { text: 'ノードB', bbox: [240, 210, 290, 224], fontSize: 10, fontName: 'F1', hasToUnicode: true }
+      ],
+      visualRegions: [
+        { kind: 'vector', bbox: [80, 190, 160, 250] },
+        { kind: 'vector', bbox: [190, 190, 310, 250] }
+      ]
+    }, {
+      sourceName: 'diagram.pdf',
+      defaultImageFormat: 'jxl',
+      enableSvgExtraction: true
+    });
+    const diagImages = fragmentedDiagramIr.blocks.filter(b => b.evaluation.extraction_mode === 'image');
+    assert.strictEqual(diagImages.length, 1, '近接・横並びの図形部品とラベルは 1 枚の画像に統合される');
+    assert.strictEqual(diagImages[0].evaluation.preferred_format, 'jxl');
+
+    // 7c. 横長スライドや複数図版が混在する複雑ページはページ丸ごと 1 枚画像（complex_layout）にフォールバックする
+    const slideIr = pdf2md.evaluatePage({
+      page: 3,
+      pageSize: { width: 960, height: 540 },
+      textLines: [
+        { text: 'システム全体構成', bbox: [40, 30, 360, 60], fontSize: 22, fontName: 'F1', hasToUnicode: true },
+        { text: '左カラムの説明文です。', bbox: [40, 120, 420, 140], fontSize: 11, fontName: 'F1', hasToUnicode: true },
+        { text: '右カラムの説明文です。', bbox: [500, 120, 880, 140], fontSize: 11, fontName: 'F1', hasToUnicode: true }
+      ],
+      visualRegions: [
+        { kind: 'raster', bbox: [40, 200, 420, 460] },
+        { kind: 'raster', bbox: [500, 200, 880, 460] }
+      ]
+    }, {
+      sourceName: 'slide.pdf',
+      defaultImageFormat: 'jxl',
+      enableSvgExtraction: true
+    });
+    assert.strictEqual(slideIr.blocks.length, 1, '複雑な横長スライドはページ丸ごと 1 枚画像にフォールバックする');
+    assert.strictEqual(slideIr.blocks[0].evaluation.extraction_mode, 'image');
+    assert.strictEqual(slideIr.blocks[0].evaluation.reason, 'complex_layout');
+    assert.deepStrictEqual(slideIr.blocks[0].bbox, [0, 0, 960, 540]);
   }
 
   // TC-PDF2MD-011: Markdown Builder の構文出力・OCR 連携 <img> 属性・metadata.json 出力

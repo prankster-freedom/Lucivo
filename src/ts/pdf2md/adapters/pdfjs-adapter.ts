@@ -224,7 +224,7 @@ function clusterVectorPaths(paths: VectorPathSpec[]): RawVisualRegion[] {
   for (const spec of paths) {
     let mergedIntoExisting = false;
     for (const cluster of clusters) {
-      if (bboxesOverlap(cluster.bbox, spec.bbox, 12)) {
+      if (bboxesOverlap(cluster.bbox, spec.bbox, 24)) {
         cluster.paths.push(spec);
         cluster.bbox = mergeBBoxes(cluster.bbox, spec.bbox);
         mergedIntoExisting = true;
@@ -242,7 +242,7 @@ function clusterVectorPaths(paths: VectorPathSpec[]): RawVisualRegion[] {
     changed = false;
     for (let i = 0; i < clusters.length; i += 1) {
       for (let j = i + 1; j < clusters.length; j += 1) {
-        if (bboxesOverlap(clusters[i].bbox, clusters[j].bbox, 10)) {
+        if (bboxesOverlap(clusters[i].bbox, clusters[j].bbox, 20)) {
           clusters[i].bbox = mergeBBoxes(clusters[i].bbox, clusters[j].bbox);
           clusters[i].paths.push(...clusters[j].paths);
           clusters.splice(j, 1);
@@ -574,7 +574,7 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
     const pageW = baseViewport.width || 595;
     const pageH = baseViewport.height || 842;
 
-    const padPt = 2;
+    const padPt = 6;
     const originX = Math.max(0, bbox[0] - padPt);
     const originY = Math.max(0, bbox[1] - padPt);
     const ptW = Math.max(4, Math.min(pageW - originX, bbox[2] - bbox[0] + padPt * 2));
