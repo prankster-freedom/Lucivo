@@ -16,6 +16,7 @@ tags: ["Lucivo", "詳細設計"]
 | `MERMAID`     | [mermaid.md](features/mermaid.md)（トピック: `features/mermaid/`） | [mermaid.md](../1.SRS/features/mermaid.md)      | Core         |
 | `STRUCTURIZR` | [structurizr.md](features/structurizr.md)                       | [structurizr.md](../1.SRS/features/structurizr.md) | Core         |
 | `PLANTUML`    | [plantuml.md](features/plantuml.md)                             | [plantuml.md](../1.SRS/features/plantuml.md)       | Core         |
+| `PDF2MD`      | [pdf2md.md](features/pdf2md.md)                                 | [pdf2md.md](../1.SRS/features/pdf2md.md)           | Supporting   |
 | `VISUAL`      | [visual.md](features/visual.md)（トピック: `features/visual/`） | [visual.md](../1.SRS/features/visual.md)           | Core         |
 | `STAGE`       | [stage.md](features/stage.md)                                   | [stage.md](../1.SRS/features/stage.md)             | Core         |
 | `PRESENTMODE` | [modes/README.md](features/modes/README.md)                     | [modes/README.md](../1.SRS/features/modes/README.md) | Core / プラグイン |

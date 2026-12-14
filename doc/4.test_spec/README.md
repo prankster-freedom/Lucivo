@@ -16,6 +16,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 | `MERMAID`       | [mermaid.md](mermaid.md)         | [mermaid.md](../3.sw_design_notes/features/mermaid.md)     | `tests/e2e/mermaid/*.cjs`                              |
 | `STRUCTURIZR`   | [structurizr.md](structurizr.md) | [structurizr.md](../3.sw_design_notes/features/structurizr.md) | `tests/e2e/structurizr.cjs`, `tests/structurizr-core.test.cjs` |
 | `PLANTUML`      | [plantuml.md](plantuml.md)       | [plantuml.md](../3.sw_design_notes/features/plantuml.md)   | `tests/e2e/plantuml.cjs`, `tests/plantuml-core.test.cjs` |
+| `PDF2MD`        | [pdf2md.md](pdf2md.md)           | [pdf2md.md](../3.sw_design_notes/features/pdf2md.md)       | `tests/e2e/pdf2md.cjs`, `tests/pdf2md-core.test.cjs`, `tests/vscode-extension/suite.cjs` |
 | `VISUAL`        | [visual.md](visual.md)           | [visual.md](../3.sw_design_notes/features/visual.md)       | `tests/e2e/visual/*.cjs`                               |
 | `STAGE`         | [stage.md](stage.md)             | [stage.md](../3.sw_design_notes/features/stage.md)         | `tests/e2e/stage/*.cjs`                                |
 | `PRESENTMODE`   | [modes/README.md](modes/README.md) | [modes/README.md](../3.sw_design_notes/features/modes/README.md) | `tests/e2e/present-modes.cjs`, `tests/e2e/modes/*.cjs` |
