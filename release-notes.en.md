@@ -2,6 +2,14 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.6.0 (2026-12-15)
+
+- feat: Added preview support for embedded JPEG XL (`.jxl`) images in environments without native rendering, including Edge and the VS Code extension
+- feat: Redesigned the start-screen guide into icon-labeled "action → result" items so opening Markdown files, folders, and PDFs is clear at a glance
+- feat: Re-captured the Stage Presentation sample thumbnails in Light theme to improve visual clarity
+- fix: Fixed text in extracted PDF images appearing as black rectangles in the VS Code extension, rendering text and diagrams clearly at Web-equivalent quality
+- fix: Reduced fragmented image splits around diagrams and labels during PDF conversion, preserving complex multi-region layouts as single cohesive or full-page images
+
 ## 1.5.0 (2026-12-14)
 
 - feat(vscode): Added the VS Code Extension to preview Markdown files with Lucivo directly inside VS Code (opening in Visual Mode · Vertical Scroll by default), including Custom Editor support ("Open With..." / default viewer) and automatic Zen Mode syncing during Stage Presentation

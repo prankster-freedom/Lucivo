@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4 model"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.5.0`
+- **Version**: `1.6.0`
 - **Language**: [日本語](README.md) | English
 
 Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diagrams, and C4 model diagrams written in Structurizr DSL. Simply open a local Markdown file to switch instantaneously between two viewing modes: a **lightweight specification layout for reading** and an **exhibition- and presentation-grade layout for showcasing**.
@@ -235,13 +235,15 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.6.0 (2026-12-15)
+
+- feat: Added preview support for embedded JPEG XL (`.jxl`) images in environments without native rendering, including Edge and the VS Code extension
+- feat: Redesigned the start-screen guide into icon-labeled "action → result" items so opening Markdown files, folders, and PDFs is clear at a glance
+- feat: Re-captured the Stage Presentation sample thumbnails in Light theme to improve visual clarity
+- fix: Fixed text in extracted PDF images appearing as black rectangles in the VS Code extension, rendering text and diagrams clearly at Web-equivalent quality
+- fix: Reduced fragmented image splits around diagrams and labels during PDF conversion, preserving complex multi-region layouts as single cohesive or full-page images
+
 ### 1.5.0 (2026-12-14)
 
 - feat(vscode): Added the VS Code Extension to preview Markdown files with Lucivo directly inside VS Code (opening in Visual Mode · Vertical Scroll by default), including Custom Editor support ("Open With..." / default viewer) and automatic Zen Mode syncing during Stage Presentation
 - feat(pdf2md): Added PDF to Markdown conversion (Web Edition and VS Code Extension) to extract reliable text into Markdown while preserving figures and uncertain regions as images (JPEG XL by default, optional lossless WebP, and vector SVG)
-
-### 1.4.0 (2026-12-11)
-
-- feat(museum-walk): Added support for framing and displaying titled images as centerpiece exhibits in Museum Walk halls
-- feat(diagram): Added support for local `!include` (including `!docs` / `!adrs`) when opening a folder, as well as `!elements` / `!relationships` bulk directives in Structurizr DSL
-- fix(diagram): Fixed an issue where orthogonal arrows turned into diagonal straight lines when dragging elements in Structurizr DSL diagrams

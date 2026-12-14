@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4モデル"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.5.0`
+- **Version**: `1.6.0`
 - **Language**: 日本語 | [English](README.en.md)
 
 Lucivo（ルシーヴォ）は、Markdown 文書・Mermaid ダイアグラム・Structurizr DSL による C4 モデル図をブラウザ単体で表示するビューアーです。ローカルの Markdown ファイルをそのまま開くだけで、「読むための軽快な仕様書」と「見せるための展示・講演品質」の 2 つの表示モードを瞬時に切り替えられます。
@@ -235,13 +235,15 @@ Visualモードでは、上部のスタイルバーから 4 種類のデザイ�
 
 直近の 2 版を載せています。過去のすべての版は [release-notes.md](release-notes.md) をご覧ください。
 
+### 1.6.0（2026-12-15）
+
+- feat: Edge や VS Code 拡張版など JPEG XL（`.jxl`）非対応の環境でも、埋め込み `.jxl` 画像をプレビュー表示できるようにしました
+- feat: 起動画面の案内を「操作 → 結果」のアイコン付き項目に見直し、ファイル・フォルダ・PDF の使い方が一目で分かるようにしました
+- feat: ステージ発表モードのサンプルサムネイルを明るい配色で撮り直し、視認性を高めました
+- fix: VS Code 拡張版の PDF 変換で切り出した画像の文字が黒四角になる問題を解消し、Web 版と同等に文字・図表を鮮明に描画できるようにしました
+- fix: PDF 変換で図表や周辺ラベルが細切れになるのを抑え、複雑なレイアウトのページは 1 枚の画像としてレイアウトを保ったまま出力できるようにしました
+
 ### 1.5.0（2026-12-14）
 
 - feat(vscode): VS Code 上で編集中の Markdown ファイルを Lucivo で直接プレビューできる VS Code 拡張版（既定: Visualモード・縦スクロール表示）を追加し、エディター切替メニュー（Custom Editor）からの起動や、ステージ発表モードと Zen モードの自動連動に対応しました
 - feat(pdf2md): PDF ファイルを読み込んで確実に文字起こしできる箇所を Markdown テキスト化し、図表や文字化けリスクのある領域を画像（既定: JPEG XL、選択時: 可逆 WebP、ベクター図形: SVG）として切り出す PDF to Markdown 変換機能（Web 版・VS Code 拡張版）を追加しました
-
-### 1.4.0（2026-12-11）
-
-- feat(museum-walk): 題名のある画像を、作品として広間の中央に額装して立てられるようにしました
-- feat(diagram): Structurizr DSL で、フォルダを開いた際のローカル `!include`（`!docs` / `!adrs` を含む）と `!elements` / `!relationships` 補助ディレクティブに対応しました
-- fix(diagram): Structurizr DSL の図で要素をドラッグした際、直角折れ線の矢印が斜め直線に崩れる不具合を修正しました
