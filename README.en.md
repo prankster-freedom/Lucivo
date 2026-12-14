@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4 model"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.4.0`
+- **Version**: `1.5.0`
 - **Language**: [日本語](README.md) | English
 
 Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diagrams, and C4 model diagrams written in Structurizr DSL. Simply open a local Markdown file to switch instantaneously between two viewing modes: a **lightweight specification layout for reading** and an **exhibition- and presentation-grade layout for showcasing**.
@@ -235,13 +235,13 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.5.0 (2026-12-14)
+
+- feat(vscode): Added the VS Code Extension to preview Markdown files with Lucivo directly inside VS Code (opening in Visual Mode · Vertical Scroll by default), including Custom Editor support ("Open With..." / default viewer) and automatic Zen Mode syncing during Stage Presentation
+- feat(pdf2md): Added PDF to Markdown conversion (Web Edition and VS Code Extension) to extract reliable text into Markdown while preserving figures and uncertain regions as images (JPEG XL by default, optional lossless WebP, and vector SVG)
+
 ### 1.4.0 (2026-12-11)
 
 - feat(museum-walk): Added support for framing and displaying titled images as centerpiece exhibits in Museum Walk halls
 - feat(diagram): Added support for local `!include` (including `!docs` / `!adrs`) when opening a folder, as well as `!elements` / `!relationships` bulk directives in Structurizr DSL
 - fix(diagram): Fixed an issue where orthogonal arrows turned into diagonal straight lines when dragging elements in Structurizr DSL diagrams
-
-### 1.3.0 (2026-12-10)
-
-- feat(diagram): Added support for dragging elements to adjust layout directly in Structurizr DSL diagrams, as well as saving and reloading custom positions
-- feat(workspace): Added syntax highlighting for headings, links, and other Markdown syntax in the editor, along with a color picker for applying text colors and color codes

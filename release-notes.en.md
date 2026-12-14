@@ -2,6 +2,11 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.5.0 (2026-12-14)
+
+- feat(vscode): Added the VS Code Extension to preview Markdown files with Lucivo directly inside VS Code (opening in Visual Mode · Vertical Scroll by default), including Custom Editor support ("Open With..." / default viewer) and automatic Zen Mode syncing during Stage Presentation
+- feat(pdf2md): Added PDF to Markdown conversion (Web Edition and VS Code Extension) to extract reliable text into Markdown while preserving figures and uncertain regions as images (JPEG XL by default, optional lossless WebP, and vector SVG)
+
 ## 1.4.0 (2026-12-11)
 
 - feat(museum-walk): Added support for framing and displaying titled images as centerpiece exhibits in Museum Walk halls

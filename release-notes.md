@@ -2,6 +2,11 @@
 
 Lucivo の全版のリリースノートです。最新の 2 版は [README.md](README.md#リリースノート) にも載せています。（[English](release-notes.en.md)）
 
+## 1.5.0（2026-12-14）
+
+- feat(vscode): VS Code 上で編集中の Markdown ファイルを Lucivo で直接プレビューできる VS Code 拡張版（既定: Visualモード・縦スクロール表示）を追加し、エディター切替メニュー（Custom Editor）からの起動や、ステージ発表モードと Zen モードの自動連動に対応しました
+- feat(pdf2md): PDF ファイルを読み込んで確実に文字起こしできる箇所を Markdown テキスト化し、図表や文字化けリスクのある領域を画像（既定: JPEG XL、選択時: 可逆 WebP、ベクター図形: SVG）として切り出す PDF to Markdown 変換機能（Web 版・VS Code 拡張版）を追加しました
+
 ## 1.4.0（2026-12-11）
 
 - feat(museum-walk): 題名のある画像を、作品として広間の中央に額装して立てられるようにしました
