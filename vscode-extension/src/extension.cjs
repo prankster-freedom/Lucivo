@@ -9,7 +9,7 @@ const path = require('path');
 const { buildWebviewHtml } = require('./webview-html.cjs');
 const { conflictingExtensionId } = require('./channel.cjs');
 const { createStageZenController } = require('./stage-zen.cjs');
-const { convertPdfFileToDirectory } = require('./pdf2md-host.cjs');
+const { convertPdfViaWebview } = require('./pdf2md-webview-host.cjs');
 const {
   resolveAllowedJxlPath,
   decodeJxlFileToDataUrl,
@@ -337,7 +337,7 @@ function activate(context) {
         },
         async (progressReporter, token) => {
           let lastPage = 0;
-          return convertPdfFileToDirectory(targetUri.fsPath, {
+          return convertPdfViaWebview(vscode, context, targetUri.fsPath, {
             outputDir: options && options.outputDir,
             defaultImageFormat: options && options.defaultImageFormat,
             cancellationToken: token,

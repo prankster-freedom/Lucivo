@@ -24,7 +24,7 @@ export class WasmImageEncoder implements IImageEncoder {
       this.webpInstancePromise = (async () => {
         const bytes = await this.loadWasmBytes('webp_enc.wasm');
         const wasmModule = await WebAssembly.compile(bytes as BufferSource);
-        return initEmscriptenModule(webpModuleFactory, wasmModule);
+        return initEmscriptenModule(webpModuleFactory, wasmModule, { locateFile: (p: string) => p });
       })();
     }
     return this.webpInstancePromise;
@@ -35,7 +35,7 @@ export class WasmImageEncoder implements IImageEncoder {
       this.jxlInstancePromise = (async () => {
         const bytes = await this.loadWasmBytes('jxl_enc.wasm');
         const wasmModule = await WebAssembly.compile(bytes as BufferSource);
-        return initEmscriptenModule(jxlModuleFactory, wasmModule);
+        return initEmscriptenModule(jxlModuleFactory, wasmModule, { locateFile: (p: string) => p });
       })();
     }
     return this.jxlInstancePromise;
