@@ -47,7 +47,7 @@ async function convertPdfFileToDirectory(pdfFilePath, options = {}) {
   const sourceName = path.basename(pdfFilePath);
   const baseName = sanitizeDirBaseName(pdfFilePath);
   const outputDir = options.outputDir || chooseUniqueOutputDir(path.dirname(pdfFilePath), baseName);
-  const defaultImageFormat = options.defaultImageFormat === 'jxl' ? 'jxl' : 'webp';
+  const defaultImageFormat = options.defaultImageFormat === 'webp' ? 'webp' : 'jxl';
 
   const result = await new Promise((resolve, reject) => {
     const worker = new Worker(workerScript, {

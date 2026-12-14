@@ -624,7 +624,8 @@ export function renderApp() {
     resetStageLights();
     const groups = buildStdBlockGroups(tokensToKeep, frontMatterHtml, generation);
     if (groups) {
-      const envKey = `${state.appearance}|${state.palette}|${state.tone}|${state.infographicStyle}|${runtime.openedFolder ? 'f' : ''}`;
+      const folderSig = runtime.openedFolder ? `f:${runtime.openedFolder.name}:${runtime.currentFolderPath ?? ''}` : '';
+      const envKey = `${state.appearance}|${state.palette}|${state.tone}|${state.infographicStyle}|${folderSig}|${runtime.currentRemoteFetchUrl ?? ''}`;
       const linksSig = JSON.stringify(links);
       const prevStdCache = runtime.prevStdCache;
       const canPatch = Boolean(
@@ -773,7 +774,8 @@ export function renderApp() {
     const visPlan = buildVisSlabGroups(tokensToKeep, frontMatterHtml, links, linksSig, generation, modeTag);
     if (visPlan) {
       const { groups, h1Title, agenda } = visPlan;
-      const envKey = `${state.appearance}|${state.palette}|${state.tone}|${state.infographicStyle}|${state.ambientEffectsEnabled ? 1 : 0}|${state.showFrontMatter ? 1 : 0}|${runtime.openedFolder ? 'f' : ''}|${runtime.currentFileName}|${getLang()}`;
+      const folderSig = runtime.openedFolder ? `f:${runtime.openedFolder.name}:${runtime.currentFolderPath ?? ''}` : '';
+      const envKey = `${state.appearance}|${state.palette}|${state.tone}|${state.infographicStyle}|${state.ambientEffectsEnabled ? 1 : 0}|${state.showFrontMatter ? 1 : 0}|${folderSig}|${runtime.currentRemoteFetchUrl ?? ''}|${runtime.currentFileName}|${getLang()}`;
       const { heroHtml, endCardHtml } = buildVisualHeroAndEndCard(h1Title, yaml, agenda, mermaidBlocks.length);
       const heroKey = heroHtml;
       const heroStructKey = `${h1Title}\0${yaml || ''}\0${agenda.length}\0${mermaidBlocks.length}`;

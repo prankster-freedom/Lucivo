@@ -48,7 +48,7 @@ async function testPdf2Md(browser) {
   try {
     await waitRendered(webPage);
 
-    // TC-PDF2MD-020: Web 版「開く」メニューからの PDF 変換・進行モーダル・仮想フォルダ即時プレビュー・画像描画
+    // TC-PDF2MD-020: Web 版「開く」メニューからの PDF 変換（既定 .jxl）・進行モーダル・仮想フォルダ即時プレビュー
     await webPage.click('#btn-file-menu');
     const openMenuState = await webPage.evaluate(() => {
       const openPdfBtn = document.getElementById('menu-open-pdf');
@@ -78,13 +78,13 @@ async function testPdf2Md(browser) {
       const toast = document.getElementById('toast-message')?.textContent || '';
       const modalHidden = Boolean(modal && modal.classList.contains('hidden'));
       return modalHidden && ((editor && editor.value.includes('Chapter 1 Overview')) || /失敗|Failed/i.test(toast));
-    }, null, { timeout: 30000 });
+    }, null, { timeout: 45000 });
     await waitRendered(webPage);
 
-    // 非同期の相対画像（blob: URL）解決完了を待つ
+    // ベクター図版（.svg）の非同期 blob: URL 解決・デコード完了を待つ
     await webPage.waitForFunction(() => {
       const imgs = Array.from(document.querySelectorAll('#standard-doc-container img'));
-      return imgs.length >= 2 && imgs.every(img => img.complete && img.naturalWidth > 0);
+      return imgs.length >= 1 && imgs.some(img => img.complete && img.naturalWidth > 0);
     }, null, { timeout: 15000 });
 
     if (galleyDir) {
@@ -119,19 +119,21 @@ async function testPdf2Md(browser) {
       const folderPane = document.getElementById('folder-pane');
       const folderTitle = document.getElementById('folder-pane-name')?.textContent || '';
       const imgs = Array.from(document.querySelectorAll('#standard-doc-container img'));
-      const missingCount = document.querySelectorAll('#standard-doc-container .img-missing').length;
       return {
         hasH1: editorVal.includes('# Chapter 1 Overview'),
         hasBody: editorVal.includes('Reliable embedded text paragraph'),
         hasH2: editorVal.includes('## Section 2 Architecture Diagram'),
-        hasWebpRef: editorVal.includes('.webp"'),
+        hasJxlRef: editorVal.includes('.jxl"'),
         hasSvgRef: editorVal.includes('.svg"'),
+        hasOcrAttrsInMd:
+          editorVal.includes('data-ocr-status=') &&
+          editorVal.includes('data-reason=') &&
+          editorVal.includes('data-page=') &&
+          editorVal.includes('data-bbox='),
         folderOpen: Boolean(folderPane && !folderPane.classList.contains('hidden')),
         folderTitle,
-        imgCount: imgs.length,
-        missingCount,
-        allImagesDecoded: imgs.length >= 2 && imgs.every(img => img.complete && img.naturalWidth > 0),
-        allAttrsPreserved: imgs.length >= 2 && imgs.every(img =>
+        svgDecoded: imgs.length >= 1 && imgs.some(img => img.complete && img.naturalWidth > 0),
+        allAttrsPreserved: imgs.length >= 1 && imgs.every(img =>
           Boolean(img.getAttribute('data-ocr-status')) &&
           Boolean(img.getAttribute('data-reason')) &&
           Boolean(img.getAttribute('data-page')) &&
@@ -140,34 +142,44 @@ async function testPdf2Md(browser) {
       };
     });
 
+    await webPage.click('#btn-save-menu');
+    const [jxlDownload] = await Promise.all([
+      webPage.waitForEvent('download', { timeout: 15000 }),
+      webPage.click('#btn-save-pdf2md-zip')
+    ]);
+    const jxlZipEntries = listZipEntryPaths(fs.readFileSync(await jxlDownload.path()));
+
     record(
       'TC-PDF2MD-020',
       openMenuState.openPdfVisible &&
         openMenuState.formatRowVisible &&
-        openMenuState.defaultFormat === 'webp' &&
+        openMenuState.defaultFormat === 'jxl' &&
         tc020State.hasH1 &&
         tc020State.hasBody &&
         tc020State.hasH2 &&
-        tc020State.hasWebpRef &&
+        tc020State.hasJxlRef &&
         tc020State.hasSvgRef &&
+        tc020State.hasOcrAttrsInMd &&
         tc020State.folderOpen &&
         tc020State.folderTitle.includes('demo-spec') &&
-        tc020State.missingCount === 0 &&
-        tc020State.allImagesDecoded &&
+        tc020State.svgDecoded &&
         tc020State.allAttrsPreserved &&
+        jxlZipEntries.some(p => p.startsWith('assets/') && p.endsWith('.jxl')) &&
+        jxlZipEntries.some(p => p.startsWith('assets/') && p.endsWith('.svg')) &&
         server.notFound.length === 0 &&
         webPage.consoleErrors.length === 0,
       JSON.stringify({
         openMenuState,
         tc020State,
+        jxlZipEntries,
         notFound: server.notFound,
         consoleErrors: webPage.consoleErrors
       })
     );
 
-    // TC-PDF2MD-021: Web 版 .pdf ドラッグ&ドロップ変換・.jxl 形式選択・変換結果 ZIP 一式ダウンロード保存
+    // TC-PDF2MD-021: Web 版 .pdf ドラッグ&ドロップ変換・.webp 形式選択（ネイティブ画像描画）・変換結果 ZIP 一式ダウンロード保存
     await webPage.click('#btn-file-menu');
-    await webPage.click('#pdf2md-format-row [data-pdf2md-format="jxl"]');
+    await webPage.click('#pdf2md-format-row [data-pdf2md-format="webp"]');
     await webPage.click('#btn-file-menu');
 
     const pdfBytesArray = Array.from(samplePdfBuffer);
@@ -188,12 +200,18 @@ async function testPdf2Md(browser) {
       const modal = document.getElementById('pdf2md-modal');
       return (
         editor &&
-        editor.value.includes('.jxl"') &&
+        editor.value.includes('.webp"') &&
         modal &&
         modal.classList.contains('hidden')
       );
     }, null, { timeout: 45000 });
     await waitRendered(webPage);
+
+    // .webp + .svg 全画像の非同期 blob: URL 解決・ネイティブ描画完了を待つ
+    await webPage.waitForFunction(() => {
+      const imgs = Array.from(document.querySelectorAll('#standard-doc-container img'));
+      return imgs.length >= 2 && imgs.every(img => img.complete && img.naturalWidth > 0);
+    }, null, { timeout: 15000 });
 
     await webPage.click('#btn-save-menu');
     const saveZipVisible = await webPage.evaluate(() => {
@@ -210,17 +228,35 @@ async function testPdf2Md(browser) {
     const zipBuffer = fs.readFileSync(downloadPath);
     const zipEntries = listZipEntryPaths(zipBuffer);
 
-    const editorAfterJxl = await webPage.evaluate(() => document.getElementById('markdown-editor').value);
+    const tc021State = await webPage.evaluate(() => {
+      const editorVal = document.getElementById('markdown-editor').value;
+      const imgs = Array.from(document.querySelectorAll('#standard-doc-container img'));
+      const missingCount = document.querySelectorAll('#standard-doc-container .img-missing').length;
+      return {
+        editorVal,
+        missingCount,
+        allImagesDecoded: imgs.length >= 2 && imgs.every(img => img.complete && img.naturalWidth > 0),
+        allAttrsPreserved: imgs.length >= 2 && imgs.every(img =>
+          Boolean(img.getAttribute('data-ocr-status')) &&
+          Boolean(img.getAttribute('data-reason')) &&
+          Boolean(img.getAttribute('data-page')) &&
+          Boolean(img.getAttribute('data-bbox'))
+        )
+      };
+    });
 
     record(
       'TC-PDF2MD-021',
       saveZipVisible &&
         suggestedName === 'dropped-ocr-markdown.zip' &&
-        editorAfterJxl.includes('.jxl"') &&
-        /data-ocr-status="(?:pending|optional)"/.test(editorAfterJxl) &&
+        tc021State.editorVal.includes('.webp"') &&
+        /data-ocr-status="(?:pending|optional)"/.test(tc021State.editorVal) &&
+        tc021State.missingCount === 0 &&
+        tc021State.allImagesDecoded &&
+        tc021State.allAttrsPreserved &&
         zipEntries.includes('dropped-ocr.md') &&
         zipEntries.includes('metadata.json') &&
-        zipEntries.some(p => p.startsWith('assets/') && p.endsWith('.jxl')) &&
+        zipEntries.some(p => p.startsWith('assets/') && p.endsWith('.webp')) &&
         zipEntries.some(p => p.startsWith('assets/') && p.endsWith('.svg')) &&
         server.notFound.length === 0 &&
         webPage.consoleErrors.length === 0,
@@ -228,6 +264,8 @@ async function testPdf2Md(browser) {
         saveZipVisible,
         suggestedName,
         zipEntries,
+        missingCount: tc021State.missingCount,
+        allImagesDecoded: tc021State.allImagesDecoded,
         notFound: server.notFound,
         consoleErrors: webPage.consoleErrors
       })

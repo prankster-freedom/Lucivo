@@ -54,7 +54,7 @@ export class Pdf2MdOrchestrator {
     const sourceName = options.sourceName || 'input.pdf';
     const baseName = options.baseName || sanitizeBaseName(sourceName);
     const markdownPath = `${baseName}.md`;
-    const defaultImageFormat: RasterImageFormat = options.defaultImageFormat || 'webp';
+    const defaultImageFormat: RasterImageFormat = options.defaultImageFormat || 'jxl';
     const enableSvgExtraction = options.enableSvgExtraction !== false;
     const renderDpi = options.renderDpi ?? 144;
     const includeMetadata = options.includeMetadata !== false;
@@ -122,9 +122,13 @@ export class Pdf2MdOrchestrator {
             }
           }
 
-          // ラスタ切り出し（可逆 WebP または JPEG XL）
+          // ラスタ切り出し（JPEG XL または可逆 WebP）
           const rasterFormat: RasterImageFormat =
-            block.evaluation.preferred_format === 'jxl' ? 'jxl' : defaultImageFormat;
+            block.evaluation.preferred_format === 'webp'
+              ? 'webp'
+              : block.evaluation.preferred_format === 'jxl'
+                ? 'jxl'
+                : defaultImageFormat;
           const bitmap = await session.renderRegion(pageNum, block.bbox, renderDpi, rawPage);
           throwIfAborted(options.signal);
 

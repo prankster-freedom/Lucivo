@@ -74,7 +74,7 @@ async function run() {
       'TC-PDF2MD-030',
       mdExists &&
         metaExists &&
-        assetFiles.some(n => n.endsWith('.webp')) &&
+        assetFiles.some(n => n.endsWith('.jxl')) &&
         assetFiles.some(n => n.endsWith('.svg')) &&
         mdText.includes('# Chapter 1 Overview') &&
         mdText.includes('## Section 2 Architecture Diagram') &&

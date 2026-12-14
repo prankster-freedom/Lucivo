@@ -147,7 +147,12 @@ export function resolveFolderImages(container: Element | null): void {
   if (!resolver || !container) return;
   const folder = resolver.getOpenedFolder();
   if (!folder) return;
-  container.querySelectorAll('img[data-folder-src]:not([src])').forEach(async img => {
+  const targets: HTMLImageElement[] = [];
+  if (container.matches('img[data-folder-src]:not([src])')) {
+    targets.push(container as HTMLImageElement);
+  }
+  container.querySelectorAll<HTMLImageElement>('img[data-folder-src]:not([src])').forEach(img => targets.push(img));
+  targets.forEach(async img => {
     const path = img.getAttribute('data-folder-src') || '';
     if (img.hasAttribute('data-folder-outside')) {
       img.replaceWith(makeMissingImageBox(path, img.getAttribute('alt'), t('render.missingImageOutsideHint')));

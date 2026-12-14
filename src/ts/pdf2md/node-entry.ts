@@ -143,7 +143,7 @@ export async function convertPdfBufferInNode(
           const pdfBytes = new Uint8Array(rawBuf.buffer, rawBuf.byteOffset, rawBuf.byteLength);
           const result = await convertPdfBufferInNode(pdfBytes, {
             sourceName,
-            defaultImageFormat: defaultImageFormat || 'webp',
+            defaultImageFormat: defaultImageFormat || 'jxl',
             assetDir,
             signal: controller.signal,
             onProgress: progress => {

@@ -10,7 +10,7 @@ export interface Pdf2MdHostCallbacks {
   t: (key: string, params?: Record<string, string | number>) => string;
   showToast: (message: string, durationMs?: number) => void;
   setModalOpen: (id: string, open: boolean) => void;
-  setOpenedFolder: (folder: any, pushHistory?: boolean) => void;
+  setOpenedFolder: (folder: any, pushHistory?: boolean, options?: { skipRender?: boolean }) => void;
   applyLoadedMarkdown: (
     text: string,
     fileName: string,
@@ -231,8 +231,8 @@ export async function convertPdfFileInWeb(
     });
 
     const virtualFolder = createVirtualOpenedFolder(baseName, result);
-    // 必ず setOpenedFolder → applyLoadedMarkdown(folderPath 非 null) の順で適用し相対画像を解決する
-    host.setOpenedFolder(virtualFolder, false);
+    // 必ず setOpenedFolder(skipRender) → applyLoadedMarkdown(folderPath 非 null) の順で適用し相対画像を解決する
+    host.setOpenedFolder(virtualFolder, false, { skipRender: true });
     host.applyLoadedMarkdown(
       result.markdown,
       virtualFolder.pdf2mdMarkdownPath,

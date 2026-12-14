@@ -57,7 +57,7 @@ export function syncPdf2MdSaveMenuVisibility() {
   document.getElementById('mobile-menu-save-pdf2md-zip')?.classList.toggle('hidden', !showZipSave);
 }
 
-export function setOpenedFolder(folder, pushHistory = false) {
+export function setOpenedFolder(folder, pushHistory = false, options: { skipRender?: boolean } = {}) {
   clearFolderImageUrls();
   resetFolderSearchUi();
   runtime.openedFolder = folder;
@@ -69,9 +69,11 @@ export function setOpenedFolder(folder, pushHistory = false) {
   runtime.syncUrlFromState(pushHistory);
   setFolderPaneCollapsed(false);
   renderFolderList();
-  runtime.renderApp();
-  const note = folder.truncated ? t('folder.truncatedNote', { limit: FOLDER_FILE_LIMIT }) : '';
-  showToast(t('folder.openedToast', { name: folder.name, count: folder.files.length, note }));
+  if (!options?.skipRender) {
+    runtime.renderApp();
+    const note = folder.truncated ? t('folder.truncatedNote', { limit: FOLDER_FILE_LIMIT }) : '';
+    showToast(t('folder.openedToast', { name: folder.name, count: folder.files.length, note }));
+  }
 }
 
 export function closeFolder() {

@@ -56,7 +56,7 @@ function getSelectedPdf2MdFormat(): 'webp' | 'jxl' {
   } catch (_) {
     // storage 非対応環境では既定値を使用
   }
-  return 'webp';
+  return 'jxl';
 }
 
 function setSelectedPdf2MdFormat(format: 'webp' | 'jxl', notifyToast = false): void {

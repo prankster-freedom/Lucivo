@@ -308,7 +308,6 @@ function loadPdf2MdNodeModule() {
     const progressEvents = [];
     const result = await pdf2md.convertPdfBufferInNode(samplePdf, {
       sourceName: 'sample-report.pdf',
-      defaultImageFormat: 'webp',
       onProgress: p => progressEvents.push(p)
     });
 
@@ -318,9 +317,15 @@ function loadPdf2MdNodeModule() {
     assert.ok(result.markdown.includes('Reliable embedded text paragraph'), '1ページ目の本文を抽出');
     assert.ok(result.markdown.includes('- First reliable list item'), '箇条書きを抽出');
     assert.ok(result.markdown.includes('## Section 2 Architecture Diagram'), '2ページ目の見出しを抽出');
-    assert.ok(result.markdown.includes('.webp"'), '1ページ目のラスタ画像を可逆 WebP で切り出し');
+    assert.ok(result.markdown.includes('.jxl"'), '既定では1ページ目のラスタ画像を JPEG XL で切り出し');
     assert.ok(result.markdown.includes('.svg"'), '2ページ目の純粋ベクター図を SVG で切り出し');
     assert.ok(progressEvents.some(p => p.phase === 'parsing' && p.totalPages === 2), '進捗通知が発火');
+
+    const webpResult = await pdf2md.convertPdfBufferInNode(samplePdf, {
+      sourceName: 'sample-report.pdf',
+      defaultImageFormat: 'webp'
+    });
+    assert.ok(webpResult.markdown.includes('.webp"'), 'defaultImageFormat: webp 指定時は可逆 WebP で切り出し');
 
     // ZIP パッケージ生成とエントリ検証
     const zipBytes = pdf2md.buildZipArchive(result.files);
@@ -330,7 +335,7 @@ function loadPdf2MdNodeModule() {
     const paths = entries.map(e => e.path);
     assert.ok(paths.includes('sample-report.md'));
     assert.ok(paths.includes('metadata.json'));
-    assert.ok(paths.some(p => p.startsWith('assets/') && p.endsWith('.webp')));
+    assert.ok(paths.some(p => p.startsWith('assets/') && p.endsWith('.jxl')));
     assert.ok(paths.some(p => p.startsWith('assets/') && p.endsWith('.svg')));
 
     // キャンセル（AbortController）動作確認
