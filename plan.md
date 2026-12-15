@@ -21,7 +21,7 @@
 | :- | :--- | :--- |
 | 0 | 作業計画、フィードバックのスキル反映（knowledge-intake） | 完了 |
 | 1 | graphic-historical（バウハウス、アール・デコ、アール・ヌーヴォー、ポップアート、メンフィス。ロシア構成主義はユーザー指示でスキルから削除済み） | 完了（canary の履歴整理後は Lucivo `acad9d2`・kumie `da9c674` の「visual-design-style-director スキルを追加する」1 コミットに統合済み。knowledge-intake の改定は別コミット） |
-| 2 | digital-ui（14 スタイル） | 未着手 |
+| 2 | digital-ui（14 スタイル） | 完了（Lucivo `b83c94e`・kumie `a5de322` を各 `canary` へ push 済み。JXL 36 枚＋SVG 6 枚＝42 枚、`digital-ui.md` に代表事例を追加） |
 | 3 | trend-minimal（9 スタイル） | 未着手 |
 | 4 | aesthetics-dark-cultural（7 スタイル） | 未着手 |
 
@@ -46,6 +46,15 @@
 - **検査**: Lucivo の `tools/check-control-chars.cjs` に `jxl`・`avif` を除外として追加済み。両リポジトリの `.gitattributes` に `*.jxl binary` を追加済み。
 - **定義の更新**: 6 項目目「代表事例」を追加した（`SKILL.md` も 6 項目に更新済み）。段 2〜4 では各スタイルに代表事例を足し、調べた特徴を視覚特徴・プロンプトキーワード・NG 要素に補う。
 - **見本集の書式**: `references/samples/graphic-historical.md` を手本にする（3 列の表に画像、下に番号付きの見どころ、実作品は出典 URL とライセンス）。
+
+## 段 2 で分かったこと（次の段で使う）
+
+- **素材**: 現代の UI スタイルに PD の実作品はなく、全 42 枚をオリジナル描画にした。段 3（trend-minimal）・段 4（aesthetics-dark-cultural）のうち歴史・文化系（日本趣味、ダークアカデミア等）は、段 1 と同様に PD の実作品（シカゴ美術館 API・LOC）を探す価値がある。
+- **作画の方法**: スタイルごとに HTML（CSS のグラデーション・`backdrop-filter`・SVG フィルター）を 1 本の Node スクリプトに並べ、Playwright で 640×400 を撮影、`tojxl.py` で JXL へ変換した。平面図形だけで足りるもの（フラット・アイソメ）は SVG をそのまま出力した（アイソメは箱を 3 面の明度差で描く小関数）。スクリプトは作業場所（スクラッチ）にあり、リポジトリには入れていない。再利用するなら `work/` に置く。
+- **形式の判断**: ぼかし・光沢・ノイズを含むものは JXL、ベタ塗りの図形は SVG。
+- **点検で直した例**: 文字が枠からはみ出す（折り返し）、ゴーイー効果の高光が真っ白に潰れる、ノイズのフィルターが要素の外へ漏れる（`overflow:hidden` が必要）、グリッドの自動配置で行が増える。撮影後に必ず一覧で見る。
+- **事実の裏取り**: Web 検索で確認できたのはニューモーフィズム（2019 年末の Dribbble、綴りは Plyuto）、Malewicz による命名、Brutalist Websites（Pascal Deville）、Frutiger Aero の由来と Bliss。オーロラ UI とエコ・ブルータリズムは原典を検証できず、定義にその旨を書いた。段 3・4 でも、未検証の事例は断定せず「検証できていない」と書く。
+- **作業環境**: 開始時に作業ブランチが `canary` から外れており、`origin/canary` から作り直した。コミッターの設定（`user.name`・`user.email`）も毎回確かめる。
 
 ## 未解決（ユーザー判断待ち）
 
