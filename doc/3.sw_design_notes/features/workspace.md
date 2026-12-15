@@ -158,7 +158,7 @@ flowchart TD
 
 | ID               | 項目                       | 設計 |
 | :--------------- | :------------------------- | :--- |
-| DD-WORKSPACE-070 | Visualモードのときだけ表示 | スタイルバー（`#style-bar`）は、初期値で `.is-hidden`（`display: none`）とする。`syncStageModeUi(isVisual)` が、モードの切替ボタンの `is-active` と、スタイルバーの `.is-hidden` をまとめて切り替える。`setStageMode()` と、キーボードの `1`〜`4` で高速モードから Visualモードに切り替える `selectInfographicStyle()` から呼ぶ |
+| DD-WORKSPACE-070 | Visualモードのときだけ表示 | スタイルバー（`#style-bar`）は、初期値で `.is-hidden`（`display: none`）とする。`syncStageModeUi(isVisual)` が、モードの切替ボタンの `is-active` と、スタイルバーの `.is-hidden` をまとめて切り替える。`setStageMode()` と、キーボードの `1`〜`7` で高速モードから Visualモードに切り替える `selectInfographicStyle()` から呼ぶ |
 
 - **背景（DD-WORKSPACE-070）**: スタイルは Visualモードの配色・装飾にしか効かない。以前は高速モードでも表示し、押すと Visualモードへ切り替えていたため、モードを変えるつもりのない操作で画面が変わった（要求仕様書 `FR-MARKDOWN-001`, `FR-MERMAID-002`）。表示の切り替えは、Tailwind の `flex` より詳細度の高い `.style-bar.is-hidden` で行う（`tailwind.css` は事前生成のため、新しいユーティリティを増やさない）。
 
@@ -177,7 +177,7 @@ flowchart TD
 | :--------------- | :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------- |
 | DD-WORKSPACE-090 | 入力ガードとイベント捕捉 | `document` の `keydown` で、発表中でなく、`activeElement` が `isEditable(el)`（`textarea`, `input`, `select`, `[contenteditable]`）でない場合にショートカットを処理する                                                                           | `FR-STAGE-008` |
 | DD-WORKSPACE-091 | 章スクロール（J/K・]/[） | `J` または `]`（次へ）/ `K` または `[`（前へ）押下時、スクロールコンテナ `#preview-scroll` 内の章位置（高速モードなら `#standard-doc-container h2`、Visualモードなら `#visual-stage-container .exhibition-slab`）を基準に前後の章へスクロールする。連続押下時は直近の目標位置を引き継いで確実に次章・前章へ進める | `FR-STAGE-008` |
-| DD-WORKSPACE-092 | モード・スタイル切替     | `M` で高速モード ⇔ Visualモードをトグル切り替え。`1`〜`4` で対応するインフォグラフィックスタイル（`shapes` / `cards` / `circles` / `editorial`）を適用する（高速モード中の場合はVisualモードへ移行）                                              | `FR-STAGE-008` |
+| DD-WORKSPACE-092 | モード・スタイル切替     | `M` で高速モード ⇔ Visualモードをトグル切り替え。`1`〜`7` で対応するインフォグラフィックスタイル（`shapes` / `cards` / `circles` / `editorial` / `swiss` / `synthwave` / `deco`）を適用する（高速モード中の場合はVisualモードへ移行）                                              | `FR-STAGE-008` |
 | DD-WORKSPACE-093 | 発表開始とヘルプ         | `P` でステージ発表（`enterShow()`）を開始（ブラウザ標準のページ更新 `F5` / `Ctrl+F5` は奪わない）。`?` でショートカット一覧モーダル（`#shortcut-modal`、`z-index: 80`）を通常閲覧時・ステージ発表中の双方で開閉可能とし、`Esc` でモーダルを閉じる | `FR-STAGE-008` |
 
 - **背景（DD-WORKSPACE-090）**: エディタ入力中に文字がショートカットとして誤動作するのを防ぐため、入力判定を厳密に行う。

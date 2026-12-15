@@ -300,11 +300,14 @@ Visualモードでは、文書を章（`h2`）ごとのスラブに分ける。�
   - 「その他（アプリ設定）」モーダル（`#settings-modal`）に「Visualモードの背景・前景演出」トグル（`#setting-ambient-effects`）を置き、**デフォルトは OFF（無効）** とする。
   - ON に切り替えたとき（`html.has-ambient-effects` / `.exhibition-wrap.has-ambient-effects`）のみ、以下の背景・前景レイヤー演出を適用する。設定状態は `localStorage`（`lucivo:ambient-effects`）に保存・復元する。
 - **スタイル別の有機的揺らぎスラブ背景（`AST-136`〜`144`）**:
-  - 各スラブ（`.exhibition-slab`）に `isolation: isolate` を設定し、スタイル（`shapes` / `cards` / `circles` / `editorial`）の個性と配色（`--vs-c1`〜`--vs-c4`）に連動した多層 `in oklab` グラデーションおよび有機的揺らぎ SVG マスク（`::before` 背面に低不透明度 `0.14`〜`0.22` で配置）を敷く:
+  - 各スラブ（`.exhibition-slab`）に `isolation: isolate` を設定し、スタイル（`shapes` / `cards` / `circles` / `editorial` / `swiss` / `synthwave` / `deco`）の個性と配色（`--vs-c1`〜`--vs-c4`）に連動した多層 `in oklab` グラデーションおよび有機的揺らぎ SVG マスク（`::before` 背面に低不透明度 `0.14`〜`0.22` で配置）を敷く:
     - **`shapes`（光・オーロラ：`AST-137`, `AST-142`）**: オーロラ光幕と不定形光ブロブのにじみ（`organic-light-bleed.svg`）。
     - **`cards`（水・コースティクス：`AST-136`, `AST-141`）**: 水面集光グラデーションと不揃いな水面のうねり（`organic-water-undulation.svg`）。
     - **`circles`（炎・陽炎：`AST-138`, `AST-143`）**: 下端から立ち上る温かな放射グロウと左右非対称の陽炎揺らぎ（`organic-flame-flicker.svg`）。
     - **`editorial`（日光・木漏れ日：`AST-139`, `AST-144`）**: 紙テクスチャ（`AST-146`）の上に朝の差し込み斜光と柔らかな木漏れ日斑点ブラー（`organic-sunlight-komorebi-soft.svg`）。
+    - **`swiss`（列の罫）**: 揺らぎの幕は出さず（`::before` は非表示）、上端左の赤い帯（`56px` × `6px`）と 6 列の細い縦罫だけを敷く。グリッドで組むスタイルに有機的な揺らぎは合わないため。
+    - **`synthwave`（地平線のグリッド）**: 上端中央の夕焼けのにじみと右下のシアンのにじみ、下端 38% に横罫（`18px` 間隔）と縦罫（`40px` 間隔）のグリッドを、上へ向かって透明になる線形のマスクで薄めて敷く（不透明度 `0.1`）。
+    - **`deco`（サンバースト）**: 上端中央の金のにじみと、上端中央から開く金の扇（`repeating-conic-gradient`、`2°` の線を `10°` ごと）を、放射状のマスクで下へ向かって薄めて敷く（不透明度 `0.1`）。
 - **表紙（`.exhibition-hero.vs-cover`）の多層オーロラ＆前景斜光シアー（`AST-137`, `AST-139`）**:
   - 4 色（`--vs-c1`〜`--vs-c4`）の `in oklab` 放射・斜光グラデーションを重層化し、前景（`::after`）に斜め光条シアー（`backdrop-light-sweep-foreground.svg`、`pointer-events: none`）を重ねて舞台の幕開けを演出する。
 - **ステートメント型（`blockquote.vs-quote`）と注目カードのすりガラス反射（`AST-135`, `AST-140`）**:

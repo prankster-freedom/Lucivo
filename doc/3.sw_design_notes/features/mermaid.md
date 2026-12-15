@@ -1,6 +1,6 @@
 ---
 title: Lucivo 詳細設計書 MERMAID（Mermaid 図の描画）
-description: Mermaid 図の描画後処理、Visual 4 スタイルの配色、倍率・自動 2 段組み・パン/ズーム、矢印の形状の詳細設計と、MERMAID ドメインの責務・統合契約・変更軸。
+description: Mermaid 図の描画後処理、Visual 7 スタイルの配色、倍率・自動 2 段組み・パン/ズーム、矢印の形状の詳細設計と、MERMAID ドメインの責務・統合契約・変更軸。
 tags: ["Lucivo", "詳細設計", "MERMAID", "Mermaid"]
 ---
 
@@ -12,7 +12,7 @@ tags: ["Lucivo", "詳細設計", "MERMAID", "Mermaid"]
 
 ### Functional Responsibilities
 
-- 高速モードと Visualモード（4 スタイル）での全図種の描画、SVG の後処理と id の図ごとの一意化
+- 高速モードと Visualモード（7 スタイル）での全図種の描画、SVG の後処理と id の図ごとの一意化
 - 図の倍率（`Fit` / `1:n` / `n:1` / `100%`）、拡大、PNG / SVG の書き出し、ドラッグ移動と `Ctrl` + ホイールのズーム
 - 図ごとの矢印の形状（曲線 / 直角 / 直線）、Visualモードの自動 2 段組みと解説語句・図ノードの連動
 

@@ -34,7 +34,7 @@ Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diag
 | Mode        | Best For                               | Key Features |
 | :---------- | :------------------------------------- | :----------- |
 | Fast Mode   | Reading and writing specifications & design docs | Clean, distraction-free specification styling prioritizing instant launch, browsing, and editing responsiveness |
-| Visual Mode | Talks, exhibitions, and design reviews | Typesets prose and diagrams into presentation- and exhibition-ready layouts across 4 infographic styles |
+| Visual Mode | Talks, exhibitions, and design reviews | Typesets prose and diagrams into presentation- and exhibition-ready layouts across 7 infographic styles |
 
 ## Key Features
 
@@ -134,7 +134,7 @@ Each diagram card includes a top-right toolbar for granular inspection and expor
 
 ### Visual Mode
 
-In Visual Mode, choose among four curated visual themes (`Pastel Shapes` / `2-Tier Cards` / `Vibrant Circles` / `Editorial Cream`) and five purpose-built layouts (`Slide (16:10)` / `Vertical Scroll` / `A4 Portrait (1 col)` / `A4 Portrait (2 col)` / `A4 Landscape (2 col)`) from the top style bar. All four paginated layouts preserve identical page breaks and column structures across desktop, tablet, mobile, and print.
+In Visual Mode, choose among seven curated visual themes (`Pastel Shapes` / `2-Tier Cards` / `Vibrant Circles` / `Editorial Cream` / `Swiss Grid` / `Neon Horizon` / `Deco Gold`) and five purpose-built layouts (`Slide (16:10)` / `Vertical Scroll` / `A4 Portrait (1 col)` / `A4 Portrait (2 col)` / `A4 Landscape (2 col)`) from the top style bar. All four paginated layouts preserve identical page breaks and column structures across desktop, tablet, mobile, and print.
 
 - **Cover Page & Interactive Table of Contents**: Automatically generates an exhibition-grade cover from front matter metadata. Documents with 3–15 chapters automatically receive an interactive Table of Contents slab that jumps to any chapter on click.
 - **Automatic Promotion to Editorial Templates**: Analyzes each chapter's (`h2`) structure and volume to apply the best-suited layout:
@@ -177,7 +177,7 @@ Press `Ctrl+P` / `Cmd+P` (or use Print / Save as PDF) to export clean handouts w
 | :-------------------- | :--------------------------------------- |
 | `J` / `K` (`]` / `[`) | Scroll to next / previous chapter        |
 | `M`                   | Toggle between Fast Mode and Visual Mode |
-| `1`–`4`               | Switch Visual Mode styles (1: Pastel Shapes, 2: 2-Tier Cards, 3: Vibrant Circles, 4: Editorial Cream) |
+| `1`–`7`               | Switch Visual Mode styles (1: Pastel Shapes, 2: 2-Tier Cards, 3: Vibrant Circles, 4: Editorial Cream, 5: Swiss Grid, 6: Neon Horizon, 7: Deco Gold) |
 | `P`                   | Start Stage Presentation                 |
 | `?`                   | Show keyboard shortcuts reference        |
 

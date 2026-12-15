@@ -57,7 +57,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 - **アプリのグローバルへの依存**: `state`、`renderApp`、`lastLoadedMarkdown`、`followedKey`（追従の鍵）、`#telemetry-status` の文言、`LucivoStage` を直接参照している（[workspace.md](../3.sw_design_notes/features/workspace.md) と [stage.md](../3.sw_design_notes/features/stage.md) の「実装上の注意」）。
 - **印刷の確認**: `page.pdf()` は印刷の CSS で出力する。ただし `page.emulateMedia({ media: 'screen' })` を明示した後は画面の CSS で出力されるため、印刷の CSS を調べた後は `media: null` に戻してから PDF を作る（`TC-VISUAL-064`）。ページ数と用紙の向きは `inspectPdf()` で PDF の文字列から読む。
 - **スクロールの確認**: 編集位置への追従（`TC-WORKSPACE-013`, `014`）は、動きを減らす設定（`reducedMotion: 'reduce'`）で開き、スクロールを即座に終えてから位置を調べる。スムーズスクロールのままでは、長い距離で 1.5 秒ほどかかり、途中の位置を読む。
-- **スタイルの選択**: スタイルバーは Visualモードのときだけ表示されるため、テストでスタイルを選ぶときは `selectVisualStyle()`（先に Visualモードにしてからスタイルのボタンを押す）を使う。高速モードからモードとスタイルを同時に切り替える操作は、キーボードの `1`〜`4` で確かめる（`TC-WORKSPACE-011`, `020`）。
+- **スタイルの選択**: スタイルバーは Visualモードのときだけ表示されるため、テストでスタイルを選ぶときは `selectVisualStyle()`（先に Visualモードにしてからスタイルのボタンを押す）を使う。高速モードからモードとスタイルを同時に切り替える操作は、キーボードの `1`〜`7` で確かめる（`TC-WORKSPACE-011`, `020`）。
 - **色の明るさ**: ページの中では色の文字列だけを集め、明るさはテスト側の `luminance()` で計算する。関数をページへ文字列で渡して `eval` する書き方はしない。
 - **後片付けの確認**: 構文エラーの図（`TC-MERMAID-015`）は、プレビューの表示だけでなく、`body` の直下に Mermaid の一時的な要素が残らないことまで確かめる。
 - **ページ区切り用途の寸法**: ページ区切り 4 用途（`slide`: `992px`、`a4-portrait-1col` / `a4-portrait-2col`: `760px`、`a4-landscape-2col`: `1152px`）は、画面幅や縦横比によらず用途ごとの固定基準幅で組み、`transform` で拡縮して表示する（`DD-VISUAL-115`）。本文のあふれ・余白など、ページの中の寸法は、画面の座標（`getBoundingClientRect()`）の差を倍率（見た目の幅 ÷ `offsetWidth`）で割り、組みの px で比べる。画面の px のまま組みの余白（`--page-pad-y` など）と比べると、倍率の分だけ判定がずれる。画面幅に応じたコンテナクエリやレスポンシブ折り返しを確かめるときは、誌面を縦スクロール（`scroll`）に切り替えて測る。

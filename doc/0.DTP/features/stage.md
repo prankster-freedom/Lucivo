@@ -63,6 +63,9 @@ Web の表現手法を調べ（[参考](#参考)）、次の知見を採った�
 | `cards`     | `#EA6A47` `#E5A100` `#4F6BED` `#149C9C` | `#FF9D80` `#FFD166` `#8EA6FF` `#5FE0D2` |
 | `circles`   | `#E0483D` `#2F88C9` `#F09A27` `#5E8F3A` | `#FF8A7A` `#7CC4F5` `#FFC070` `#A6D96A` |
 | `editorial` | `#C95F5F` `#6F9450` `#B8862F` `#5F83A8` | `#F0A6A6` `#B5D69A` `#E6C37A` `#A9C4E4` |
+| `swiss`     | `#D52B1E` `#2F6DB5` `#E8A600` `#D52B1E` | `#FF6A5E` `#7FB2F2` `#FFCE5C` `#FF6A5E` |
+| `synthwave` | `#E0279F` `#7B2FF7` `#0EA5C9` `#F2702A` | `#FF4FD8` `#B48CFF` `#22E1FF` `#FFB347` |
+| `deco`      | `#B08D3C` `#1F5C4A` `#8A2F3E` `#2F4A80` | `#E3C06B` `#5FC4A0` `#E07A8A` `#8FA8E0` |
 
 手順の光（`DTP-LIGHT-050`）の色 `--vs-glow` は、`shapes` が 3 色目、それ以外が 1 色目とする（`shapes` は図の基調のアクアに合わせる）。
 

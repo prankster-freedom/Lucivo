@@ -199,7 +199,7 @@ tags: ["Lucivo", "SRS", "visual"]
 - 設定状態は `state.ambientEffectsEnabled` および `localStorage`（`lucivo:ambient-effects`）で保持・復元し、ON のときは `document.documentElement` および `.exhibition-wrap` に `.has-ambient-effects` クラスを付与して即座に表示へ反映すること。
 - ON のとき、Visualモードにおいて以下の多層グラデーション背景／前景演出と有機的揺らぎ表現（`AST-135`〜`144`）を適用すること:
   - **ステージおよび表紙（`.exhibition-hero.vs-cover`）**: スタイル色（`--vs-c1`〜`--vs-c4`）連動の `in oklab` 多層オーロラ放射グラデーションと、前景の斜め光条シアー（`AST-137`）。
-  - **章スラブ（`.exhibition-slab`）**: スタイルごとの有機的揺らぎ背景ベール（`shapes`: 光のにじみ `AST-137`/`142`、`cards`: 水面のうねり `AST-136`/`141`、`circles`: 炎・陽炎揺らぎ `AST-138`/`143`、`editorial`: 日光・木漏れ日 `AST-139`/`144`）と柔らかな `in oklab` 光だまり。
+  - **章スラブ（`.exhibition-slab`）**: スタイルごとの有機的揺らぎ背景ベール（`shapes`: 光のにじみ `AST-137`/`142`、`cards`: 水面のうねり `AST-136`/`141`、`circles`: 炎・陽炎揺らぎ `AST-138`/`143`、`editorial`: 日光・木漏れ日 `AST-139`/`144`、`swiss`: 列の罫と赤い帯（揺らぎなし）、`synthwave`: 地平線のグリッド、`deco`: 金の扇）と柔らかな `in oklab` 光だまり。
   - **ステートメント型（`blockquote.vs-quote`）および注目カード**: すりガラス拡散（`backdrop-filter: blur(8px)`、`AST-135`/`140`）と斜めガラス反射シアー。
 - 方向性を持たない無秩序な常時ループアニメーション（`RGH-903`）は行わないこと。文字のコントラスト比（WCAG 4.5:1 / 3:1）、印刷時（`print.css`）、および Forced Colors Mode の視認性を損なわないこと。高速モードの表示には影響を与えないこと（`NFR-006`）。
 - **背景・根拠**: 展示ブースの大画面やイベント登壇では、すりガラス・水・光・炎・日光の有機的なグラデーションと揺らぎが空間の品格を高める一方、技術仕様書として端正・フラットに読みたい場面もある。オプション切替（既定 OFF）とすることで、既存のフラットな可読性と、展示向けの豊かなアンビエント演出の双方を利用者が自在に選べるようにする。

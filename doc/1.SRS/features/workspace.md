@@ -87,7 +87,7 @@ tags: ["Lucivo", "SRS", "workspace"]
 - 起動時の URL パラメータ（`?` クエリまたは `#` ハッシュ。両方ある場合は `?` 優先）により、以下の表示状態を復元できること。値は画面表示名ではなく不変の識別名とする。
   - `mode`: `fast`（既定・高速モード）/ `visual`（Visualモード）
   - `theme`: `light`（既定）/ `dark`
-  - `style`: `shapes`（既定）/ `cards` / `circles` / `editorial`（`style` が指定されて `mode` が省略された場合は `visual` として開く）
+  - `style`: `shapes`（既定）/ `cards` / `circles` / `editorial` / `swiss` / `synthwave` / `deco`（`style` が指定されて `mode` が省略された場合は `visual` として開く）
   - `tone`: `default`（既定）および製品メニュー登録の 20 トーン（`cotton-candy` / `spring-mist` / `lavender-apricot` / `dried-rose` / `peach-blossom` / `lime-aqua-dune` / `lemon-meringue` / `lilac-snow` / `cobalt-workshop` / `morning-window` / `blush-chambray` / `butterfly-sketch` / `matcha-wagashi` / `terracotta-courtyard` / `nordic-frost` / `sea-glass-shore` / `amber-sunset` / `midnight-library` / `black-blossom` / `cyber-prism`）
   - `view`: `split` / `canvas` / `code`（`editor` も同義として受け付ける。省略時は画面幅に応じた既定値）
   - `layout`: `slide`（既定・16:10 スライド）/ `scroll`（ページ区切りなしの縦スクロール表示）/ `a4-portrait-1col`（A4縦 冊子 1段）/ `a4-portrait-2col`（A4縦 冊子 2段）/ `a4-landscape-2col`（A4横 冊子 2段）。`layout` に既定以外の有効な識別名が指定されて `mode` が省略された場合は `visual` として開く（#308, #519）。旧 `page` / `single` および旧 `ratio` パラメータは後方互換を持たず無視する
