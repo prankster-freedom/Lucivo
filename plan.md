@@ -22,7 +22,7 @@
 | 0 | 作業計画、フィードバックのスキル反映（knowledge-intake） | 完了 |
 | 1 | graphic-historical（バウハウス、アール・デコ、アール・ヌーヴォー、ポップアート、メンフィス。ロシア構成主義はユーザー指示でスキルから削除済み） | 完了（canary の履歴整理後は Lucivo `acad9d2`・kumie `da9c674` の「visual-design-style-director スキルを追加する」1 コミットに統合済み。knowledge-intake の改定は別コミット） |
 | 2 | digital-ui（14 スタイル） | 完了（Lucivo `b83c94e`・kumie `a5de322` を各 `canary` へ push 済み。JXL 36 枚＋SVG 6 枚＝42 枚、`digital-ui.md` に代表事例を追加） |
-| 3 | trend-minimal（9 スタイル） | 未着手 |
+| 3 | trend-minimal（9 スタイル） | 完了（Lucivo `d3edbed`・kumie `2dd43ab` を各 `canary` へ push 済み。JXL 24 枚＋SVG 3 枚＝27 枚。うち PD の実作品 2 枚・PD 写真を使ったもの 4 枚。`trend-minimal.md` に代表事例を追加） |
 | 4 | aesthetics-dark-cultural（7 スタイル） | 未着手 |
 
 ## 1 カテゴリの手順
@@ -56,12 +56,22 @@
 - **事実の裏取り**: Web 検索で確認できたのはニューモーフィズム（2019 年末の Dribbble、綴りは Plyuto）、Malewicz による命名、Brutalist Websites（Pascal Deville）、Frutiger Aero の由来と Bliss。オーロラ UI とエコ・ブルータリズムは原典を検証できず、定義にその旨を書いた。段 3・4 でも、未検証の事例は断定せず「検証できていない」と書く。
 - **作業環境**: 開始時に作業ブランチが `canary` から外れており、`origin/canary` から作り直した。コミッターの設定（`user.name`・`user.email`）も毎回確かめる。
 
+## 段 3 で分かったこと（次の段で使う）
+
+- **PD 素材の当たり**: シカゴ美術館 API で `raku tea bowl` を検索すると楽家・加藤春岱等の茶碗が `is_public_domain: true` で見つかった（日本の工芸・浮世絵は段 4 の日本趣味でも探す価値が高い）。米国議会図書館の Highsmith の写真は、`image-services/iiif/...` が 503 を返すことがあり、`https://tile.loc.gov/storage-services/service/pnp/highsm/<5 桁>/<番号>v.jpg`（1024px）で取れた。権利表示は `https://www.loc.gov/item/<id>/?fo=json` の `item.rights_advisory` で確かめる。落書き・看板・人物が写る写真は避けた（第三者の著作物・肖像のため）。
+- **写真の加工**: デュオトーンは Pillow の `ImageOps.colorize`（自動コントラスト後に 2 色へ割当て）で作り、元写真の出典を見本集に書いた。PD の写真を加工した見本は「元の写真: …」と書く。
+- **作画の方法**: HTML（`mix-blend-mode: multiply`＋SVG の `feTurbulence` でインクの粒、JS で網点の円を並べる）を Playwright で撮影。ピクセルアートは Pillow で低解像度に描いて最近傍で拡大し、可逆の JXL（`lossless=True`）にした（1〜4 KB）。コーポレート・メンフィスは太い線の手足と不定形の面の SVG を Node で書き出した。
+- **点検で直した例**: 文字と網点・色面の重なり、網点の四角い縁（円で切り抜く）、山が太陽を隠す、筆の円が縞模様に見える（ノイズの消し量を減らし、太さが変わる塗りの形にする）、実作品の左右に背景色の違う帯が出る（`ImageOps.fit` で切り抜く）。
+- **事実の裏取り**: 確認できたのは Alegria（2017、Buck・Xoana Herrera。起源は諸説）、Spotify Year in Music 2015 のデュオトーン（Stink Studios）、リソグラフの発売時期（1984 年・1986 年と資料で異なるため「1980年代半ば」と書いた）、Y2K の年代と呼び名（Evan Collins / CARI。団体名は資料で揺れる）、ジャパンディの呼び名（少なくとも 2016 年から）。
+- **規則の確認**: canary の `AGENTS.md` が更新され、手順は `work-planning` スキルへ移っていた。リポジトリ内のファイルを Python・`node -e` の文字列埋め込みで書き換えない（Lucivo `AGENTS.repo.md` 3 章）。今回の Python・Node による書き換えはスクラッチ（リポジトリ外）の作画スクリプトだけ。
+- **作画スクリプト**: スクラッチにあり、リポジトリには入れていない（会話が変わると残らない）。段 4 は段 1〜3 の書き方（上記）を参考に作り直す。
+
 ## 未解決（ユーザー判断待ち）
 
 - なし。コミッターが `Claude` になっていた `canary` のコミット（依存更新 `480e3b5` と段 1 の 2 コミット）は、ユーザーの指示でユーザー名義に作り直し、`canary` を `46ee086` へ force push した（ツリーは変更前と一致）。`origin/main..origin/canary` のコミッターはすべてユーザー名義。再発防止として、両リポジトリのローカル設定（`user.name`・`user.email`）をユーザー名義にした。
 
 ## 再開時の注意
 
-- 作業ブランチ: `canary` から分岐（現在は `claude/funny-dijkstra-bw21si`）。開始時に `git fetch origin canary` し、`canary` に新しいコミットがあればその上で作業する。
+- 作業ブランチ: `canary` から分岐（段 3 は `claude/peaceful-cori-n35341`。会話ごとに指定のブランチ名で `origin/canary` から作り直す）。開始時に `git fetch origin canary` し、`canary` に新しいコミットがあればその上で作業する。
 - コミット前に `git config user.name` がユーザー名義かを確かめる（コミッターも含む）。
 - 本ファイルは orphan ブランチ `agent-notes/visual-design-samples`（Lucivo）にある。
