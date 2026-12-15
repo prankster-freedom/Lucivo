@@ -363,7 +363,7 @@ export const en: I18nDict = {
   'empty.howtoPdfTitle': 'Drop a PDF',
   'empty.howtoPdfDesc': 'Converted to Markdown',
   'empty.howtoMenuTitle': '"Open" / "Save" menus',
-  'empty.howtoMenuDesc': 'Same, plus save & print',
+  'empty.howtoMenuDesc': 'Save as Markdown or PDF, or print',
   'empty.urlLabel': 'Open Markdown from a public URL',
   'empty.urlPlaceholder': 'https://… (Paste a Markdown or GitHub URL)',
   'empty.urlOpen': 'Open URL',
