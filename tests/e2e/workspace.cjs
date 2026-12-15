@@ -792,8 +792,13 @@ async function testInteractionDetails(browser) {
   const box = await pill.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  // 押した直後は遷移（0.15s）の途中のため、沈み切るのを待つ
-  await page.waitForTimeout(300);
+  // 押した直後は遷移（0.15s）の途中のため、沈み切るのを待つ。遅い CI では固定待ち（300ms）の後も
+  // 遷移の途中（0.972 など）を読むことがあったため、期待する状態への遷移を待つ（上限 3s。届かなければ下の判定で不合格）
+  await pill.evaluate(el => new Promise(resolve => {
+    const until = performance.now() + 3000;
+    const tick = () => (getComputedStyle(el).scale === '0.97' || performance.now() > until) ? resolve() : requestAnimationFrame(tick);
+    tick();
+  }));
   const pressed = await pill.evaluate(el => getComputedStyle(el).scale);
   await page.mouse.up();
   // 4. 選択色とスクロールバー（高速モードと Visualモード）
