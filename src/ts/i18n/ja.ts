@@ -361,7 +361,7 @@ export const ja = {
   'empty.howtoPdfTitle': 'PDF をドロップ',
   'empty.howtoPdfDesc': 'Markdown に変換',
   'empty.howtoMenuTitle': '「開く」「保存」メニュー',
-  'empty.howtoMenuDesc': '同じ操作＋保存・印刷',
+  'empty.howtoMenuDesc': 'Markdown保存・PDF保存・印刷',
   'empty.urlLabel': '公開 URL から Markdown を開く',
   'empty.urlPlaceholder': 'https://...（Markdown や GitHub の URL を貼り付け）',
   'empty.urlOpen': 'URL を開く',

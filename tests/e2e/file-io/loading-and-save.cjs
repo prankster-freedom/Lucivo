@@ -102,7 +102,7 @@ async function testFileLoading(browser) {
     // 使い方（操作 → 結果）。PDF の項目は PDF 変換のある Web 版だけ（FR-FILEIO-001）
     && init.howto.map(h => h.id).filter(id => id !== 'pdf').join(',') === 'md,folder,menu'
     && init.howto.every(h => h.icon && h.text.length > 0)
-    && init.howto.some(h => h.id === 'menu' && h.text.includes('保存・印刷'))
+    && init.howto.some(h => h.id === 'menu' && h.text.includes('PDF保存・印刷'))
     && guideRowTops.count === 3 && guideRowTops.sameRow && init.fastBtnActive
     && init.favHref === './assets/logos/light/favicon.svg'
     && init.headerLightVisible && init.headerDarkHidden && init.guideLightVisible && init.guideDarkHidden
