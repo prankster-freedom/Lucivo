@@ -20,7 +20,7 @@
 | 段 | 対象 | 状態 |
 | :- | :--- | :--- |
 | 0 | 作業計画、フィードバックのスキル反映（knowledge-intake） | 完了 |
-| 1 | graphic-historical（バウハウス、アール・デコ、アール・ヌーヴォー、ポップアート、メンフィス。ロシア構成主義はユーザー指示でスキルから削除済み） | 完了（最新は Lucivo `c0dda6c`・kumie `55f8d73`） |
+| 1 | graphic-historical（バウハウス、アール・デコ、アール・ヌーヴォー、ポップアート、メンフィス。ロシア構成主義はユーザー指示でスキルから削除済み） | 完了（canary の履歴整理後は Lucivo `acad9d2`・kumie `da9c674` の「visual-design-style-director スキルを追加する」1 コミットに統合済み。knowledge-intake の改定は別コミット） |
 | 2 | digital-ui（14 スタイル） | 未着手 |
 | 3 | trend-minimal（9 スタイル） | 未着手 |
 | 4 | aesthetics-dark-cultural（7 スタイル） | 未着手 |
