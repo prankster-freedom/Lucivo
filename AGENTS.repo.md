@@ -43,7 +43,7 @@
 
 ## 4. 版番号とリリース（`release` スキルの具体値と例外）
 
-`release` スキルの標準構成（`.claude/skills/release/SKILL.md`・`versioning.md`・`vscode-publishing.md`）に従う。本リポジトリの具体値と標準からの例外は次のとおり。
+`release` スキルの標準構成（`.claude/skills/release/SKILL.md`・`standard-setup.md`・`versioning.md`・`vscode-publishing.md`）に従う。本リポジトリの具体値と標準からの例外は次のとおり。
 
 - **具体値**: 単位名は `lucivo`（製品名 `Lucivo` / `Lucivo Canary`、版注入環境変数 `LUCIVO_VERSION_OVERRIDE`、VS Code 拡張 Publisher `miyabitones`、拡張 ID `lucivo` / `lucivo-canary`）。配布先は GitHub Release（ZIP・`.vsix`）、GitHub Pages（本番 `/`・Canary `/preview/`）、VS Code Marketplace・Open VSX。`release/*` PR の E2E 自動スキップ判定は `tools/check-ci-changes.cjs` で行う。
 - **例外 1（PR 検証ワークフロー名）**: 標準の `ci.yml` に当たるファイル名は `e2e.yml` とし、必須チェックは `lint`・`test` に加え WebKit 検証の `test-webkit` とする。
