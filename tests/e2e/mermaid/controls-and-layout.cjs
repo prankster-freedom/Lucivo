@@ -580,7 +580,10 @@ async function testVisualStageQuality(browser) {
   record('TC-MERMAID-049', splitOk, JSON.stringify({ ...splitCheck, actualStacked, narrowStacked }));
 
   // TC-MERMAID-027 Light の Visualモードのマインドマップ・タイムラインの枝の色が、誌面の淡い調子にそろう（4 スタイル。#148）
-  const PALETTE_FIRST = { shapes: 'rgb(226, 149, 120)', cards: 'rgb(226, 149, 120)', circles: 'rgb(212, 93, 83)', editorial: 'rgb(214, 140, 140)' };
+  const PALETTE_FIRST = {
+    shapes: 'rgb(226, 149, 120)', cards: 'rgb(226, 149, 120)', circles: 'rgb(212, 93, 83)', editorial: 'rgb(214, 140, 140)',
+    swiss: 'rgb(213, 43, 30)', synthwave: 'rgb(214, 36, 159)', deco: 'rgb(27, 42, 74)'
+  };
   const branchRows = [];
   for (const style of VISUAL_STYLES) {
     await setMode(page, { style, appearance: 'light' });

@@ -158,7 +158,7 @@ function setupKeyboardShortcuts() {
   ['j', 'J', ']'].forEach(k => registerShortcutAction(k, () => scrollSection(1)));
   ['k', 'K', '['].forEach(k => registerShortcutAction(k, () => scrollSection(-1)));
   ['m', 'M'].forEach(k => registerShortcutAction(k, () => setStageMode(!state.isVisualMode)));
-  ['1', '2', '3', '4'].forEach((k, idx) => {
+  ['1', '2', '3', '4', '5', '6', '7'].forEach((k, idx) => {
     registerShortcutAction(k, () => {
       const targetStyle = VISUAL_STYLE_KEYS[idx];
       if (targetStyle) selectInfographicStyle(targetStyle);

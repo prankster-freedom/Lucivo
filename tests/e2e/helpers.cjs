@@ -25,11 +25,11 @@ const APP_URL = pathToFileURL(path.join(APP_DIR, 'index.html')).href;
 const SAMPLE = path.join(APP_DIR, 'samples', 'notation_sample.md');
 const OUT_DIR = process.env.E2E_OUT_DIR ? path.resolve(ROOT_DIR, process.env.E2E_OUT_DIR) : path.join(ROOT_DIR, 'work', 'test');
 const SHOT_DIR = path.join(OUT_DIR, 'shots');
-const VISUAL_STYLES = ['shapes', 'cards', 'circles', 'editorial'];
+const VISUAL_STYLES = ['shapes', 'cards', 'circles', 'editorial', 'swiss', 'synthwave', 'deco'];
 const MODES = [
   { style: 'std', appearance: 'light' }, { style: 'std', appearance: 'dark' },
   ...VISUAL_STYLES.map(style => ({ style, appearance: 'light' })),
-  // Dark の Visual Stage は 4 スタイルとも確かめる
+  // Dark の Visual Stage は 7 スタイルとも確かめる
   ...VISUAL_STYLES.map(style => ({ style, appearance: 'dark' }))
 ];
 

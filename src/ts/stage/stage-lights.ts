@@ -47,13 +47,19 @@ export const FALLBACK_LIGHT_COLORS: Record<string, string[]> = {
   shapes: ['#F2643D', '#F59E0B', '#0EA5B7', '#43A047'],
   cards: ['#EA6A47', '#E5A100', '#4F6BED', '#149C9C'],
   circles: ['#E0483D', '#2F88C9', '#F09A27', '#5E8F3A'],
-  editorial: ['#C95F5F', '#6F9450', '#B8862F', '#5F83A8']
+  editorial: ['#C95F5F', '#6F9450', '#B8862F', '#5F83A8'],
+  swiss: ['#D52B1E', '#2F6DB5', '#E8A600', '#D52B1E'],
+  synthwave: ['#E0279F', '#7B2FF7', '#0EA5C9', '#F2702A'],
+  deco: ['#B08D3C', '#1F5C4A', '#8A2F3E', '#2F4A80']
 };
 export const FALLBACK_LIGHT_COLORS_DARK: Record<string, string[]> = {
   shapes: ['#FF9A76', '#FFC857', '#4FD8E8', '#7EE081'],
   cards: ['#FF9D80', '#FFD166', '#8EA6FF', '#5FE0D2'],
   circles: ['#FF8A7A', '#7CC4F5', '#FFC070', '#A6D96A'],
-  editorial: ['#F0A6A6', '#B5D69A', '#E6C37A', '#A9C4E4']
+  editorial: ['#F0A6A6', '#B5D69A', '#E6C37A', '#A9C4E4'],
+  swiss: ['#FF6A5E', '#7FB2F2', '#FFCE5C', '#FF6A5E'],
+  synthwave: ['#FF4FD8', '#B48CFF', '#22E1FF', '#FFB347'],
+  deco: ['#E3C06B', '#5FC4A0', '#E07A8A', '#8FA8E0']
 };
 const GLOW_STOPS: ReadonlyArray<readonly [number, number]> = [[0, 1], [0.16, 0.62], [0.38, 0.24], [0.68, 0.06], [1, 0]];
 

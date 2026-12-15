@@ -263,7 +263,8 @@ async function testPerfOptimizations(browser) {
     shadowResults.push({ style, ...res });
   }
   record('TC-PERFORMANCE-012',
-    shadowResults.length === 4 && shadowResults.every(r => r.nodes === 20 && r.filtered === 1),
+    // スイス・グリッドは影を付けない（DTP-003）ため、フィルターの要素は 0 個になる
+    shadowResults.length === VISUAL_STYLES.length && shadowResults.every(r => r.nodes === 20 && r.filtered === (r.style === 'swiss' ? 0 : 1)),
     JSON.stringify(shadowResults)
   );
   await p12.close();

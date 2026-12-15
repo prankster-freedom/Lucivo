@@ -953,7 +953,7 @@ async function testCoverAndTables(browser) {
   await page.waitForTimeout(200);
 
   const styleMasks = {};
-  for (const st of ['shapes', 'cards', 'circles', 'editorial']) {
+  for (const st of VISUAL_STYLES) {
     await selectVisualStyle(page, st);
     await page.waitForTimeout(150);
     styleMasks[st] = await page.evaluate(() => {
@@ -1025,6 +1025,9 @@ async function testCoverAndTables(browser) {
     && /organic-water-undulation\.svg/.test(styleMasks.cards)
     && /organic-flame-flicker\.svg/.test(styleMasks.circles)
     && /organic-sunlight-komorebi-soft\.svg/.test(styleMasks.editorial)
+    // 新しい 3 スタイル（DTP-003）: スイスは揺らぎの幕を出さず、シンセウェイヴは地平線のグリッド、アールデコは扇を幕で薄める
+    && /linear-gradient/.test(styleMasks.synthwave)
+    && /radial-gradient/.test(styleMasks.deco)
     && !ambientOffAfter.htmlClass
     && !ambientOffAfter.wrapClass
     && ambientOffAfter.storage === '0';
@@ -1566,12 +1569,10 @@ async function testVisualLayoutAndFonts(browser) {
     });
 
     const voices = {};
-    for (const st of ['shapes', 'cards', 'circles', 'editorial']) {
+    for (const st of VISUAL_STYLES) {
       await selectVisualStyle(webPage, st);
-      if (st === 'circles') {
-        await webPage.waitForFunction(() => document.documentElement.classList.contains('has-style-font-circles'), null, { timeout: 10000 });
-      } else if (st === 'editorial') {
-        await webPage.waitForFunction(() => document.documentElement.classList.contains('has-style-font-editorial'), null, { timeout: 10000 });
+      if (st === 'circles' || st === 'editorial' || st === 'deco') {
+        await webPage.waitForFunction(cls => document.documentElement.classList.contains(cls), `has-style-font-${st}`, { timeout: 10000 });
       }
       await webPage.waitForTimeout(150);
       voices[st] = await readVoice();
@@ -1601,7 +1602,11 @@ async function testVisualLayoutAndFonts(browser) {
     && /Noto Serif JP/.test(webFontCheck.voices.editorial.h2Font)
     && /Noto Serif JP/.test(webFontCheck.voices.editorial.h3Font)
     && webFontCheck.voices.editorial.editorialLoaded
-    && ['shapes', 'cards', 'circles', 'editorial'].every(st =>
+    // 新しい 3 スタイル（DTP-003）: スイスは Inter、シンセウェイヴは Plus Jakarta Sans、アールデコは editorial と同じ明朝
+    && /Inter/.test(webFontCheck.voices.swiss.h2Font)
+    && /Plus Jakarta Sans/.test(webFontCheck.voices.synthwave.h2Font)
+    && /Noto Serif JP/.test(webFontCheck.voices.deco.h2Font)
+    && VISUAL_STYLES.every(st =>
       !/M PLUS Rounded 1c|Noto Serif JP/.test(webFontCheck.voices[st].bodyFont)
     );
   record('TC-VISUAL-025', vtpl36Ok, JSON.stringify({ standaloneNoFontDir, standaloneLinks, webFontCheck }));

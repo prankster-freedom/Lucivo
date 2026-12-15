@@ -207,7 +207,7 @@ export function buildMermaidThemeVariables(spec, isVisual: boolean, isDark: bool
 }
 
 // Visualモードのノードの文字の太さ（スタイルごと）。後処理（svg-visual-styles.ts）がこの太さにする（DD-MERMAID-025）
-export const VISUAL_NODE_LABEL_WEIGHT: Record<string, number> = { shapes: 700, cards: 700, circles: 700, editorial: 600 };
+export const VISUAL_NODE_LABEL_WEIGHT: Record<string, number> = { shapes: 700, cards: 700, circles: 700, editorial: 600, swiss: 700, synthwave: 700, deco: 600 };
 
 // Mermaid がノードの大きさを測るときの文字の太さを、後処理で付ける太さにそろえる（DD-MERMAID-025, #145）。
 // themeCSS は図の SVG の <style> に入り、Mermaid は描く前にこれを入れるため、測るときにも効く。

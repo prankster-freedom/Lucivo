@@ -65,9 +65,9 @@ export const NORMAL_SHORTCUT_BINDINGS: ShortcutBinding[] = [
   },
   {
     id: 'select-visual-style',
-    keys: ['1', '2', '3', '4'],
-    displayKeys: ['1', '2', '3', '4'],
-    label: 'Visual スタイル切替 (1〜4)',
+    keys: ['1', '2', '3', '4', '5', '6', '7'],
+    displayKeys: ['1', '7'],
+    label: 'Visual スタイル切替 (1〜7)',
     labelKey: 'shortcut.selectStyle'
   },
   {

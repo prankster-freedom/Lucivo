@@ -737,6 +737,13 @@ body[data-appearance="light"] .brand-mark-dark {
 .info-style-btn {
   white-space: nowrap;
 }
+/* スタイルが 7 種になり名前を並べると 1536px 未満で横にあふれるため、選択中以外はアイコンだけにする。
+   名前はマウスを載せたときの title と読み上げ名（aria-label）で伝える（FR-MERMAID-002, DTP-006） */
+@media (min-width: 1024px) and (max-width: 1535.98px) {
+  #style-bar .info-style-btn:not(.is-active) > span {
+    display: none;
+  }
+}
 /* 起動画面の公開 URL 貼り付けフォーム（FR-FILEIO-013, #373） */
 .empty-guide-url-form {
   display: flex;

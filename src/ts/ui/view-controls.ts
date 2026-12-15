@@ -553,7 +553,7 @@ export function setStageMode(isVisual: boolean) {
 export function selectInfographicStyle(style: string) {
   state.infographicStyle = style;
   syncStyleUi();
-  // スタイルバーは Visualモードのときだけ表示する。高速モードから選べるのはキーボードの 1〜4 だけで、
+  // スタイルバーは Visualモードのときだけ表示する。高速モードから選べるのはキーボードの 1〜7 だけで、
   // その場合は Visualモードに切り替えて適用する（FR-STAGE-008）
   if (!state.isVisualMode) {
     state.isVisualMode = true;

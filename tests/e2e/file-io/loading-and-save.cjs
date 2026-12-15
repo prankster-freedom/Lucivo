@@ -98,7 +98,7 @@ async function testFileLoading(browser) {
   await waitRendered(page);
   record('TC-FILEIO-010',
     init.editor === '' && init.guide && init.hasFastModeDesc && init.hasVisualModeDesc && init.hasShowModeDesc
-    && init.guideIcons === 3 && init.hasFeaturedCard && init.styleIcons === 4 && !init.hasEmoji
+    && init.guideIcons === 3 && init.hasFeaturedCard && init.styleIcons === VISUAL_STYLES.length && !init.hasEmoji
     // 使い方（操作 → 結果）。PDF の項目は PDF 変換のある Web 版だけ（FR-FILEIO-001）
     && init.howto.map(h => h.id).filter(id => id !== 'pdf').join(',') === 'md,folder,menu'
     && init.howto.every(h => h.icon && h.text.length > 0)

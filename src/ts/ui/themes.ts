@@ -195,6 +195,58 @@ export const VISUAL_THEMES: Record<string, VisualThemeSpec> = {
     lifeline: '#8FA876',
     activationBg: '#E4ECD9',
     activationBorder: '#6F8A55'
+  },
+  // スイス・スタイル: 白地に黒の罫と赤 1 色。角は丸めない（DTP-003）
+  swiss: {
+    clusterBg: '#FFFFFF',
+    clusterBorder: '#1A1A1A',
+    nodeBg: '#FFFFFF',
+    nodeStroke: '#1A1A1A',
+    nodeText: '#1A1A1A',
+    edgeStroke: '#1A1A1A',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#1A1A1A',
+    edgeLabelText: '#1A1A1A',
+    secondary: '#F2F2F2',
+    tertiary: '#FBE3E1',
+    lifeline: '#4D4D4D',
+    activationBg: '#FBE3E1',
+    activationBorder: '#D52B1E'
+  },
+  // シンセウェイヴ: 夕暮れの淡い紫の地にマゼンタとシアン。フローチャートの箱は後処理で夜の紺に塗る（DTP-003）。
+  // nodeText は図の地の上に直接描く文字（軸・凡例）にも使われるため、ここでは濃い色にする
+  synthwave: {
+    clusterBg: '#F6EEFF',
+    clusterBorder: '#B04CC8',
+    nodeBg: '#FBF7FF',
+    nodeStroke: '#D6249F',
+    nodeText: '#2A1245',
+    edgeStroke: '#0E8FB0',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#D8B4FE',
+    edgeLabelText: '#3B1366',
+    secondary: '#E3D4FF',
+    tertiary: '#FFD9F1',
+    lifeline: '#7B2FF7',
+    activationBg: '#FFD9F1',
+    activationBorder: '#D6249F'
+  },
+  // アール・デコ: アイボリーの地に紺と金の細い線（DTP-003）
+  deco: {
+    clusterBg: '#FFFDF6',
+    clusterBorder: '#B08D3C',
+    nodeBg: '#FFFDF6',
+    nodeStroke: '#B08D3C',
+    nodeText: '#1B2A4A',
+    edgeStroke: '#1B2A4A',
+    edgeLabelBg: '#FFFDF6',
+    edgeLabelBorder: '#D8C48E',
+    edgeLabelText: '#1B2A4A',
+    secondary: '#E7ECF5',
+    tertiary: '#F3E7C8',
+    lifeline: '#8A7337',
+    activationBg: '#F3E7C8',
+    activationBorder: '#B08D3C'
   }
 };
 
@@ -216,7 +268,10 @@ export const VISUAL_DARK_ACCENTS: Record<string, Partial<VisualThemeSpec>> = {
   shapes: { clusterBg: '#16302F', secondary: '#155E75', tertiary: '#7C3A2E', activationBg: '#164E63' },
   cards: { secondary: '#3B4A75', tertiary: '#1F5254', activationBg: '#4A3A1A' },
   circles: { secondary: '#2F5266', tertiary: '#6B2E2A', activationBg: '#5A2B27' },
-  editorial: { clusterBg: '#2A251C', secondary: '#3F4D33', tertiary: '#5A3535', activationBg: '#3F4D33' }
+  editorial: { clusterBg: '#2A251C', secondary: '#3F4D33', tertiary: '#5A3535', activationBg: '#3F4D33' },
+  swiss: { clusterBg: '#1A1A1A', clusterBorder: '#E6E6E6', edgeStroke: '#F2F2F2', secondary: '#333333', tertiary: '#5C1E19', activationBg: '#5C1E19', activationBorder: '#FF5A4E' },
+  synthwave: { clusterBg: '#1A0B35', clusterBorder: '#B04CC8', edgeStroke: '#22E1FF', secondary: '#3B1F6E', tertiary: '#5A1647', lifeline: '#B48CFF', activationBg: '#5A1647', activationBorder: '#FF4FD8', canvasBg: '#0D0620' },
+  deco: { clusterBg: '#161B26', clusterBorder: '#C9A54E', edgeStroke: '#E3C06B', secondary: '#243352', tertiary: '#3D3320', lifeline: '#C9A54E', activationBg: '#3D3320', activationBorder: '#E3C06B' }
 };
 
 export const VISUAL_THEMES_DARK: Record<string, VisualThemeSpec> = Object.fromEntries(
@@ -245,7 +300,11 @@ export const VISUAL_STYLE_PALETTES: Record<string, string[]> = {
   shapes: ['#E29578', '#EBB453', '#6CC4C9', '#9CCB86'],
   cards: ['#E29578', '#E6B34B', '#A3B4E4', '#6DB1B4'],
   circles: ['#D45D53', '#7EA6BF', '#ECB674', '#7D9763'],
-  editorial: ['#D68C8C', '#8FA876', '#C9A66B', '#8FA3B8']
+  editorial: ['#D68C8C', '#8FA876', '#C9A66B', '#8FA3B8'],
+  // 黄は誌面の淡い調子に合わせ、枝の塗りの彩度（TC-MERMAID-027）が 0.5 以下に収まる明度・彩度にする
+  swiss: ['#D52B1E', '#1A1A1A', '#2F6DB5', '#D9A21F'],
+  synthwave: ['#D6249F', '#7B2FF7', '#0E8FB0', '#F2702A'],
+  deco: ['#1B2A4A', '#B08D3C', '#1F5C4A', '#8A2F3E']
 };
 
 // 採用カラートーン（AST-145 より選定、#221）。'default' はスタイル準拠
@@ -427,7 +486,10 @@ export const VISUAL_STYLE_PALETTES_DARK: Record<string, string[]> = {
   shapes: ['#FF8C6B', '#FFC44D', '#4ADCEB', '#7FE07E'],
   cards: ['#FF9472', '#FFC857', '#96B0FF', '#56DDD0'],
   circles: ['#FF7D70', '#7AC4F5', '#FFC166', '#9CD868'],
-  editorial: ['#F09B9B', '#A9CF87', '#E6BE6E', '#9CC0E6']
+  editorial: ['#F09B9B', '#A9CF87', '#E6BE6E', '#9CC0E6'],
+  swiss: ['#FF5A4E', '#F2F2F2', '#6FA8F0', '#FFC94D'],
+  synthwave: ['#FF4FD8', '#B48CFF', '#22E1FF', '#FFB347'],
+  deco: ['#8FA8E0', '#E3C06B', '#5FC4A0', '#E07A8A']
 };
 
 export function findToneEntry(toneId = 'default'): ColorToneSpec {

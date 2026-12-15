@@ -100,6 +100,74 @@ html.has-style-font-circles .vs-theme-circles {
 html.has-style-font-editorial .vs-theme-editorial {
   --vs-heading-font: 'Noto Serif JP', Georgia, serif;
 }
+/* スイス・グリッド（DTP-003）: 赤・黒・青・黄。見出しはグロテスク体を詰めて太く */
+.vs-theme-swiss {
+  --vs-glow: #D52B1E;
+  --vs-c1: #D52B1E;
+  --vs-c2: #1A1A1A;
+  --vs-c3: #2F6DB5;
+  --vs-c4: #D9A21F;
+  --vs-card-border: #1A1A1A;
+  --vs-heading-font: 'Inter', 'Noto Sans JP', sans-serif;
+  --vs-heading-weight: 800;
+  --vs-heading-tracking: -0.02em;
+}
+/* ネオン・ホライズン（DTP-003）: マゼンタ・紫・シアン・夕日の橙 */
+.vs-theme-synthwave {
+  --vs-glow: #E0279F;
+  --vs-c1: #D6249F;
+  --vs-c2: #7B2FF7;
+  --vs-c3: #0E8FB0;
+  --vs-c4: #F2702A;
+  --vs-card-border: #E4CCF7;
+  --vs-heading-font: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
+  --vs-heading-weight: 800;
+  --vs-heading-tracking: 0.06em;
+}
+/* アールデコ・ゴールド（DTP-003）: 紺・金・深緑・葡萄色。見出しは字間を広げた明朝（Web 版） */
+.vs-theme-deco {
+  --vs-glow: #B08D3C;
+  --vs-c1: #1B2A4A;
+  --vs-c2: #B08D3C;
+  --vs-c3: #1F5C4A;
+  --vs-c4: #8A2F3E;
+  --vs-slab-bg: #FFFDF7;
+  --vs-card-bg: #FBF6EA;
+  --vs-card-border: #D8C48E;
+  --vs-heading-weight: 700;
+  --vs-heading-tracking: 0.12em;
+}
+html.has-style-font-deco .vs-theme-deco {
+  --vs-heading-font: 'Noto Serif JP', Georgia, serif;
+}
+/* スイス・グリッドは角を丸めず、カードは黒の細い枠と影なしで面を区切る */
+.vs-theme-swiss :is(.exhibition-slab, .exhibition-hero, .exhibition-diagram-card) {
+  border-radius: 0;
+}
+.vs-theme-swiss .exhibition-diagram-card {
+  box-shadow: none;
+  border-color: #1A1A1A;
+}
+.vs-theme-swiss .exhibition-slab h2 {
+  border-bottom: 3px solid var(--vs-c2);
+}
+/* ネオン・ホライズンの章見出しの下線はマゼンタからシアンへのネオン管 */
+.vs-theme-synthwave .exhibition-slab h2 {
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, var(--vs-c1), var(--vs-c2), var(--vs-c3)) 1;
+}
+/* アールデコの章見出しは金の二重線で区切り、カードは角を小さくする */
+.vs-theme-deco .exhibition-slab h2 {
+  border-bottom: 3px double var(--vs-c2);
+}
+.vs-theme-deco :is(.exhibition-slab, .exhibition-hero) {
+  border-radius: 4px;
+  border-color: var(--vs-card-border);
+}
+.vs-theme-deco .exhibition-diagram-card {
+  border-radius: 2px;
+  border-color: var(--vs-card-border);
+}
 /* 英語表示（html[lang="en"]）の Visualモード組版調整（DTP-004, ARC-I18N-005） */
 html[lang="en"] .vs-theme-shapes {
   --vs-heading-tracking: -0.01em;
@@ -112,6 +180,15 @@ html[lang="en"] .vs-theme-circles {
 }
 html[lang="en"] .vs-theme-editorial {
   --vs-heading-tracking: 0em;
+}
+html[lang="en"] .vs-theme-swiss {
+  --vs-heading-tracking: -0.025em;
+}
+html[lang="en"] .vs-theme-synthwave {
+  --vs-heading-tracking: 0.02em;
+}
+html[lang="en"] .vs-theme-deco {
+  --vs-heading-tracking: 0.06em;
 }
 html[lang="en"] .exhibition-wrap {
   hyphens: none;
@@ -161,6 +238,36 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-editorial {
   --vs-c2: #A9CF87;
   --vs-c3: #E6BE6E;
   --vs-c4: #9CC0E6;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-swiss {
+  --vs-glow: #FF6A5E;
+  --vs-c1: #FF5A4E;
+  --vs-c2: #F2F2F2;
+  --vs-c3: #6FA8F0;
+  --vs-c4: #FFC94D;
+  --vs-slab-bg: #161616;
+  --vs-card-bg: rgba(0, 0, 0, 0.4);
+  --vs-card-border: #E6E6E6;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-synthwave {
+  --vs-glow: #FF4FD8;
+  --vs-c1: #FF4FD8;
+  --vs-c2: #B48CFF;
+  --vs-c3: #22E1FF;
+  --vs-c4: #FFB347;
+  --vs-slab-bg: #160A30;
+  --vs-card-bg: rgba(13, 6, 32, 0.6);
+  --vs-card-border: #4B2A7A;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-deco {
+  --vs-glow: #E3C06B;
+  --vs-c1: #8FA8E0;
+  --vs-c2: #E3C06B;
+  --vs-c3: #5FC4A0;
+  --vs-c4: #E07A8A;
+  --vs-slab-bg: #141922;
+  --vs-card-bg: rgba(12, 15, 21, 0.55);
+  --vs-card-border: #6B5A2E;
 }
 
 .exhibition-hero {
@@ -835,6 +942,47 @@ body[data-appearance="dark"] :is(html.has-ambient-effects, .exhibition-wrap.has-
   opacity: 0.2;
   -webkit-mask: var(--motif-ambient-sunlight) no-repeat center / cover;
   mask: var(--motif-ambient-sunlight) no-repeat center / cover;
+}
+
+/* Swiss スタイル: 揺らぎの代わりに、版面の列を示す細い罫と左上の赤い帯（DTP-003） */
+:is(html.has-ambient-effects .vs-theme-swiss, .exhibition-wrap.vs-theme-swiss.has-ambient-effects) .exhibition-slab {
+  background-image:
+    linear-gradient(to right, var(--vs-c1) 0 56px, transparent 56px),
+    linear-gradient(to right, color-mix(in oklab, var(--vs-c2) 5%, transparent) 1px, transparent 1px);
+  background-size: 100% 6px, calc(100% / 6) 100%;
+  background-repeat: no-repeat, repeat;
+}
+:is(html.has-ambient-effects .vs-theme-swiss, .exhibition-wrap.vs-theme-swiss.has-ambient-effects) .exhibition-slab::before {
+  display: none;
+}
+
+/* Synthwave スタイル: 下端の地平線から奥へ伸びるネオンのグリッドと、上端の夕焼けのにじみ（DTP-003） */
+:is(html.has-ambient-effects .vs-theme-synthwave, .exhibition-wrap.vs-theme-synthwave.has-ambient-effects) .exhibition-slab {
+  background-image:
+    radial-gradient(60% 55% at 50% 0%, color-mix(in oklab, var(--vs-c1) 12%, transparent), transparent 72%),
+    radial-gradient(50% 50% at 100% 100%, color-mix(in oklab, var(--vs-c3) 10%, transparent), transparent 70%);
+}
+:is(html.has-ambient-effects .vs-theme-synthwave, .exhibition-wrap.vs-theme-synthwave.has-ambient-effects) .exhibition-slab::before {
+  inset: auto 0 0 0;
+  height: 38%;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 17px, var(--vs-c1) 17px 18px),
+    repeating-linear-gradient(to right, transparent 0 39px, var(--vs-c2) 39px 40px);
+  opacity: 0.1;
+  -webkit-mask: linear-gradient(to bottom, transparent, black 70%);
+  mask: linear-gradient(to bottom, transparent, black 70%);
+}
+
+/* Deco スタイル: 上端の中央から開く金の扇（サンバースト）を薄く敷く（DTP-003） */
+:is(html.has-ambient-effects .vs-theme-deco, .exhibition-wrap.vs-theme-deco.has-ambient-effects) .exhibition-slab {
+  background-image:
+    radial-gradient(55% 45% at 50% 0%, color-mix(in oklab, var(--vs-c2) 12%, transparent), transparent 75%);
+}
+:is(html.has-ambient-effects .vs-theme-deco, .exhibition-wrap.vs-theme-deco.has-ambient-effects) .exhibition-slab::before {
+  background: repeating-conic-gradient(from 90deg at 50% 0%, var(--vs-c2) 0deg 2deg, transparent 2deg 10deg);
+  opacity: 0.1;
+  -webkit-mask: radial-gradient(70% 80% at 50% 0%, black, transparent 75%);
+  mask: radial-gradient(70% 80% at 50% 0%, black, transparent 75%);
 }
 
 /* 3. ステートメント型（blockquote.vs-quote）: 静的な半透明風の塗りと光だまり（#252, AST-135, AST-140） */

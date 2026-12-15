@@ -201,7 +201,10 @@ const VTPL_COLORS = {
   shapes: ['#E29578', '#EBB453', '#6CC4C9', '#9CCB86'],
   cards: ['#E29578', '#E6B34B', '#A3B4E4', '#6DB1B4'],
   circles: ['#D45D53', '#7EA6BF', '#ECB674', '#7D9763'],
-  editorial: ['#D68C8C', '#8FA876', '#C9A66B', '#8FA3B8']
+  editorial: ['#D68C8C', '#8FA876', '#C9A66B', '#8FA3B8'],
+  swiss: ['#D52B1E', '#1A1A1A', '#2F6DB5', '#D9A21F'],
+  synthwave: ['#D6249F', '#7B2FF7', '#0E8FB0', '#F2702A'],
+  deco: ['#1B2A4A', '#B08D3C', '#1F5C4A', '#8A2F3E']
 };
 
 async function testVisualTemplates(browser) {
@@ -432,9 +435,9 @@ async function testVisualTemplates(browser) {
       }
     }
   }
-  record('TC-VISUAL-016', colorRows.length === 4 && colorRows.every(r => r.ok), JSON.stringify(colorRows));
+  record('TC-VISUAL-016', colorRows.length === VISUAL_STYLES.length && colorRows.every(r => r.ok), JSON.stringify(colorRows));
   const legFailed = legRows.filter(r => !r.ok);
-  record('TC-VISUAL-017', legRows.length === 8 && legFailed.length === 0, JSON.stringify(legFailed.length ? legFailed : legRows.map(r => ({ tag: r.tag, stepNum: r.stepNum, cite: r.cite }))));
+  record('TC-VISUAL-017', legRows.length === VISUAL_STYLES.length * 2 && legFailed.length === 0, JSON.stringify(legFailed.length ? legFailed : legRows.map(r => ({ tag: r.tag, stepNum: r.stepNum, cite: r.cite }))));
 
   // TC-VISUAL-011 判定の境界（スタイル・外観は最後のまま）
   await page.evaluate(md => {

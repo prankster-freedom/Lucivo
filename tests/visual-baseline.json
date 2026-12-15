@@ -4015,6 +4015,3018 @@
       }
     }
   },
+  "canvas-swiss-light": {
+    "hero": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_03": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        },
+        {
+          "x": 436,
+          "y": 376,
+          "w": 383,
+          "h": 249
+        },
+        {
+          "x": 834,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          26,
+          26,
+          26,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 339,
+          "y": 324,
+          "w": 282,
+          "h": 353
+        },
+        {
+          "x": 637,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 932,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          26,
+          26,
+          26,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 342,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 637,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 932,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_10": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_12": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "th": {
+        "borderBottom": [
+          213,
+          43,
+          30,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_14": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 337,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 440,
+          "y": 337,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 834,
+          "y": 337,
+          "w": 373,
+          "h": 290
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          26,
+          26,
+          26,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        },
+        {
+          "x": 637,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          253,
+          209
+        ],
+        "borderTop": [
+          26,
+          26,
+          26,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_17": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    }
+  },
+  "canvas-swiss-dark": {
+    "hero": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_03": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        },
+        {
+          "x": 436,
+          "y": 376,
+          "w": 383,
+          "h": 249
+        },
+        {
+          "x": 834,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          0,
+          0,
+          0,
+          102
+        ],
+        "borderTop": [
+          230,
+          230,
+          230,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 339,
+          "y": 324,
+          "w": 282,
+          "h": 353
+        },
+        {
+          "x": 637,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 932,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          0,
+          0,
+          0,
+          102
+        ],
+        "borderTop": [
+          230,
+          230,
+          230,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 342,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 637,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 932,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_10": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_12": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "th": {
+        "borderBottom": [
+          51,
+          65,
+          85,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_14": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 337,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 440,
+          "y": 337,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 834,
+          "y": 337,
+          "w": 373,
+          "h": 290
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          0,
+          0,
+          0,
+          102
+        ],
+        "borderTop": [
+          230,
+          230,
+          230,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        },
+        {
+          "x": 637,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          0,
+          0,
+          0,
+          84
+        ],
+        "borderTop": [
+          230,
+          230,
+          230,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_17": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    }
+  },
+  "canvas-synthwave-light": {
+    "hero": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_03": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        },
+        {
+          "x": 436,
+          "y": 376,
+          "w": 383,
+          "h": 249
+        },
+        {
+          "x": 834,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          228,
+          204,
+          247,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 339,
+          "y": 324,
+          "w": 282,
+          "h": 353
+        },
+        {
+          "x": 637,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 932,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          228,
+          204,
+          247,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 342,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 637,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 932,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_10": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_12": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "th": {
+        "borderBottom": [
+          214,
+          36,
+          159,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_14": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 336,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 440,
+          "y": 336,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 834,
+          "y": 336,
+          "w": 373,
+          "h": 290
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          228,
+          204,
+          247,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        },
+        {
+          "x": 637,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          253,
+          209
+        ],
+        "borderTop": [
+          228,
+          204,
+          247,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_17": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    }
+  },
+  "canvas-synthwave-dark": {
+    "hero": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_03": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        },
+        {
+          "x": 436,
+          "y": 376,
+          "w": 383,
+          "h": 249
+        },
+        {
+          "x": 834,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          13,
+          7,
+          32,
+          153
+        ],
+        "borderTop": [
+          75,
+          42,
+          122,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 339,
+          "y": 324,
+          "w": 282,
+          "h": 353
+        },
+        {
+          "x": 637,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 932,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          13,
+          7,
+          32,
+          153
+        ],
+        "borderTop": [
+          75,
+          42,
+          122,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 342,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 637,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 932,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_10": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_12": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "th": {
+        "borderBottom": [
+          51,
+          65,
+          85,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_14": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 336,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 440,
+          "y": 336,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 834,
+          "y": 336,
+          "w": 373,
+          "h": 290
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          13,
+          7,
+          32,
+          153
+        ],
+        "borderTop": [
+          75,
+          42,
+          122,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        },
+        {
+          "x": 637,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          12,
+          6,
+          33,
+          125
+        ],
+        "borderTop": [
+          75,
+          42,
+          122,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_17": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    }
+  },
+  "canvas-deco-light": {
+    "hero": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_03": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        },
+        {
+          "x": 436,
+          "y": 376,
+          "w": 383,
+          "h": 249
+        },
+        {
+          "x": 834,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          251,
+          246,
+          234,
+          255
+        ],
+        "borderTop": [
+          216,
+          196,
+          142,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 339,
+          "y": 324,
+          "w": 282,
+          "h": 353
+        },
+        {
+          "x": 637,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 932,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          251,
+          246,
+          234,
+          255
+        ],
+        "borderTop": [
+          216,
+          196,
+          142,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 342,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 637,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 932,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_10": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_12": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "th": {
+        "borderBottom": [
+          27,
+          42,
+          74,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_14": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 358,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 440,
+          "y": 358,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 834,
+          "y": 358,
+          "w": 373,
+          "h": 290
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          251,
+          246,
+          234,
+          255
+        ],
+        "borderTop": [
+          216,
+          196,
+          142,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        },
+        {
+          "x": 637,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          251,
+          246,
+          234,
+          209
+        ],
+        "borderTop": [
+          216,
+          196,
+          142,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_17": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    }
+  },
+  "canvas-deco-dark": {
+    "hero": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_03": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        },
+        {
+          "x": 436,
+          "y": 376,
+          "w": 383,
+          "h": 249
+        },
+        {
+          "x": 834,
+          "y": 379,
+          "w": 373,
+          "h": 243
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          13,
+          15,
+          22,
+          140
+        ],
+        "borderTop": [
+          107,
+          90,
+          46,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 339,
+          "y": 324,
+          "w": 282,
+          "h": 353
+        },
+        {
+          "x": 637,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        },
+        {
+          "x": 932,
+          "y": 328,
+          "w": 275,
+          "h": 344
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          13,
+          15,
+          22,
+          140
+        ],
+        "borderTop": [
+          107,
+          90,
+          46,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 342,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 637,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        },
+        {
+          "x": 932,
+          "y": 372,
+          "w": 275,
+          "h": 222
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_10": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_12": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "th": {
+        "borderBottom": [
+          51,
+          65,
+          85,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_14": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 358,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 440,
+          "y": 358,
+          "w": 373,
+          "h": 290
+        },
+        {
+          "x": 834,
+          "y": 358,
+          "w": 373,
+          "h": 290
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          13,
+          15,
+          22,
+          140
+        ],
+        "borderTop": [
+          107,
+          90,
+          46,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 47,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        },
+        {
+          "x": 637,
+          "y": 398,
+          "w": 570,
+          "h": 205
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          11,
+          16,
+          20,
+          115
+        ],
+        "borderTop": [
+          107,
+          90,
+          46,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_17": {
+      "w": 1254,
+      "h": 784,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    }
+  },
   "split-shapes-light": {
     "hero": {
       "w": 754,
@@ -8015,6 +11027,3018 @@
         22,
         31,
         48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    }
+  },
+  "split-swiss-light": {
+    "hero": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_03": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        },
+        {
+          "x": 262,
+          "y": 226,
+          "w": 230,
+          "h": 149
+        },
+        {
+          "x": 501,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          26,
+          26,
+          26,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 204,
+          "y": 195,
+          "w": 169,
+          "h": 212
+        },
+        {
+          "x": 383,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 561,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          26,
+          26,
+          26,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 206,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 383,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 561,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_10": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_12": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "th": {
+        "borderBottom": [
+          213,
+          43,
+          30,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_14": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 203,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 265,
+          "y": 203,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 501,
+          "y": 203,
+          "w": 224,
+          "h": 174
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          26,
+          26,
+          26,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        },
+        {
+          "x": 383,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          253,
+          209
+        ],
+        "borderTop": [
+          26,
+          26,
+          26,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_17": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    }
+  },
+  "split-swiss-dark": {
+    "hero": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_03": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        },
+        {
+          "x": 262,
+          "y": 226,
+          "w": 230,
+          "h": 149
+        },
+        {
+          "x": 501,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          0,
+          0,
+          0,
+          102
+        ],
+        "borderTop": [
+          230,
+          230,
+          230,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 204,
+          "y": 195,
+          "w": 169,
+          "h": 212
+        },
+        {
+          "x": 383,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 561,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          0,
+          0,
+          0,
+          102
+        ],
+        "borderTop": [
+          230,
+          230,
+          230,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 206,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 383,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 561,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_10": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_12": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "th": {
+        "borderBottom": [
+          51,
+          65,
+          85,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_14": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 203,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 265,
+          "y": 203,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 501,
+          "y": 203,
+          "w": 224,
+          "h": 174
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          0,
+          0,
+          0,
+          102
+        ],
+        "borderTop": [
+          230,
+          230,
+          230,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        },
+        {
+          "x": 383,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          0,
+          0,
+          0,
+          84
+        ],
+        "borderTop": [
+          230,
+          230,
+          230,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_17": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        22,
+        22,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    }
+  },
+  "split-synthwave-light": {
+    "hero": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_03": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        },
+        {
+          "x": 262,
+          "y": 226,
+          "w": 230,
+          "h": 149
+        },
+        {
+          "x": 501,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          228,
+          204,
+          247,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 204,
+          "y": 195,
+          "w": 169,
+          "h": 212
+        },
+        {
+          "x": 383,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 561,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          228,
+          204,
+          247,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 206,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 383,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 561,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_10": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_12": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "th": {
+        "borderBottom": [
+          214,
+          36,
+          159,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_14": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 202,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 265,
+          "y": 202,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 501,
+          "y": 202,
+          "w": 224,
+          "h": 174
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "borderTop": [
+          228,
+          204,
+          247,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        },
+        {
+          "x": 383,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          248,
+          250,
+          253,
+          209
+        ],
+        "borderTop": [
+          228,
+          204,
+          247,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_17": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    }
+  },
+  "split-synthwave-dark": {
+    "hero": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_03": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        },
+        {
+          "x": 262,
+          "y": 226,
+          "w": 230,
+          "h": 149
+        },
+        {
+          "x": 501,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          13,
+          7,
+          32,
+          153
+        ],
+        "borderTop": [
+          75,
+          42,
+          122,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 204,
+          "y": 195,
+          "w": 169,
+          "h": 212
+        },
+        {
+          "x": 383,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 561,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          13,
+          7,
+          32,
+          153
+        ],
+        "borderTop": [
+          75,
+          42,
+          122,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 206,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 383,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 561,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_10": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_12": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "th": {
+        "borderBottom": [
+          51,
+          65,
+          85,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_14": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 202,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 265,
+          "y": 202,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 501,
+          "y": 202,
+          "w": 224,
+          "h": 174
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          13,
+          7,
+          32,
+          153
+        ],
+        "borderTop": [
+          75,
+          42,
+          122,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        },
+        {
+          "x": 383,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      },
+      "card": {
+        "bg": [
+          12,
+          6,
+          33,
+          125
+        ],
+        "borderTop": [
+          75,
+          42,
+          122,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    },
+    "STAGE_17": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        22,
+        10,
+        48,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "800"
+      }
+    }
+  },
+  "split-deco-light": {
+    "hero": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_03": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        },
+        {
+          "x": 262,
+          "y": 226,
+          "w": 230,
+          "h": 149
+        },
+        {
+          "x": 501,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          251,
+          246,
+          234,
+          255
+        ],
+        "borderTop": [
+          216,
+          196,
+          142,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 204,
+          "y": 195,
+          "w": 169,
+          "h": 212
+        },
+        {
+          "x": 383,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 561,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          251,
+          246,
+          234,
+          255
+        ],
+        "borderTop": [
+          216,
+          196,
+          142,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 206,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 383,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 561,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_10": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_12": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "th": {
+        "borderBottom": [
+          27,
+          42,
+          74,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_14": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 215,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 265,
+          "y": 215,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 501,
+          "y": 215,
+          "w": 224,
+          "h": 174
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          251,
+          246,
+          234,
+          255
+        ],
+        "borderTop": [
+          216,
+          196,
+          142,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        },
+        {
+          "x": 383,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        }
+      ],
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          251,
+          246,
+          234,
+          209
+        ],
+        "borderTop": [
+          216,
+          196,
+          142,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_17": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        255,
+        253,
+        247,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          15,
+          23,
+          42,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    }
+  },
+  "split-deco-dark": {
+    "hero": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 38,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_01": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_03": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        },
+        {
+          "x": 262,
+          "y": 226,
+          "w": 230,
+          "h": 149
+        },
+        {
+          "x": 501,
+          "y": 228,
+          "w": 224,
+          "h": 146
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          13,
+          15,
+          22,
+          140
+        ],
+        "borderTop": [
+          107,
+          90,
+          46,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_04": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 204,
+          "y": 195,
+          "w": 169,
+          "h": 212
+        },
+        {
+          "x": 383,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        },
+        {
+          "x": 561,
+          "y": 197,
+          "w": 165,
+          "h": 207
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          13,
+          15,
+          22,
+          140
+        ],
+        "borderTop": [
+          107,
+          90,
+          46,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_06": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        4
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 206,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 383,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        },
+        {
+          "x": 561,
+          "y": 224,
+          "w": 165,
+          "h": 133
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_08": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "hasMask": true
+    },
+    "STAGE_09": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_10": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_12": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "th": {
+        "borderBottom": [
+          51,
+          65,
+          85,
+          255
+        ]
+      }
+    },
+    "STAGE_13": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_14": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        3
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 215,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 265,
+          "y": 215,
+          "w": 224,
+          "h": 174
+        },
+        {
+          "x": 501,
+          "y": 215,
+          "w": 224,
+          "h": 174
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          13,
+          15,
+          22,
+          140
+        ],
+        "borderTop": [
+          107,
+          90,
+          46,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_15": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "rowCounts": [
+        2
+      ],
+      "items": [
+        {
+          "x": 28,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        },
+        {
+          "x": 383,
+          "y": 239,
+          "w": 343,
+          "h": 123
+        }
+      ],
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      },
+      "card": {
+        "bg": [
+          11,
+          16,
+          20,
+          115
+        ],
+        "borderTop": [
+          107,
+          90,
+          46,
+          255
+        ]
+      },
+      "hasMask": true
+    },
+    "STAGE_16": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
+        255
+      ],
+      "overflowCount": 0,
+      "overlapCount": 0,
+      "heading": {
+        "color": [
+          248,
+          250,
+          252,
+          255
+        ],
+        "fontSize": 23,
+        "fontWeight": "700"
+      }
+    },
+    "STAGE_17": {
+      "w": 754,
+      "h": 471,
+      "bg": [
+        20,
+        25,
+        34,
         255
       ],
       "overflowCount": 0,

@@ -31,6 +31,46 @@
   background-repeat: repeat !important;
 }
 
+/* Style 5: スイス・グリッド（DTP-003）。白地に細い列の罫。角は丸めない */
+.infographic-bg-swiss {
+  background-color: #FFFFFF !important;
+  background-image:
+    linear-gradient(to right, rgba(26, 26, 26, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(26, 26, 26, 0.04) 1px, transparent 1px) !important;
+  background-size: 64px 100%, 100% 32px !important;
+}
+
+/* Style 6: ネオン・ホライズン（シンセウェイヴ、DTP-003）。夕暮れの空と、下に向かって広がる地平線のグリッド */
+.infographic-bg-synthwave {
+  background-color: #F7EEFF !important;
+  background-image:
+    linear-gradient(to bottom, transparent 62%, rgba(214, 36, 159, 0.16) 62.2%, transparent 62.8%),
+    repeating-linear-gradient(to bottom, transparent 0 22px, rgba(214, 36, 159, 0.1) 22px 23px),
+    repeating-linear-gradient(to right, transparent 0 46px, rgba(123, 47, 247, 0.08) 46px 47px),
+    linear-gradient(180deg, #FFE9F6 0%, #F3E6FF 55%, #E6F6FB 100%) !important;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
+}
+
+/* Style 7: アールデコ・ゴールド（DTP-003）。アイボリーの地に、上端の中央から開く金の扇（サンバースト） */
+.infographic-bg-deco {
+  background-color: #FBF7EE !important;
+  background-image:
+    repeating-conic-gradient(from 90deg at 50% 0%, rgba(176, 141, 60, 0.06) 0deg 3deg, transparent 3deg 12deg),
+    linear-gradient(180deg, #FFFDF7 0%, #F7F0DF 100%) !important;
+  background-size: 100% 100%, 100% 100% !important;
+}
+
+/* スイス・グリッド／ネオン・ホライズン／アールデコ・ゴールド選択時のステージ地 */
+#visual-stage-container:has(.vs-theme-swiss) {
+  background: #EFEFEC;
+}
+#visual-stage-container:has(.vs-theme-synthwave) {
+  background: linear-gradient(180deg, #F4E8FF 0%, #FCE7F3 100%);
+}
+#visual-stage-container:has(.vs-theme-deco) {
+  background-color: #EFE8D8;
+}
+
 /* Editorial スタイル選択時のステージ地（紙の誌面テクスチャ） */
 #visual-stage-container:has(.vs-theme-editorial) {
   background-color: #EDE9DF;
@@ -62,6 +102,35 @@ body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-editorial) {
   background-color: #17140F;
   background-image: var(--paper-grain-dark);
   background-repeat: repeat;
+}
+body[data-appearance="dark"] .infographic-bg-swiss {
+  background-color: #161616 !important;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px) !important;
+}
+body[data-appearance="dark"] .infographic-bg-synthwave {
+  background-color: #0D0620 !important;
+  background-image:
+    linear-gradient(to bottom, transparent 62%, rgba(255, 79, 216, 0.45) 62.2%, transparent 62.8%),
+    repeating-linear-gradient(to bottom, transparent 0 22px, rgba(255, 79, 216, 0.16) 22px 23px),
+    repeating-linear-gradient(to right, transparent 0 46px, rgba(34, 225, 255, 0.1) 46px 47px),
+    linear-gradient(180deg, #120833 0%, #2A0E4A 62%, #0D0620 100%) !important;
+}
+body[data-appearance="dark"] .infographic-bg-deco {
+  background-color: #12161F !important;
+  background-image:
+    repeating-conic-gradient(from 90deg at 50% 0%, rgba(227, 192, 107, 0.07) 0deg 3deg, transparent 3deg 12deg),
+    linear-gradient(180deg, #161B26 0%, #0F131B 100%) !important;
+}
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-swiss) {
+  background: #0E0E0E;
+}
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-synthwave) {
+  background: linear-gradient(180deg, #0B0420 0%, #1A0838 100%);
+}
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-deco) {
+  background-color: #0C0F15;
 }
 
 /* カスタムトーン選択時: 図カード背景（.infographic-bg-*）をトーンの配色トークンへ追従させる（#311） */
@@ -109,6 +178,24 @@ body[data-appearance="dark"] .exhibition-wrap.has-custom-tone .infographic-bg-ed
 }
 #visual-stage-container:has(.exhibition-wrap.has-custom-tone.vs-theme-editorial) {
   background-color: var(--vs-stage-bg);
+}
+#visual-stage-container:has(.exhibition-wrap.has-custom-tone:is(.vs-theme-swiss, .vs-theme-synthwave, .vs-theme-deco)) {
+  background: var(--vs-stage-bg);
+}
+/* カスタムトーン選択時: 新しい 3 スタイルも、地の模様（罫・グリッド・扇）は残したまま色をトーンへ追従させる */
+.exhibition-wrap.has-custom-tone .infographic-bg-swiss {
+  background-color: var(--vs-card-bg) !important;
+}
+.exhibition-wrap.has-custom-tone .infographic-bg-synthwave {
+  background-color: var(--vs-slab-bg) !important;
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 22px, color-mix(in oklab, var(--vs-c1) 14%, transparent) 22px 23px),
+    repeating-linear-gradient(to right, transparent 0 46px, color-mix(in oklab, var(--vs-c2) 10%, transparent) 46px 47px),
+    linear-gradient(180deg, color-mix(in oklab, var(--vs-c1) 14%, var(--vs-slab-bg)) 0%, var(--vs-slab-bg) 100%) !important;
+}
+.exhibition-wrap.has-custom-tone .infographic-bg-deco {
+  background-color: var(--vs-card-bg) !important;
+  background-image: repeating-conic-gradient(from 90deg at 50% 0%, color-mix(in oklab, var(--vs-c2) 12%, transparent) 0deg 3deg, transparent 3deg 12deg) !important;
 }
 .exhibition-wrap.has-custom-tone .exhibition-diagram-header {
   background: color-mix(in oklab, var(--vs-card-bg) 88%, transparent);

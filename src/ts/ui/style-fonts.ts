@@ -25,6 +25,13 @@ const STYLE_FONT_SPECS: Record<string, StyleFontSpec> = {
     family: 'Noto Serif JP',
     weight: '700',
     htmlClass: 'has-style-font-editorial'
+  },
+  // アール・デコは editorial と同じ明朝の書体ファイルを使う（字間を広げて格調を出す）
+  deco: {
+    cssHref: './vendor/style-fonts/editorial.css',
+    family: 'Noto Serif JP',
+    weight: '700',
+    htmlClass: 'has-style-font-deco'
   }
 };
 
