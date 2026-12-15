@@ -23,7 +23,7 @@
 | 1 | graphic-historical（バウハウス、アール・デコ、アール・ヌーヴォー、ポップアート、メンフィス。ロシア構成主義はユーザー指示でスキルから削除済み） | 完了（canary の履歴整理後は Lucivo `acad9d2`・kumie `da9c674` の「visual-design-style-director スキルを追加する」1 コミットに統合済み。knowledge-intake の改定は別コミット） |
 | 2 | digital-ui（14 スタイル） | 完了（Lucivo `b83c94e`・kumie `a5de322` を各 `canary` へ push 済み。JXL 36 枚＋SVG 6 枚＝42 枚、`digital-ui.md` に代表事例を追加） |
 | 3 | trend-minimal（9 スタイル） | 完了（Lucivo `d3edbed`・kumie `2dd43ab` を各 `canary` へ push 済み。JXL 24 枚＋SVG 3 枚＝27 枚。うち PD の実作品 2 枚・PD 写真を使ったもの 4 枚。`trend-minimal.md` に代表事例を追加） |
-| 4 | aesthetics-dark-cultural（7 スタイル） | 未着手 |
+| 4 | aesthetics-dark-cultural（7 スタイル） | 完了（Lucivo `3b35600`・kumie `ae48f02` を各 `canary` へ push 済み、両方の Canary Release 成功。JXL 21 枚、旧 SVG 7 枚を削除。うち PD の実作品 5 枚・PD 写真を加工したもの 1 枚。`aesthetics-dark-cultural.md` に代表事例を追加）。**全 4 カテゴリ完了** |
 
 ## 1 カテゴリの手順
 
@@ -66,12 +66,21 @@
 - **規則の確認**: canary の `AGENTS.md` が更新され、手順は `work-planning` スキルへ移っていた。リポジトリ内のファイルを Python・`node -e` の文字列埋め込みで書き換えない（Lucivo `AGENTS.repo.md` 3 章）。今回の Python・Node による書き換えはスクラッチ（リポジトリ外）の作画スクリプトだけ。
 - **作画スクリプト**: スクラッチにあり、リポジトリには入れていない（会話が変わると残らない）。段 4 は段 1〜3 の書き方（上記）を参考に作り直す。
 
+## 段 4 で分かったこと（今後の見直しで使う）
+
+- **PD 素材**: シカゴ美術館 API で広重（`hiroshige`）・カサット（`cassatt`）・レンブラント（`scholar study`・`candlelight`）・モネ／シャルダン（`flower garden cottage`・`kitchen still life bread`）が `is_public_domain: true` で見つかった。縦長の版画は切り抜かず、640×400 に収める（縦 400）。米国議会図書館は検索 API が遅く 120 秒で止まることがあり、候補の `item/<id>/?fo=json` を直接引くほうが速い。NASA 画像（`images-api.nasa.gov`）は届くが人物が写るため見送り、カセット・フューチャリズムはオリジナルにした。
+- **写真の加工**: 明るい閲覧室の写真を、彩度・明度を下げて赤寄りにし、楕円のビネットで周辺を落としてダーク・アカデミアの色調にした（「元の写真」と出典を明記）。
+- **作画の不具合**: Playwright の `setContent` を同じページで繰り返すと、前のページの `let` が残って「already declared」で JS が止まる。スクリプトを即時関数で包む（`pageerror` を拾って確かめる）。
+- **点検で直した例**: 浮世絵風の松の葉が円盤に見える（扇形の針葉の線を刷る形にする）、いすの列が奥に詰まって潰れる（奥行きの間隔を広げる）。
+- **事実の裏取り**: 確認できたのは Bethke「Cyberpunk」（1980 年執筆・1983 年発表）、シンセウェイヴの起源（2000 年代半ば〜後半のフランス）・『ドライヴ』（2011）・アウトランの由来、コテージコアの呼び名（2018 年 Tumblr、2020 年に流行）、The Backrooms（2019 年 5 月の 4chan）、ダーク・アカデミア（2015 年ごろ Tumblr。年は資料で揺れる）、ジャポニスムの呼び名（ビュルティ、1872 年）とカサットの 1890 年の浮世絵展。カセット・フューチャリズムの命名者は検証できず、定義にその旨を書いた。
+
 ## 未解決（ユーザー判断待ち）
 
 - なし。コミッターが `Claude` になっていた `canary` のコミット（依存更新 `480e3b5` と段 1 の 2 コミット）は、ユーザーの指示でユーザー名義に作り直し、`canary` を `46ee086` へ force push した（ツリーは変更前と一致）。`origin/main..origin/canary` のコミッターはすべてユーザー名義。再発防止として、両リポジトリのローカル設定（`user.name`・`user.email`）をユーザー名義にした。
 
 ## 再開時の注意
 
-- 作業ブランチ: `canary` から分岐（段 3 は `claude/peaceful-cori-n35341`。会話ごとに指定のブランチ名で `origin/canary` から作り直す）。開始時に `git fetch origin canary` し、`canary` に新しいコミットがあればその上で作業する。
+- 全カテゴリ完了。再開するのは見本・定義の見直しや追加スタイルがあるときだけ。
+- 作業ブランチ: `canary` から分岐（段 4 は `claude/busy-hypatia-nycwiq`。会話ごとに指定のブランチ名で `origin/canary` から作り直す）。開始時に `git fetch origin canary` し、`canary` に新しいコミットがあればその上で作業する。
 - コミット前に `git config user.name` がユーザー名義かを確かめる（コミッターも含む）。
 - 本ファイルは orphan ブランチ `agent-notes/visual-design-samples`（Lucivo）にある。
