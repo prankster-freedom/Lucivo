@@ -1,10 +1,11 @@
 name: Canary Release
 # Canary の配布物を 1 回のビルドでまとめて作る（ARC-DELIVERY-016、FR-WORKSPACE-015）。
-# 規則: release スキルの versioning.md・「リリースの標準構成」（ひな形 canary-release.yml）。
+# 規則: release スキルの versioning.md・「リリースの標準構成」（ひな形 canary-release.yml）および AGENTS.repo.md 4 章。
 # - 版は X.Y.P（X.Y は main の正式版、P はビルド日時 JST の YYMMDDttt。tools/version.cjs）、表示は X.Y.P-canary (build id: <run_id>)
-# - スタンドアロン版 Lucivo-canary-vX.Y.P.zip と VS Code 拡張版 Lucivo-canary-vscode-vX.Y.P.vsix（拡張 ID lucivo-canary）を
-#   GitHub Release のプレリリース lucivo-canary に置く（作るたびに作り直し、「Latest」にしない）
-# - テスト用 URL（/preview/）の Web 版を同じビルドで作ってアーティファクト lucivo-web-canary に置き、deploy.yml が使い回す
+# - 既定ではテスト用 URL（/preview/）の Web 版（アーティファクト lucivo-web-canary → deploy.yml が使い回す）と
+#   スタンドアロン版 Lucivo-canary-vX.Y.P.zip（GitHub Release のプレリリース）のみをビルド・公開する
+# - VS Code 拡張版 Lucivo-canary-vscode-vX.Y.P.vsix（拡張 ID lucivo-canary）とストア公開は、
+#   workflow_dispatch で publish_vscode=true を指定したときのみ行う
 # - canary への push のほか、正式版の公開（Release の完了）の後にも main から作り、Canary の利用者を正式版の内容に追いつかせる
 on:
   push:
@@ -13,6 +14,12 @@ on:
     workflows: [ "Release" ]
     types: [ completed ]
   workflow_dispatch:
+    inputs:
+      publish_vscode:
+        description: "VS Code 拡張版（Lucivo Canary）もビルド・公開する"
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: write
   actions: read
@@ -35,17 +42,24 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         EVENT_NAME: ${{ github.event_name }}
         RELEASE_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || '' }}
+        PUBLISH_VSCODE: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_vscode || false }}
       run: |
         if [ "$EVENT_NAME" = "workflow_run" ]; then
           STEP_RES="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RELEASE_RUN_ID}/jobs" \
             --jq '[.jobs[].steps[] | select(.name == "Create tag and GitHub Release")][0].conclusion // empty')"
           if [ "$STEP_RES" != "success" ]; then
             echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "publish_vscode=false" >> "$GITHUB_OUTPUT"
             echo "Release（run ${RELEASE_RUN_ID}）で新規リリースが作られていないため（conclusion=${STEP_RES:-none}）、Canary を作り直しません。"
             exit 0
           fi
         fi
         echo "should_run=true" >> "$GITHUB_OUTPUT"
+        if [ "$PUBLISH_VSCODE" = "true" ]; then
+          echo "publish_vscode=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "publish_vscode=false" >> "$GITHUB_OUTPUT"
+        fi
     - uses: actions/checkout@v7.0.1
       if: steps.gate.outputs.should_run == 'true'
       with:
@@ -89,22 +103,30 @@ jobs:
         LUCIVO_VERSION_OVERRIDE: ${{ steps.v.outputs.label }}
         VERSION: ${{ steps.v.outputs.version }}
         SHA: ${{ steps.v.outputs.sha }}
+        PUBLISH_VSCODE: ${{ steps.gate.outputs.publish_vscode }}
       run: |
         npm ci
-        # スタンドアロン版（dist/）・テスト用 URL の Web 版（public/）・VS Code 拡張版を、同じ版の表記でビルドする。
+        # スタンドアロン版（dist/）・テスト用 URL の Web 版（public/）を、同じ版の表記でビルドする。
+        # VS Code 拡張版は publish_vscode=true 指定時のみビルドする。
         # サンプルの参照先はビルドしたコミットにする（canary が main へ統合されて消えても読めるように。ARC-DELIVERY-016）
         node tools/build-app.cjs --prod --channel standalone
         LUCIVO_SAMPLES_REF="$SHA" LUCIVO_PAGES_TARGET=preview node tools/build-app.cjs --prod
-        node tools/build-vscode-extension.cjs --package --canary
+        CHECK_FILES="dist/js/app.js public/js/app.js"
+        if [ "$PUBLISH_VSCODE" = "true" ]; then
+          node tools/build-vscode-extension.cjs --package --canary
+          CHECK_FILES="$CHECK_FILES vscode-extension/media/app/js/app.js"
+        fi
         # 成果物が表示する版が、埋め込んだ表記と一致することを確かめる
-        for f in dist/js/app.js public/js/app.js vscode-extension/media/app/js/app.js; do
+        for f in $CHECK_FILES; do
           grep -qF "$LUCIVO_VERSION_OVERRIDE" "$f" || { echo "::error::$f に版の表記（$LUCIVO_VERSION_OVERRIDE）がありません。"; exit 1; }
         done
         ZIP_DIR="Lucivo-canary-v${VERSION}"
         rm -rf "$RUNNER_TEMP/pkg" && mkdir -p "$RUNNER_TEMP/pkg/${ZIP_DIR}"
         cp -R dist/. "$RUNNER_TEMP/pkg/${ZIP_DIR}/"
         (cd "$RUNNER_TEMP/pkg" && zip -rq "$GITHUB_WORKSPACE/${ZIP_DIR}.zip" "${ZIP_DIR}")
-        test -f "Lucivo-canary-vscode-v${VERSION}.vsix"
+        if [ "$PUBLISH_VSCODE" = "true" ]; then
+          test -f "Lucivo-canary-vscode-v${VERSION}.vsix"
+        fi
         # Web 版（アーティファクト）にはサンプルを含めない（ARC-DELIVERY-007）
         rm -rf public/samples
     - name: Publish canary prerelease
@@ -114,12 +136,19 @@ jobs:
         VERSION: ${{ steps.v.outputs.version }}
         LABEL: ${{ steps.v.outputs.label }}
         SHA: ${{ steps.v.outputs.sha }}
+        PUBLISH_VSCODE: ${{ steps.gate.outputs.publish_vscode }}
       run: |
         TAG="lucivo-canary-v${VERSION}"
-        node tools/release-body.cjs "$VERSION" "$TAG" "${{ github.repository }}" "$RUNNER_TEMP/body.md" --canary "$LABEL" "$SHA"
         # Immutable Releases 環境では同一タグを再利用できないため、版付きタグで新規作成し、古い Canary リリースを削除して一覧を最新 1 件に保つ
-        gh release create "$TAG" "Lucivo-canary-v${VERSION}.zip" "Lucivo-canary-vscode-v${VERSION}.vsix" --target "$SHA" --prerelease --latest=false \
-          --title "Lucivo Canary ${LABEL}" --notes-file "$RUNNER_TEMP/body.md"
+        if [ "$PUBLISH_VSCODE" = "true" ]; then
+          node tools/release-body.cjs "$VERSION" "$TAG" "${{ github.repository }}" "$RUNNER_TEMP/body.md" --canary "$LABEL" "$SHA" --with-vscode
+          gh release create "$TAG" "Lucivo-canary-v${VERSION}.zip" "Lucivo-canary-vscode-v${VERSION}.vsix" --target "$SHA" --prerelease --latest=false \
+            --title "Lucivo Canary ${LABEL}" --notes-file "$RUNNER_TEMP/body.md"
+        else
+          node tools/release-body.cjs "$VERSION" "$TAG" "${{ github.repository }}" "$RUNNER_TEMP/body.md" --canary "$LABEL" "$SHA"
+          gh release create "$TAG" "Lucivo-canary-v${VERSION}.zip" --target "$SHA" --prerelease --latest=false \
+            --title "Lucivo Canary ${LABEL}" --notes-file "$RUNNER_TEMP/body.md"
+        fi
         for old_tag in $(gh release list --limit 30 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease and (.tagName == "lucivo-canary" or (.tagName | startswith("lucivo-canary-v")))) | .tagName'); do
           if [ "$old_tag" != "$TAG" ]; then
             gh release delete "$old_tag" --yes || echo "旧 Canary リリース（${old_tag}）の削除をスキップしました。"
@@ -133,15 +162,16 @@ jobs:
         name: lucivo-web-canary
         path: public/
         retention-days: 30
-    # Canary は正式版と別の拡張（lucivo-canary）として出す。版の重複や設定不備を握り潰さず顕在化させるため
-    # continue-on-error は使わず、片方が失敗しても他方を試みる（deploy.yml は前段のアーティファクト保存成功を見て起動する）
+    # Canary は正式版と別の拡張（lucivo-canary）として出す（publish_vscode=true 指定時のみ）。
+    # 版の重複や設定不備を握り潰さず顕在化させるため continue-on-error は使わず、片方が失敗しても他方を試みる
+    # （deploy.yml は前段のアーティファクト保存成功を見て起動する）
     - name: Publish Lucivo Canary to Marketplace
-      if: steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false'
+      if: steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false' && steps.gate.outputs.publish_vscode == 'true'
       env:
         VERSION: ${{ steps.v.outputs.version }}
       run: node node_modules/@vscode/vsce/vsce publish --oidc --packagePath "Lucivo-canary-vscode-v${VERSION}.vsix"
     - name: Publish Lucivo Canary to Open VSX
-      if: ${{ !cancelled() && steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false' }}
+      if: ${{ !cancelled() && steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false' && steps.gate.outputs.publish_vscode == 'true' }}
       env:
         VERSION: ${{ steps.v.outputs.version }}
       run: node node_modules/ovsx/bin/ovsx publish "Lucivo-canary-vscode-v${VERSION}.vsix" --trusted-publishing

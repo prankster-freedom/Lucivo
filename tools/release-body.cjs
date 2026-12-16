@@ -5,7 +5,7 @@
 //   正式版: node tools/release-body.cjs <版> <タグ> <owner/repo> <出力先>
 //           release-notes.md（必須）・release-notes.en.md（任意）から該当の版の節を取り出し、配布ファイルの案内を付ける。
 //           該当の版の節がなければ終了コード 1（ビルドの前に、リリースノートの書き忘れを止める）
-//   Canary: node tools/release-body.cjs <版> <タグ> <owner/repo> <出力先> --canary <表示の版> <コミット>
+//   Canary: node tools/release-body.cjs <版> <タグ> <owner/repo> <出力先> --canary <表示の版> <コミット> [--with-vscode]
 const fs = require('node:fs');
 
 const WEB_URL = 'https://prankster-freedom.github.io/Lucivo/';
@@ -62,40 +62,46 @@ function buildOfficialBody({ version, tag, repo, notesJa, notesEn }) {
   return parts.join('\n');
 }
 
-function buildCanaryBody({ version, label, sha }) {
+function buildCanaryBody({ version, label, sha, includeVscode = false }) {
   const { zip, vsix } = canaryFiles(version);
-  return [
+  const enLines = [
     '## About this build',
     '',
     `Lucivo Canary \`${label}\`, built from commit ${sha} for verification. It is replaced every time a new Canary is built. Use the official release for regular work.`,
     '',
-    `- Standalone Edition: \`${zip}\``,
-    `- VS Code extension (Lucivo Canary): \`${vsix}\`. Do not enable it together with the official extension.`,
-    `- Web Edition: ${PREVIEW_URL}`,
-    '',
-    '---',
-    '',
+    `- Standalone Edition: \`${zip}\``
+  ];
+  if (includeVscode) {
+    enLines.push(`- VS Code extension (Lucivo Canary): \`${vsix}\`. Do not enable it together with the official extension.`);
+  }
+  enLines.push(`- Web Edition: ${PREVIEW_URL}`, '');
+
+  const jaLines = [
     '## このビルドについて',
     '',
     `Lucivo Canary \`${label}\` は、コミット ${sha} から作った検証用のビルドです。新しい Canary を作るたびに置き換わります。普段の利用には正式版をお使いください。`,
     '',
-    `- スタンドアロン版: \`${zip}\``,
-    `- VS Code 拡張版（Lucivo Canary）: \`${vsix}\`。正式版の拡張と同時に有効にしないでください。`,
-    `- Web 版: ${PREVIEW_URL}`,
-    ''
-  ].join('\n');
+    `- スタンドアロン版: \`${zip}\``
+  ];
+  if (includeVscode) {
+    jaLines.push(`- VS Code 拡張版（Lucivo Canary）: \`${vsix}\`。正式版の拡張と同時に有効にしないでください。`);
+  }
+  jaLines.push(`- Web 版: ${PREVIEW_URL}`, '');
+
+  return [...enLines, '---', '', ...jaLines].join('\n');
 }
 
 function main(argv) {
   const [version, tag, repo, out] = argv;
-  if (!version || !tag || !repo || !out) throw new Error('使い方: node tools/release-body.cjs <版> <タグ> <owner/repo> <出力先> [--canary <表示の版> <コミット>]');
+  if (!version || !tag || !repo || !out) throw new Error('使い方: node tools/release-body.cjs <版> <タグ> <owner/repo> <出力先> [--canary <表示の版> <コミット> [--with-vscode]]');
   const ci = argv.indexOf('--canary');
   let body;
   if (ci >= 0) {
     const label = argv[ci + 1];
     const sha = argv[ci + 2];
     if (!label || !sha) throw new Error('--canary には表示の版とコミットを渡してください。');
-    body = buildCanaryBody({ version, label, sha });
+    const includeVscode = argv.includes('--with-vscode');
+    body = buildCanaryBody({ version, label, sha, includeVscode });
   } else {
     const notesJa = fs.readFileSync('release-notes.md', 'utf8');
     const notesEn = fs.existsSync('release-notes.en.md') ? fs.readFileSync('release-notes.en.md', 'utf8') : '';

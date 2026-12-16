@@ -64,9 +64,22 @@ const run = (script, args, opts = {}) => spawnSync(process.execPath, [path.join(
 
   const canaryBody = buildCanaryBody({ version: '1.4.261213032', label: '1.4.261213032-canary (build id: 42)', sha: 'abc1234' });
   const files = canaryFiles('1.4.261213032');
-  for (const s of ['1.4.261213032-canary (build id: 42)', 'abc1234', files.zip, files.vsix, '/preview/']) {
-    assert.ok(canaryBody.includes(s), `Canary の本文に ${s} を含む`);
+  for (const s of ['1.4.261213032-canary (build id: 42)', 'abc1234', files.zip, '/preview/']) {
+    assert.ok(canaryBody.includes(s), `Canary の本文（既定）に ${s} を含む`);
   }
+  assert.ok(!canaryBody.includes(files.vsix), 'Canary の本文（既定）には .vsix の案内を含まない');
+  const canaryBodyWithVscode = buildCanaryBody({ version: '1.4.261213032', label: '1.4.261213032-canary (build id: 42)', sha: 'abc1234', includeVscode: true });
+  for (const s of ['1.4.261213032-canary (build id: 42)', 'abc1234', files.zip, files.vsix, '/preview/']) {
+    assert.ok(canaryBodyWithVscode.includes(s), `Canary の本文（VS Code あり）に ${s} を含む`);
+  }
+  const tmpDefault = path.join(require('os').tmpdir(), 'lucivo-canary-body-default.md');
+  const tmpVscode = path.join(require('os').tmpdir(), 'lucivo-canary-body-vscode.md');
+  const cliDefault = run('release-body.cjs', ['1.4.261213032', 'lucivo-canary-v1.4.261213032', 'o/r', tmpDefault, '--canary', '1.4.261213032-canary (build id: 42)', 'abc1234']);
+  assert.strictEqual(cliDefault.status, 0, 'CLI --canary 単体は成功する');
+  assert.ok(!require('fs').readFileSync(tmpDefault, 'utf8').includes(files.vsix), 'CLI --canary 単体は .vsix を含まない');
+  const cliVscode = run('release-body.cjs', ['1.4.261213032', 'lucivo-canary-v1.4.261213032', 'o/r', tmpVscode, '--canary', '1.4.261213032-canary (build id: 42)', 'abc1234', '--with-vscode']);
+  assert.strictEqual(cliVscode.status, 0, 'CLI --canary --with-vscode は成功する');
+  assert.ok(require('fs').readFileSync(tmpVscode, 'utf8').includes(files.vsix), 'CLI --canary --with-vscode は .vsix を含む');
   assert.strictEqual(files.zip, 'Lucivo-canary-v1.4.261213032.zip');
   assert.strictEqual(files.vsix, 'Lucivo-canary-vscode-v1.4.261213032.vsix');
 }
