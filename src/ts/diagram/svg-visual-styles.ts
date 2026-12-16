@@ -550,23 +550,62 @@ export function decorateVisualSwiss(svg, _uid) {
   paintEdges(svg, ink, '2px', { 'stroke-dasharray': 'none', 'stroke-linecap': 'square' });
 }
 
-// スタイル 6: ネオン・ホライズン（シンセウェイヴ）。夜の紺の箱にマゼンタとシアンの光る輪郭（DTP-003）
+// スタイル 6: ネオン・ホライズン（シンセウェイヴ）。鋭角ネオンベゼル箱＋上端レーザーバー＋破線ワイヤーフレーム枠（DTP-003）
 export function decorateVisualSynthwave(svg, uid) {
   const isDark = state.appearance === 'dark';
-  const neon = isDark ? ['#FF4FD8', '#22E1FF', '#B48CFF', '#FFB347'] : ['#D6249F', '#0E8FB0', '#7B2FF7', '#F2702A'];
+  const hasCustomTone = Boolean(state.tone && state.tone !== 'default');
+  const palette = getEffectiveVisualPalette('synthwave', state.appearance);
+  const neon = hasCustomTone
+    ? [palette[0], palette[2], palette[1], palette[3]]
+    : (isDark ? ['#FF4FD8', '#22E1FF', '#B48CFF', '#FFB347'] : ['#D6249F', '#0E8FB0', '#7B2FF7', '#F2702A']);
+  const nodeFill = isDark ? '#14082E' : '#1C0F3A';
   const defs = svg.querySelector('defs');
   defs?.insertAdjacentHTML('beforeend', `
     <filter id="vis-neon-glow-${uid}" x="-30%" y="-40%" width="160%" height="180%">
-      <feDropShadow dx="0" dy="0" stdDeviation="${isDark ? 4 : 3}" flood-color="${neon[0]}" flood-opacity="${isDark ? 0.75 : 0.45}" />
+      <feDropShadow dx="0" dy="0" stdDeviation="${isDark ? 4.5 : 3}" flood-color="${neon[0]}" flood-opacity="${isDark ? 0.8 : 0.45}" />
     </filter>`);
+
+  // サブグラフを角丸ゼロのネオン・ワイヤーフレーム破線枠へ
+  svg.querySelectorAll('g.cluster, g.statediagram-cluster').forEach(cluster => {
+    const outerRect = cluster.querySelector('rect.outer') || cluster.querySelector('rect');
+    if (!outerRect) return;
+    outerRect.setAttribute('rx', '0');
+    outerRect.setAttribute('ry', '0');
+    outerRect.style.setProperty('stroke', neon[1], 'important');
+    outerRect.style.setProperty('stroke-width', '1.8px', 'important');
+    outerRect.style.setProperty('stroke-dasharray', '8 4', 'important');
+  });
+
   const glowNodes = new Set<Element>();
   eachVisualNode(svg, (g, _shape, idx) => {
-    paintNodeShapes(g, '#1C0F3A', neon[idx % 2 === 0 ? 0 : 1], '2.5px', '6');
+    const accent = neon[idx % 2 === 0 ? 0 : 1];
+    const barColor = neon[idx % 2 === 0 ? 1 : 0];
+    paintNodeShapes(g, nodeFill, accent, '2.25px', '0');
     paintNodeLabels(g, '#FFFFFF', VISUAL_NODE_LABEL_WEIGHT.synthwave);
+    const rect = g.querySelector('rect.basic, rect.label-container') || g.querySelector('rect');
+    if (rect && !rect.closest('foreignObject') && !g.querySelector('line.sw-node-laser')) {
+      const x = parseFloat(rect.getAttribute('x') || '0');
+      const y = parseFloat(rect.getAttribute('y') || '0');
+      const w = parseFloat(rect.getAttribute('width') || '0');
+      if (w > 12) {
+        const laser = createSvgElement('line', {
+          class: 'sw-node-laser',
+          x1: String(x + 2),
+          y1: String(y + 3),
+          x2: String(x + w - 2),
+          y2: String(y + 3),
+          stroke: barColor,
+          'stroke-width': '2',
+          'stroke-opacity': '0.9',
+          'pointer-events': 'none'
+        });
+        rect.insertAdjacentElement('afterend', laser);
+      }
+    }
     glowNodes.add(g);
   });
   applyGroupedNodeShadow(svg, glowNodes, `url(#vis-neon-glow-${uid})`);
-  paintEdges(svg, neon[1], '2.5px', { 'stroke-dasharray': 'none', 'stroke-linecap': 'round' });
+  paintEdges(svg, neon[1], '2.5px', { 'stroke-dasharray': 'none', 'stroke-linecap': 'square' });
 }
 
 // スタイル 7: アールデコ・ゴールド。角を落とした二重額縁フレーム（内側細線）と、先頭ノードの重厚な強調（DTP-003）

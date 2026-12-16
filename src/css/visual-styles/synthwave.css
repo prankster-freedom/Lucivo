@@ -1,7 +1,304 @@
-/* Visual Design Style Pack: synthwave (ネオン・ホライズン)
- * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・アセット定義。
- * （Phase 2 で全面刷新予定）
- */
+/* ==========================================================================
+ * Visual Design Style Pack: synthwave (ネオン・ホライズン / Synthwave)
+ * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・縁取り・専用アセット定義。
+ * カラートーンを切り替えても --vs-c1〜c4 / --vs-glow / --vs-slab-bg に連動し、
+ * 斜体スピード組版・45°角切りサイバーベゼル・ネオン管ボーダー・地平線グリッド・
+ * ワイヤーフレーム連山と横縞サンセットによってパッと見でシンセウェイヴ様式と分かる個性を確立する。
+ * ========================================================================== */
+
 .exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] {
   --vs-style-pack-loaded: 1;
+  --sw-neon-1: var(--vs-c1);
+  --sw-neon-2: var(--vs-c3);
+  --sw-neon-3: var(--vs-c2);
+  --sw-glow-soft: color-mix(in oklab, var(--vs-c1) 34%, transparent);
+  --sw-glow-cyan: color-mix(in oklab, var(--vs-c3) 34%, transparent);
+  --sw-grid-line: color-mix(in oklab, var(--vs-c1) 14%, transparent);
+  --sw-scanline: color-mix(in oklab, var(--vs-c2) 5%, transparent);
+
+  /* シンセウェイヴ専用モチーフ SVG（public/assets/styles/synthwave/*.svg と同一ベクター定義） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M5 17A11 11 0 0 1 27 17H5Z' fill='black'/%3E%3Crect x='4' y='18.8' width='24' height='2' fill='black' fill-opacity='0.88'/%3E%3Crect x='6' y='22.2' width='20' height='1.6' fill='black' fill-opacity='0.72'/%3E%3Crect x='9' y='25.2' width='14' height='1.3' fill='black' fill-opacity='0.55'/%3E%3Cpath d='M1 28.5H31' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M25.5 3.5L26.3 5.7L28.5 6.5L26.3 7.3L25.5 9.5L24.7 7.3L22.5 6.5L24.7 5.7Z' fill='black'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M8 46L24 22L36 36L48 16L62 46H8Z' stroke='black' stroke-width='1.4' fill='black' fill-opacity='0.14'/%3E%3Cpath d='M24 22L28 46M48 16L44 46M16 34H56M22 26H52' stroke='black' stroke-width='0.95' stroke-opacity='0.55'/%3E%3Cpath d='M2 50H62M14 55H62' stroke='black' stroke-width='1.2' stroke-opacity='0.6'/%3E%3Cpath d='M52 4L53.2 8.2L57.5 9.5L53.2 10.8L52 15L50.8 10.8L46.5 9.5L50.8 8.2Z' fill='black' fill-opacity='0.9'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Cpath d='M18 22A14 14 0 0 1 46 22H18Z' fill='black' fill-opacity='0.88'/%3E%3Crect x='16' y='24' width='32' height='2' fill='black' fill-opacity='0.72'/%3E%3Crect x='19' y='27.5' width='26' height='1.5' fill='black' fill-opacity='0.52'/%3E%3Cpath d='M2 31H62M6 36H58M12 41H52' stroke='black' stroke-width='1.2' stroke-opacity='0.75'/%3E%3Cpath d='M32 31V42M22 31L14 42M42 31L50 42M12 31L4 38M52 31L60 38' stroke='black' stroke-width='1' stroke-opacity='0.6'/%3E%3Cpath d='M11 6L12.1 9.4L15.5 10.5L12.1 11.6L11 15L9.9 11.6L6.5 10.5L9.9 9.4Z' fill='black'/%3E%3Cpath d='M53 7L53.8 9.2L56 10L53.8 10.8L53 13L52.2 10.8L50 10L52.2 9.2Z' fill='black' fill-opacity='0.75'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Cpath d='M2 7H22M42 7H62' stroke='black' stroke-width='1.6'/%3E%3Cpath d='M8 4H19M45 4H56M8 10H19M45 10H56' stroke='black' stroke-width='0.9' stroke-opacity='0.45'/%3E%3Cpath d='M32 1L33.8 5.2L38 7L33.8 8.8L32 13L30.2 8.8L26 7L30.2 5.2Z' fill='black'/%3E%3Cpath d='M22 4.5L24.5 7L22 9.5M42 4.5L39.5 7L42 9.5' stroke='black' stroke-width='1.3'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M1.5 3L5.5 8L1.5 13' stroke='black' stroke-width='1.7' stroke-linecap='square' stroke-opacity='0.5'/%3E%3Cpath d='M6 3L10 8L6 13' stroke='black' stroke-width='1.8' stroke-linecap='square' stroke-opacity='0.8'/%3E%3Cpath d='M10.5 3L14.5 8L10.5 13' stroke='black' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 1L14.4 9.6L23 12L14.4 14.4L12 23L9.6 14.4L1 12L9.6 9.6Z' fill='black'/%3E%3Cpath d='M6 6L9 9M18 6L15 9M6 18L9 15M18 18L15 15' stroke='black' stroke-width='1.2' stroke-opacity='0.55'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M0 8H32M0 16H32M0 24H32M0 31.5H32' stroke='black' stroke-width='0.9' stroke-opacity='0.24'/%3E%3Cpath d='M16 0V32M0 0L8 32M32 0L24 32' stroke='black' stroke-width='0.8' stroke-opacity='0.18'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. 表紙（地平線グリッド・横縞サンセット・斜体スピードタイポグラフィ） ---------- */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-hero.vs-cover {
+  border-radius: 4px;
+  border: 2px solid color-mix(in oklab, var(--sw-neon-1) 70%, var(--vs-card-border));
+  box-shadow:
+    inset 0 2px 0 0 var(--sw-neon-2),
+    inset 0 -3px 0 0 var(--sw-neon-1),
+    0 0 24px -6px var(--sw-glow-soft),
+    0 16px 34px -14px rgba(15, 23, 42, 0.25);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 5px, var(--sw-scanline) 5px 6px),
+    linear-gradient(to bottom, transparent 58%, color-mix(in oklab, var(--sw-neon-1) 30%, transparent) 58.5%, transparent 59.5%),
+    repeating-linear-gradient(to right, transparent 0 44px, var(--sw-grid-line) 44px 45px),
+    radial-gradient(58% 48% at 50% 24%, color-mix(in oklab, var(--vs-c4) 22%, transparent), transparent 70%),
+    radial-gradient(70% 55% at 50% 100%, color-mix(in oklab, var(--sw-neon-2) 16%, transparent), transparent 72%),
+    var(--vs-slab-bg);
+}
+
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-hero-emblem {
+  width: 42px;
+  height: 42px;
+}
+
+/* 4色バーを斜体ターボ・ストライプへ */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .four-color-bar {
+  gap: 8px;
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .four-color-bar span {
+  width: 40px;
+  height: 6px;
+  border-radius: 0;
+  transform: skewX(-28deg);
+  box-shadow: 0 0 8px color-mix(in oklab, var(--vs-glow) 50%, transparent);
+}
+
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .vs-cover-title {
+  font-style: italic;
+  letter-spacing: 0.05em;
+  text-shadow:
+    2px 2px 0 color-mix(in oklab, var(--sw-neon-2) 32%, transparent),
+    0 0 18px var(--sw-glow-soft);
+}
+
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .vs-cover-eyebrow {
+  font-style: italic;
+  letter-spacing: 0.24em;
+  padding: 0.2rem 0.9rem;
+  border-left: 3px solid var(--sw-neon-1);
+  border-right: 3px solid var(--sw-neon-2);
+  display: inline-block;
+}
+
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .vs-cover-agenda {
+  border-top: 2px solid color-mix(in oklab, var(--sw-neon-1) 55%, transparent);
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .vs-cover-agenda-item {
+  border-radius: 0;
+  border-left: 2px solid transparent;
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .vs-cover-agenda-item:hover {
+  border-left-color: var(--sw-neon-2);
+}
+
+/* ---------- 2. 章スラブ（ネオン管ベゼル＋CRT走査線＋下部ホライズンライン） ---------- */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab {
+  border-radius: 4px;
+  border: 1.5px solid color-mix(in oklab, var(--sw-neon-1) 55%, var(--vs-card-border));
+  box-shadow:
+    inset 0 3px 0 0 var(--sw-neon-1),
+    inset 0 -2px 0 0 var(--sw-neon-2),
+    0 0 22px -10px var(--sw-glow-soft),
+    0 14px 28px -14px rgba(15, 23, 42, 0.22);
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 5px, var(--sw-scanline) 5px 6px),
+    linear-gradient(90deg, var(--sw-neon-1), var(--sw-neon-3) 50%, var(--sw-neon-2));
+  background-repeat: repeat, no-repeat;
+  background-size: 100% 6px, 100% 2px;
+  background-position: 0 0, left bottom 8px;
+}
+
+/* ---------- 3. 章見出し H2（左揃え高速アウトラン・バナー＋斜体プレート＋2段レーザー軌跡＋右端スター） ---------- */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab h2 {
+  position: relative;
+  padding-bottom: 1rem;
+  border-bottom: 0;
+  font-style: italic;
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 14px var(--sw-glow-soft);
+  /* 左から右へ走るネオンレーザー2段バー（上段太線＋下段破線軌跡） */
+  background:
+    linear-gradient(90deg, var(--sw-neon-1) 0%, var(--sw-neon-3) 48%, var(--sw-neon-2) 86%, transparent 100%) left bottom 5px / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, var(--sw-neon-2) 0 14px, transparent 14px 22px) left bottom 0 / 72% 1.5px no-repeat;
+}
+
+/* STAGE バッジを斜体平行四辺形スピードプレート＋ネオングローへ */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 0;
+  padding: 0.2rem 0.95rem;
+  font-style: italic;
+  letter-spacing: 0.16em;
+  transform: skewX(-18deg);
+  box-shadow: 0 0 12px -2px var(--sw-glow-soft);
+}
+
+/* H2 右端の 4 点ネオンスター・スパークル */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab h2::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  background-color: var(--sw-neon-2);
+  -webkit-mask: var(--motif-flow-spark) no-repeat center / contain;
+  mask: var(--motif-flow-spark) no-repeat center / contain;
+  pointer-events: none;
+}
+
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab h3 {
+  font-style: italic;
+  letter-spacing: 0.04em;
+  border-bottom: 1px dashed color-mix(in oklab, var(--sw-neon-2) 55%, transparent);
+  padding-bottom: 0.3rem;
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab h3::before {
+  content: "// ";
+  color: var(--sw-neon-1);
+  font-weight: 800;
+}
+
+/* ---------- 4. リード型 ---------- */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-lead {
+  padding-left: 1.5rem;
+  font-style: italic;
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-lead::before {
+  width: 5px;
+  border-radius: 0;
+  transform: skewY(-12deg);
+  box-shadow: 0 0 10px var(--sw-glow-soft);
+}
+
+/* ---------- 5. 要点カード型（45°角切りサイバーベゼル＋斜体スラッシュ見出し＋ワイヤーフレーム連山） ---------- */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-points > li {
+  border-radius: 0;
+  padding: 1.45rem 1.35rem 1.35rem 1.5rem;
+  border: 1.5px solid color-mix(in oklab, var(--vs-c) 68%, var(--vs-card-border));
+  border-left: 4px solid var(--vs-c);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 18px) 0,
+    100% 18px,
+    100% 100%,
+    18px 100%,
+    0 calc(100% - 18px)
+  );
+  box-shadow:
+    inset 0 0 18px -10px color-mix(in oklab, var(--vs-c) 45%, transparent),
+    0 10px 24px -12px rgba(15, 23, 42, 0.25);
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 4px, color-mix(in oklab, var(--vs-c) 4%, transparent) 4px 5px),
+    linear-gradient(135deg, transparent calc(100% - 20px), var(--vs-c) calc(100% - 20px));
+}
+
+/* 上部の色帯を斜めカットのターボ・ネオンバーへ（background-color 維持で TC-VISUAL-016 準拠） */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-points > li::after {
+  height: 6px;
+  background: var(--vs-c);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, calc(100% - 24px) 100%, 0 100%);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--vs-c) 65%, transparent);
+}
+
+/* カード内見出し: 斜体＋サイバースラッシュ // ＋レーザー破線下線 */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-points > li .vs-point-title {
+  font-style: italic;
+  letter-spacing: 0.04em;
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.55rem;
+  border-bottom: 1px dashed color-mix(in oklab, var(--vs-c) 50%, transparent);
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-points > li .vs-point-title:not(.vs-metric-value):not(.vs-timeline-badge)::before {
+  content: "// ";
+  color: var(--vs-c);
+  font-weight: 800;
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-points > li.vs-point-featured .vs-point-title:not(.vs-metric-value):not(.vs-timeline-badge)::before {
+  color: var(--vs-c-ink);
+}
+
+/* ワイヤーフレーム連山＆4点スターのコーナー装飾を大きくくっきり表示 */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-card-ornament {
+  width: 68px;
+  height: 68px;
+  top: 6px;
+  right: 8px;
+  opacity: 0.65;
+}
+
+/* ---------- 6. 手順型（斜体平行四辺形スピードプレート＋ネオンレーザー線＋トリプルシェブロン） ---------- */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-steps::before {
+  height: 2.5px;
+  background-color: var(--sw-neon-1);
+  box-shadow: 0 0 8px var(--sw-glow-soft), 0 0 4px var(--sw-glow-cyan);
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 0;
+  width: 3rem;
+  height: 2.35rem;
+  font-style: italic;
+  font-weight: 800;
+  border: 0;
+  clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%);
+  box-shadow: 0 0 12px -2px color-mix(in oklab, var(--vs-c) 70%, transparent);
+}
+
+/* ---------- 7. ステートメント引用型（横縞サンセット＆パース地平線＋斜体＋レーザー枠） ---------- */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab blockquote.vs-quote {
+  font-style: italic;
+  letter-spacing: 0.03em;
+  padding: 3.4rem 1.5rem 1.4rem;
+  border-top: 2px solid var(--sw-neon-1);
+  border-bottom: 2px solid var(--sw-neon-2);
+  box-shadow:
+    inset 0 6px 14px -10px var(--sw-glow-soft),
+    inset 0 -6px 14px -10px var(--sw-glow-cyan);
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab blockquote.vs-quote::before {
+  top: 0.35rem;
+  width: 4.5rem;
+  height: 3rem;
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab blockquote.vs-quote::after {
+  width: 72px;
+  height: 15px;
+  margin-top: 1.1rem;
+}
+
+/* ---------- 8. 表・図カード・コールアウト・区切り線 ---------- */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-diagram-card {
+  border-radius: 4px;
+  border: 1.5px solid color-mix(in oklab, var(--sw-neon-1) 65%, var(--vs-card-border));
+  box-shadow:
+    0 0 20px -8px var(--sw-glow-soft),
+    inset 0 2px 0 0 var(--sw-neon-2);
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-diagram-header {
+  border-bottom: 2px solid var(--sw-neon-1);
+  font-style: italic;
+  letter-spacing: 0.08em;
+}
+
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] thead th {
+  font-style: italic;
+  letter-spacing: 0.06em;
+  border-bottom: 2px solid var(--sw-neon-1) !important;
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--sw-neon-2) 55%, transparent);
+}
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] tbody tr:nth-child(even) td {
+  background: color-mix(in oklab, var(--sw-neon-3) 5%, transparent);
+}
+
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .md-alert {
+  border-radius: 0;
+  border: 1.5px solid color-mix(in oklab, var(--sw-neon-2) 60%, var(--vs-card-border));
+  border-left: 5px solid var(--sw-neon-1);
+  box-shadow: 0 0 16px -10px var(--sw-glow-soft);
+}
+
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .exhibition-slab hr {
+  border: 0;
+  height: 15px;
+  background-color: var(--sw-neon-1);
+  opacity: 0.85;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / contain;
+  mask: var(--motif-quote-flourish) no-repeat center / contain;
 }
