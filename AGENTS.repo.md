@@ -48,6 +48,7 @@
 - **具体値**: 単位名は `lucivo`（製品名 `Lucivo` / `Lucivo Canary`、版注入環境変数 `LUCIVO_VERSION_OVERRIDE`、VS Code 拡張 Publisher `miyabitones`、拡張 ID `lucivo` / `lucivo-canary`）。配布先は GitHub Release（ZIP・`.vsix`）、GitHub Pages（本番 `/`・Canary `/preview/`）、VS Code Marketplace・Open VSX。`release/*` PR の E2E 自動スキップ判定は `tools/check-ci-changes.cjs` で行う。
 - **例外 1（PR 検証ワークフロー名）**: 標準の `ci.yml` に当たるファイル名は `e2e.yml` とし、必須チェックは `lint`・`test` に加え WebKit 検証の `test-webkit` とする。
 - **例外 2（配布ファイル名）**: 公開済みの名前との後方互換を保つため、正式版は `Lucivo-vX.Y.Z.zip`・`Lucivo-vscode-vX.Y.Z.vsix`、Canary は `Lucivo-canary-vX.Y.P.zip`・`Lucivo-canary-vscode-vX.Y.P.vsix` とする。
+- **例外 3（Canary の既定配布対象）**: Canary（`canary-release.yml`）は既定（`canary` push・正式版リリース後の自動作り直し・通常の手動実行）では Web 版（`/preview/`）とスタンドアロン版（ZIP）のみをビルド・公開する。VS Code 拡張版（`.vsix` の添付および Marketplace・Open VSX への公開）は、`workflow_dispatch` で `publish_vscode=true` を指定したときのみ実行する。
 - 公開後の確認項目とストア初回準備の具体値は **[doc/9.運用資料_リリース手順.md](doc/9.運用資料_リリース手順.md)** を参照する。
 
 ## 5. 「Visualモードの追加訴求ポイントの提案依頼」の定型ワークフロー
