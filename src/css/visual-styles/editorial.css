@@ -162,8 +162,11 @@
 }
 .exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .md-alert {
   border-radius: 4px;
-  border: 1px solid var(--ed-rule);
-  border-left: 3px double var(--ed-accent);
+  border-top: 1px solid var(--ed-rule);
+  border-right: 1px solid var(--ed-rule);
+  border-bottom: 1px solid var(--ed-rule);
+  border-left-width: 3px;
+  border-left-style: double;
 }
 .exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab hr {
   border: 0;

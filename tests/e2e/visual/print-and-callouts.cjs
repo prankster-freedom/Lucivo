@@ -562,6 +562,11 @@ async function testVisualBaseline(browser) {
     for (const style of VISUAL_STYLES) {
       for (const appearance of ['light', 'dark']) {
         await setMode(page, { style, appearance });
+        await page.evaluate(() => Promise.all(
+          document.getAnimations()
+            .filter(a => a instanceof CSSTransition)
+            .map(a => a.finished.catch(() => {}))
+        ));
         current[`${viewMode}-${style}-${appearance}`] = await extractVisualFingerprint(page);
       }
     }

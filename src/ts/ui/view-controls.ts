@@ -5,7 +5,7 @@ import { showToast } from './toast';
 import { trackFeatureSelect, trackWebEvent } from './analytics';
 import { parseDisplayStateParams, syncBrowserUrl } from './url-loader';
 import { ensureStyleFont } from './style-fonts';
-import { ensureStylePack, syncActiveStylePackAttr } from './style-packs';
+import { ensureStylePack, isStylePackLoaded, syncActiveStylePackAttr } from './style-packs';
 import { assetUrl } from './asset-url';
 import { setupMermaid } from '../diagram/mermaid-config';
 import { updateAllSlabSplits } from '../diagram/svg-postprocess';
@@ -495,7 +495,7 @@ export function applyBatchDisplayState(target: {
     syncStageModeUi(nextIsVisual);
     if (nextIsVisual) {
       void ensureStyleFont(state.infographicStyle);
-      void ensureStylePack(state.infographicStyle);
+      ensureStylePackWithReflow(state.infographicStyle);
     }
   }
   if (viewChanged) {
@@ -526,6 +526,16 @@ export function applyBatchDisplayState(target: {
   }
 }
 
+function ensureStylePackWithReflow(style: string) {
+  const alreadyLoaded = isStylePackLoaded(style);
+  void ensureStylePack(style).then(ok => {
+    if (!ok || alreadyLoaded) return;
+    if (state.isVisualMode && state.infographicStyle === style) {
+      requestPageFit('all');
+    }
+  });
+}
+
 export function setAppearance(next: 'light' | 'dark') {
   if (state.appearance === next) return;
   state.appearance = next;
@@ -554,7 +564,7 @@ export function setStageMode(isVisual: boolean) {
   trackFeatureSelect('stage_mode', isVisual ? 'visual' : 'fast');
   if (isVisual) {
     void ensureStyleFont(state.infographicStyle);
-    void ensureStylePack(state.infographicStyle);
+    ensureStylePackWithReflow(state.infographicStyle);
   }
 }
 
@@ -572,7 +582,7 @@ export function selectInfographicStyle(style: string) {
   syncUrlFromState();
   trackWebEvent('design_style_select', { design_style: style });
   void ensureStyleFont(style);
-  void ensureStylePack(style);
+  ensureStylePackWithReflow(style);
   const activeBtn = document.querySelector(`.info-style-btn[data-info-style="${style}"]`);
   showToast(t('toast.styleApplied', { label: activeBtn ? activeBtn.textContent.trim() : style }));
 }
@@ -741,7 +751,7 @@ export function applyInitialDisplayStateFromUrl() {
   syncStageModeUi(state.isVisualMode);
   if (state.isVisualMode) {
     void ensureStyleFont(state.infographicStyle);
-    void ensureStylePack(state.infographicStyle);
+    ensureStylePackWithReflow(state.infographicStyle);
   }
   if (params.tone) {
     state.tone = params.tone;

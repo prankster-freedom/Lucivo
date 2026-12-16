@@ -217,8 +217,11 @@
 .exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .md-alert {
   border-radius: 0;
   box-shadow: none;
-  border: 2px solid var(--sw-rule);
-  border-left: 8px solid var(--sw-accent);
+  border-top: 2px solid var(--sw-rule);
+  border-right: 2px solid var(--sw-rule);
+  border-bottom: 2px solid var(--sw-rule);
+  border-left-width: 8px;
+  border-left-style: solid;
 }
 .exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab hr {
   border: 0;

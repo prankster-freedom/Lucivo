@@ -289,8 +289,11 @@
 
 .exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] .md-alert {
   border-radius: 0;
-  border: 1.5px solid color-mix(in oklab, var(--sw-neon-2) 60%, var(--vs-card-border));
-  border-left: 5px solid var(--sw-neon-1);
+  border-top: 1.5px solid color-mix(in oklab, var(--sw-neon-2) 60%, var(--vs-card-border));
+  border-right: 1.5px solid color-mix(in oklab, var(--sw-neon-2) 60%, var(--vs-card-border));
+  border-bottom: 1.5px solid color-mix(in oklab, var(--sw-neon-2) 60%, var(--vs-card-border));
+  border-left-width: 5px;
+  border-left-style: solid;
   box-shadow: 0 0 16px -10px var(--sw-glow-soft);
 }
 

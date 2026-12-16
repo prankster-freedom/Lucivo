@@ -113,17 +113,20 @@ html.is-stage-show .slab-actions {
 }
 
 /* ==================== Before / After 比較ペアカード修飾（FR-VISUAL-008, DTP-VTPL-037） ==================== */
-.exhibition-slab .vs-points.vs-points-compare > li.vs-compare-before {
+.exhibition-slab .vs-points.vs-points-compare > li.vs-compare-before,
+.exhibition-wrap[data-style-pack] .exhibition-slab .vs-points.vs-points-compare > li.vs-compare-before {
   --vs-c: var(--border-strong);
   background: color-mix(in oklab, var(--vs-card-bg) 82%, transparent);
   border-style: dashed;
 }
-.exhibition-slab .vs-points.vs-points-compare > li.vs-compare-after {
+.exhibition-slab .vs-points.vs-points-compare > li.vs-compare-after,
+.exhibition-wrap[data-style-pack] .exhibition-slab .vs-points.vs-points-compare > li.vs-compare-after {
   --vs-c: var(--vs-c1);
   border-color: color-mix(in oklab, var(--vs-c1) 65%, var(--vs-card-border));
   box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.22);
 }
-.exhibition-slab .vs-points.vs-points-compare > li.vs-compare-after::after {
+.exhibition-slab .vs-points.vs-points-compare > li.vs-compare-after::after,
+.exhibition-wrap[data-style-pack] .exhibition-slab .vs-points.vs-points-compare > li.vs-compare-after::after {
   height: 6px;
   background: linear-gradient(90deg, var(--vs-c1), var(--vs-c3));
 }

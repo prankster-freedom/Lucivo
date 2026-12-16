@@ -94,6 +94,16 @@ async function waitRendered(page) {
     null,
     { timeout: 90000, polling: 50 }
   );
+  await page.waitForFunction(
+    () => {
+      if (typeof state === 'undefined' || !state.isVisualMode) return true;
+      const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
+      if (!wrap) return true;
+      return wrap.getAttribute('data-style-pack') === state.infographicStyle;
+    },
+    null,
+    { timeout: 5000, polling: 50 }
+  ).catch(() => {});
   await page.waitForTimeout(300);
 }
 
