@@ -334,55 +334,55 @@ export const COLOR_TONES: ColorToneSpec[] = [
     light: { c1: '#2563EB', c2: '#0EA5E9', c3: '#10B981', c4: '#F59E0B', canvasBg: '#FFFFFF', cardBg: '#F8FAFC', edge: '#475569', text: '#0F172A', glow: '#38BDF8' },
     dark: { c1: '#38BDF8', c2: '#818CF8', c3: '#34D399', c4: '#FBBF24', canvasBg: '#0B101B', cardBg: '#161F30', edge: '#94A3B8', text: '#F8FAFC', glow: '#7DD3FC' }
   },
-  // 0. デザインスタイル標準（7 スタイル既定配色）
+  // 0. デザインスタイル着想（7 種、#604）
   {
-    id: 'style-shapes',
-    analyticsId: '204-style-shapes',
-    label: 'パステル図形',
-    light: { c1: '#E29578', c2: '#EBB453', c3: '#6CC4C9', c4: '#9CCB86', canvasBg: '#E6F2F0', cardBg: '#FFFFFF', edge: '#475569', text: '#1E293B', glow: '#0EA5B7' },
-    dark: { c1: '#FF8C6B', c2: '#FFC44D', c3: '#4ADCEB', c4: '#7FE07E', canvasBg: '#10262A', cardBg: '#16302F', edge: '#94A3B8', text: '#F1F5F9', glow: '#4FD8E8' }
+    id: 'coral-shallows',
+    analyticsId: '204-coral-shallows',
+    label: '珊瑚と浅瀬',
+    light: { c1: '#E29578', c2: '#EBB453', c3: '#6CC4C9', c4: '#9CCB86', canvasBg: '#E6F2F0', cardBg: '#FFFFFF', edge: '#64748B', text: '#1E293B', glow: '#0EA5B7' },
+    dark: { c1: '#FF8C6B', c2: '#FFC44D', c3: '#4ADCEB', c4: '#7FE07E', canvasBg: '#10262A', cardBg: '#16302F', edge: '#7C9DA1', text: '#E6F4F3', glow: '#4FD8E8' }
   },
   {
-    id: 'style-cards',
-    analyticsId: '205-style-cards',
-    label: '2段カード',
-    light: { c1: '#E29578', c2: '#E6B34B', c3: '#A3B4E4', c4: '#6DB1B4', canvasBg: '#F4F5F7', cardBg: '#FFFFFF', edge: '#64748B', text: '#0F172A', glow: '#EA6A47' },
-    dark: { c1: '#FF9472', c2: '#FFC857', c3: '#96B0FF', c4: '#56DDD0', canvasBg: '#0B101B', cardBg: '#161F30', edge: '#94A3B8', text: '#F1F5F9', glow: '#FF9D80' }
+    id: 'celadon-folio',
+    analyticsId: '205-celadon-folio',
+    label: '青磁の栞',
+    light: { c1: '#4E989D', c2: '#7489C9', c3: '#DDA948', c4: '#D9856A', canvasBg: '#F2F5F7', cardBg: '#FFFFFF', edge: '#64748B', text: '#162636', glow: '#4E989D' },
+    dark: { c1: '#67CBCF', c2: '#96B0FF', c3: '#FFC857', c4: '#FF9472', canvasBg: '#0D141E', cardBg: '#182334', edge: '#8EA3B8', text: '#EBF2FA', glow: '#67CBCF' }
   },
   {
-    id: 'style-circles',
-    analyticsId: '206-style-circles',
-    label: 'サークル＆ドット',
-    light: { c1: '#D45D53', c2: '#7EA6BF', c3: '#ECB674', c4: '#7D9763', canvasBg: '#F4F6F8', cardBg: '#FFFFFF', edge: '#3D464D', text: '#2B2D42', glow: '#E0483D' },
-    dark: { c1: '#FF7D70', c2: '#7AC4F5', c3: '#FFC166', c4: '#9CD868', canvasBg: '#111418', cardBg: '#1A2029', edge: '#94A3B8', text: '#F1F5F9', glow: '#FF8A7A' }
+    id: 'poppy-mobile',
+    analyticsId: '206-poppy-mobile',
+    label: '朱と水色のモビール',
+    light: { c1: '#D45D53', c2: '#7EA6BF', c3: '#ECB674', c4: '#7D9763', canvasBg: '#F4F6F8', cardBg: '#FFFFFF', edge: '#5B656E', text: '#2B2D42', glow: '#E0483D' },
+    dark: { c1: '#FF7D70', c2: '#7AC4F5', c3: '#FFC166', c4: '#9CD868', canvasBg: '#111418', cardBg: '#1A2029', edge: '#8B95A1', text: '#EEF2F6', glow: '#FF8A7A' }
   },
   {
-    id: 'style-editorial',
-    analyticsId: '207-style-editorial',
-    label: 'クリームチャート',
-    light: { c1: '#D68C8C', c2: '#8FA876', c3: '#C9A66B', c4: '#8FA3B8', canvasBg: '#EDE9DF', cardBg: '#FFFDF7', edge: '#6F8A55', text: '#2B2D42', glow: '#C95F5F' },
-    dark: { c1: '#F09B9B', c2: '#A9CF87', c3: '#E6BE6E', c4: '#9CC0E6', canvasBg: '#17140F', cardBg: '#2A251C', edge: '#9FB1C8', text: '#F1F5F9', glow: '#F0A6A6' }
+    id: 'parchment-sage',
+    analyticsId: '207-parchment-sage',
+    label: '羊皮紙とセージ',
+    light: { c1: '#D68C8C', c2: '#8FA876', c3: '#C9A66B', c4: '#8FA3B8', canvasBg: '#EDE9DF', cardBg: '#FFFDF7', edge: '#758068', text: '#2B2D42', glow: '#C95F5F' },
+    dark: { c1: '#F09B9B', c2: '#A9CF87', c3: '#E6BE6E', c4: '#9CC0E6', canvasBg: '#17140F', cardBg: '#2A251C', edge: '#969E8E', text: '#EFECE4', glow: '#F0A6A6' }
   },
   {
-    id: 'style-swiss',
-    analyticsId: '208-style-swiss',
-    label: 'スイス・グリッド',
-    light: { c1: '#D52B1E', c2: '#1A1A1A', c3: '#2F6DB5', c4: '#D9A21F', canvasBg: '#EFEFEC', cardBg: '#FFFFFF', edge: '#1A1A1A', text: '#1A1A1A', glow: '#D52B1E' },
-    dark: { c1: '#FF5A4E', c2: '#F2F2F2', c3: '#6FA8F0', c4: '#FFC94D', canvasBg: '#0E0E0E', cardBg: '#161616', edge: '#E6E6E6', text: '#F2F2F2', glow: '#FF6A5E' }
+    id: 'vermilion-press',
+    analyticsId: '208-vermilion-press',
+    label: '朱と墨の活版',
+    light: { c1: '#D52B1E', c2: '#1A1A1A', c3: '#2F6DB5', c4: '#D9A21F', canvasBg: '#EFEFEC', cardBg: '#FFFFFF', edge: '#4D4D4D', text: '#1A1A1A', glow: '#D52B1E' },
+    dark: { c1: '#FF5A4E', c2: '#F2F2F2', c3: '#6FA8F0', c4: '#FFC94D', canvasBg: '#0E0E0E', cardBg: '#161616', edge: '#999999', text: '#F2F2F2', glow: '#FF6A5E' }
   },
   {
-    id: 'style-synthwave',
-    analyticsId: '209-style-synthwave',
-    label: 'ネオン・ホライズン',
-    light: { c1: '#D6249F', c2: '#7B2FF7', c3: '#0E8FB0', c4: '#F2702A', canvasBg: '#F4E8FF', cardBg: '#FBF7FF', edge: '#B04CC8', text: '#2A1245', glow: '#E0279F' },
-    dark: { c1: '#FF4FD8', c2: '#B48CFF', c3: '#22E1FF', c4: '#FFB347', canvasBg: '#0D0620', cardBg: '#160A30', edge: '#B04CC8', text: '#F5EDFF', glow: '#FF4FD8' }
+    id: 'afterglow-neon',
+    analyticsId: '209-afterglow-neon',
+    label: '残照とネオン',
+    light: { c1: '#D6249F', c2: '#7B2FF7', c3: '#0E8FB0', c4: '#F2702A', canvasBg: '#F4E8FF', cardBg: '#FBF7FF', edge: '#8F5DA3', text: '#2A1245', glow: '#D6249F' },
+    dark: { c1: '#FF4FD8', c2: '#B48CFF', c3: '#22E1FF', c4: '#FFB347', canvasBg: '#0D0620', cardBg: '#160A30', edge: '#9D6BB5', text: '#F5EDFF', glow: '#FF4FD8' }
   },
   {
-    id: 'style-deco',
-    analyticsId: '210-style-deco',
-    label: 'アールデコ・ゴールド',
-    light: { c1: '#1B2A4A', c2: '#B08D3C', c3: '#1F5C4A', c4: '#8A2F3E', canvasBg: '#EFE8D8', cardBg: '#FFFDF7', edge: '#B08D3C', text: '#1B2A4A', glow: '#B08D3C' },
-    dark: { c1: '#8FA8E0', c2: '#E3C06B', c3: '#5FC4A0', c4: '#E07A8A', canvasBg: '#0C0F15', cardBg: '#141922', edge: '#C9A54E', text: '#F5EFE0', glow: '#E3C06B' }
+    id: 'gilded-navy',
+    analyticsId: '210-gilded-navy',
+    label: '金箔と紺青',
+    light: { c1: '#1B2A4A', c2: '#B08D3C', c3: '#1F5C4A', c4: '#8A2F3E', canvasBg: '#EFE8D8', cardBg: '#FFFDF7', edge: '#8F7B4E', text: '#1B2A4A', glow: '#B08D3C' },
+    dark: { c1: '#8FA8E0', c2: '#E3C06B', c3: '#5FC4A0', c4: '#E07A8A', canvasBg: '#0C0F15', cardBg: '#141922', edge: '#A89057', text: '#F5EFE0', glow: '#E3C06B' }
   },
   // 1. パステル・フェミニン・ニュアンス（綿菓子＋新選定 3 種）
   {
