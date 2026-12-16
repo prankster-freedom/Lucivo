@@ -5,6 +5,7 @@ import { showToast } from './toast';
 import { trackFeatureSelect, trackWebEvent } from './analytics';
 import { parseDisplayStateParams, syncBrowserUrl } from './url-loader';
 import { ensureStyleFont } from './style-fonts';
+import { ensureStylePack, syncActiveStylePackAttr } from './style-packs';
 import { assetUrl } from './asset-url';
 import { setupMermaid } from '../diagram/mermaid-config';
 import { updateAllSlabSplits } from '../diagram/svg-postprocess';
@@ -57,6 +58,7 @@ export function applyToneToVisualStage(visContainer: Element | null) {
   wrap.classList.toggle('is-single-page', activeLayout === 'scroll');
   const hasCustomTone = Boolean(state.tone && state.tone !== 'default');
   wrap.classList.toggle('has-custom-tone', hasCustomTone);
+  syncActiveStylePackAttr(wrap, state.infographicStyle);
   const palette = getEffectiveVisualPalette(state.infographicStyle, state.appearance);
   // 各アクセント色（c1〜c4）上の文字色を WCAG コントラスト比に基づいて自動設定する（#258, #260）
   palette.slice(0, 4).forEach((hex, idx) => {
@@ -491,7 +493,10 @@ export function applyBatchDisplayState(target: {
   if (modeChanged) {
     state.isVisualMode = nextIsVisual;
     syncStageModeUi(nextIsVisual);
-    if (nextIsVisual) void ensureStyleFont(state.infographicStyle);
+    if (nextIsVisual) {
+      void ensureStyleFont(state.infographicStyle);
+      void ensureStylePack(state.infographicStyle);
+    }
   }
   if (viewChanged) {
     applyViewModePanes(nextViewMode);
@@ -547,7 +552,10 @@ export function setStageMode(isVisual: boolean) {
   runtime.renderApp();
   syncUrlFromState();
   trackFeatureSelect('stage_mode', isVisual ? 'visual' : 'fast');
-  if (isVisual) void ensureStyleFont(state.infographicStyle);
+  if (isVisual) {
+    void ensureStyleFont(state.infographicStyle);
+    void ensureStylePack(state.infographicStyle);
+  }
 }
 
 export function selectInfographicStyle(style: string) {
@@ -564,6 +572,7 @@ export function selectInfographicStyle(style: string) {
   syncUrlFromState();
   trackWebEvent('design_style_select', { design_style: style });
   void ensureStyleFont(style);
+  void ensureStylePack(style);
   const activeBtn = document.querySelector(`.info-style-btn[data-info-style="${style}"]`);
   showToast(t('toast.styleApplied', { label: activeBtn ? activeBtn.textContent.trim() : style }));
 }
@@ -730,7 +739,10 @@ export function applyInitialDisplayStateFromUrl() {
     state.isVisualMode = true;
   }
   syncStageModeUi(state.isVisualMode);
-  if (state.isVisualMode) void ensureStyleFont(state.infographicStyle);
+  if (state.isVisualMode) {
+    void ensureStyleFont(state.infographicStyle);
+    void ensureStylePack(state.infographicStyle);
+  }
   if (params.tone) {
     state.tone = params.tone;
   }

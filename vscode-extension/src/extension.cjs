@@ -5,11 +5,17 @@
 // - 発表モード連動: Webview からの stageShow 通知を受けて VS Code の Zen モード（全画面）を自動切替する
 const vscode = require('vscode');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { buildWebviewHtml } = require('./webview-html.cjs');
 const { conflictingExtensionId } = require('./channel.cjs');
 const { createStageZenController } = require('./stage-zen.cjs');
 const { convertPdfViaWebview } = require('./pdf2md-webview-host.cjs');
+const {
+  createStylePackCache,
+  resolveStylePackBaseUrl,
+  DEFAULT_MAX_SIZE_MB
+} = require('./style-pack-cache.cjs');
 const {
   resolveAllowedJxlPath,
   decodeJxlFileToDataUrl,
@@ -34,9 +40,19 @@ function dirUri(uri) {
   return uri.with({ path: path.posix.dirname(uri.path) });
 }
 
-// 拡張の同梱ファイルに加えて、ワークスペースと文書のフォルダの画像を読めるようにする
-function resourceRoots(appRoot, document) {
-  const roots = [appRoot, ...(vscode.workspace.workspaceFolders || []).map(folder => folder.uri)];
+function getStyleCacheMaxSizeMB() {
+  const cfg = vscode.workspace && typeof vscode.workspace.getConfiguration === 'function'
+    ? vscode.workspace.getConfiguration('lucivo')
+    : null;
+  const val = cfg ? Number(cfg.get('styleCacheMaxSizeMB', DEFAULT_MAX_SIZE_MB)) : DEFAULT_MAX_SIZE_MB;
+  return Number.isFinite(val) && val >= 0 ? val : DEFAULT_MAX_SIZE_MB;
+}
+
+// 拡張の同梱ファイル・スタイルキャッシュに加えて、ワークスペースと文書のフォルダの画像を読めるようにする
+function resourceRoots(appRoot, document, styleCacheRoot) {
+  const roots = [appRoot];
+  if (styleCacheRoot) roots.push(styleCacheRoot);
+  roots.push(...(vscode.workspace.workspaceFolders || []).map(folder => folder.uri));
   if (document && document.uri.scheme !== 'untitled') roots.push(dirUri(document.uri));
   return roots;
 }
@@ -121,10 +137,101 @@ async function handleDecodeJxlMessage(webview, document, appRoot, message) {
   }
 }
 
+async function handleStylePackMessage(webview, stylePackCache, message) {
+  const reqId = Number(message.requestId);
+  const safePost = payload => {
+    try {
+      void webview.postMessage(payload);
+    } catch (_) {
+      // パネル破棄後の返信は無視する
+    }
+  };
+  if (message.type === 'ensureStylePack') {
+    const styleId = typeof message.styleId === 'string' ? message.styleId : '';
+    try {
+      const res = await stylePackCache.ensureStylePack(styleId, {
+        maxSizeMB: getStyleCacheMaxSizeMB(),
+        protectedIds: [styleId]
+      });
+      const cssUri = webview.asWebviewUri(vscode.Uri.file(res.cssPath)).toString();
+      safePost({ type: 'stylePackReady', requestId: reqId, styleId, ok: true, cssUri, fromCache: res.fromCache });
+      safePost({ type: 'styleCacheStatus', status: stylePackCache.getStatus({ maxSizeMB: getStyleCacheMaxSizeMB() }) });
+    } catch (err) {
+      safePost({
+        type: 'stylePackReady',
+        requestId: reqId,
+        styleId,
+        ok: false,
+        cssUri: null,
+        error: String(err && err.message ? err.message : err)
+      });
+    }
+    return true;
+  }
+  if (message.type === 'getStyleCacheStatus') {
+    safePost({
+      type: 'styleCacheStatus',
+      requestId: reqId,
+      status: stylePackCache.getStatus({ maxSizeMB: getStyleCacheMaxSizeMB() })
+    });
+    return true;
+  }
+  if (message.type === 'setStyleCacheMaxSize') {
+    const raw = Number(message.maxSizeMB);
+    const maxSizeMB = Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : DEFAULT_MAX_SIZE_MB;
+    const cfg = vscode.workspace && typeof vscode.workspace.getConfiguration === 'function'
+      ? vscode.workspace.getConfiguration('lucivo')
+      : null;
+    if (cfg && typeof cfg.update === 'function') {
+      await cfg.update('styleCacheMaxSizeMB', maxSizeMB, vscode.ConfigurationTarget.Global);
+    }
+    stylePackCache.enforceLimit(maxSizeMB, []);
+    safePost({
+      type: 'styleCacheStatus',
+      requestId: reqId,
+      status: stylePackCache.getStatus({ maxSizeMB })
+    });
+    return true;
+  }
+  if (message.type === 'downloadAllStyles') {
+    try {
+      const maxSizeMB = getStyleCacheMaxSizeMB();
+      const result = await stylePackCache.downloadAllStyles({ maxSizeMB });
+      safePost({
+        type: 'downloadAllStylesResult',
+        requestId: reqId,
+        ...result,
+        status: stylePackCache.getStatus({ maxSizeMB })
+      });
+    } catch (err) {
+      safePost({
+        type: 'downloadAllStylesResult',
+        requestId: reqId,
+        ok: false,
+        error: String(err && err.message ? err.message : err),
+        status: stylePackCache.getStatus({ maxSizeMB: getStyleCacheMaxSizeMB() })
+      });
+    }
+    return true;
+  }
+  if (message.type === 'clearStyleCache') {
+    stylePackCache.clearCache();
+    safePost({
+      type: 'styleCacheStatus',
+      requestId: reqId,
+      status: stylePackCache.getStatus({ maxSizeMB: getStyleCacheMaxSizeMB() })
+    });
+    return true;
+  }
+  return false;
+}
+
 class LucivoPreview {
-  constructor(context, stageZen) {
+  constructor(context, stageZen, stylePackCache, styleCacheRoot) {
     this.context = context;
     this.stageZen = stageZen;
+    this.stylePackCache = stylePackCache;
+    this.styleCacheRoot = styleCacheRoot;
     this.appRoot = vscode.Uri.joinPath(context.extensionUri, 'media', 'app');
     this.panel = null;
     this.document = null;
@@ -142,7 +249,7 @@ class LucivoPreview {
       this.panel = vscode.window.createWebviewPanel(VIEW_TYPE, 'Lucivo', { viewColumn, preserveFocus: true }, {
         enableScripts: true,
         retainContextWhenHidden: true,
-        localResourceRoots: resourceRoots(this.appRoot, document)
+        localResourceRoots: resourceRoots(this.appRoot, document, this.styleCacheRoot)
       });
       this.panel.iconPath = {
         light: vscode.Uri.joinPath(this.appRoot, 'assets', 'logos', 'light', 'favicon.svg'),
@@ -159,7 +266,7 @@ class LucivoPreview {
     if (!this.panel || !document) return;
     this.document = document;
     this.panel.title = `Lucivo: ${displayName(document)}`;
-    const roots = resourceRoots(this.appRoot, document);
+    const roots = resourceRoots(this.appRoot, document, this.styleCacheRoot);
     const key = roots.map(uri => uri.toString()).join('\n');
     if (key !== this.rootsKey) {
       // 読めるフォルダが変わったときは、Webview を作り直して読み込み直す（準備ができたら文書を送る）
@@ -198,6 +305,9 @@ class LucivoPreview {
       await this.stageZen.setActive(VIEW_TYPE, Boolean(message.active));
       return;
     }
+    if (this.panel && this.stylePackCache && await handleStylePackMessage(this.panel.webview, this.stylePackCache, message)) {
+      return;
+    }
     if (message.type === 'decodeJxl' && this.panel) {
       await handleDecodeJxlMessage(this.panel.webview, this.document, this.appRoot, message);
       return;
@@ -218,9 +328,11 @@ class LucivoPreview {
 }
 
 class LucivoCustomEditorProvider {
-  constructor(context, stageZen) {
+  constructor(context, stageZen, stylePackCache, styleCacheRoot) {
     this.context = context;
     this.stageZen = stageZen;
+    this.stylePackCache = stylePackCache;
+    this.styleCacheRoot = styleCacheRoot;
     this.appRoot = vscode.Uri.joinPath(context.extensionUri, 'media', 'app');
     this.seq = 0;
     this.lastRendered = null;
@@ -233,7 +345,7 @@ class LucivoCustomEditorProvider {
 
     webviewPanel.webview.options = {
       enableScripts: true,
-      localResourceRoots: resourceRoots(this.appRoot, document)
+      localResourceRoots: resourceRoots(this.appRoot, document, this.styleCacheRoot)
     };
     webviewPanel.webview.html = buildHtml(webviewPanel.webview, this.appRoot);
 
@@ -263,6 +375,9 @@ class LucivoCustomEditorProvider {
         await this.stageZen.setActive(panelId, Boolean(message.active));
         return;
       }
+      if (this.stylePackCache && await handleStylePackMessage(webviewPanel.webview, this.stylePackCache, message)) {
+        return;
+      }
       if (message.type === 'decodeJxl') {
         await handleDecodeJxlMessage(webviewPanel.webview, document, this.appRoot, message);
         return;
@@ -289,9 +404,20 @@ function activate(context) {
     return { preview: null, customEditorProvider: null, stageZen: null };
   }
 
+  const styleCacheDir = context.globalStorageUri && context.globalStorageUri.fsPath
+    ? path.join(context.globalStorageUri.fsPath, 'style-packs')
+    : path.join(os.tmpdir(), 'lucivo-style-packs');
+  const styleCacheRoot = vscode.Uri && typeof vscode.Uri.file === 'function'
+    ? vscode.Uri.file(styleCacheDir)
+    : null;
+  const stylePackCache = createStylePackCache({
+    cacheDir: styleCacheDir,
+    baseUrl: resolveStylePackBaseUrl(context.extension.id)
+  });
+
   const stageZen = createStageZenController(command => vscode.commands.executeCommand(command));
-  const preview = new LucivoPreview(context, stageZen);
-  const customEditorProvider = new LucivoCustomEditorProvider(context, stageZen);
+  const preview = new LucivoPreview(context, stageZen, stylePackCache, styleCacheRoot);
+  const customEditorProvider = new LucivoCustomEditorProvider(context, stageZen, stylePackCache, styleCacheRoot);
 
   const targetDocument = async uri => {
     if (uri instanceof vscode.Uri) return vscode.workspace.openTextDocument(uri);
@@ -307,6 +433,49 @@ function activate(context) {
     }
     const active = vscode.window.activeTextEditor?.viewColumn;
     preview.show(document, sideBySide ? vscode.ViewColumn.Beside : (active || vscode.ViewColumn.Active));
+  };
+
+  const downloadAllStylesCommand = async () => {
+    const maxSizeMB = getStyleCacheMaxSizeMB();
+    try {
+      const res = await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: vscode.l10n.t('Lucivo: Downloading all design styles…'),
+          cancellable: false
+        },
+        async progressReporter => stylePackCache.downloadAllStyles({
+          maxSizeMB,
+          onProgress: p => {
+            if (p && p.total > 0) {
+              progressReporter.report({
+                message: `${p.current} / ${p.total} (${p.styleId})`
+              });
+            }
+          }
+        })
+      );
+      if (res.ok) {
+        vscode.window.showInformationMessage(
+          vscode.l10n.t('Lucivo: Downloaded all {0} design styles.', String(res.downloadedCount))
+        );
+      } else if (res.reason === 'cache-limit-too-small') {
+        vscode.window.showWarningMessage(
+          vscode.l10n.t('Lucivo: Style cache limit ({0} MB) is too small to download all styles. Increase lucivo.styleCacheMaxSizeMB in settings.', String(maxSizeMB))
+        );
+      }
+      return res;
+    } catch (err) {
+      vscode.window.showErrorMessage(
+        vscode.l10n.t('Lucivo: Failed to download design styles ({0})', String(err && err.message ? err.message : err))
+      );
+      return null;
+    }
+  };
+
+  const clearStyleCacheCommand = () => {
+    stylePackCache.clearCache();
+    vscode.window.showInformationMessage(vscode.l10n.t('Lucivo: Cleared design style cache.'));
   };
 
   const convertPdf = async (uri, options = {}) => {
@@ -369,10 +538,12 @@ function activate(context) {
     }
   };
 
-  context.subscriptions.push(
+  const disposables = [
     vscode.commands.registerCommand('lucivo.showPreviewToSide', open(true)),
     vscode.commands.registerCommand('lucivo.showPreview', open(false)),
     vscode.commands.registerCommand('lucivo.convertPdfToMarkdown', convertPdf),
+    vscode.commands.registerCommand('lucivo.downloadAllStyles', downloadAllStylesCommand),
+    vscode.commands.registerCommand('lucivo.clearStyleCache', clearStyleCacheCommand),
     vscode.window.registerCustomEditorProvider(CUSTOM_VIEW_TYPE, customEditorProvider, {
       webviewOptions: { retainContextWhenHidden: true },
       supportsMultipleEditorsPerDocument: false
@@ -381,10 +552,20 @@ function activate(context) {
     vscode.window.onDidChangeActiveTextEditor(editor => {
       if (preview.panel && editor && isMarkdown(editor.document)) preview.setDocument(editor.document);
     })
-  );
+  ];
+  if (typeof vscode.workspace.onDidChangeConfiguration === 'function') {
+    disposables.push(
+      vscode.workspace.onDidChangeConfiguration(event => {
+        if (event.affectsConfiguration('lucivo.styleCacheMaxSizeMB')) {
+          stylePackCache.enforceLimit(getStyleCacheMaxSizeMB(), []);
+        }
+      })
+    );
+  }
+  context.subscriptions.push(...disposables);
 
   // 拡張のテスト（tests/vscode-extension/）から、プレビューの状態を確かめるための入口
-  return { preview, customEditorProvider, stageZen };
+  return { preview, customEditorProvider, stageZen, stylePackCache };
 }
 
 function deactivate() {}

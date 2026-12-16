@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const esbuild = require('esbuild');
 const { buildSamplesData } = require('./build-samples-data.cjs');
 const { writeHtmlPages } = require('./build-html-pages.cjs');
@@ -31,9 +32,14 @@ const OUT_DIR = OUT_DIRS[channel];
 // ビルドの出力（コミットしない。doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-001）の public/ からの相対パス（POSIX 区切り）。
 // standalone は、これ以外のファイル（コミットするファイル）だけを public/ から写し、出力は dist/ にビルドで作る
 // index.html・ja/・en/ は、ひな形 src/index.html から作る（ARC-DELIVERY-009）
-const BUILD_OUTPUTS = ['index.html', 'ja', 'en', 'js', 'css/style.css', 'css/modes', 'samples/samples-data.js', 'vendor/style-fonts'];
+const BUILD_OUTPUTS = ['index.html', 'ja', 'en', 'js', 'css/style.css', 'css/modes', 'css/styles', 'styles', 'samples/samples-data.js', 'vendor/style-fonts'];
 // コミットするが、Web 版でしか使わないもの。standalone には写さない（OGP の画像。AST-147、ARC-DELIVERY-009）
 const WEB_ONLY = ['assets/ogp'];
+// VS Code 拡張版にはスタイルパックのアセットを同梱せず、選択時に動的ダウンロードする
+const VSCODE_EXCLUDED = ['assets/styles'];
+// Visual モードのデザインスタイル一覧（スタイルパックの分離ビルド対象）
+const VISUAL_STYLE_IDS = ['shapes', 'cards', 'circles', 'editorial', 'swiss', 'synthwave', 'deco'];
+const VISUAL_STYLES_SRC_DIR = path.join(ROOT_DIR, 'src', 'css', 'visual-styles');
 // 言語別のページの canonical・hreflang・noindex の出し分け（production（既定）/ preview。ARC-DELIVERY-009）
 const pagesTarget = (process.env.LUCIVO_PAGES_TARGET || '').trim() || 'production';
 
@@ -164,15 +170,100 @@ function buildPdf2MdWebAssets() {
   fs.writeFileSync(stampPath, versions + '\n', 'utf8');
 }
 
+function isExcludedRel(rel, list) {
+  return list.some(prefix => rel === prefix || rel.startsWith(`${prefix}/`));
+}
+
 function copyPublicToStandalone() {
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.cpSync(PUBLIC_DIR, OUT_DIR, {
     recursive: true,
     filter: src => {
       const rel = path.relative(PUBLIC_DIR, src).split(path.sep).join('/');
-      return !BUILD_OUTPUTS.includes(rel) && !WEB_ONLY.includes(rel);
+      if (isExcludedRel(rel, BUILD_OUTPUTS) || isExcludedRel(rel, WEB_ONLY)) return false;
+      if (channel === 'vscode' && isExcludedRel(rel, VSCODE_EXCLUDED)) return false;
+      return true;
     }
   });
+}
+
+function sha256Buffer(buf) {
+  return crypto.createHash('sha256').update(buf).digest('hex');
+}
+
+function collectFilesRecursive(dir, baseDir) {
+  if (!fs.existsSync(dir)) return [];
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectFilesRecursive(full, baseDir));
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, full).split(path.sep).join('/');
+      results.push({ full, rel });
+    }
+  }
+  return results.sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
+// デザインスタイルごとの CSS（src/css/visual-styles/<id>.css → css/styles/<id>.css）と
+// マニフェスト（styles/manifest.json）を出力する。VS Code 拡張版には同梱しない（動的ダウンロード用）
+async function buildStylePacks() {
+  const stylesCssOutDir = path.join(OUT_DIR, 'css', 'styles');
+  const manifestDir = path.join(OUT_DIR, 'styles');
+  fs.rmSync(stylesCssOutDir, { recursive: true, force: true });
+  fs.rmSync(manifestDir, { recursive: true, force: true });
+  if (channel === 'vscode') return;
+
+  fs.mkdirSync(stylesCssOutDir, { recursive: true });
+  fs.mkdirSync(manifestDir, { recursive: true });
+
+  await Promise.all(VISUAL_STYLE_IDS.map(id => {
+    const entry = path.join(VISUAL_STYLES_SRC_DIR, `${id}.css`);
+    if (!fs.existsSync(entry)) return Promise.resolve();
+    return esbuild.build({
+      entryPoints: [entry],
+      outfile: path.join(stylesCssOutDir, `${id}.css`),
+      bundle: true,
+      sourcemap: !isProd ? 'inline' : false,
+      minify: isProd,
+      charset: 'utf8',
+      legalComments: 'inline'
+    });
+  }));
+
+  const styles = {};
+  for (const id of VISUAL_STYLE_IDS) {
+    const files = [];
+    const cssRel = `css/styles/${id}.css`;
+    const cssFull = path.join(OUT_DIR, cssRel);
+    if (fs.existsSync(cssFull)) {
+      const buf = fs.readFileSync(cssFull);
+      files.push({ path: cssRel, bytes: buf.length, sha256: sha256Buffer(buf) });
+    }
+    const assetsDir = path.join(OUT_DIR, 'assets', 'styles', id);
+    for (const item of collectFilesRecursive(assetsDir, OUT_DIR)) {
+      const buf = fs.readFileSync(item.full);
+      files.push({ path: item.rel, bytes: buf.length, sha256: sha256Buffer(buf) });
+    }
+    const totalBytes = files.reduce((sum, f) => sum + f.bytes, 0);
+    const versionHash = sha256Buffer(
+      Buffer.from(files.map(f => `${f.path}:${f.sha256}`).join('\n'), 'utf8')
+    ).slice(0, 12);
+    styles[id] = {
+      version: versionHash,
+      css: cssRel,
+      totalBytes,
+      files
+    };
+  }
+
+  const manifest = {
+    schemaVersion: 1,
+    appVersion,
+    styles
+  };
+  fs.writeFileSync(path.join(manifestDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 }
 
 // 廃止したモードの出力が残って紛れ込まないように、モードの出力のフォルダを書き込む前に空にする（ARC-DELIVERY-006）
@@ -321,6 +412,9 @@ async function build() {
       legalComments: 'inline'
     })
   ));
+
+  // デザインスタイルの分離パック（css/styles/<id>.css + styles/manifest.json）。vscode には同梱しない
+  await buildStylePacks();
 
   // file:// 直開き用の同梱サンプルのデータ（コミットしない出力）。Web 版は同梱しないため、前回のビルドの残りも消す
   if (isPackaged) {

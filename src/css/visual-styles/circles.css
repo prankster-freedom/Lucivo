@@ -1,0 +1,7 @@
+/* Visual Design Style Pack: circles (サークル＆ドット)
+ * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・アセット定義。
+ * （Phase 5 で全面刷新予定）
+ */
+.exhibition-wrap.vs-theme-circles[data-style-pack="circles"] {
+  --vs-style-pack-loaded: 1;
+}

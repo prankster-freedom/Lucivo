@@ -7,6 +7,8 @@ work/
 /public/js/
 /public/css/style.css
 /public/css/modes/
+/public/css/styles/
+/public/styles/
 /public/samples/samples-data.js
 /public/vendor/style-fonts/
 # 転送用のページと言語別のページ（ひな形は src/index.html。6.1 ARC-DELIVERY-009）

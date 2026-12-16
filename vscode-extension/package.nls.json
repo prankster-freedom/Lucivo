@@ -4,5 +4,8 @@
   "command.showPreviewToSide": "Open Preview to the Side",
   "command.showPreview": "Open Preview",
   "command.convertPdfToMarkdown": "Convert PDF to Markdown and Open",
+  "command.downloadAllStyles": "Download All Design Styles",
+  "command.clearStyleCache": "Clear Design Style Cache",
+  "config.styleCacheMaxSizeMB": "Maximum cache size in MB for dynamically downloaded Visual design styles (0 = unlimited).",
   "customEditor.displayName": "Lucivo Preview"
 }
