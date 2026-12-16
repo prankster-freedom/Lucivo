@@ -332,6 +332,23 @@ export async function loadFolderWorkspaceJson(layoutPath?: string): Promise<stri
 }
 
 /**
+ * フォルダ開時に Mermaid 手動配置用の `<base>.lucivo-layout.json`（または明示 `layout=` パス）を読み込む（DD-MERMAID-104）。
+ * リモート GitHub フォルダでは不要な 404 通信を避けるため layoutPath が明示された場合のみ取得する。
+ */
+export async function loadFolderMermaidLayoutJson(
+  layoutPath: string | undefined,
+  defaultFileName: string
+): Promise<string | undefined> {
+  const folder = runtime.openedFolder;
+  if (!folder) return undefined;
+  const explicit = typeof layoutPath === 'string' && layoutPath.trim().length > 0;
+  if (folder.isRemote && !explicit) {
+    return undefined;
+  }
+  return loadFolderTextFile(explicit ? layoutPath!.trim() : defaultFileName);
+}
+
+/**
  * フォルダ開時に Structurizr ローカル !include / !docs / !adrs 用のファイル解決器を生成する（DD-STRUCTURIZR-024）。
  * 単一ファイル閲覧時およびリモート GitHub フォルダではオフライン完結原則（NFR-001）により undefined を返す。
  */

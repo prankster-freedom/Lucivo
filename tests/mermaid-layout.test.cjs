@@ -32,9 +32,12 @@ function loadTsModule(relPath) {
 const { parseFenceInfoString, parseMermaidInfoString } = loadTsModule('src/ts/diagram/core/info-string.ts');
 const { detectDiagramBlock } = loadTsModule('src/ts/diagram/core/registry.ts');
 const {
+  deriveLucivoLayoutFileName,
   parseInlineLayoutComment,
   upsertInlineLayoutComment,
+  parseExternalLayoutBundle,
   parseExternalLayoutJson,
+  serializeExternalLayoutBundle,
   serializeExternalLayoutJson,
   replaceMermaidBlockInMarkdown
 } = loadTsModule('src/ts/diagram/layout-core/persistence.ts');
@@ -111,15 +114,30 @@ function runTests() {
     assert.strictEqual(parseInlineLayoutComment('flowchart TD\n  A --> B\n%% lucivo-layout: {broken'), null);
   }
 
-  // 4. 外部サイドカー JSON 解析（単一図形式・複数図コンテナ形式・不正入力）
+  // 4. 外部サイドカー JSON 解析・命名規則・複数図バンドル（DD-MERMAID-104）
   {
+    assert.strictEqual(deriveLucivoLayoutFileName('architecture.md'), 'architecture.lucivo-layout.json');
+    assert.strictEqual(deriveLucivoLayoutFileName('docs/design.markdown'), 'design.lucivo-layout.json');
+    assert.strictEqual(deriveLucivoLayoutFileName(''), 'untitled.lucivo-layout.json');
+    assert.strictEqual(deriveLucivoLayoutFileName(undefined), 'untitled.lucivo-layout.json');
+
     const single = serializeExternalLayoutJson({ v: 1, diagram: 'er', nodes: { USER: { x: 10, y: 20 } } });
     assert.deepStrictEqual(parseExternalLayoutJson(single), { v: 1, diagram: 'er', nodes: { USER: { x: 10, y: 20 } } });
+
+    const multiJson = serializeExternalLayoutBundle({
+      'diagram-1': { v: 1, diagram: 'state', nodes: { Idle: { x: 10, y: 20 } } },
+      'diagram-0': { v: 1, diagram: 'flowchart', nodes: { A: { x: 30, y: 40 } } }
+    });
+    const parsedBundle = parseExternalLayoutBundle(multiJson);
+    assert.deepStrictEqual(Object.keys(parsedBundle), ['diagram-0', 'diagram-1']);
+    assert.deepStrictEqual(parseExternalLayoutJson(multiJson, 'diagram-0'), { v: 1, diagram: 'flowchart', nodes: { A: { x: 30, y: 40 } } });
+    assert.deepStrictEqual(parseExternalLayoutJson(multiJson, 'diagram-1'), { v: 1, diagram: 'state', nodes: { Idle: { x: 10, y: 20 } } });
 
     const bundle = serializeExternalLayoutJson({ v: 1, diagram: 'class', nodes: { Order: { x: 30, y: 40 } } }, 'cls-1');
     assert.deepStrictEqual(parseExternalLayoutJson(bundle, 'cls-1'), { v: 1, diagram: 'class', nodes: { Order: { x: 30, y: 40 } } });
     assert.strictEqual(parseExternalLayoutJson(bundle, 'unknown-id'), null);
     assert.strictEqual(parseExternalLayoutJson('{invalid json'), null);
+    assert.deepStrictEqual(parseExternalLayoutBundle('{invalid json'), {});
   }
 
   // 5. Markdown 内対象 Mermaid ブロックのみの安全置換（他ブロック保持・CRLF 維持）

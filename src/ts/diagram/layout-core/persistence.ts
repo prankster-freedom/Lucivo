@@ -118,6 +118,66 @@ export function parseExternalLayoutJson(rawJson: string | undefined | null, diag
 }
 
 /**
+ * Markdown ファイル名から Lucivo 用の既定レイアウト JSON ファイル名を導出する（DD-MERMAID-104）。
+ * 例: `architecture.md` -> `architecture.lucivo-layout.json`
+ *     `docs/design.markdown` -> `design.lucivo-layout.json`
+ *     未指定・空 -> `untitled.lucivo-layout.json`
+ */
+export function deriveLucivoLayoutFileName(markdownFileName?: string | null): string {
+  const raw = String(markdownFileName || '').trim();
+  const baseName = raw.split(/[\\/]/).pop() || '';
+  const stem = baseName.replace(/\.(?:md|markdown|mdown|mkd)$/i, '').trim();
+  return `${stem || 'untitled'}.lucivo-layout.json`;
+}
+
+/**
+ * 外部サイドカー JSON 文字列から複数図コンテナ（`diagrams` マップ）の全エントリを抽出する。
+ * 単一図形式や不正 JSON の場合は空オブジェクトを返す。
+ */
+export function parseExternalLayoutBundle(rawJson: string | undefined | null): Record<string, LucivoDiagramLayoutV1> {
+  const result: Record<string, LucivoDiagramLayoutV1> = {};
+  if (!rawJson || !rawJson.trim()) return result;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return result;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return result;
+  const maybeBundle = parsed as { diagrams?: unknown };
+  if (!maybeBundle.diagrams || typeof maybeBundle.diagrams !== 'object' || Array.isArray(maybeBundle.diagrams)) {
+    return result;
+  }
+  for (const [key, val] of Object.entries(maybeBundle.diagrams as Record<string, unknown>)) {
+    if (!key.trim()) continue;
+    const normalized = normalizeSingleLayout(val);
+    if (normalized) {
+      result[key.trim()] = normalized;
+    }
+  }
+  return result;
+}
+
+/**
+ * 複数図のレイアウトマップを 1 つの複数図コンテナ JSON（`LucivoDiagramLayoutBundleV1`）へシリアライズする。
+ * キーを昇順に並べ、Git 差分を安定させる。
+ */
+export function serializeExternalLayoutBundle(diagrams: Record<string, LucivoDiagramLayoutV1>): string {
+  const sorted: Record<string, LucivoDiagramLayoutV1> = {};
+  for (const key of Object.keys(diagrams).sort()) {
+    const clean = normalizeSingleLayout(diagrams[key]);
+    if (clean) {
+      sorted[key] = clean;
+    }
+  }
+  const bundle: LucivoDiagramLayoutBundleV1 = {
+    v: 1,
+    diagrams: sorted
+  };
+  return JSON.stringify(bundle, null, 2);
+}
+
+/**
  * 外部サイドカー JSON 文字列へシリアライズする。
  */
 export function serializeExternalLayoutJson(layout: LucivoDiagramLayoutV1, diagramId?: string): string {
@@ -127,11 +187,7 @@ export function serializeExternalLayoutJson(layout: LucivoDiagramLayoutV1, diagr
     nodes: sanitizeNodeMap(layout.nodes)
   };
   if (diagramId && diagramId.trim()) {
-    const bundle: LucivoDiagramLayoutBundleV1 = {
-      v: 1,
-      diagrams: { [diagramId.trim()]: clean }
-    };
-    return JSON.stringify(bundle, null, 2);
+    return serializeExternalLayoutBundle({ [diagramId.trim()]: clean });
   }
   return JSON.stringify(clean, null, 2);
 }

@@ -1250,57 +1250,75 @@ async function testMermaidManualLayout(browser) {
       erBefore, erAfter, seqState, errors: page.consoleErrors
     }));
 
-    // --- TC-MERMAID-077: インライン保存・ノード追加時の部分適用・JSON ダウンロード・外部 layout= 復元＆不正フォールバック ---
+    // --- TC-MERMAID-077: インライン保存・部分適用・Markdown単位一括JSON保存（<base>.lucivo-layout.json）・自動復元＆明示layout=・不正フォールバック ---
     const persistMd = [
       '# Persist Test',
       '',
       '```mermaid',
       'flowchart LR',
       '  A[開始] --> B[終了]',
+      '```',
+      '',
+      '```mermaid',
+      'flowchart TD',
+      '  P[入力] --> Q[出力]',
       '```'
     ].join('\n');
 
     await setDocument(page, persistMd);
     await waitRendered(page);
-    await page.waitForFunction(() => Boolean(document.querySelector('#standard-doc-container g.node[data-lucivo-node-id="A"]')));
+    await page.waitForFunction(() => Boolean(
+      document.querySelector('#standard-doc-container #diagram-frame-0 g.node[data-lucivo-node-id="A"]')
+      && document.querySelector('#standard-doc-container #diagram-frame-1 g.node[data-lucivo-node-id="P"]')
+    ));
 
-    const persistBeforeA = await getNodeTranslate('#standard-doc-container', 'A');
-    await dragLocatorBy(page.locator('#standard-doc-container g.node[data-lucivo-node-id="A"]'), 90, 50);
-    const persistDraggedA = await getNodeTranslate('#standard-doc-container', 'A');
+    const persistBeforeA = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'A');
+    await dragLocatorBy(page.locator('#standard-doc-container #diagram-frame-0 g.node[data-lucivo-node-id="A"]'), 90, 50);
+    const persistDraggedA = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'A');
 
-    // JSON ダウンロード検証
+    await dragLocatorBy(page.locator('#standard-doc-container #diagram-frame-1 g.node[data-lucivo-node-id="P"]'), 70, 40);
+    const persistDraggedP = await getNodeTranslate('#standard-doc-container #diagram-frame-1', 'P');
+
+    // JSON ダウンロード検証（2図が 1 つの <base>.lucivo-layout.json にまとめて書き出されること）
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.click('#standard-doc-container [data-mermaid-layout-export]')
+      page.click('#standard-doc-container #diagram-frame-0 [data-mermaid-layout-export]')
     ]);
+    const dlFilename = download.suggestedFilename();
     const dlPath = await download.path();
     const dlJson = dlPath ? JSON.parse(fs.readFileSync(dlPath, 'utf8')) : null;
 
     // Markdown 反映（confirm を承認してエディタへ %% lucivo-layout: を書き戻し）
     page.once('dialog', d => d.accept());
-    await page.click('#standard-doc-container [data-mermaid-layout-apply]');
+    await page.click('#standard-doc-container #diagram-frame-0 [data-mermaid-layout-apply]');
     await page.waitForFunction(() => {
       const ed = document.getElementById('markdown-editor');
       return Boolean(ed && ed.value.includes('%% lucivo-layout:'));
     });
     const updatedMdText = await page.evaluate(() => document.getElementById('markdown-editor').value);
     await waitRendered(page);
-    const restoredAfterInlineA = await getNodeTranslate('#standard-doc-container', 'A');
+    const restoredAfterInlineA = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'A');
 
     // ノード C を追加しても既存ノード A の手動座標が部分適用される
     const addedNodeMd = updatedMdText.replace('  A[開始] --> B[終了]', '  A[開始] --> B[終了]\n  B --> C[追加]');
     await setDocument(page, addedNodeMd);
     await waitRendered(page);
-    const partialA = await getNodeTranslate('#standard-doc-container', 'A');
-    const hasNewNodeC = await page.evaluate(() => Boolean(document.querySelector('#standard-doc-container g.node[data-lucivo-node-id="C"]')));
+    const partialA = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'A');
+    const hasNewNodeC = await page.evaluate(() => Boolean(document.querySelector('#standard-doc-container #diagram-frame-0 g.node[data-lucivo-node-id="C"]')));
 
-    // フォルダ開きで layout= 外部 JSON 復元 & 不正 JSON 安全フォールバック
+    // フォルダ開きで (1) layout= 未指定の同名 architecture.lucivo-layout.json 自動一括復元
+    // (2) 明示 layout= 優先、(3) 不正 JSON 安全フォールバックをまとめて検証
     const folderMd = [
-      '# Folder Layout',
+      '# Architecture Diagrams',
       '',
-      '```mermaid layout="layouts/flow.layout.json" id="main"',
+      '```mermaid',
       'flowchart LR',
       '  A[開始] --> B[終了]',
+      '```',
+      '',
+      '```mermaid id="sub-flow"',
+      'flowchart TD',
+      '  P[入力] --> Q[出力]',
       '```',
       '',
       '```mermaid layout="layouts/broken.layout.json"',
@@ -1308,14 +1326,15 @@ async function testMermaidManualLayout(browser) {
       '  X[左] --> Y[右]',
       '```'
     ].join('\n');
-    const validBundleJson = JSON.stringify({
+    const autoSidecarJson = JSON.stringify({
       v: 1,
       diagrams: {
-        main: { v: 1, diagram: 'flowchart', nodes: { A: { x: 420, y: 180 } } }
+        'diagram-0': { v: 1, diagram: 'flowchart', nodes: { A: { x: 420, y: 180 } } },
+        'sub-flow': { v: 1, diagram: 'flowchart', nodes: { P: { x: 310, y: 140 } } }
       }
     });
 
-    await page.evaluate(({ mdText, validJson }) => {
+    await page.evaluate(({ mdText, sidecarJson }) => {
       const makeFile = (name, text, type) => ({
         kind: 'file',
         name,
@@ -1339,21 +1358,28 @@ async function testMermaidManualLayout(browser) {
         async requestPermission() { return 'granted'; }
       });
       window.__mermaidFolderRoot = makeDir('mermaid-project', [
-        makeFile('diagram.md', mdText, 'text/markdown'),
+        makeFile('architecture.md', mdText, 'text/markdown'),
+        makeFile('architecture.lucivo-layout.json', sidecarJson, 'application/json'),
         makeDir('layouts', [
-          makeFile('flow.layout.json', validJson, 'application/json'),
           makeFile('broken.layout.json', '{not valid json', 'application/json')
         ])
       ]);
       window.showDirectoryPicker = async () => window.__mermaidFolderRoot;
-    }, { mdText: folderMd, validJson: validBundleJson });
+    }, { mdText: folderMd, sidecarJson: autoSidecarJson });
 
     await page.click('#btn-file-menu');
     await page.click('#menu-open-folder');
-    await page.waitForFunction(() => Boolean(document.querySelector('.folder-list-item[data-path="diagram.md"]')));
-    await page.click('.folder-list-item[data-path="diagram.md"]');
-    await page.waitForFunction(() => document.title.startsWith('diagram.md'));
+    await page.waitForFunction(() => Boolean(document.querySelector('.folder-list-item[data-path="architecture.md"]')));
+    await page.click('.folder-list-item[data-path="architecture.md"]');
+    await page.waitForFunction(() => document.title.startsWith('architecture.md'));
     await waitRendered(page);
+
+    // フォルダで開いた architecture.md 上で JSON 保存すると architecture.lucivo-layout.json が書き出されること
+    const [folderDl] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#standard-doc-container #diagram-frame-0 [data-mermaid-layout-export]')
+    ]);
+    const folderDlFilename = folderDl.suggestedFilename();
 
     const externalState = await page.evaluate(() => {
       const parseTr = (frameSel, id) => {
@@ -1364,24 +1390,30 @@ async function testMermaidManualLayout(browser) {
       return {
         frame0A: parseTr('#standard-doc-container #diagram-frame-0', 'A'),
         frame0BarVisible: !document.querySelector('#standard-doc-container #diagram-frame-0 .lucivo-mermaid-layout-bar')?.classList.contains('hidden'),
-        frame1HasX: Boolean(document.querySelector('#standard-doc-container #diagram-frame-1 g.node[data-lucivo-node-id="X"]')),
-        frame1BarHidden: Boolean(document.querySelector('#standard-doc-container #diagram-frame-1 .lucivo-mermaid-layout-bar')?.classList.contains('hidden'))
+        frame1P: parseTr('#standard-doc-container #diagram-frame-1', 'P'),
+        frame1BarVisible: !document.querySelector('#standard-doc-container #diagram-frame-1 .lucivo-mermaid-layout-bar')?.classList.contains('hidden'),
+        frame2HasX: Boolean(document.querySelector('#standard-doc-container #diagram-frame-2 g.node[data-lucivo-node-id="X"]')),
+        frame2BarHidden: Boolean(document.querySelector('#standard-doc-container #diagram-frame-2 .lucivo-mermaid-layout-bar')?.classList.contains('hidden'))
       };
     });
 
     const ok77 = Boolean(
       persistBeforeA && persistDraggedA && Math.abs(persistDraggedA.x - persistBeforeA.x) > 20
-      && dlJson && dlJson.v === 1 && dlJson.nodes && dlJson.nodes.A
+      && persistDraggedP
+      && dlFilename.endsWith('.lucivo-layout.json')
+      && dlJson && dlJson.v === 1 && dlJson.diagrams && dlJson.diagrams['diagram-0']?.nodes?.A && dlJson.diagrams['diagram-1']?.nodes?.P
       && updatedMdText.includes('%% lucivo-layout:')
       && restoredAfterInlineA && Math.abs(restoredAfterInlineA.x - persistDraggedA.x) <= 2
       && partialA && Math.abs(partialA.x - persistDraggedA.x) <= 2 && hasNewNodeC
-      && externalState.frame0A && Math.abs(externalState.frame0A.x - 420) <= 2
-      && externalState.frame0BarVisible
-      && externalState.frame1HasX && externalState.frame1BarHidden
+      && folderDlFilename === 'architecture.lucivo-layout.json'
+      && externalState.frame0A && Math.abs(externalState.frame0A.x - 420) <= 2 && externalState.frame0BarVisible
+      && externalState.frame1P && Math.abs(externalState.frame1P.x - 310) <= 2 && externalState.frame1BarVisible
+      && externalState.frame2HasX && externalState.frame2BarHidden
       && page.consoleErrors.length === 0
     );
     record('TC-MERMAID-077', ok77, JSON.stringify({
-      persistBeforeA, persistDraggedA, dlJsonHasA: Boolean(dlJson?.nodes?.A),
+      persistBeforeA, persistDraggedA, dlFilename, folderDlFilename,
+      dlKeys: dlJson?.diagrams ? Object.keys(dlJson.diagrams) : [],
       restoredAfterInlineA, partialA, hasNewNodeC, externalState, errors: page.consoleErrors
     }));
 

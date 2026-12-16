@@ -8,9 +8,12 @@ import {
   mountMermaidLayoutBlock
 } from './controller';
 import {
+  deriveLucivoLayoutFileName,
+  parseExternalLayoutBundle,
   parseExternalLayoutJson,
   parseInlineLayoutComment,
   replaceMermaidBlockInMarkdown,
+  serializeExternalLayoutBundle,
   serializeExternalLayoutJson,
   upsertInlineLayoutComment
 } from '../layout-core/persistence';
@@ -19,9 +22,12 @@ const api = {
   mountBlock: mountMermaidLayoutBlock,
   getControllerForFrame: getMermaidLayoutController,
   clearSessionEdits: clearMermaidLayoutSessionEdits,
+  deriveLucivoLayoutFileName,
   parseInlineLayoutComment,
   upsertInlineLayoutComment,
+  parseExternalLayoutBundle,
   parseExternalLayoutJson,
+  serializeExternalLayoutBundle,
   serializeExternalLayoutJson,
   replaceMermaidBlockInMarkdown
 };
@@ -35,9 +41,12 @@ export {
   mountMermaidLayoutBlock,
   getMermaidLayoutController,
   clearMermaidLayoutSessionEdits,
+  deriveLucivoLayoutFileName,
   parseInlineLayoutComment,
   upsertInlineLayoutComment,
+  parseExternalLayoutBundle,
   parseExternalLayoutJson,
+  serializeExternalLayoutBundle,
   serializeExternalLayoutJson,
   replaceMermaidBlockInMarkdown
 };

@@ -57,7 +57,7 @@ import {
 } from './stage-host';
 import { requestPageFit, removePageWithContinuations, releaseTucked } from './page-fit';
 import { rebuildFollowIndex, rebuildFollowIndexFromEntries, scheduleFollow } from './editor-follow';
-import { createFolderStructurizrFileResolver, loadFolderTextFile, loadFolderWorkspaceJson } from './folder-store';
+import { createFolderStructurizrFileResolver, loadFolderMermaidLayoutJson, loadFolderWorkspaceJson } from './folder-store';
 import { syncClusterDecorations } from '../diagram/svg-visual-styles';
 import { requestVscodeApplyDiagramLayout } from './vscode-bridge';
 import { resolveFolderImages } from '../markdown/local-images';
@@ -1101,13 +1101,27 @@ export function renderApp() {
   if (document.activeElement && document.activeElement.id === 'markdown-editor') scheduleFollow();
 
   if (cachedKeys.size > 0 && window.LucivoMermaidLayout) {
+    const folderMemo = runtime.openedFolder ? new Map<string, Promise<string | undefined>>() : null;
+    const defaultLayoutFile = runtime.openedFolder
+      ? (window.LucivoMermaidLayout.deriveLucivoLayoutFileName?.(runtime.currentFileName) || 'untitled.lucivo-layout.json')
+      : '';
     cachedKeys.forEach((cacheKey, idx) => {
       const block = mermaidBlocks[idx];
       if (!block || block.kind !== 'mermaid') return;
       const vp = activeContainer.querySelector(`[data-stage-index="${idx}"]`) as HTMLElement | null;
-      if (vp) {
+      if (!vp) return;
+      if (!folderMemo) {
         mountMermaidLayoutForBlock(vp, { ...block, cacheKey }, isVisual, undefined);
+        return;
       }
+      const layoutCacheKey = block.layoutPath ? `explicit:${block.layoutPath}` : `default:${defaultLayoutFile}`;
+      if (!folderMemo.has(layoutCacheKey)) {
+        folderMemo.set(layoutCacheKey, loadFolderMermaidLayoutJson(block.layoutPath, defaultLayoutFile));
+      }
+      void folderMemo.get(layoutCacheKey)!.then(extJson => {
+        if (generation !== runtime.renderGeneration || !vp.isConnected) return;
+        mountMermaidLayoutForBlock(vp, { ...block, cacheKey }, isVisual, extJson);
+      });
     });
   }
 
@@ -1217,6 +1231,8 @@ function mountMermaidLayoutForBlock(
     svgEl,
     code: block.code,
     sessionKey,
+    diagramIndex: block.index,
+    documentFileName: runtime.currentFileName,
     curve: block.curve || null,
     diagramId: block.diagramId,
     layoutPath: block.layoutPath,
@@ -1443,11 +1459,17 @@ async function processDirtyBlocks(dirtyBlocks, target) {
       const lkgKey = `${block.index}-${block.modeTag}`;
       try {
         let externalLayoutJson: string | undefined;
-        if (block.layoutPath) {
-          if (!mermaidLayoutJsonMemo.has(block.layoutPath)) {
-            mermaidLayoutJsonMemo.set(block.layoutPath, loadFolderTextFile(block.layoutPath));
+        if (runtime.openedFolder) {
+          const defaultLayoutFile = window.LucivoMermaidLayout?.deriveLucivoLayoutFileName?.(runtime.currentFileName)
+            || 'untitled.lucivo-layout.json';
+          const layoutCacheKey = block.layoutPath ? `explicit:${block.layoutPath}` : `default:${defaultLayoutFile}`;
+          if (!mermaidLayoutJsonMemo.has(layoutCacheKey)) {
+            mermaidLayoutJsonMemo.set(
+              layoutCacheKey,
+              loadFolderMermaidLayoutJson(block.layoutPath, defaultLayoutFile)
+            );
           }
-          externalLayoutJson = await mermaidLayoutJsonMemo.get(block.layoutPath);
+          externalLayoutJson = await mermaidLayoutJsonMemo.get(layoutCacheKey);
           if (isStale()) return;
         }
         let finalSvg = svgCache.get(block.cacheKey);

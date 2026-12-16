@@ -28,9 +28,11 @@ import {
   serializeEdgePath
 } from '../layout-core/geometry';
 import {
+  deriveLucivoLayoutFileName,
+  parseExternalLayoutBundle,
   parseExternalLayoutJson,
   parseInlineLayoutComment,
-  serializeExternalLayoutJson,
+  serializeExternalLayoutBundle,
   upsertInlineLayoutComment
 } from '../layout-core/persistence';
 import { bindGenericCanvasDrag, type CanvasDragTarget } from '../layout-core/canvas-drag';
@@ -53,6 +55,8 @@ export interface MountMermaidLayoutOptions {
   svgEl: SVGSVGElement;
   code: string;
   sessionKey: string;
+  diagramIndex?: number;
+  documentFileName?: string;
   curve?: EdgeCurveKind | null;
   diagramId?: string;
   layoutPath?: string;
@@ -505,10 +509,21 @@ function applyPositionsToScene(
 }
 
 const sessionEditsByKey = new Map<string, LucivoDiagramLayoutV1>();
+const docLayoutsByTargetFile = new Map<string, Map<string, LucivoDiagramLayoutV1>>();
 const controllersByFrame = new WeakMap<HTMLElement, MermaidLayoutController>();
 
 export function clearMermaidLayoutSessionEdits(): void {
   sessionEditsByKey.clear();
+  docLayoutsByTargetFile.clear();
+}
+
+function getTargetBundleMap(targetFileName: string): Map<string, LucivoDiagramLayoutV1> {
+  let map = docLayoutsByTargetFile.get(targetFileName);
+  if (!map) {
+    map = new Map<string, LucivoDiagramLayoutV1>();
+    docLayoutsByTargetFile.set(targetFileName, map);
+  }
+  return map;
 }
 
 export class MermaidLayoutController {
@@ -520,7 +535,9 @@ export class MermaidLayoutController {
   private readonly sessionKey: string;
   private readonly curve: EdgeCurveKind;
   private readonly diagramId?: string;
+  private readonly bundleKey: string;
   private readonly layoutPath?: string;
+  private readonly targetFileName: string;
   private readonly isVscode: boolean;
   private readonly syncCluster: (clusterEl: Element, rect: ClusterBoxRect) => void;
   private readonly onApplyInlineMarkdown?: (originalCode: string, nextCode: string) => Promise<boolean> | boolean;
@@ -541,7 +558,13 @@ export class MermaidLayoutController {
     this.sessionKey = options.sessionKey;
     this.curve = options.curve || this.adapter.defaultCurve;
     this.diagramId = options.diagramId;
+    const idx = Number.isInteger(options.diagramIndex) ? options.diagramIndex! : 0;
+    this.bundleKey = (options.diagramId && options.diagramId.trim()) ? options.diagramId.trim() : `diagram-${idx}`;
     this.layoutPath = options.layoutPath;
+    const defaultFileName = deriveLucivoLayoutFileName(options.documentFileName);
+    this.targetFileName = this.layoutPath
+      ? (this.layoutPath.split(/[\\/]/).pop() || defaultFileName)
+      : defaultFileName;
     this.isVscode = Boolean(options.isVscode);
     this.syncCluster = options.syncClusterDecorations || defaultSyncClusterDecorations;
     this.onApplyInlineMarkdown = options.onApplyInlineMarkdown;
@@ -550,9 +573,18 @@ export class MermaidLayoutController {
     this.cardScene = buildSceneGraph(options.svgEl, this.adapter);
     this.barEl = this.ensureBarElement();
 
-    // 優先度: セッション編集 ＞ 外部 JSON（layout=） ＞ インラインコメント ＞ 自動配置
+    // 既存外部バンドル JSON の他図エントリを保持（一部図のみの再保存時に他図を消さない）
+    const targetBundle = getTargetBundleMap(this.targetFileName);
+    const loadedBundle = parseExternalLayoutBundle(options.externalLayoutJson);
+    for (const [k, v] of Object.entries(loadedBundle)) {
+      if (!targetBundle.has(k)) {
+        targetBundle.set(k, v);
+      }
+    }
+
+    // 優先度: セッション編集 ＞ 外部 JSON（明示 layout= または同名 <base>.lucivo-layout.json） ＞ インラインコメント ＞ 自動配置
     const sessionLayout = sessionEditsByKey.get(this.sessionKey);
-    const externalLayout = parseExternalLayoutJson(options.externalLayoutJson, this.diagramId);
+    const externalLayout = parseExternalLayoutJson(options.externalLayoutJson, this.bundleKey);
     const inlineLayout = parseInlineLayoutComment(this.code);
     const initial = sessionLayout || externalLayout || inlineLayout;
 
@@ -568,6 +600,7 @@ export class MermaidLayoutController {
 
     if (this.hasManualLayout) {
       applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, true);
+      targetBundle.set(this.bundleKey, this.buildExportLayout());
     } else {
       this.cardScene.svgEl.setAttribute('data-lucivo-layout-source', 'auto');
       this.cardScene.svgEl.classList.add('lucivo-mermaid-editable');
@@ -655,7 +688,9 @@ export class MermaidLayoutController {
         const nextPos = this.resolveTargetPositions(scene, target, baseSnapshot, delta);
         this.currentPositions = nextPos;
         this.hasManualLayout = true;
-        sessionEditsByKey.set(this.sessionKey, this.buildExportLayout());
+        const exported = this.buildExportLayout();
+        sessionEditsByKey.set(this.sessionKey, exported);
+        getTargetBundleMap(this.targetFileName).set(this.bundleKey, exported);
 
         // カードと Expand モーダルを双方向同期
         applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, true);
@@ -719,6 +754,7 @@ export class MermaidLayoutController {
     this.currentPositions = {};
     this.hasManualLayout = false;
     sessionEditsByKey.delete(this.sessionKey);
+    docLayoutsByTargetFile.get(this.targetFileName)?.delete(this.bundleKey);
     applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, false);
     if (this.modalScene && this.modalScene.svgEl.isConnected) {
       applyPositionsToScene(this.modalScene, this.currentPositions, this.curve, this.syncCluster, false);
@@ -731,15 +767,22 @@ export class MermaidLayoutController {
   }
 
   exportLayoutJson(): string {
-    return serializeExternalLayoutJson(this.buildExportLayout(), this.diagramId);
+    const merged: Record<string, LucivoDiagramLayoutV1> = {};
+    const existing = docLayoutsByTargetFile.get(this.targetFileName);
+    if (existing) {
+      for (const [k, v] of existing.entries()) {
+        merged[k] = v;
+      }
+    }
+    if (this.hasManualLayout) {
+      merged[this.bundleKey] = this.buildExportLayout();
+    }
+    return serializeExternalLayoutBundle(merged);
   }
 
   downloadLayoutJson(): void {
     const json = this.exportLayoutJson();
-    const baseName = this.layoutPath
-      ? this.layoutPath.split('/').pop() || 'mermaid-layout.json'
-      : (this.diagramId ? `${this.diagramId}.layout.json` : 'mermaid-layout.json');
-    downloadBlob(json, baseName, 'application/json;charset=utf-8');
+    downloadBlob(json, this.targetFileName, 'application/json;charset=utf-8');
   }
 
   async applyToMarkdown(): Promise<boolean> {
