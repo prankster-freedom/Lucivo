@@ -1235,6 +1235,8 @@ async function testVisualTones(browser) {
   await setDocument(page, TONE_CHECK_MD);
   const toneIds = [
     'default',
+    'coral-shallows', 'celadon-folio', 'poppy-mobile', 'parchment-sage',
+    'vermilion-press', 'afterglow-neon', 'gilded-navy',
     'cotton-candy', 'spring-mist', 'lavender-apricot', 'dried-rose',
     'peach-blossom', 'lime-aqua-dune', 'lemon-meringue', 'lilac-snow',
     'cobalt-workshop', 'morning-window', 'blush-chambray', 'butterfly-sketch',
