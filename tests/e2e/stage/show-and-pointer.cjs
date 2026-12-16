@@ -670,12 +670,12 @@ async function testStageOverviewPointer(browser) {
 
   const show13Ok = modalOpen && modalClosed
     && toggledMode !== initMode && revertedMode === initMode
-    && style3.isVis && style3.style === 'circles'
-    && style1.isVis && style1.style === 'shapes'
+    && style3.isVis && style3.style === 'neumorphism'
+    && style1.isVis && style1.style === 'glassmorphism'
     && scrollBefore === 0 && scrollAfterJ1 > scrollBefore && scrollAfterJ2 > scrollAfterJ1 && scrollAfterK < scrollAfterJ2
     && scrollAfterBracketR > scrollAfterK && scrollAfterBracketL < scrollAfterBracketR && modalListsBrackets
     && guideHasQuestion && f5NotIntercepted
-    && editorValAfter.includes('m1234') && editorStyle === 'shapes';
+    && editorValAfter.includes('m1234') && editorStyle === 'glassmorphism';
   record('TC-WORKSPACE-035', show13Ok, JSON.stringify({ modalOpen, modalClosed, toggledMode, style3, style1, scrollBefore, scrollAfterJ1, scrollAfterJ2, scrollAfterK, scrollAfterBracketR, scrollAfterBracketL, modalListsBrackets, guideHasQuestion, f5NotIntercepted, editorValAfter: editorValAfter.slice(-10), ...(show13Ok ? {} : { navTimeline }) }));
 
   // TC-STAGE-042 幕間・質疑（Q&A）スタンバイカーテン（FR-STAGE-005）と自動進行ループ待機パルス（FR-STAGE-006）
