@@ -569,24 +569,84 @@ export function decorateVisualSynthwave(svg, uid) {
   paintEdges(svg, neon[1], '2.5px', { 'stroke-dasharray': 'none', 'stroke-linecap': 'round' });
 }
 
-// スタイル 7: アールデコ・ゴールド。アイボリーの箱に金の細い枠、最初のノードは紺に金（DTP-003）
+// スタイル 7: アールデコ・ゴールド。角を落とした二重額縁フレーム（内側細線）と、先頭ノードの重厚な強調（DTP-003）
 export function decorateVisualDeco(svg, uid) {
   const isDark = state.appearance === 'dark';
-  const gold = isDark ? '#E3C06B' : '#B08D3C';
-  const navy = '#1B2A4A';
+  const hasCustomTone = Boolean(state.tone && state.tone !== 'default');
+  const palette = getEffectiveVisualPalette('deco', state.appearance);
+  const primary = hasCustomTone ? palette[0] : (isDark ? '#243352' : '#1B2A4A');
+  const gold = hasCustomTone ? palette[1] : (isDark ? '#E3C06B' : '#B08D3C');
+  const cardBg = isDark ? '#141922' : '#FFFDF6';
+  const cardText = isDark ? '#F5EFE0' : '#1B2A4A';
+
+  // サブグラフもアール・デコ調の角丸ゼロ＋二重枠化
+  svg.querySelectorAll('g.cluster, g.statediagram-cluster').forEach(cluster => {
+    const outerRect = cluster.querySelector('rect.outer') || cluster.querySelector('rect');
+    if (!outerRect) return;
+    outerRect.setAttribute('rx', '0');
+    outerRect.setAttribute('ry', '0');
+    outerRect.style.setProperty('stroke', gold, 'important');
+    outerRect.style.setProperty('stroke-width', '2px', 'important');
+    const x = parseFloat(outerRect.getAttribute('x') || '0');
+    const y = parseFloat(outerRect.getAttribute('y') || '0');
+    const w = parseFloat(outerRect.getAttribute('width') || '0');
+    const h = parseFloat(outerRect.getAttribute('height') || '0');
+    if (w > 16 && h > 16 && !cluster.querySelector('rect.deco-inner-frame')) {
+      const inner = createSvgElement('rect', {
+        class: 'deco-inner-frame',
+        x: String(x + 4),
+        y: String(y + 4),
+        width: String(w - 8),
+        height: String(h - 8),
+        rx: '0',
+        ry: '0',
+        fill: 'none',
+        stroke: gold,
+        'stroke-width': '0.9',
+        'stroke-opacity': '0.6',
+        'pointer-events': 'none'
+      });
+      outerRect.insertAdjacentElement('afterend', inner);
+    }
+  });
+
   const shadowNodes = new Set<Element>();
   eachVisualNode(svg, (g, _shape, idx) => {
     if (idx === 0) {
-      paintNodeShapes(g, navy, gold, '2.5px', '2');
+      paintNodeShapes(g, primary, gold, '2.25px', '0');
       paintNodeLabels(g, '#F7E9C4', VISUAL_NODE_LABEL_WEIGHT.deco);
     } else {
-      paintNodeShapes(g, '#FFFDF6', gold, '1.75px', '2');
-      paintNodeLabels(g, navy, VISUAL_NODE_LABEL_WEIGHT.deco);
+      paintNodeShapes(g, cardBg, gold, '1.75px', '0');
+      paintNodeLabels(g, cardText, VISUAL_NODE_LABEL_WEIGHT.deco);
+    }
+    const rect = g.querySelector('rect.basic, rect.label-container') || g.querySelector('rect');
+    if (rect && !rect.closest('foreignObject') && !g.querySelector('rect.deco-node-inset')) {
+      const x = parseFloat(rect.getAttribute('x') || '0');
+      const y = parseFloat(rect.getAttribute('y') || '0');
+      const w = parseFloat(rect.getAttribute('width') || '0');
+      const h = parseFloat(rect.getAttribute('height') || '0');
+      if (w > 14 && h > 14) {
+        const inset = createSvgElement('rect', {
+          class: 'deco-node-inset',
+          x: String(x + 3.5),
+          y: String(y + 3.5),
+          width: String(w - 7),
+          height: String(h - 7),
+          rx: '0',
+          ry: '0',
+          fill: 'none',
+          stroke: gold,
+          'stroke-width': '0.85',
+          'stroke-opacity': idx === 0 ? '0.85' : '0.55',
+          'pointer-events': 'none'
+        });
+        rect.insertAdjacentElement('afterend', inset);
+      }
     }
     shadowNodes.add(g);
   });
   applyGroupedNodeShadow(svg, shadowNodes, `url(#vis-card-shadow-${uid})`);
-  paintEdges(svg, isDark ? gold : navy, '1.75px', { 'stroke-dasharray': 'none' });
+  paintEdges(svg, isDark ? gold : primary, '1.75px', { 'stroke-dasharray': 'none', 'stroke-linecap': 'square' });
 }
 
 // 線幅を基準に拡大されるマーカー（状態遷移図の矢じりなど）を、線幅によらない大きさに固定する。
