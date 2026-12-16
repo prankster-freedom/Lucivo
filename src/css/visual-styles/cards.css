@@ -1,7 +1,123 @@
-/* Visual Design Style Pack: cards (2段カード)
- * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・アセット定義。
- * （Phase 6 で全面刷新予定）
- */
+/* ==========================================================================
+ * Visual Design Style Pack: cards (2段カード / Structured Two-Tier Cards)
+ * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・縁取り・専用アセット定義。
+ * 「2段カード」の名にふさわしい上下 2 段分割（ヘッダー帯＋本文ボディ）、
+ * パネル型 H2 ヘッダーバー、角丸スクエア・タブ番号、多層 UI シャドウで明確に差別化する。
+ * ========================================================================== */
+
 .exhibition-wrap.vs-theme-cards[data-style-pack="cards"] {
   --vs-style-pack-loaded: 1;
+  --crd-header-bg: color-mix(in oklab, var(--vs-c1) 9%, var(--vs-card-bg));
+  --crd-border: color-mix(in oklab, var(--vs-c1) 24%, var(--vs-card-border));
+
+  /* 2段カード専用モチーフ SVG（public/assets/styles/cards/*.svg と同一ベクター定義） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect x='4' y='5' width='24' height='22' rx='3' stroke='black' stroke-width='1.8' fill='black' fill-opacity='0.1'/%3E%3Cpath d='M4 12.5H28' stroke='black' stroke-width='1.6'/%3E%3Crect x='4' y='5' width='24' height='7.5' rx='2' fill='black' fill-opacity='0.72'/%3E%3Crect x='8' y='16.5' width='12' height='2.2' rx='1' fill='black' fill-opacity='0.6'/%3E%3Crect x='8' y='21' width='16' height='2' rx='1' fill='black' fill-opacity='0.35'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect x='20' y='6' width='38' height='26' rx='4' stroke='black' stroke-width='1.3' fill='black' fill-opacity='0.08'/%3E%3Cpath d='M20 14H58' stroke='black' stroke-width='1.1' stroke-opacity='0.5'/%3E%3Ccircle cx='26' cy='10' r='1.5' fill='black' fill-opacity='0.7'/%3E%3Ccircle cx='31.5' cy='10' r='1.5' fill='black' fill-opacity='0.45'/%3E%3Ccircle cx='37' cy='10' r='1.5' fill='black' fill-opacity='0.25'/%3E%3Crect x='26' y='18.5' width='18' height='2.5' rx='1' fill='black' fill-opacity='0.32'/%3E%3Crect x='26' y='24' width='24' height='2' rx='1' fill='black' fill-opacity='0.18'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Crect x='8' y='6' width='48' height='28' rx='6' stroke='black' stroke-width='1.8' fill='black' fill-opacity='0.12'/%3E%3Cpath d='M26 34L32 41L38 34' stroke='black' stroke-width='1.8' stroke-linejoin='round' fill='black' fill-opacity='0.12'/%3E%3Crect x='16' y='14' width='10' height='10' rx='2' fill='black'/%3E%3Crect x='30' y='14' width='18' height='3.5' rx='1.5' fill='black' fill-opacity='0.7'/%3E%3Crect x='30' y='20.5' width='13' height='3' rx='1.5' fill='black' fill-opacity='0.4'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Crect x='6' y='4.5' width='14' height='5' rx='2.5' fill='black' fill-opacity='0.35'/%3E%3Crect x='24' y='3.5' width='16' height='7' rx='3.5' fill='black'/%3E%3Crect x='44' y='4.5' width='14' height='5' rx='2.5' fill='black' fill-opacity='0.35'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Crect x='1.5' y='3.5' width='13' height='9' rx='3' stroke='black' stroke-width='1.4' fill='black' fill-opacity='0.14'/%3E%3Cpath d='M6.5 5.5L9.5 8L6.5 10.5' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='3' y='4' width='18' height='16' rx='3' stroke='black' stroke-width='1.6' fill='black' fill-opacity='0.14'/%3E%3Crect x='3' y='4' width='18' height='5.5' rx='2' fill='black'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='2' y='2' width='20' height='20' rx='3' stroke='black' stroke-width='0.7' stroke-opacity='0.16'/%3E%3Cpath d='M2 8H22' stroke='black' stroke-width='0.6' stroke-opacity='0.12'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. 表紙（構造化パネル・上段カラーライン＋多層 UI シャドウ） ---------- */
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-hero.vs-cover {
+  border-radius: 14px;
+  border: 1px solid var(--crd-border);
+  box-shadow:
+    inset 0 6px 0 0 var(--vs-c1),
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    0 18px 36px -14px rgba(15, 23, 42, 0.14);
+}
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .four-color-bar span {
+  height: 6px;
+  width: 34px;
+  border-radius: 4px;
+}
+
+/* ---------- 2. 章スラブ（清潔な多層ドロップシャドウ・14px 角丸） ---------- */
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab {
+  border-radius: 14px;
+  border: 1px solid var(--crd-border);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.05),
+    0 12px 28px -10px rgba(15, 23, 42, 0.12);
+}
+
+/* ---------- 3. 章見出し H2（明確なパネル型ヘッダー帯＋左縦カラーピラー） ---------- */
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab h2 {
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  background: var(--crd-header-bg);
+  border: 1px solid var(--crd-border);
+  border-left: 5px solid var(--vs-c1);
+  border-bottom: 1px solid var(--crd-border);
+  box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+}
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 6px;
+  padding: 0.22rem 0.65rem;
+}
+
+/* ---------- 4. 要点カード型（上段ヘッダー帯＋下段ボディの明確な 2 段カード構造！） ---------- */
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab .vs-points > li {
+  border-radius: 12px;
+  padding: 0 1.25rem 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--vs-c) 32%, var(--vs-card-border));
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 20px -10px rgba(15, 23, 42, 0.14);
+}
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab .vs-points > li::after {
+  height: 5px;
+  background: var(--vs-c);
+}
+/* 上段ヘッダー領域をカード幅いっぱいの薄いティント帯＋境界線で明確に 2 段分割 */
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab .vs-points > li .vs-point-title {
+  margin: 0 -1.25rem 0.85rem;
+  padding: 1.05rem 1.25rem 0.65rem;
+  background: color-mix(in oklab, var(--vs-c) 14%, var(--vs-card-bg));
+  border-bottom: 1px solid color-mix(in oklab, var(--vs-c) 28%, var(--vs-card-border));
+}
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab .vs-points > li.vs-point-featured .vs-point-title {
+  background: color-mix(in srgb, var(--vs-c-ink) 10%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--vs-c-ink) 28%, transparent);
+}
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab .vs-card-ornament {
+  width: 58px;
+  height: 58px;
+  top: 4px;
+  right: 4px;
+  opacity: 0.45;
+}
+
+/* ---------- 5. 手順型（角丸スクエア・タブ番号＋UI タグ矢印） ---------- */
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 10px;
+  width: 2.6rem;
+  height: 2.6rem;
+  box-shadow: 0 4px 10px -3px color-mix(in oklab, var(--vs-c) 50%, rgba(15, 23, 42, 0.25));
+}
+
+/* ---------- 6. ステートメント引用型（吹き出しカード枠） ---------- */
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 14px;
+  border: 1px solid var(--crd-border);
+  background: var(--crd-header-bg);
+  padding: 3.1rem 1.75rem 1.4rem;
+  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.12);
+}
+
+/* ---------- 7. 表・図カード・コールアウト ---------- */
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .exhibition-diagram-card {
+  border-radius: 12px;
+  border: 1px solid var(--crd-border);
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.14);
+}
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] thead th {
+  background: var(--crd-header-bg);
+}
+.exhibition-wrap.vs-theme-cards[data-style-pack="cards"] .md-alert {
+  border-radius: 10px;
+  box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.1);
 }
