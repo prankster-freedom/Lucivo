@@ -2,6 +2,12 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.7.0 (2026-12-16)
+
+- feat(visual): Added three new Visual Mode design styles (Swiss Grid, Neon Horizon, and Deco Gold), expanding the selection to 7 styles with matching Mermaid diagram styling, Stage Presentation lighting, and keyboard shortcuts (`1`–`7`)
+- fix(ui): Updated the start-screen "Save" menu description to "Save as Markdown or PDF, or print" so available actions are clear at a glance
+- fix(security): Updated the bundled sanitization library (DOMPurify) to 3.5.1 to strengthen security
+
 ## 1.6.0 (2026-12-15)
 
 - feat: Added preview support for embedded JPEG XL (`.jxl`) images in environments without native rendering, including Edge and the VS Code extension
