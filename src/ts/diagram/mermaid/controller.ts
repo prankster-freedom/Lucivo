@@ -1,0 +1,789 @@
+/* ==========================================================================
+   Mermaid 手動レイアウト DOM コントローラ（ARC-MERMAID-008〜009, DD-MERMAID-102〜106）
+   ・4 図種独立アダプタを通じて SVG DOM の初期幾何スナップショットを抽出
+   ・外部 JSON / インラインコメントの部分適用、ノード＆クラスター見出しドラッグ
+   ・背面カード⇔Expand モーダル双方向同期、編集時限定操作バー、二層保存・リセット
+   ========================================================================== */
+import { downloadBlob } from '../../utils/download';
+import { escapeHtml } from '../../utils/escape';
+import type { ClusterBoxRect } from '../core/contracts';
+import type {
+  BoxRect,
+  EdgeCurveKind,
+  LayoutClusterState,
+  LayoutEdgeState,
+  LayoutNodeState,
+  LucivoDiagramLayoutV1,
+  MermaidDiagramAdapter,
+  Point
+} from '../layout-core/types';
+import {
+  computeClusterBoundingRect,
+  computeEdgePoints,
+  extractPathEndpoints,
+  parseSvgTranslate,
+  pointAlongPath,
+  rectFromCenter,
+  replaceSvgTranslate,
+  serializeEdgePath
+} from '../layout-core/geometry';
+import {
+  parseExternalLayoutJson,
+  parseInlineLayoutComment,
+  serializeExternalLayoutJson,
+  upsertInlineLayoutComment
+} from '../layout-core/persistence';
+import { bindGenericCanvasDrag, type CanvasDragTarget } from '../layout-core/canvas-drag';
+import { resolveMermaidEditableKind, type MermaidEditableKind } from './stamp';
+import { flowchartAdapter } from './adapters/flowchart';
+import { stateAdapter } from './adapters/state';
+import { classAdapter } from './adapters/class';
+import { erAdapter } from './adapters/er';
+
+const ADAPTERS: Record<MermaidEditableKind, MermaidDiagramAdapter> = {
+  flowchart: flowchartAdapter,
+  state: stateAdapter,
+  class: classAdapter,
+  er: erAdapter
+};
+
+export interface MountMermaidLayoutOptions {
+  frameEl: HTMLElement;
+  viewportEl: HTMLElement;
+  svgEl: SVGSVGElement;
+  code: string;
+  sessionKey: string;
+  curve?: EdgeCurveKind | null;
+  diagramId?: string;
+  layoutPath?: string;
+  externalLayoutJson?: string;
+  isVscode?: boolean;
+  syncClusterDecorations?: (clusterEl: Element, rect: ClusterBoxRect) => void;
+  onApplyInlineMarkdown?: (originalCode: string, nextCode: string) => Promise<boolean> | boolean;
+  onSvgMutated?: (svgEl: SVGSVGElement, isManual: boolean) => void;
+}
+
+interface ParsedViewBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface SvgSceneGraph {
+  svgEl: SVGSVGElement;
+  adapter: MermaidDiagramAdapter;
+  initialViewBox: ParsedViewBox;
+  nodes: Map<string, LayoutNodeState>;
+  clusters: Map<string, LayoutClusterState>;
+  edges: LayoutEdgeState[];
+}
+
+function isEn(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.lang === 'en';
+}
+
+function uiText(ja: string, en: string): string {
+  return isEn() ? en : ja;
+}
+
+function round1(v: number): number {
+  return Math.round(v * 10) / 10;
+}
+
+function parseViewBox(svgEl: SVGSVGElement): ParsedViewBox {
+  const raw = (svgEl.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  if (raw.length === 4 && raw.every(Number.isFinite)) {
+    return { x: raw[0], y: raw[1], width: raw[2], height: raw[3] };
+  }
+  const vb = svgEl.viewBox?.baseVal;
+  if (vb && vb.width > 0 && vb.height > 0) {
+    return { x: vb.x, y: vb.y, width: vb.width, height: vb.height };
+  }
+  return { x: 0, y: 0, width: 600, height: 400 };
+}
+
+function ancestorTranslateOffset(el: Element, stopAt: Element): Point {
+  let x = 0;
+  let y = 0;
+  let curr = el.parentElement;
+  while (curr && curr !== stopAt) {
+    const tr = parseSvgTranslate(curr.getAttribute('transform'));
+    x += tr.x;
+    y += tr.y;
+    curr = curr.parentElement;
+  }
+  return { x, y };
+}
+
+function measureLocalShapeBox(nodeEl: SVGGElement): { width: number; height: number; cxOffset: number; cyOffset: number } {
+  try {
+    const b = nodeEl.getBBox();
+    if (b && b.width > 1 && b.height > 1) {
+      return {
+        width: b.width,
+        height: b.height,
+        cxOffset: b.x + b.width / 2,
+        cyOffset: b.y + b.height / 2
+      };
+    }
+  } catch {
+    // 非接続 DOM 時は属性からフォールバック計測
+  }
+  const rect = nodeEl.querySelector(':scope > rect');
+  if (rect) {
+    const x = parseFloat(rect.getAttribute('x') || '0');
+    const y = parseFloat(rect.getAttribute('y') || '0');
+    const w = parseFloat(rect.getAttribute('width') || '100');
+    const h = parseFloat(rect.getAttribute('height') || '44');
+    return { width: w, height: h, cxOffset: x + w / 2, cyOffset: y + h / 2 };
+  }
+  const circle = nodeEl.querySelector(':scope > circle');
+  if (circle) {
+    const r = parseFloat(circle.getAttribute('r') || '16');
+    const cx = parseFloat(circle.getAttribute('cx') || '0');
+    const cy = parseFloat(circle.getAttribute('cy') || '0');
+    return { width: r * 2, height: r * 2, cxOffset: cx, cyOffset: cy };
+  }
+  return { width: 100, height: 44, cxOffset: 0, cyOffset: 0 };
+}
+
+function readClusterRect(clusterEl: Element, parentOff: Point): ClusterBoxRect | null {
+  const ownTr = parseSvgTranslate(clusterEl.getAttribute('transform'));
+  const outer = clusterEl.querySelector(':scope > rect.outer')
+    || clusterEl.querySelector(':scope > rect:not(.deco-inner-frame):not(.vs-cluster-pill-bg)');
+  if (!outer) return null;
+  const x = parseFloat(outer.getAttribute('x') || '0');
+  const y = parseFloat(outer.getAttribute('y') || '0');
+  const width = parseFloat(outer.getAttribute('width') || '0');
+  const height = parseFloat(outer.getAttribute('height') || '0');
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  return {
+    x: x + ownTr.x + parentOff.x,
+    y: y + ownTr.y + parentOff.y,
+    width,
+    height
+  };
+}
+
+function nearestEntityId(
+  pt: Point,
+  nodes: Map<string, LayoutNodeState>,
+  clusters: Map<string, LayoutClusterState>
+): string | null {
+  let bestId: string | null = null;
+  let bestDist = 32;
+  for (const n of nodes.values()) {
+    const r = rectFromCenter(n.cx, n.cy, n.width, n.height);
+    const dx = Math.max(r.x - pt.x, 0, pt.x - (r.x + r.width));
+    const dy = Math.max(r.y - pt.y, 0, pt.y - (r.y + r.height));
+    const d = Math.hypot(dx, dy);
+    if (d < bestDist) {
+      bestDist = d;
+      bestId = n.id;
+    }
+  }
+  if (bestId) return bestId;
+  for (const c of clusters.values()) {
+    const r = c.rect;
+    const dx = Math.max(r.x - pt.x, 0, pt.x - (r.x + r.width));
+    const dy = Math.max(r.y - pt.y, 0, pt.y - (r.y + r.height));
+    const d = Math.hypot(dx, dy);
+    if (d < bestDist) {
+      bestDist = d;
+      bestId = c.id;
+    }
+  }
+  return bestId;
+}
+
+function buildSceneGraph(svgEl: SVGSVGElement, adapter: MermaidDiagramAdapter): SvgSceneGraph {
+  const initialViewBox = parseViewBox(svgEl);
+  const nodes = new Map<string, LayoutNodeState>();
+  const clusters = new Map<string, LayoutClusterState>();
+
+  svgEl.querySelectorAll<SVGGElement>('g.node[data-lucivo-node-id]').forEach(el => {
+    const id = el.getAttribute('data-lucivo-node-id') || '';
+    if (!id) return;
+    const parentOff = ancestorTranslateOffset(el, svgEl);
+    const ownTr = parseSvgTranslate(el.getAttribute('transform'));
+    const box = measureLocalShapeBox(el);
+    const cx = parentOff.x + ownTr.x + box.cxOffset;
+    const cy = parentOff.y + ownTr.y + box.cyOffset;
+    nodes.set(id, {
+      id,
+      el,
+      shape: adapter.detectNodeShape(el),
+      cx,
+      cy,
+      initialCx: cx,
+      initialCy: cy,
+      parentOffsetX: parentOff.x,
+      parentOffsetY: parentOff.y,
+      width: box.width,
+      height: box.height,
+      localCenterOffsetX: box.cxOffset,
+      localCenterOffsetY: box.cyOffset,
+      clusterIds: [],
+      moved: false
+    });
+  });
+
+  if (adapter.supportsClusters) {
+    svgEl.querySelectorAll<SVGGElement>('g[data-lucivo-cluster-id]').forEach(el => {
+      const id = el.getAttribute('data-lucivo-cluster-id') || '';
+      if (!id) return;
+      const parentOff = ancestorTranslateOffset(el, svgEl);
+      const rect = readClusterRect(el, parentOff);
+      if (!rect) return;
+      clusters.set(id, {
+        id,
+        el,
+        parentOffsetX: parentOff.x + parseSvgTranslate(el.getAttribute('transform')).x,
+        parentOffsetY: parentOff.y + parseSvgTranslate(el.getAttribute('transform')).y,
+        initialRect: { ...rect },
+        rect: { ...rect },
+        childNodeIds: [],
+        childClusterIds: []
+      });
+    });
+
+    // 所属判定（DOM 子孫関係または初期矩形内包含）
+    for (const c of clusters.values()) {
+      for (const n of nodes.values()) {
+        const insideDom = c.el.contains(n.el);
+        const insideRect = n.cx >= c.initialRect.x && n.cx <= c.initialRect.x + c.initialRect.width
+          && n.cy >= c.initialRect.y && n.cy <= c.initialRect.y + c.initialRect.height;
+        if (insideDom || insideRect) {
+          c.childNodeIds.push(n.id);
+          n.clusterIds.push(c.id);
+        }
+      }
+      for (const other of clusters.values()) {
+        if (other.id === c.id) continue;
+        const areaC = c.initialRect.width * c.initialRect.height;
+        const areaO = other.initialRect.width * other.initialRect.height;
+        if (areaO >= areaC) continue;
+        const ox = other.initialRect.x + other.initialRect.width / 2;
+        const oy = other.initialRect.y + other.initialRect.height / 2;
+        if (
+          c.el.contains(other.el)
+          || (ox >= c.initialRect.x && ox <= c.initialRect.x + c.initialRect.width
+            && oy >= c.initialRect.y && oy <= c.initialRect.y + c.initialRect.height)
+        ) {
+          c.childClusterIds.push(other.id);
+        }
+      }
+    }
+  }
+
+  const labelEls = Array.from(svgEl.querySelectorAll<SVGGElement>('g.edgeLabel'));
+  const edges: LayoutEdgeState[] = [];
+  svgEl.querySelectorAll<SVGPathElement>(adapter.edgeSelector).forEach((pathEl, idx) => {
+    const key = pathEl.getAttribute('data-lucivo-edge-key') || `edge-${idx}`;
+    const initialD = pathEl.getAttribute('d') || '';
+    const parentOff = ancestorTranslateOffset(pathEl, svgEl);
+    let srcId = pathEl.getAttribute('data-lucivo-edge-src');
+    let dstId = pathEl.getAttribute('data-lucivo-edge-dst');
+    if (srcId && !nodes.has(srcId) && !clusters.has(srcId)) srcId = null;
+    if (dstId && !nodes.has(dstId) && !clusters.has(dstId)) dstId = null;
+
+    if (!srcId || !dstId) {
+      const ends = extractPathEndpoints(initialD);
+      if (ends) {
+        const rootStart = { x: ends.start.x + parentOff.x, y: ends.start.y + parentOff.y };
+        const rootEnd = { x: ends.end.x + parentOff.x, y: ends.end.y + parentOff.y };
+        if (!srcId) srcId = nearestEntityId(rootStart, nodes, clusters);
+        if (!dstId) dstId = nearestEntityId(rootEnd, nodes, clusters);
+      }
+    }
+
+    const labelEl = labelEls[idx] || null;
+    edges.push({
+      key,
+      index: idx,
+      pathEl,
+      labelEl,
+      srcId,
+      dstId,
+      initialD,
+      initialLabelTransform: labelEl ? labelEl.getAttribute('transform') : null,
+      hasTextLabel: Boolean(labelEl && (labelEl.textContent || '').trim().length > 0),
+      hasMarkerStart: Boolean(pathEl.getAttribute('marker-start')),
+      hasMarkerEnd: Boolean(pathEl.getAttribute('marker-end'))
+    });
+  });
+
+  return { svgEl, adapter, initialViewBox, nodes, clusters, edges };
+}
+
+function defaultSyncClusterDecorations(clusterEl: Element, rect: ClusterBoxRect): void {
+  const outer = clusterEl.querySelector(':scope > rect.outer')
+    || clusterEl.querySelector(':scope > rect:not(.deco-inner-frame):not(.vs-cluster-pill-bg)');
+  if (outer) {
+    outer.setAttribute('x', String(rect.x));
+    outer.setAttribute('y', String(rect.y));
+    outer.setAttribute('width', String(rect.width));
+    outer.setAttribute('height', String(rect.height));
+  }
+  const decoInner = clusterEl.querySelector(':scope > rect.deco-inner-frame');
+  if (decoInner && rect.width > 16 && rect.height > 16) {
+    decoInner.setAttribute('x', String(rect.x + 4));
+    decoInner.setAttribute('y', String(rect.y + 4));
+    decoInner.setAttribute('width', String(rect.width - 8));
+    decoInner.setAttribute('height', String(rect.height - 8));
+  }
+  const stateInner = clusterEl.querySelector(':scope > rect.inner');
+  if (stateInner) {
+    const titleBand = 28;
+    stateInner.setAttribute('x', String(rect.x));
+    stateInner.setAttribute('y', String(rect.y + titleBand));
+    stateInner.setAttribute('width', String(rect.width));
+    stateInner.setAttribute('height', String(Math.max(24, rect.height - titleBand)));
+  }
+  const labelGroup = clusterEl.querySelector(':scope > .cluster-label');
+  if (labelGroup) {
+    const fo = labelGroup.querySelector('foreignObject');
+    const foH = fo ? parseFloat(fo.getAttribute('height') || '20') : 20;
+    if (clusterEl.classList.contains('statediagram-cluster')) {
+      const foW = fo ? parseFloat(fo.getAttribute('width') || '60') : 60;
+      labelGroup.setAttribute('transform', `translate(${rect.x + (rect.width - foW) / 2}, ${rect.y + 4})`);
+    } else {
+      const hasPill = Boolean(labelGroup.querySelector('rect'));
+      const labelY = hasPill ? rect.y - foH / 2 - 1 : rect.y + 8;
+      labelGroup.setAttribute('transform', `translate(${rect.x + 14}, ${labelY})`);
+    }
+  }
+}
+
+function applyPositionsToScene(
+  scene: SvgSceneGraph,
+  positions: Record<string, Point>,
+  curve: EdgeCurveKind,
+  syncCluster: (clusterEl: Element, rect: ClusterBoxRect) => void,
+  isManual: boolean
+): void {
+  const movedIds = new Set<string>();
+
+  for (const node of scene.nodes.values()) {
+    const target = positions[node.id];
+    const nextCx = target ? round1(target.x) : node.initialCx;
+    const nextCy = target ? round1(target.y) : node.initialCy;
+    node.cx = nextCx;
+    node.cy = nextCy;
+    node.moved = Math.hypot(nextCx - node.initialCx, nextCy - node.initialCy) >= 0.5;
+    if (node.moved) movedIds.add(node.id);
+
+    const localX = nextCx - node.parentOffsetX - node.localCenterOffsetX;
+    const localY = nextCy - node.parentOffsetY - node.localCenterOffsetY;
+    node.el.setAttribute('transform', replaceSvgTranslate(node.el.getAttribute('transform'), localX, localY));
+  }
+
+  // クラスター外接矩形を内側から外側へ再計算
+  const clusterOrder = Array.from(scene.clusters.values()).sort(
+    (a, b) => (a.initialRect.width * a.initialRect.height) - (b.initialRect.width * b.initialRect.height)
+  );
+  const changedClusters = new Set<string>();
+  for (const c of clusterOrder) {
+    const hasMovedChild = c.childNodeIds.some(nid => movedIds.has(nid))
+      || c.childClusterIds.some(cid => changedClusters.has(cid));
+    if (!hasMovedChild) {
+      c.rect = { ...c.initialRect };
+    } else {
+      const childRects: BoxRect[] = [];
+      for (const nid of c.childNodeIds) {
+        const n = scene.nodes.get(nid);
+        if (n) childRects.push(rectFromCenter(n.cx, n.cy, n.width, n.height));
+      }
+      for (const cid of c.childClusterIds) {
+        const sub = scene.clusters.get(cid);
+        if (sub) childRects.push(sub.rect);
+      }
+      const nextRect = computeClusterBoundingRect(childRects, scene.adapter.clusterPadding);
+      if (nextRect) {
+        c.rect = nextRect;
+        changedClusters.add(c.id);
+      }
+    }
+    const localRect: ClusterBoxRect = {
+      x: round1(c.rect.x - c.parentOffsetX),
+      y: round1(c.rect.y - c.parentOffsetY),
+      width: round1(c.rect.width),
+      height: round1(c.rect.height)
+    };
+    syncCluster(c.el, localRect);
+  }
+
+  // 同一ペア間の多重エッジを数えてレーン分散
+  const pairGroups = new Map<string, number[]>();
+  for (const edge of scene.edges) {
+    if (!edge.srcId || !edge.dstId) continue;
+    const pairKey = edge.srcId < edge.dstId ? `${edge.srcId}\0${edge.dstId}` : `${edge.dstId}\0${edge.srcId}`;
+    const list = pairGroups.get(pairKey) || [];
+    list.push(edge.index);
+    pairGroups.set(pairKey, list);
+  }
+
+  const getEntityRectAndShape = (id: string | null) => {
+    if (!id) return null;
+    const n = scene.nodes.get(id);
+    if (n) return { rect: rectFromCenter(n.cx, n.cy, n.width, n.height), shape: n.shape };
+    const c = scene.clusters.get(id);
+    if (c) return { rect: c.rect, shape: 'rect' as const };
+    return null;
+  };
+
+  const forceVerticalEnds = scene.adapter.shouldForceVerticalEnds(curve);
+  for (const edge of scene.edges) {
+    const touched = Boolean(
+      (edge.srcId && (movedIds.has(edge.srcId) || changedClusters.has(edge.srcId)))
+      || (edge.dstId && (movedIds.has(edge.dstId) || changedClusters.has(edge.dstId)))
+    );
+    if (!touched) {
+      edge.pathEl.setAttribute('d', edge.initialD);
+      if (edge.labelEl && edge.initialLabelTransform !== null) {
+        edge.labelEl.setAttribute('transform', edge.initialLabelTransform);
+      }
+      continue;
+    }
+
+    const src = getEntityRectAndShape(edge.srcId);
+    const dst = getEntityRectAndShape(edge.dstId);
+    if (!src || !dst) continue;
+
+    const pairKey = edge.srcId! < edge.dstId! ? `${edge.srcId}\0${edge.dstId}` : `${edge.dstId}\0${edge.srcId}`;
+    const group = pairGroups.get(pairKey) || [edge.index];
+    const orderInGroup = group.indexOf(edge.index);
+    const parallelOffset = group.length > 1 ? (orderInGroup - (group.length - 1) / 2) * 14 : 0;
+
+    const ptsRoot = computeEdgePoints(src.rect, src.shape, dst.rect, dst.shape, curve, {
+      forceVerticalEnds,
+      parallelOffset
+    });
+    const pathParentOff = ancestorTranslateOffset(edge.pathEl, scene.svgEl);
+    const ptsLocal = ptsRoot.map(p => ({ x: p.x - pathParentOff.x, y: p.y - pathParentOff.y }));
+    edge.pathEl.setAttribute('d', serializeEdgePath(ptsLocal, curve));
+
+    if (edge.labelEl && edge.hasTextLabel) {
+      const mid = pointAlongPath(ptsRoot, 0.5);
+      const labelParentOff = ancestorTranslateOffset(edge.labelEl, scene.svgEl);
+      edge.labelEl.setAttribute('transform', `translate(${round1(mid.x - labelParentOff.x)}, ${round1(mid.y - labelParentOff.y)})`);
+    }
+  }
+
+  // viewBox 拡張（元の viewBox は縮小しない）
+  let minX = scene.initialViewBox.x;
+  let minY = scene.initialViewBox.y;
+  let maxX = scene.initialViewBox.x + scene.initialViewBox.width;
+  let maxY = scene.initialViewBox.y + scene.initialViewBox.height;
+  const pad = 20;
+  for (const n of scene.nodes.values()) {
+    minX = Math.min(minX, n.cx - n.width / 2 - pad);
+    minY = Math.min(minY, n.cy - n.height / 2 - pad);
+    maxX = Math.max(maxX, n.cx + n.width / 2 + pad);
+    maxY = Math.max(maxY, n.cy + n.height / 2 + pad);
+  }
+  for (const c of scene.clusters.values()) {
+    minX = Math.min(minX, c.rect.x - pad);
+    minY = Math.min(minY, c.rect.y - pad);
+    maxX = Math.max(maxX, c.rect.x + c.rect.width + pad);
+    maxY = Math.max(maxY, c.rect.y + c.rect.height + pad);
+  }
+  scene.svgEl.setAttribute(
+    'viewBox',
+    `${round1(minX)} ${round1(minY)} ${round1(maxX - minX)} ${round1(maxY - minY)}`
+  );
+  scene.svgEl.setAttribute('data-lucivo-layout-source', isManual ? 'manual' : 'auto');
+  scene.svgEl.classList.add('lucivo-mermaid-editable');
+}
+
+const sessionEditsByKey = new Map<string, LucivoDiagramLayoutV1>();
+const controllersByFrame = new WeakMap<HTMLElement, MermaidLayoutController>();
+
+export function clearMermaidLayoutSessionEdits(): void {
+  sessionEditsByKey.clear();
+}
+
+export class MermaidLayoutController {
+  readonly frameEl: HTMLElement;
+  readonly viewportEl: HTMLElement;
+  readonly kind: MermaidEditableKind;
+  private readonly adapter: MermaidDiagramAdapter;
+  private readonly code: string;
+  private readonly sessionKey: string;
+  private readonly curve: EdgeCurveKind;
+  private readonly diagramId?: string;
+  private readonly layoutPath?: string;
+  private readonly isVscode: boolean;
+  private readonly syncCluster: (clusterEl: Element, rect: ClusterBoxRect) => void;
+  private readonly onApplyInlineMarkdown?: (originalCode: string, nextCode: string) => Promise<boolean> | boolean;
+  private readonly onSvgMutated?: (svgEl: SVGSVGElement, isManual: boolean) => void;
+  private readonly barEl: HTMLElement;
+  private readonly cardScene: SvgSceneGraph;
+  private modalScene: SvgSceneGraph | null = null;
+  private modalBarHost: HTMLElement | null = null;
+  private currentPositions: Record<string, Point> = {};
+  private hasManualLayout = false;
+
+  constructor(options: MountMermaidLayoutOptions, kind: MermaidEditableKind) {
+    this.frameEl = options.frameEl;
+    this.viewportEl = options.viewportEl;
+    this.kind = kind;
+    this.adapter = ADAPTERS[kind];
+    this.code = options.code;
+    this.sessionKey = options.sessionKey;
+    this.curve = options.curve || this.adapter.defaultCurve;
+    this.diagramId = options.diagramId;
+    this.layoutPath = options.layoutPath;
+    this.isVscode = Boolean(options.isVscode);
+    this.syncCluster = options.syncClusterDecorations || defaultSyncClusterDecorations;
+    this.onApplyInlineMarkdown = options.onApplyInlineMarkdown;
+    this.onSvgMutated = options.onSvgMutated;
+
+    this.cardScene = buildSceneGraph(options.svgEl, this.adapter);
+    this.barEl = this.ensureBarElement();
+
+    // 優先度: セッション編集 ＞ 外部 JSON（layout=） ＞ インラインコメント ＞ 自動配置
+    const sessionLayout = sessionEditsByKey.get(this.sessionKey);
+    const externalLayout = parseExternalLayoutJson(options.externalLayoutJson, this.diagramId);
+    const inlineLayout = parseInlineLayoutComment(this.code);
+    const initial = sessionLayout || externalLayout || inlineLayout;
+
+    if (initial && Object.keys(initial.nodes).length > 0) {
+      // 部分適用: SVG に存在するノードの座標のみ採用し、未登録ノードは自動配置を維持
+      for (const [nid, pt] of Object.entries(initial.nodes)) {
+        if (this.cardScene.nodes.has(nid)) {
+          this.currentPositions[nid] = { x: round1(pt.x), y: round1(pt.y) };
+        }
+      }
+      this.hasManualLayout = Object.keys(this.currentPositions).length > 0;
+    }
+
+    applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, this.hasManualLayout);
+    this.bindSceneDrag(this.cardScene, false);
+    this.renderActionBar(this.barEl);
+  }
+
+  private ensureBarElement(): HTMLElement {
+    const existing = this.frameEl.querySelector(':scope > .lucivo-mermaid-layout-bar') as HTMLElement | null;
+    if (existing) return existing;
+    const el = document.createElement('div');
+    el.className = 'lucivo-mermaid-layout-bar hidden';
+    this.frameEl.insertBefore(el, this.viewportEl);
+    return el;
+  }
+
+  private buildExportLayout(): LucivoDiagramLayoutV1 {
+    const nodes: Record<string, Point> = {};
+    for (const n of this.cardScene.nodes.values()) {
+      nodes[n.id] = { x: round1(n.cx), y: round1(n.cy) };
+    }
+    return { v: 1, diagram: this.kind, nodes };
+  }
+
+  private resolveTargetPositions(
+    scene: SvgSceneGraph,
+    target: CanvasDragTarget,
+    baseSnapshot: Record<string, Point>,
+    delta: Point
+  ): Record<string, Point> {
+    const next: Record<string, Point> = { ...baseSnapshot };
+    if (target.kind === 'node') {
+      const node = scene.nodes.get(target.id);
+      if (node) {
+        const base = baseSnapshot[target.id] || { x: node.initialCx, y: node.initialCy };
+        next[target.id] = { x: round1(base.x + delta.x), y: round1(base.y + delta.y) };
+      }
+      return next;
+    }
+
+    // クラスター見出しドラッグ: 所属する全子孫ノードを一括移動
+    const cluster = scene.clusters.get(target.id);
+    if (!cluster) return next;
+    for (const nid of cluster.childNodeIds) {
+      const node = scene.nodes.get(nid);
+      if (!node) continue;
+      const base = baseSnapshot[nid] || { x: node.initialCx, y: node.initialCy };
+      next[nid] = { x: round1(base.x + delta.x), y: round1(base.y + delta.y) };
+    }
+    return next;
+  }
+
+  private bindSceneDrag(scene: SvgSceneGraph, isModal: boolean): void {
+    let baseSnapshot: Record<string, Point> = {};
+
+    bindGenericCanvasDrag(scene.svgEl, {
+      resolveTarget: rawTarget => {
+        const clusterDrag = rawTarget.closest('[data-lucivo-cluster-drag]');
+        const cid = clusterDrag?.getAttribute('data-lucivo-cluster-drag');
+        if (cid && scene.clusters.has(cid)) {
+          return { kind: 'cluster', id: cid };
+        }
+        const nodeEl = rawTarget.closest('g.node[data-lucivo-node-id]');
+        const nid = nodeEl?.getAttribute('data-lucivo-node-id');
+        if (nid && scene.nodes.has(nid)) {
+          return { kind: 'node', id: nid };
+        }
+        return null;
+      },
+      onDragStart: () => {
+        baseSnapshot = {};
+        for (const n of scene.nodes.values()) {
+          baseSnapshot[n.id] = { x: n.cx, y: n.cy };
+        }
+      },
+      onDragMove: (target, delta) => {
+        const nextPos = this.resolveTargetPositions(scene, target, baseSnapshot, delta);
+        applyPositionsToScene(scene, nextPos, this.curve, this.syncCluster, true);
+      },
+      onDragCancel: () => {
+        applyPositionsToScene(scene, this.currentPositions, this.curve, this.syncCluster, this.hasManualLayout);
+      },
+      onDragCommit: (target, delta) => {
+        const nextPos = this.resolveTargetPositions(scene, target, baseSnapshot, delta);
+        this.currentPositions = nextPos;
+        this.hasManualLayout = true;
+        sessionEditsByKey.set(this.sessionKey, this.buildExportLayout());
+
+        // カードと Expand モーダルを双方向同期
+        applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, true);
+        if (this.modalScene && this.modalScene.svgEl.isConnected) {
+          applyPositionsToScene(this.modalScene, this.currentPositions, this.curve, this.syncCluster, true);
+        }
+        this.renderActionBar(this.barEl);
+        if (this.modalBarHost && this.modalBarHost.isConnected) {
+          this.renderActionBar(this.modalBarHost);
+        }
+        this.onSvgMutated?.(isModal ? this.cardScene.svgEl : scene.svgEl, true);
+      }
+    });
+  }
+
+  private renderActionBar(hostEl: HTMLElement): void {
+    if (!this.hasManualLayout) {
+      hostEl.innerHTML = '';
+      hostEl.classList.add('hidden');
+      return;
+    }
+    hostEl.classList.remove('hidden');
+    const applyLabel = this.isVscode
+      ? uiText('エディタに反映', 'Apply to Editor')
+      : uiText('Markdown に反映', 'Apply to Markdown');
+    const jsonLabel = uiText('JSON 保存', 'Save JSON');
+    const resetLabel = uiText('配置リセット', 'Reset layout');
+    hostEl.innerHTML =
+      `<span class="mermaid-layout-badge">${escapeHtml(uiText('手動配置', 'Manual layout'))}</span>`
+      + `<div class="c4-bar-spacer"></div>`
+      + `<div class="c4-layout-actions">`
+      + `<button type="button" class="c4-layout-btn" data-mermaid-layout-reset="true">${escapeHtml(resetLabel)}</button>`
+      + `<button type="button" class="c4-layout-btn" data-mermaid-layout-export="true">${escapeHtml(jsonLabel)}</button>`
+      + `<button type="button" class="c4-layout-btn c4-layout-btn-primary" data-mermaid-layout-apply="true">${escapeHtml(applyLabel)}</button>`
+      + `</div>`;
+
+    const resetBtn = hostEl.querySelector('[data-mermaid-layout-reset]') as HTMLButtonElement | null;
+    if (resetBtn) {
+      resetBtn.onclick = ev => {
+        ev.stopPropagation();
+        this.resetLayout();
+      };
+    }
+    const exportBtn = hostEl.querySelector('[data-mermaid-layout-export]') as HTMLButtonElement | null;
+    if (exportBtn) {
+      exportBtn.onclick = ev => {
+        ev.stopPropagation();
+        this.downloadLayoutJson();
+      };
+    }
+    const applyBtn = hostEl.querySelector('[data-mermaid-layout-apply]') as HTMLButtonElement | null;
+    if (applyBtn) {
+      applyBtn.onclick = ev => {
+        ev.stopPropagation();
+        void this.applyToMarkdown();
+      };
+    }
+  }
+
+  resetLayout(): void {
+    this.currentPositions = {};
+    this.hasManualLayout = false;
+    sessionEditsByKey.delete(this.sessionKey);
+    applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, false);
+    if (this.modalScene && this.modalScene.svgEl.isConnected) {
+      applyPositionsToScene(this.modalScene, this.currentPositions, this.curve, this.syncCluster, false);
+    }
+    this.renderActionBar(this.barEl);
+    if (this.modalBarHost && this.modalBarHost.isConnected) {
+      this.renderActionBar(this.modalBarHost);
+    }
+    this.onSvgMutated?.(this.cardScene.svgEl, false);
+  }
+
+  exportLayoutJson(): string {
+    return serializeExternalLayoutJson(this.buildExportLayout(), this.diagramId);
+  }
+
+  downloadLayoutJson(): void {
+    const json = this.exportLayoutJson();
+    const baseName = this.layoutPath
+      ? this.layoutPath.split('/').pop() || 'mermaid-layout.json'
+      : (this.diagramId ? `${this.diagramId}.layout.json` : 'mermaid-layout.json');
+    downloadBlob(json, baseName, 'application/json;charset=utf-8');
+  }
+
+  async applyToMarkdown(): Promise<boolean> {
+    if (!this.onApplyInlineMarkdown) return false;
+    const nextCode = upsertInlineLayoutComment(this.code, this.buildExportLayout());
+    return Boolean(await this.onApplyInlineMarkdown(this.code, nextCode));
+  }
+
+  mountExpandModal(
+    modalBarHost: HTMLElement,
+    zoomCanvas: HTMLElement,
+    onSvgUpdated?: (svgEl: SVGSVGElement) => void
+  ): void {
+    zoomCanvas.innerHTML = this.cardScene.svgEl.outerHTML;
+    const modalSvg = zoomCanvas.querySelector('svg') as SVGSVGElement | null;
+    if (!modalSvg) return;
+    modalSvg.removeAttribute('data-lucivo-drag-bound');
+    this.modalScene = buildSceneGraph(modalSvg, this.adapter);
+    // 初期座標はカード側の初期座標に合わせ、編集済み状態・リセットが完全に一致するようにする
+    for (const [nid, cardNode] of this.cardScene.nodes.entries()) {
+      const mNode = this.modalScene.nodes.get(nid);
+      if (mNode) {
+        mNode.initialCx = cardNode.initialCx;
+        mNode.initialCy = cardNode.initialCy;
+      }
+    }
+    for (const [cid, cardCluster] of this.cardScene.clusters.entries()) {
+      const mCluster = this.modalScene.clusters.get(cid);
+      if (mCluster) {
+        mCluster.initialRect = { ...cardCluster.initialRect };
+      }
+    }
+    this.modalBarHost = modalBarHost;
+    this.bindSceneDrag(this.modalScene, true);
+    this.renderActionBar(modalBarHost);
+    onSvgUpdated?.(modalSvg);
+  }
+}
+
+export function mountMermaidLayoutBlock(options: MountMermaidLayoutOptions): MermaidLayoutController | null {
+  const kind = resolveMermaidEditableKind(options.svgEl.getAttribute('aria-roledescription'))
+    || (options.svgEl.getAttribute('data-lucivo-mermaid-kind') as MermaidEditableKind | null);
+  if (!kind || !ADAPTERS[kind]) {
+    const oldBar = options.frameEl.querySelector(':scope > .lucivo-mermaid-layout-bar');
+    if (oldBar) {
+      oldBar.innerHTML = '';
+      oldBar.classList.add('hidden');
+    }
+    return null;
+  }
+  const ctrl = new MermaidLayoutController(options, kind);
+  controllersByFrame.set(options.frameEl, ctrl);
+  return ctrl;
+}
+
+export function getMermaidLayoutController(frameEl: HTMLElement | null): MermaidLayoutController | null {
+  if (!frameEl) return null;
+  return controllersByFrame.get(frameEl) || null;
+}

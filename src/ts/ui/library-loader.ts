@@ -69,6 +69,8 @@ export const LIBRARIES: Record<string, LibrarySpec> = {
   structurizr: { script: './js/structurizr.js', global: 'LucivoStructurizr' },
   // PlantUML ユースケース図描画エンジン（FR-PLANTUML-001, ARC-PLANTUML-002）。対象ブロックを含む文書でのみ遅延読み込みする
   plantuml: { script: './js/plantuml.js', global: 'LucivoPlantUml' },
+  // Mermaid 手動レイアウト調整・二層保存エンジン（FR-MERMAID-011, ARC-MERMAID-008）。Mermaid 図を含む文書でのみ並列遅延読み込みする
+  mermaidLayout: { script: './js/mermaid-layout.js', global: 'LucivoMermaidLayout' },
   // PDF to Markdown 変換クライアント（FR-PDF2MD-004〜007, ARC-PDF2MD-005）。Web 版のみで初回 PDF 変換時に遅延読み込みする
   pdf2md: { script: './js/pdf2md.js', global: 'LucivoPdf2Md' },
   // JPEG XL フォールバックデコーダ（FR-PDF2MD-002）。非対応ブラウザで .jxl 画像の表示が失敗したときだけ遅延読み込みする

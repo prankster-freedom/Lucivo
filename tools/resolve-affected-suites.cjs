@@ -123,6 +123,7 @@ const DIRECT_SUITE_MAP = [
       'testNodeLabelWrap',
       'testDiagramUserStyles',
       'testDiagramPanZoom',
+      'testMermaidManualLayout',
       'testStructurizr',
       'testPlantUml'
     ]

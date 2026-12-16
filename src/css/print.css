@@ -364,6 +364,7 @@
     page-break-inside: auto !important;
   }
   .lucivo-structurizr-card > .lucivo-structurizr-bar,
+  .lucivo-mermaid-layout-bar,
   .lucivo-structurizr-card > .diagram-viewport,
   .lucivo-structurizr-card > .exhibition-viewport {
     display: none !important;

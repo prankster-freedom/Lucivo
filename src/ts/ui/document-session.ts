@@ -105,6 +105,7 @@ export function applyLoadedMarkdown(
   document.title = `${fileName}${APP_TITLE_SUFFIX}`;
   state.curveByIndex.clear();
   state.gitGraphOptsByIndex.clear();
+  window.LucivoMermaidLayout?.clearSessionEdits?.();
   state.gitGraphStepByIndex.clear();
   setEditorReadOnly(true);
   clearTimeout(runtime.renderDebounceTimer);
@@ -252,6 +253,7 @@ export function resetToEmptyGuide() {
   document.title = 'Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer';
   state.curveByIndex.clear();
   state.gitGraphOptsByIndex.clear();
+  window.LucivoMermaidLayout?.clearSessionEdits?.();
   state.gitGraphStepByIndex.clear();
   if (state.isVisualMode) (document.getElementById('btn-mode-fast') as HTMLElement | null)?.click();
   runtime.renderApp();

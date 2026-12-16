@@ -5,15 +5,15 @@
    ========================================================================== */
 import { fnv1aHash } from '../utils/hash';
 import { treeTokenFor } from './tree';
-import { parseStructurizrInfoString } from '../diagram/structurizr/info-string';
-import { isPlantUmlInfoString, isPlantUmlUseCaseDiagram } from '../diagram/plantuml/detector';
+import { detectDiagramBlock } from '../diagram/core/registry';
+import type { DiagramKind } from '../diagram/core/contracts';
+import { isPlantUmlInfoString } from '../diagram/plantuml/detector';
 import {
   isPlantUmlSequenceDiagram,
   convertPlantUmlSequenceToMermaid
 } from '../diagram/plantuml/sequence-converter';
-import { isMermaidGitGraph, parseGitCommandInfoString } from '../diagram/gitgraph';
 
-export type DiagramKind = 'mermaid' | 'structurizr' | 'plantuml' | 'gitgraph';
+export type { DiagramKind };
 
 export interface DiagramSpec {
   index: number;
@@ -22,6 +22,7 @@ export interface DiagramSpec {
   contentHash: string;
   initialViewKey?: string;
   layoutPath?: string;
+  diagramId?: string;
   gitGraphMode?: 'mermaid' | 'commands';
   gitGraphMainBranch?: string;
 }
@@ -120,27 +121,18 @@ function buildBlocksFromLexed(
 
     let outToken: any = rawToken;
     let diagram: DiagramSpec | null = null;
-    const structurizrInfo = rawToken.type === 'code' ? parseStructurizrInfoString(rawToken.lang) : null;
-    const isPlantUml = rawToken.type === 'code' && isPlantUmlInfoString(rawToken.lang);
-    const gitCommandInfo = rawToken.type === 'code' ? parseGitCommandInfoString(rawToken.lang) : null;
-    if (rawToken.type === 'code' && (rawToken.lang || '').trim().toLowerCase() === 'mermaid') {
-      const code = (rawToken.text || '').trim();
-      const contentHash = fnv1aHash(code);
-      if (isMermaidGitGraph(code)) {
-        diagram = { index: diagIdx, kind: 'gitgraph', code, contentHash, gitGraphMode: 'mermaid' };
-        diagrams.push(diagram);
-        outToken = {
-          type: 'lucivoDiagram',
-          raw,
-          kind: 'gitgraph',
-          gitGraphMode: 'mermaid',
+    const detected = rawToken.type === 'code' ? detectDiagramBlock(rawToken.lang, rawToken.text || '') : null;
+    if (detected) {
+      const { kind, code, hashSeed, meta } = detected;
+      const contentHash = fnv1aHash(hashSeed);
+      if (kind === 'mermaid') {
+        diagram = {
           index: diagIdx,
           code,
           contentHash,
-          __gitgraph: { index: diagIdx, contentHash, gitGraphMode: 'mermaid' }
+          ...(meta.layoutPath ? { layoutPath: meta.layoutPath } : {}),
+          ...(meta.diagramId ? { diagramId: meta.diagramId } : {})
         };
-      } else {
-        diagram = { index: diagIdx, code, contentHash };
         diagrams.push(diagram);
         outToken = {
           type: 'lucivoDiagram',
@@ -149,75 +141,68 @@ function buildBlocksFromLexed(
           index: diagIdx,
           code,
           contentHash,
-          __mermaid: { index: diagIdx, contentHash }
+          ...(meta.layoutPath ? { layoutPath: meta.layoutPath } : {}),
+          ...(meta.diagramId ? { diagramId: meta.diagramId } : {}),
+          __mermaid: {
+            index: diagIdx,
+            contentHash,
+            ...(meta.layoutPath ? { layoutPath: meta.layoutPath } : {}),
+            ...(meta.diagramId ? { diagramId: meta.diagramId } : {})
+          }
         };
-      }
-      diagIdx++;
-    } else if (gitCommandInfo) {
-      const code = (rawToken.text || '').trim();
-      const contentHash = fnv1aHash(`gitcmd\0${gitCommandInfo.mainBranchName || ''}\0${code}`);
-      diagram = {
-        index: diagIdx,
-        kind: 'gitgraph',
-        code,
-        contentHash,
-        gitGraphMode: 'commands',
-        gitGraphMainBranch: gitCommandInfo.mainBranchName
-      };
-      diagrams.push(diagram);
-      outToken = {
-        type: 'lucivoDiagram',
-        raw,
-        kind: 'gitgraph',
-        gitGraphMode: 'commands',
-        gitGraphMainBranch: gitCommandInfo.mainBranchName,
-        index: diagIdx,
-        code,
-        contentHash,
-        __gitgraph: {
+      } else if (kind === 'gitgraph') {
+        diagram = {
           index: diagIdx,
+          kind: 'gitgraph',
+          code,
           contentHash,
-          gitGraphMode: 'commands',
-          gitGraphMainBranch: gitCommandInfo.mainBranchName
-        }
-      };
-      diagIdx++;
-    } else if (structurizrInfo) {
-      const code = (rawToken.text || '').trim();
-      const hashSeed = structurizrInfo.layoutPath
-        ? `${code}\0${structurizrInfo.initialViewKey || ''}\0${structurizrInfo.layoutPath}`
-        : `${code}\0${structurizrInfo.initialViewKey || ''}`;
-      const contentHash = fnv1aHash(hashSeed);
-      diagram = {
-        index: diagIdx,
-        kind: 'structurizr',
-        code,
-        contentHash,
-        initialViewKey: structurizrInfo.initialViewKey,
-        ...(structurizrInfo.layoutPath ? { layoutPath: structurizrInfo.layoutPath } : {})
-      };
-      diagrams.push(diagram);
-      outToken = {
-        type: 'lucivoDiagram',
-        raw,
-        kind: 'structurizr',
-        index: diagIdx,
-        code,
-        contentHash,
-        initialViewKey: structurizrInfo.initialViewKey,
-        ...(structurizrInfo.layoutPath ? { layoutPath: structurizrInfo.layoutPath } : {}),
-        __structurizr: {
+          gitGraphMode: meta.gitGraphMode || 'mermaid',
+          ...(meta.gitGraphMainBranch ? { gitGraphMainBranch: meta.gitGraphMainBranch } : {})
+        };
+        diagrams.push(diagram);
+        outToken = {
+          type: 'lucivoDiagram',
+          raw,
+          kind: 'gitgraph',
+          gitGraphMode: meta.gitGraphMode || 'mermaid',
+          ...(meta.gitGraphMainBranch ? { gitGraphMainBranch: meta.gitGraphMainBranch } : {}),
           index: diagIdx,
+          code,
           contentHash,
-          initialViewKey: structurizrInfo.initialViewKey,
-          ...(structurizrInfo.layoutPath ? { layoutPath: structurizrInfo.layoutPath } : {})
-        }
-      };
-      diagIdx++;
-    } else if (isPlantUml) {
-      const code = (rawToken.text || '').trim();
-      if (isPlantUmlUseCaseDiagram(code)) {
-        const contentHash = fnv1aHash(code);
+          __gitgraph: {
+            index: diagIdx,
+            contentHash,
+            gitGraphMode: meta.gitGraphMode || 'mermaid',
+            ...(meta.gitGraphMainBranch ? { gitGraphMainBranch: meta.gitGraphMainBranch } : {})
+          }
+        };
+      } else if (kind === 'structurizr') {
+        diagram = {
+          index: diagIdx,
+          kind: 'structurizr',
+          code,
+          contentHash,
+          initialViewKey: meta.initialViewKey,
+          ...(meta.layoutPath ? { layoutPath: meta.layoutPath } : {})
+        };
+        diagrams.push(diagram);
+        outToken = {
+          type: 'lucivoDiagram',
+          raw,
+          kind: 'structurizr',
+          index: diagIdx,
+          code,
+          contentHash,
+          initialViewKey: meta.initialViewKey,
+          ...(meta.layoutPath ? { layoutPath: meta.layoutPath } : {}),
+          __structurizr: {
+            index: diagIdx,
+            contentHash,
+            initialViewKey: meta.initialViewKey,
+            ...(meta.layoutPath ? { layoutPath: meta.layoutPath } : {})
+          }
+        };
+      } else if (kind === 'plantuml') {
         diagram = { index: diagIdx, kind: 'plantuml', code, contentHash };
         diagrams.push(diagram);
         outToken = {
@@ -229,8 +214,11 @@ function buildBlocksFromLexed(
           contentHash,
           __plantuml: { index: diagIdx, contentHash }
         };
-        diagIdx++;
-      } else if (isPlantUmlSequenceDiagram(code)) {
+      }
+      diagIdx++;
+    } else if (rawToken.type === 'code' && isPlantUmlInfoString(rawToken.lang)) {
+      const code = (rawToken.text || '').trim();
+      if (isPlantUmlSequenceDiagram(code)) {
         // PlantUML シーケンス図は Mermaid 変換可否を判定してトークンへ付与する（FR-PLANTUML-004, DD-PLANTUML-015）
         const conv = convertPlantUmlSequenceToMermaid(code);
         outToken = {
@@ -339,11 +327,24 @@ function shiftBlock(
         }
       };
     } else {
-      diagram = { index: idx, code: diagram.code, contentHash: diagram.contentHash };
+      diagram = {
+        index: idx,
+        code: diagram.code,
+        contentHash: diagram.contentHash,
+        ...(diagram.layoutPath ? { layoutPath: diagram.layoutPath } : {}),
+        ...(diagram.diagramId ? { diagramId: diagram.diagramId } : {})
+      };
       token = {
         ...token,
         index: idx,
-        __mermaid: { index: idx, contentHash: diagram.contentHash }
+        ...(diagram.layoutPath ? { layoutPath: diagram.layoutPath } : {}),
+        ...(diagram.diagramId ? { diagramId: diagram.diagramId } : {}),
+        __mermaid: {
+          index: idx,
+          contentHash: diagram.contentHash,
+          ...(diagram.layoutPath ? { layoutPath: diagram.layoutPath } : {}),
+          ...(diagram.diagramId ? { diagramId: diagram.diagramId } : {})
+        }
       };
     }
   } else if (token.type === 'heading') {

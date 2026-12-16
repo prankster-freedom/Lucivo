@@ -57,7 +57,9 @@ import {
 } from './stage-host';
 import { requestPageFit, removePageWithContinuations, releaseTucked } from './page-fit';
 import { rebuildFollowIndex, rebuildFollowIndexFromEntries, scheduleFollow } from './editor-follow';
-import { createFolderStructurizrFileResolver, loadFolderWorkspaceJson } from './folder-store';
+import { createFolderStructurizrFileResolver, loadFolderTextFile, loadFolderWorkspaceJson } from './folder-store';
+import { syncClusterDecorations } from '../diagram/svg-visual-styles';
+import { requestVscodeApplyDiagramLayout } from './vscode-bridge';
 import { resolveFolderImages } from '../markdown/local-images';
 import { renderMath } from '../markdown/math-and-headings';
 import { renderEmoji } from '../markdown/emoji';
@@ -182,16 +184,19 @@ function parseMarkdownAndMermaidSlots(rawMarkdown: string, body: string) {
       const idx = token.index;
       const code = token.code;
       const curve = getBlockCurve(idx, code);
+      const layoutPath = token.layoutPath;
+      const diagramId = token.diagramId;
+      const folderCtx = layoutPath && runtime.openedFolder ? `${runtime.openedFolder.name}:${runtime.currentFolderPath || ''}` : '';
       // 表示状態（外観・パレット・トーン・スタイル）は文書モデルから分離し、描画側でハッシュを組み合わせる（#291）
       const hash = fnv1aHash(
-        code + state.appearance + state.palette + state.tone + (curve || '') + state.infographicStyle + (state.isVisualMode ? 'vis' : 'std')
+        code + (layoutPath || '') + (diagramId || '') + folderCtx + state.appearance + state.palette + state.tone + (curve || '') + state.infographicStyle + (state.isVisualMode ? 'vis' : 'std')
       );
-      mermaidBlocks[idx] = { index: idx, kind: 'mermaid', code, hash, curve };
+      mermaidBlocks[idx] = { index: idx, kind: 'mermaid', code, hash, curve, layoutPath, diagramId };
       runtime.lastMermaidSources[idx] = code;
       return {
         ...token,
         curve,
-        __mermaid: { index: idx, hash, curve }
+        __mermaid: { index: idx, hash, curve, layoutPath, diagramId }
       };
     }
     if (token.type === 'lucivoDiagram' && token.__structurizr && webStructurizr) {
@@ -1095,6 +1100,17 @@ export function renderApp() {
   }
   if (document.activeElement && document.activeElement.id === 'markdown-editor') scheduleFollow();
 
+  if (cachedKeys.size > 0 && window.LucivoMermaidLayout) {
+    cachedKeys.forEach((cacheKey, idx) => {
+      const block = mermaidBlocks[idx];
+      if (!block || block.kind !== 'mermaid') return;
+      const vp = activeContainer.querySelector(`[data-stage-index="${idx}"]`) as HTMLElement | null;
+      if (vp) {
+        mountMermaidLayoutForBlock(vp, { ...block, cacheKey }, isVisual, undefined);
+      }
+    });
+  }
+
   if (dirtyBlocks.length > 0) {
     runtime.stdPendingGeneration = isVisual ? 0 : generation;
     runtime.visPendingGeneration = isVisual ? generation : 0;
@@ -1148,6 +1164,82 @@ function pickNextDirtyBlockIndex(remaining: any[], container: HTMLElement, scrol
   return bestIdx;
 }
 
+async function applyMermaidInlineLayoutToEditor(originalCode: string, nextCode: string): Promise<boolean> {
+  const isVscode = typeof __LUCIVO_CHANNEL__ !== 'undefined' && __LUCIVO_CHANNEL__ === 'vscode';
+  if (isVscode) {
+    const res = await requestVscodeApplyDiagramLayout(originalCode, nextCode);
+    if (res && res.ok) {
+      showToast(t('render.mermaidLayoutAppliedToast'));
+      return true;
+    }
+    showToast(t('render.mermaidLayoutApplyFailedToast'));
+    return false;
+  }
+
+  const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement | null;
+  const api = window.LucivoMermaidLayout;
+  if (!editor || !api || typeof api.replaceMermaidBlockInMarkdown !== 'function') return false;
+
+  if (editor.readOnly) {
+    const ok = window.confirm(t('render.mermaidLayoutConfirmEdit'));
+    if (!ok) return false;
+    setEditorReadOnly(false);
+  }
+
+  const res = api.replaceMermaidBlockInMarkdown(editor.value, originalCode, nextCode);
+  if (res && res.replaced && res.nextMarkdown !== editor.value) {
+    editor.value = res.nextMarkdown;
+    renderApp();
+    showToast(t('render.mermaidLayoutAppliedToast'));
+    return true;
+  }
+  showToast(t('render.mermaidLayoutApplyFailedToast'));
+  return false;
+}
+
+function mountMermaidLayoutForBlock(
+  stageViewport: HTMLElement,
+  block: any,
+  isVisual: boolean,
+  externalLayoutJson?: string
+): void {
+  const api = window.LucivoMermaidLayout;
+  if (!api || typeof api.mountBlock !== 'function') return;
+  const svgEl = stageViewport.querySelector(':scope > svg') as SVGSVGElement | null;
+  const frameEl = stageViewport.closest(`#diagram-frame-${block.index}`) as HTMLElement | null;
+  if (!svgEl || !frameEl) return;
+
+  const isVscode = typeof __LUCIVO_CHANNEL__ !== 'undefined' && __LUCIVO_CHANNEL__ === 'vscode';
+  const sessionKey = `${block.index}:${fnv1aHash(block.code)}`;
+  api.mountBlock({
+    frameEl,
+    viewportEl: stageViewport,
+    svgEl,
+    code: block.code,
+    sessionKey,
+    curve: block.curve || null,
+    diagramId: block.diagramId,
+    layoutPath: block.layoutPath,
+    externalLayoutJson,
+    isVscode,
+    syncClusterDecorations,
+    onApplyInlineMarkdown: applyMermaidInlineLayoutToEditor,
+    onSvgMutated: (updatedSvg: SVGSVGElement) => {
+      if (block.cacheKey) {
+        svgCache.set(block.cacheKey, updatedSvg.outerHTML);
+      }
+      applyReadableFit(updatedSvg, null);
+      if (isVisual) {
+        unmountStageLights(stageViewport);
+        mountStage(stageViewport);
+        linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+        requestPageFit(stageViewport);
+      }
+      updatePannable(stageViewport);
+    }
+  });
+}
+
 // target: 描画開始時の表示先コンテナ・描画世代・モード。
 // 描画中にモード切替や再描画が起きた場合（世代が変わった場合）は、古い描画結果を捨てる
 async function processDirtyBlocks(dirtyBlocks, target) {
@@ -1159,9 +1251,10 @@ async function processDirtyBlocks(dirtyBlocks, target) {
     const hasStructurizr = dirtyBlocks.some(b => b.kind === 'structurizr');
     const hasPlantUml = dirtyBlocks.some(b => b.kind === 'plantuml');
 
-    // Mermaid / Structurizr / PlantUML は、それぞれの図が初めて現れたときに遅延読み込みする（NFR-006, ARC-STRUCTURIZR-002, ARC-PLANTUML-002）
-    const [mermaidReady, structurizrReady, plantUmlReady] = await Promise.all([
+    // Mermaid / MermaidLayout / Structurizr / PlantUML は、それぞれの図が初めて現れたときに遅延読み込みする（NFR-006, ARC-MERMAID-008）
+    const [mermaidReady, _mermaidLayoutReady, structurizrReady, plantUmlReady] = await Promise.all([
       hasMermaid ? loadLibrary('mermaid') : Promise.resolve(true),
+      hasMermaid ? loadLibrary('mermaidLayout') : Promise.resolve(true),
       hasStructurizr ? loadLibrary('structurizr') : Promise.resolve(true),
       hasPlantUml ? loadLibrary('plantuml') : Promise.resolve(true)
     ]);
@@ -1195,6 +1288,7 @@ async function processDirtyBlocks(dirtyBlocks, target) {
     });
 
     const structurizrJsonMemo = new Map();
+    const mermaidLayoutJsonMemo = new Map();
     while (remaining.length > 0) {
       if (isStale()) return;
       const nextIdx = pickNextDirtyBlockIndex(remaining, target.container, scroller);
@@ -1348,6 +1442,14 @@ async function processDirtyBlocks(dirtyBlocks, target) {
       const renderId = `mermaid-render-${block.index}-${Date.now()}`;
       const lkgKey = `${block.index}-${block.modeTag}`;
       try {
+        let externalLayoutJson: string | undefined;
+        if (block.layoutPath) {
+          if (!mermaidLayoutJsonMemo.has(block.layoutPath)) {
+            mermaidLayoutJsonMemo.set(block.layoutPath, loadFolderTextFile(block.layoutPath));
+          }
+          externalLayoutJson = await mermaidLayoutJsonMemo.get(block.layoutPath);
+          if (isStale()) return;
+        }
         let finalSvg = svgCache.get(block.cacheKey);
         if (!finalSvg) {
           setupMermaid(target.isVisual, block.curve || 'smooth', getMermaidLayout(block.code, block.curve), block.code);
@@ -1361,11 +1463,13 @@ async function processDirtyBlocks(dirtyBlocks, target) {
         if (stageViewport) {
           stageViewport.innerHTML = finalSvg;
           applyReadableFit(stageViewport.querySelector(':scope > svg'), block.cacheKey);
+          mountMermaidLayoutForBlock(stageViewport as HTMLElement, block, target.isVisual, externalLayoutJson);
           mountStage(stageViewport);
           if (target.isVisual) {
             linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
             requestPageFit(stageViewport);
           }
+          updatePannable(stageViewport);
         }
       } catch (err) {
         // Mermaid が描画のために body に置いた一時的な要素が残っていれば消す（DD-MERMAID-030）
@@ -1583,6 +1687,21 @@ export function bindViewportInteractions(scope, rootContainer = scope) {
         void c4Ctrl.mountExpandModalBar(zoomC4Bar, zoomCanvas, (zoomSvg: SVGSVGElement) => {
           applyZoomModalSvgMetrics(zoomSvg, zoomCanvas);
         });
+        return;
+      }
+
+      const mermaidCtrl = (frame && window.LucivoMermaidLayout && typeof window.LucivoMermaidLayout.getControllerForFrame === 'function')
+        ? window.LucivoMermaidLayout.getControllerForFrame(frame)
+        : null;
+      if (mermaidCtrl && zoomC4Bar) {
+        setModalOpen('zoom-modal', true);
+        const zoomViewport = document.getElementById('zoom-viewport');
+        zoomViewport.scrollTop = 0;
+        zoomViewport.scrollLeft = 0;
+        mermaidCtrl.mountExpandModal(zoomC4Bar, zoomCanvas, (zoomSvg: SVGSVGElement) => {
+          applyZoomModalSvgMetrics(zoomSvg, zoomCanvas);
+        });
+        mountStageLights(zoomCanvas);
         return;
       }
 
