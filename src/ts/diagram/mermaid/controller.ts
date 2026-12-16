@@ -471,28 +471,35 @@ function applyPositionsToScene(
     }
   }
 
-  // viewBox 拡張（元の viewBox は縮小しない）
-  let minX = scene.initialViewBox.x;
-  let minY = scene.initialViewBox.y;
-  let maxX = scene.initialViewBox.x + scene.initialViewBox.width;
-  let maxY = scene.initialViewBox.y + scene.initialViewBox.height;
-  const pad = 20;
-  for (const n of scene.nodes.values()) {
-    minX = Math.min(minX, n.cx - n.width / 2 - pad);
-    minY = Math.min(minY, n.cy - n.height / 2 - pad);
-    maxX = Math.max(maxX, n.cx + n.width / 2 + pad);
-    maxY = Math.max(maxY, n.cy + n.height / 2 + pad);
+  // viewBox 更新（自動配置復帰時は初期 viewBox をそのまま復元し、手動配置時のみ拡張する）
+  if (!isManual) {
+    scene.svgEl.setAttribute(
+      'viewBox',
+      `${round1(scene.initialViewBox.x)} ${round1(scene.initialViewBox.y)} ${round1(scene.initialViewBox.width)} ${round1(scene.initialViewBox.height)}`
+    );
+  } else {
+    let minX = scene.initialViewBox.x;
+    let minY = scene.initialViewBox.y;
+    let maxX = scene.initialViewBox.x + scene.initialViewBox.width;
+    let maxY = scene.initialViewBox.y + scene.initialViewBox.height;
+    const pad = 20;
+    for (const n of scene.nodes.values()) {
+      minX = Math.min(minX, n.cx - n.width / 2 - pad);
+      minY = Math.min(minY, n.cy - n.height / 2 - pad);
+      maxX = Math.max(maxX, n.cx + n.width / 2 + pad);
+      maxY = Math.max(maxY, n.cy + n.height / 2 + pad);
+    }
+    for (const c of scene.clusters.values()) {
+      minX = Math.min(minX, c.rect.x - pad);
+      minY = Math.min(minY, c.rect.y - pad);
+      maxX = Math.max(maxX, c.rect.x + c.rect.width + pad);
+      maxY = Math.max(maxY, c.rect.y + c.rect.height + pad);
+    }
+    scene.svgEl.setAttribute(
+      'viewBox',
+      `${round1(minX)} ${round1(minY)} ${round1(maxX - minX)} ${round1(maxY - minY)}`
+    );
   }
-  for (const c of scene.clusters.values()) {
-    minX = Math.min(minX, c.rect.x - pad);
-    minY = Math.min(minY, c.rect.y - pad);
-    maxX = Math.max(maxX, c.rect.x + c.rect.width + pad);
-    maxY = Math.max(maxY, c.rect.y + c.rect.height + pad);
-  }
-  scene.svgEl.setAttribute(
-    'viewBox',
-    `${round1(minX)} ${round1(minY)} ${round1(maxX - minX)} ${round1(maxY - minY)}`
-  );
   scene.svgEl.setAttribute('data-lucivo-layout-source', isManual ? 'manual' : 'auto');
   scene.svgEl.classList.add('lucivo-mermaid-editable');
 }
@@ -559,7 +566,12 @@ export class MermaidLayoutController {
       this.hasManualLayout = Object.keys(this.currentPositions).length > 0;
     }
 
-    applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, this.hasManualLayout);
+    if (this.hasManualLayout) {
+      applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, true);
+    } else {
+      this.cardScene.svgEl.setAttribute('data-lucivo-layout-source', 'auto');
+      this.cardScene.svgEl.classList.add('lucivo-mermaid-editable');
+    }
     this.bindSceneDrag(this.cardScene, false);
     this.renderActionBar(this.barEl);
   }
