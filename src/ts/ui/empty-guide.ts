@@ -6,6 +6,9 @@ import { assetUrl } from './asset-url';
 export const REPOSITORY_URL = 'https://github.com/prankster-freedom/Lucivo';
 // 新しいタブで開き、開いたページから Lucivo の画面を操作されないようにする
 export const REPOSITORY_LINK_ATTRS = `href="${REPOSITORY_URL}" target="_blank" rel="noopener noreferrer"`;
+// VS Code 拡張版（Visual Studio Marketplace）
+export const VSCODE_MARKETPLACE_URL = 'https://marketplace.visualstudio.com/items?itemName=miyabitones.lucivo';
+export const VSCODE_MARKETPLACE_LINK_ATTRS = `href="${VSCODE_MARKETPLACE_URL}" target="_blank" rel="noopener noreferrer"`;
 
 // 起動画面のサンプルのカード（FR-FILEIO-001, ARC-DELIVERY-008）。サムネイルは assets/thumbs/ に同梱し、表示言語に合わせる
 interface SampleLink {
@@ -144,7 +147,7 @@ ${getSampleCardsHtml()}
   </div>
 
   <p class="empty-guide-footer"><svg class="empty-guide-footer-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2V14M2 8H14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-opacity="0.45"/><polygon points="8,3.2 9.4,6.6 12.8,8 9.4,9.4 8,12.8 6.6,9.4 3.2,8 6.6,6.6" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg><span>${t('empty.footer')}</span></p>
-  <p class="empty-guide-latest"><span class="empty-guide-latest-label">${t('update.latestHere')}</span>: <a class="empty-guide-latest-link" ${REPOSITORY_LINK_ATTRS}>github.com/prankster-freedom/Lucivo</a></p>
+  <p class="empty-guide-latest"><span class="empty-guide-latest-label">${t('update.latestHere')}</span>: <a class="empty-guide-latest-link" ${REPOSITORY_LINK_ATTRS}>github.com/prankster-freedom/Lucivo</a> &nbsp;·&nbsp; <span class="empty-guide-vscode-label">${t('update.vscodeHere')}</span>: <a class="empty-guide-vscode-link" ${VSCODE_MARKETPLACE_LINK_ATTRS}>Visual Studio Marketplace</a></p>
   <p class="empty-guide-update">Lucivo <span class="update-check-version"></span> <button type="button" class="btn-check-update" title="${t('update.btnTitle')}">${t('update.btnLabel')}</button> <span class="update-check-result" role="status" aria-live="polite"></span></p>
 </div>`;
 }

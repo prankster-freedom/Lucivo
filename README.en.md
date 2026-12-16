@@ -23,6 +23,8 @@ Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diag
   &nbsp;·&nbsp;
   <a href="https://github.com/prankster-freedom/Lucivo/releases/latest"><strong>Download Standalone Edition (ZIP)</strong></a>
   &nbsp;·&nbsp;
+  <a href="https://marketplace.visualstudio.com/items?itemName=miyabitones.lucivo"><strong>VS Code Extension (Marketplace)</strong></a>
+  &nbsp;·&nbsp;
   <a href="https://prankster-freedom.github.io/Lucivo/preview/"><strong>Preview Edition</strong></a>
 </p>
 
@@ -47,11 +49,12 @@ Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diag
 
 Choose the edition that best fits your workflow:
 
-| Edition                         | Best For                              | Link |
-| :------------------------------ | :------------------------------------ | :--- |
-| Official Release (Web Edition)  | Instant use with zero installation    | [prankster-freedom.github.io/Lucivo/en](https://prankster-freedom.github.io/Lucivo/en/) |
-| Official Release (Downloadable) | Safe, completely offline environments | [Latest GitHub Release](https://github.com/prankster-freedom/Lucivo/releases/latest) |
-| Preview Edition (Web Edition)   | Trying upcoming pre-release features  | [prankster-freedom.github.io/Lucivo/preview](https://prankster-freedom.github.io/Lucivo/preview/) |
+| Edition                              | Best For                                | Link                                                                                               |
+| :----------------------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| Official Release (Web Edition)       | Instant use with zero installation      | [prankster-freedom.github.io/Lucivo/en](https://prankster-freedom.github.io/Lucivo/en/)            |
+| Official Release (Downloadable)      | Safe, completely offline environments   | [Latest GitHub Release](https://github.com/prankster-freedom/Lucivo/releases/latest)               |
+| Official Release (VS Code Extension) | Preview Markdown directly inside VS Code | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=miyabitones.lucivo) |
+| Preview Edition (Web Edition)        | Trying upcoming pre-release features    | [prankster-freedom.github.io/Lucivo/preview](https://prankster-freedom.github.io/Lucivo/preview/)  |
 
 - **Web Edition**: Open the official Web Edition link directly in your browser—no installation needed.
 - **Standalone Edition (ZIP)**: Download `Lucivo-v<version>.zip` from the latest GitHub Release, extract it, and open `index.html` in your browser.

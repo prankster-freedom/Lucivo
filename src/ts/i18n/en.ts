@@ -132,6 +132,7 @@ export const en: I18nDict = {
   'update.toastError': 'Could not check for updates (please check your connection)',
   'update.standaloneHere': 'Standalone version',
   'update.latestHere': 'Latest version',
+  'update.vscodeHere': 'VS Code Extension',
 
   // Style bar / Tone / Layout
   'styleBar.designStyle': 'Style:',

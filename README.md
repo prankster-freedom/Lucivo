@@ -23,6 +23,8 @@ Lucivo（ルシーヴォ）は、Markdown 文書・Mermaid ダイアグラム・
   &nbsp;·&nbsp;
   <a href="https://github.com/prankster-freedom/Lucivo/releases/latest"><strong>ダウンロード版（ZIP）</strong></a>
   &nbsp;·&nbsp;
+  <a href="https://marketplace.visualstudio.com/items?itemName=miyabitones.lucivo"><strong>VS Code 拡張版（Marketplace）</strong></a>
+  &nbsp;·&nbsp;
   <a href="https://prankster-freedom.github.io/Lucivo/preview/"><strong>プレビュー版</strong></a>
 </p>
 
@@ -47,10 +49,11 @@ Lucivo（ルシーヴォ）は、Markdown 文書・Mermaid ダイアグラム・
 
 利用スタイルに合わせて、次から選んで始められます。
 
-| 提供形態                         | こんなときに               | リンク                                                                                  |
-| :------------------------------- | :------------------------- | :-------------------------------------------------------------------------------------- |
-| 正式リリース版（Web 版）         | インストール不要ですぐ使う | [prankster-freedom.github.io/Lucivo/ja](https://prankster-freedom.github.io/Lucivo/ja/) |
-| 正式リリース版（ダウンロード版） | オフラインで安全に使う     | [GitHub Releases の最新版](https://github.com/prankster-freedom/Lucivo/releases/latest) |
+| 提供形態                         | こんなときに                 | リンク                                                                                         |
+| :------------------------------- | :--------------------------- | :--------------------------------------------------------------------------------------------- |
+| 正式リリース版（Web 版）         | インストール不要ですぐ使う   | [prankster-freedom.github.io/Lucivo/ja](https://prankster-freedom.github.io/Lucivo/ja/)        |
+| 正式リリース版（ダウンロード版） | オフラインで安全に使う       | [GitHub Releases の最新版](https://github.com/prankster-freedom/Lucivo/releases/latest)       |
+| 正式リリース版（VS Code 拡張版） | VS Code 上で編集しながら使う | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=miyabitones.lucivo) |
 | プレビュー版（Web 版）           | リリース前の次の版を先に試す | [prankster-freedom.github.io/Lucivo/preview](https://prankster-freedom.github.io/Lucivo/preview/) |
 
 - **Web 版**: 正式リリース版（Web 版）のリンクをブラウザで開きます。インストール不要でそのまま使えます。

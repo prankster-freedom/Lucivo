@@ -130,6 +130,7 @@ export const ja = {
   'update.toastError': '更新を確認できませんでした（接続を確認してください）',
   'update.standaloneHere': 'スタンドアロン版はこちら',
   'update.latestHere': '最新版はこちら',
+  'update.vscodeHere': 'VS Code 拡張版',
 
   // スタイルバー・トーン・誌面
   'styleBar.designStyle': 'デザインスタイル:',
