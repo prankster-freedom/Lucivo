@@ -2,6 +2,13 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.8.0 (2026-12-16)
+
+- feat(visual): Redesigned all 7 Visual Mode design styles (Pastel Shapes, Two-Tone Cards, Circles & Dots, Cream Chart, Swiss Grid, Neon Horizon, and Deco Gold) with dedicated visual motifs, refined headings, cards, steps, and diagram styling to give each style a distinct visual identity
+- feat(visual): Added the default color tones of all 7 design styles to the color tone menu so you can freely mix and match any style with any palette
+- feat(vscode): Added on-demand loading and caching for Visual Mode style packs to keep the extension lightweight, with cache management controls available in settings and commands
+- feat(ui): Added a direct link to the VS Code Extension on Visual Studio Marketplace alongside the download links on the start screen and README
+
 ## 1.7.0 (2026-12-16)
 
 - feat(visual): Added three new Visual Mode design styles (Swiss Grid, Neon Horizon, and Deco Gold), expanding the selection to 7 styles with matching Mermaid diagram styling, Stage Presentation lighting, and keyboard shortcuts (`1`–`7`)
