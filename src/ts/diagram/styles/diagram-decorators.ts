@@ -11,6 +11,15 @@ import { getDiagramSpec } from '../mermaid-config';
 import { hasUserStyle, hasUserTextColor } from '../svg-postprocess';
 import { addVisualDefs, resolveContrastTextColor } from './theme-tokens';
 import {
+  decorateVisualGlassmorphism,
+  decorateVisualBento,
+  decorateVisualNeumorphism,
+  decorateVisualCyberpunk,
+  decorateVisualCottagecore,
+  decorateVisualPixel,
+  decorateVisualMinimalism,
+  decorateVisualJapandi,
+  decorateVisualWabisabi,
   decorateVisualShapes,
   decorateVisualCards,
   decorateVisualCircles,
@@ -23,6 +32,15 @@ import {
 } from './style-profiles';
 
 const STYLE_DECORATORS = {
+  glassmorphism: decorateVisualGlassmorphism,
+  bento: decorateVisualBento,
+  neumorphism: decorateVisualNeumorphism,
+  cyberpunk: decorateVisualCyberpunk,
+  cottagecore: decorateVisualCottagecore,
+  pixel: decorateVisualPixel,
+  minimalism: decorateVisualMinimalism,
+  japandi: decorateVisualJapandi,
+  wabisabi: decorateVisualWabisabi,
   shapes: decorateVisualShapes,
   cards: decorateVisualCards,
   circles: decorateVisualCircles,

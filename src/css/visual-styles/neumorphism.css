@@ -1,0 +1,106 @@
+/* ==========================================================================
+ * Visual Design Style Pack: neumorphism (ニューモーフィズム / Neumorphism)
+ * 背景と同色の低彩度ベース面に対し、左上の明光と右下の暗影による
+ * 明暗 2 方向のソフトシャドウで押し出し（浮き）と窪み（押し込み）を表現する。
+ * ========================================================================== */
+
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] {
+  --vs-style-pack-loaded: 1;
+  --nm-bg: #E0E5EC;
+  --nm-light: rgba(255, 255, 255, 0.85);
+  --nm-dark: rgba(163, 177, 198, 0.65);
+  --nm-raised: 10px 10px 22px var(--nm-dark), -10px -10px 22px var(--nm-light);
+  --nm-raised-sm: 6px 6px 14px var(--nm-dark), -6px -6px 14px var(--nm-light);
+  --nm-inset: inset 5px 5px 12px var(--nm-dark), inset -5px -5px 12px var(--nm-light);
+}
+
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] {
+  --nm-bg: #23272F;
+  --nm-light: rgba(255, 255, 255, 0.07);
+  --nm-dark: rgba(10, 12, 16, 0.72);
+  --nm-raised: 10px 10px 22px var(--nm-dark), -8px -8px 20px var(--nm-light);
+  --nm-raised-sm: 6px 6px 14px var(--nm-dark), -5px -5px 12px var(--nm-light);
+  --nm-inset: inset 5px 5px 12px var(--nm-dark), inset -4px -4px 10px var(--nm-light);
+}
+
+/* ---------- 1. 表紙（シームレスな押し出し面） ---------- */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-hero.vs-cover {
+  border-radius: 26px;
+  background: var(--nm-bg);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: var(--nm-raised);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .four-color-bar span {
+  border-radius: 999px;
+  height: 7px;
+  box-shadow: var(--nm-raised-sm);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .vs-cover-agenda-item {
+  border-radius: 14px;
+  background: var(--nm-bg);
+  border: 0;
+  box-shadow: var(--nm-raised-sm);
+}
+
+/* ---------- 2. 章スラブ（押し出しソフトプラスチック面） ---------- */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab {
+  border-radius: 26px;
+  background: var(--nm-bg);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: var(--nm-raised);
+}
+
+/* ---------- 3. 見出し（押し出しノブ型バッジ＋控えめな溝線） ---------- */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab h2 {
+  border-bottom: 0;
+  padding-bottom: 1rem;
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.45), 0 1px 0 rgba(163, 177, 198, 0.35);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 14px;
+  background: var(--vs-c1);
+  color: #FFFFFF;
+  box-shadow: var(--nm-raised-sm);
+}
+
+/* ---------- 4. ポイントカード（ソフトな押し出し） ---------- */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-points > li {
+  border-radius: 20px;
+  background: var(--vs-card-bg);
+  border: 0;
+  box-shadow: var(--nm-raised-sm);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 50%;
+  background: var(--vs-c1);
+  color: var(--vs-c1-ink, #FFFFFF);
+  box-shadow: var(--nm-raised-sm);
+}
+
+/* ---------- 5. 引用・図カード・アラート・区切り線（窪み表現との対比） ---------- */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 18px;
+  background: var(--nm-bg);
+  border: 0;
+  border-left: 4px solid var(--vs-c1);
+  box-shadow: var(--nm-inset);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-diagram-card {
+  border-radius: 22px;
+  background: var(--nm-bg);
+  border: 0;
+  box-shadow: var(--nm-inset);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .md-alert {
+  border-radius: 18px;
+  background: var(--nm-bg);
+  border: 0;
+  box-shadow: var(--nm-inset);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab hr {
+  border: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--nm-bg);
+  box-shadow: var(--nm-inset);
+}

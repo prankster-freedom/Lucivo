@@ -1,0 +1,123 @@
+/* ==========================================================================
+ * Visual Design Style Pack: cyberpunk (サイバーパンク / Cyberpunk)
+ * HUD の切り落とし角（clip-path）、走査線、シアン×マゼンタのネオン発光、
+ * 警告斜線バー、等幅システムラベルでハイテク・近未来端末の緊張感を表現する。
+ * ========================================================================== */
+
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] {
+  --vs-style-pack-loaded: 1;
+  --cp-cyan: var(--vs-c1);
+  --cp-magenta: var(--vs-c2);
+  --cp-amber: var(--vs-c4);
+  --cp-chamfer: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  --cp-chamfer-sm: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  --cp-scanline: repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in oklab, var(--cp-cyan) 5%, transparent) 3px 4px);
+}
+
+/* ---------- 1. 表紙（HUD 切り落とし角＋警告斜線トップバー） ---------- */
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-hero.vs-cover {
+  border-radius: 0;
+  clip-path: var(--cp-chamfer);
+  border: 1.5px solid var(--cp-cyan);
+  border-top: 5px solid var(--cp-magenta);
+  background:
+    var(--cp-scanline),
+    var(--vs-slab-bg);
+  box-shadow: 0 0 24px color-mix(in oklab, var(--cp-cyan) 18%, transparent);
+  text-align: left;
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-hero-top {
+  align-items: flex-start;
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .vs-cover-title,
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .vs-cover-deck,
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .vs-cover-eyebrow {
+  margin-left: 0;
+  margin-right: 0;
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .vs-cover-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.22em;
+  color: var(--cp-magenta);
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .four-color-bar {
+  margin: 6px 0 4px;
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .four-color-bar span {
+  border-radius: 0;
+  height: 5px;
+  transform: skewX(-24deg);
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .vs-cover-agenda-item {
+  border-radius: 0;
+  border-left: 3px solid var(--cp-cyan);
+  background: color-mix(in oklab, var(--cp-cyan) 7%, var(--vs-card-bg));
+}
+
+/* ---------- 2. 章スラブ（HUD フレーム＋走査線） ---------- */
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-slab {
+  border-radius: 0;
+  clip-path: var(--cp-chamfer);
+  border: 1.5px solid color-mix(in oklab, var(--cp-cyan) 72%, var(--vs-card-border));
+  border-left: 5px solid var(--cp-cyan);
+  background-image: var(--cp-scanline);
+  box-shadow: 0 0 22px color-mix(in oklab, var(--cp-cyan) 14%, transparent);
+}
+
+/* ---------- 3. 見出し（シアン→マゼンタ HUD ライン＋等幅タグ） ---------- */
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-slab h2 {
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, var(--cp-cyan), var(--cp-magenta), transparent) 1;
+  padding-bottom: 0.85rem;
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 0;
+  clip-path: var(--cp-chamfer-sm);
+  background: var(--cp-cyan);
+  color: var(--vs-c1-ink, #FFFFFF);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.14em;
+  box-shadow: 0 0 12px color-mix(in oklab, var(--cp-cyan) 45%, transparent);
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-slab h3 {
+  border-left: 3px solid var(--cp-magenta);
+  padding-left: 0.7rem;
+}
+
+/* ---------- 4. ポイントカード・ステップ ---------- */
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-slab .vs-points > li {
+  border-radius: 0;
+  clip-path: var(--cp-chamfer-sm);
+  border: 1px solid color-mix(in oklab, var(--cp-cyan) 55%, var(--vs-card-border));
+  background: color-mix(in oklab, var(--cp-cyan) 6%, var(--vs-card-bg));
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 0;
+  background: var(--cp-cyan);
+  color: #06121A;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+}
+
+/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 0;
+  border: 1px solid color-mix(in oklab, var(--cp-magenta) 50%, transparent);
+  border-left: 4px solid var(--cp-magenta);
+  background: color-mix(in oklab, var(--cp-magenta) 7%, var(--vs-card-bg));
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-diagram-card {
+  border-radius: 0;
+  border: 1.5px solid var(--cp-cyan);
+  box-shadow: 0 0 18px color-mix(in oklab, var(--cp-cyan) 16%, transparent);
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .md-alert {
+  border-radius: 0;
+  border-left: 4px solid var(--cp-amber);
+}
+.exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-slab hr {
+  border: 0;
+  height: 4px;
+  background: repeating-linear-gradient(-45deg, var(--cp-amber) 0 8px, transparent 8px 16px);
+  opacity: 0.7;
+}

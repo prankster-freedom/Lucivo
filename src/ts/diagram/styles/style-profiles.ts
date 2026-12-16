@@ -17,6 +17,7 @@ import {
   hasUserTextColor,
   styleSequenceDiagram
 } from '../svg-postprocess';
+import { resolveContrastTextColor } from './theme-tokens';
 
 /**
  * クラスター外接矩形が伸縮された際、スタイル固有の装飾（deco 内側金枠・左上ピルヘッダー等）を追従更新する契約（DD-MERMAID-106）。
@@ -592,6 +593,193 @@ export function decorateVisualDeco(svg, uid) {
   paintEdges(svg, isDark ? gold : primary, '1.75px', { 'stroke-dasharray': 'none', 'stroke-linecap': 'square' });
 }
 
+interface ModernStyleNodeConfig {
+  styleId: string;
+  rx: string;
+  strokeWidth: string;
+  clusterRx: string;
+  clusterDash?: string;
+  shadow: boolean;
+  highlightFirst?: boolean;
+  darkNodeFill?: string;
+  lightNodeFill?: string;
+  darkClusterFill?: string;
+  lightClusterFill?: string;
+}
+
+function decorateVisualModernProfile(svg, uid, cfg: ModernStyleNodeConfig) {
+  const isDark = state.appearance === 'dark';
+  const palette = getEffectiveVisualPalette(cfg.styleId, state.appearance);
+  const primary = palette[0];
+  const secondary = palette[1] || primary;
+  const cardBg = isDark ? (cfg.darkNodeFill || '#1E2430') : (cfg.lightNodeFill || '#FFFFFF');
+  const cardText = resolveContrastTextColor(cardBg);
+  const firstText = resolveContrastTextColor(primary);
+
+  svg.querySelectorAll('g.cluster, g.statediagram-cluster').forEach(cluster => {
+    const outerRect = cluster.querySelector('rect.outer') || cluster.querySelector('rect');
+    if (outerRect) {
+      outerRect.setAttribute('rx', cfg.clusterRx);
+      outerRect.setAttribute('ry', cfg.clusterRx);
+      outerRect.style.setProperty('fill', isDark ? (cfg.darkClusterFill || 'rgba(20, 24, 34, 0.55)') : (cfg.lightClusterFill || 'rgba(255, 255, 255, 0.72)'), 'important');
+      outerRect.style.setProperty('stroke', secondary, 'important');
+      outerRect.style.setProperty('stroke-width', cfg.strokeWidth, 'important');
+      if (cfg.clusterDash) outerRect.style.setProperty('stroke-dasharray', cfg.clusterDash, 'important');
+    }
+  });
+
+  const shadowNodes = new Set<Element>();
+  const weight = VISUAL_NODE_LABEL_WEIGHT[cfg.styleId] || 600;
+  eachVisualNode(svg, (g, _shape, idx) => {
+    const stroke = palette[idx % palette.length];
+    if (cfg.highlightFirst && idx === 0) {
+      paintNodeShapes(g, primary, stroke, cfg.strokeWidth, cfg.rx);
+      paintNodeLabels(g, firstText, weight);
+    } else {
+      paintNodeShapes(g, cardBg, stroke, cfg.strokeWidth, cfg.rx);
+      paintNodeLabels(g, cardText, weight);
+    }
+    if (cfg.shadow) shadowNodes.add(g);
+  });
+  if (cfg.shadow) {
+    applyGroupedNodeShadow(svg, shadowNodes, `url(#vis-card-shadow-${uid})`);
+  }
+  const edgeColor = isDark ? getDiagramSpec(true).edgeStroke : secondary;
+  paintEdges(svg, edgeColor, '1.75px', { 'stroke-dasharray': 'none' });
+}
+
+export function decorateVisualGlassmorphism(svg, uid) {
+  decorateVisualModernProfile(svg, uid, {
+    styleId: 'glassmorphism',
+    rx: '14',
+    strokeWidth: '1.75px',
+    clusterRx: '18',
+    shadow: true,
+    lightNodeFill: '#F8FAFF',
+    darkNodeFill: '#1B2242',
+    lightClusterFill: 'rgba(255, 255, 255, 0.58)',
+    darkClusterFill: 'rgba(23, 28, 54, 0.62)'
+  });
+}
+
+export function decorateVisualBento(svg, uid) {
+  decorateVisualModernProfile(svg, uid, {
+    styleId: 'bento',
+    rx: '14',
+    strokeWidth: '1.5px',
+    clusterRx: '18',
+    shadow: false,
+    highlightFirst: true,
+    lightNodeFill: '#FFFFFF',
+    darkNodeFill: '#1E1E24',
+    lightClusterFill: '#F5F5F7',
+    darkClusterFill: '#16161A'
+  });
+}
+
+export function decorateVisualNeumorphism(svg, uid) {
+  decorateVisualModernProfile(svg, uid, {
+    styleId: 'neumorphism',
+    rx: '16',
+    strokeWidth: '1.5px',
+    clusterRx: '20',
+    shadow: true,
+    lightNodeFill: '#E0E5EC',
+    darkNodeFill: '#23272F',
+    lightClusterFill: '#E6EAF0',
+    darkClusterFill: '#1E222A'
+  });
+}
+
+export function decorateVisualCyberpunk(svg, uid) {
+  decorateVisualModernProfile(svg, uid, {
+    styleId: 'cyberpunk',
+    rx: '0',
+    strokeWidth: '2.25px',
+    clusterRx: '0',
+    shadow: false,
+    highlightFirst: true,
+    lightNodeFill: '#F5FBFC',
+    darkNodeFill: '#0E1529',
+    lightClusterFill: 'rgba(237, 247, 250, 0.84)',
+    darkClusterFill: 'rgba(10, 16, 32, 0.82)'
+  });
+}
+
+export function decorateVisualCottagecore(svg, uid) {
+  decorateVisualModernProfile(svg, uid, {
+    styleId: 'cottagecore',
+    rx: '14',
+    strokeWidth: '1.75px',
+    clusterRx: '18',
+    clusterDash: '5 3',
+    shadow: true,
+    lightNodeFill: '#FFFDF7',
+    darkNodeFill: '#29241C',
+    lightClusterFill: '#FBF6EA',
+    darkClusterFill: 'rgba(37, 33, 26, 0.72)'
+  });
+}
+
+export function decorateVisualPixel(svg, uid) {
+  decorateVisualModernProfile(svg, uid, {
+    styleId: 'pixel',
+    rx: '0',
+    strokeWidth: '2.5px',
+    clusterRx: '0',
+    shadow: false,
+    highlightFirst: true,
+    lightNodeFill: '#FFFFFF',
+    darkNodeFill: '#1C1C2A',
+    lightClusterFill: '#F7F4E8',
+    darkClusterFill: '#151520'
+  });
+}
+
+export function decorateVisualMinimalism(svg, uid) {
+  decorateVisualModernProfile(svg, uid, {
+    styleId: 'minimalism',
+    rx: '2',
+    strokeWidth: '1.25px',
+    clusterRx: '4',
+    shadow: false,
+    lightNodeFill: '#FFFFFF',
+    darkNodeFill: '#141417',
+    lightClusterFill: '#FAFAFA',
+    darkClusterFill: '#101012'
+  });
+}
+
+export function decorateVisualJapandi(svg, uid) {
+  decorateVisualModernProfile(svg, uid, {
+    styleId: 'japandi',
+    rx: '8',
+    strokeWidth: '1.5px',
+    clusterRx: '12',
+    shadow: false,
+    highlightFirst: true,
+    lightNodeFill: '#FCFBF8',
+    darkNodeFill: '#24231E',
+    lightClusterFill: '#F6F3EC',
+    darkClusterFill: 'rgba(34, 33, 29, 0.76)'
+  });
+}
+
+export function decorateVisualWabisabi(svg, uid) {
+  decorateVisualModernProfile(svg, uid, {
+    styleId: 'wabisabi',
+    rx: '6',
+    strokeWidth: '1.5px',
+    clusterRx: '8',
+    shadow: false,
+    highlightFirst: true,
+    lightNodeFill: '#FAF7F1',
+    darkNodeFill: '#221F1B',
+    lightClusterFill: '#F4EFE6',
+    darkClusterFill: 'rgba(33, 30, 26, 0.76)'
+  });
+}
+
 export function fixMarkerScale(svg) {
   const scale = 1.6;
   svg.querySelectorAll('marker').forEach(marker => {
@@ -621,18 +809,18 @@ export function decorateVisualSequence(svg, styleMode, visualSpec, uid) {
       rect.style.setProperty('fill', ['#7EA6BF', '#D45D53', '#7D9763', '#ECB674'][idx % 4], 'important');
       rect.style.setProperty('stroke', '#FFFFFF', 'important');
       rect.style.setProperty('stroke-width', '2px', 'important');
-    } else if (styleMode === 'swiss') {
-      rect.setAttribute('rx', '0');
-      rect.setAttribute('ry', '0');
+    } else if (styleMode === 'swiss' || styleMode === 'pixel' || styleMode === 'minimalism') {
+      rect.setAttribute('rx', styleMode === 'minimalism' ? '2' : '0');
+      rect.setAttribute('ry', styleMode === 'minimalism' ? '2' : '0');
       rect.removeAttribute('filter');
       rect.style.setProperty('fill', '#FFFFFF', 'important');
-      rect.style.setProperty('stroke', '#1A1A1A', 'important');
-      rect.style.setProperty('stroke-width', '2px', 'important');
-    } else if (styleMode === 'synthwave') {
-      rect.setAttribute('rx', '6');
-      rect.setAttribute('ry', '6');
-      rect.style.setProperty('fill', '#1C0F3A', 'important');
-      rect.style.setProperty('stroke', ['#D6249F', '#0E8FB0'][idx % 2], 'important');
+      rect.style.setProperty('stroke', visualSpec.nodeStroke, 'important');
+      rect.style.setProperty('stroke-width', styleMode === 'minimalism' ? '1.25px' : '2px', 'important');
+    } else if (styleMode === 'synthwave' || styleMode === 'cyberpunk') {
+      rect.setAttribute('rx', styleMode === 'cyberpunk' ? '0' : '6');
+      rect.setAttribute('ry', styleMode === 'cyberpunk' ? '0' : '6');
+      rect.style.setProperty('fill', styleMode === 'cyberpunk' ? '#0E1529' : '#1C0F3A', 'important');
+      rect.style.setProperty('stroke', styleMode === 'cyberpunk' ? ['#00F0FF', '#FF2A85'][idx % 2] : ['#D6249F', '#0E8FB0'][idx % 2], 'important');
       rect.style.setProperty('stroke-width', '2.5px', 'important');
     } else if (styleMode === 'deco') {
       rect.setAttribute('rx', '2');
@@ -641,14 +829,14 @@ export function decorateVisualSequence(svg, styleMode, visualSpec, uid) {
       rect.style.setProperty('stroke', '#B08D3C', 'important');
       rect.style.setProperty('stroke-width', '1.75px', 'important');
     } else {
-      rect.style.setProperty('fill', '#FFFFFF', 'important');
+      rect.style.setProperty('fill', visualSpec.nodeBg || '#FFFFFF', 'important');
       rect.style.setProperty('stroke', visualSpec.nodeStroke, 'important');
       rect.style.setProperty('stroke-width', '1.5px', 'important');
     }
   });
   svg.querySelectorAll('text.actor, text.actor tspan').forEach(el => {
     if (el.closest('.actor-man')) return;
-    const onDarkBox = styleMode === 'circles' || styleMode === 'synthwave';
+    const onDarkBox = styleMode === 'circles' || styleMode === 'synthwave' || styleMode === 'cyberpunk';
     el.style.setProperty('fill', onDarkBox ? '#FFFFFF' : (styleMode === 'deco' ? '#1B2A4A' : '#1E293B'), 'important');
     if (onDarkBox) el.style.setProperty('font-weight', '700', 'important');
   });

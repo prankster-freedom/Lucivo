@@ -584,12 +584,12 @@ async function testStageOverviewPointer(browser) {
   await page.waitForFunction(expected => state.isVisualMode === expected, initMode, { timeout: 5000 }).catch(() => {});
   const revertedMode = await page.evaluate(() => state.isVisualMode);
 
-  // 3. 数字キー 1〜4 で Visual スタイル切替
+  // 3. 数字キー 1〜9 で Visual スタイル切替
   await page.keyboard.press('3');
-  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'circles', { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'neumorphism', { timeout: 5000 }).catch(() => {});
   const style3 = await page.evaluate(() => ({ isVis: state.isVisualMode, style: state.infographicStyle }));
   await page.keyboard.press('1');
-  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'shapes', { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'glassmorphism', { timeout: 5000 }).catch(() => {});
   const style1 = await page.evaluate(() => ({ isVis: state.isVisualMode, style: state.infographicStyle }));
 
   // 4. J / K キーで #preview-scroll が確実に次章・前章へスクロールすること

@@ -1,0 +1,108 @@
+/* ==========================================================================
+ * Visual Design Style Pack: pixel (ピクセルアート / Pixel Art)
+ * アンチエイリアスを排した角丸ゼロのシャープな輪郭、階段状のピクセル影、
+ * ディザリング背景、8bit〜16bit ゲーム機風の制限パレットでクラフト感を表現する。
+ * ========================================================================== */
+
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] {
+  --vs-style-pack-loaded: 1;
+  --px-ink: #2B2B2B;
+  --px-shadow: 4px 4px 0 var(--px-ink);
+  --px-shadow-sm: 3px 3px 0 var(--px-ink);
+  --px-dither: radial-gradient(rgba(43, 43, 43, 0.08) 1px, transparent 1px);
+}
+
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] {
+  --px-ink: #E2E2EC;
+  --px-shadow: 4px 4px 0 #090910;
+  --px-shadow-sm: 3px 3px 0 #090910;
+  --px-dither: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+}
+
+/* ---------- 1. 表紙（RPG ウィンドウ風の二重ピクセル枠） ---------- */
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-hero.vs-cover {
+  border-radius: 0;
+  border: 3px solid var(--px-ink);
+  box-shadow: var(--px-shadow), inset 0 0 0 3px var(--vs-slab-bg), inset 0 0 0 5px var(--vs-c1);
+  background-color: var(--vs-slab-bg);
+  background-image: var(--px-dither);
+  background-size: 12px 12px;
+}
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .four-color-bar {
+  gap: 4px;
+}
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .four-color-bar span {
+  border-radius: 0;
+  height: 8px;
+  border: 2px solid var(--px-ink);
+}
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .vs-cover-agenda-item {
+  border-radius: 0;
+  border: 2px solid var(--px-ink);
+  box-shadow: var(--px-shadow-sm);
+  background: var(--vs-card-bg);
+}
+
+/* ---------- 2. 章スラブ（ハードなピクセル影＋太枠） ---------- */
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-slab {
+  border-radius: 0;
+  border: 3px solid var(--px-ink);
+  box-shadow: var(--px-shadow);
+  background-color: var(--vs-slab-bg);
+}
+
+/* ---------- 3. 見出し（ドット階段風バー＋ブロックバッジ） ---------- */
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-slab h2 {
+  border-bottom: 4px solid var(--px-ink);
+  padding-bottom: 0.8rem;
+}
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 0;
+  border: 2px solid var(--px-ink);
+  background: var(--vs-c1);
+  color: #FFFFFF;
+  box-shadow: 2px 2px 0 var(--px-ink);
+  font-family: 'JetBrains Mono', monospace;
+}
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-slab h3 {
+  border-left: 6px solid var(--vs-c2);
+  padding-left: 0.7rem;
+}
+
+/* ---------- 4. ポイントカード・ステップ ---------- */
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-slab .vs-points > li {
+  border-radius: 0;
+  border: 2px solid var(--px-ink);
+  background: var(--vs-card-bg);
+  box-shadow: var(--px-shadow-sm);
+}
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 0;
+  border: 2px solid var(--px-ink);
+  background: var(--vs-c3);
+  color: var(--vs-c3-ink, #FFFFFF);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 0;
+  border: 2px solid var(--px-ink);
+  border-left: 6px solid var(--vs-c4);
+  box-shadow: var(--px-shadow-sm);
+}
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-diagram-card {
+  border-radius: 0;
+  border: 3px solid var(--px-ink);
+  box-shadow: var(--px-shadow-sm);
+}
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .md-alert {
+  border-radius: 0;
+  border: 2px solid var(--px-ink);
+  box-shadow: var(--px-shadow-sm);
+}
+.exhibition-wrap.vs-theme-pixel[data-style-pack="pixel"] .exhibition-slab hr {
+  border: 0;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--px-ink) 0 8px, transparent 8px 16px);
+}

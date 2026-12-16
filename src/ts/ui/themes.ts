@@ -130,8 +130,164 @@ export interface VisualThemeSpec {
   canvasBg?: string;
 }
 
+// 起動時の既定デザインスタイル（メニュー先頭の新スタイル群より「ジャパンディ」）
+export const DEFAULT_VISUAL_STYLE = 'japandi';
+
 // Visual Stage のカード背景はどのスタイルも明るい色のため、Light / Dark によらずこの配色で描画する
 export const VISUAL_THEMES: Record<string, VisualThemeSpec> = {
+  // グラスモーフィズム: 透明感あるすりガラス面と鮮やかなアクセント
+  glassmorphism: {
+    clusterBg: '#F4F7FF',
+    clusterBorder: '#A5B4FC',
+    nodeBg: '#FFFFFF',
+    nodeStroke: '#4F46E5',
+    nodeText: '#1E1B4B',
+    edgeStroke: '#4F46E5',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#C7D2FE',
+    edgeLabelText: '#1E1B4B',
+    secondary: '#CFFAFE',
+    tertiary: '#FCE7F3',
+    lifeline: '#6366F1',
+    activationBg: '#E0E7FF',
+    activationBorder: '#4F46E5'
+  },
+  // Bento Grid: 弁当箱モジュラータイル、ニュートラル面とクリーンな境界
+  bento: {
+    clusterBg: '#F5F5F7',
+    clusterBorder: '#D1D5DB',
+    nodeBg: '#FFFFFF',
+    nodeStroke: '#2563EB',
+    nodeText: '#111827',
+    edgeStroke: '#4B5563',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#E5E7EB',
+    edgeLabelText: '#111827',
+    secondary: '#E0F2FE',
+    tertiary: '#D1FAE5',
+    lifeline: '#6B7280',
+    activationBg: '#DBEAFE',
+    activationBorder: '#2563EB'
+  },
+  // ニューモーフィズム: 低彩度単色ベース（#E0E5EC）と柔らかい凹凸
+  neumorphism: {
+    clusterBg: '#E6EAF0',
+    clusterBorder: '#C5CDD9',
+    nodeBg: '#E0E5EC',
+    nodeStroke: '#5B7CFA',
+    nodeText: '#2D3748',
+    edgeStroke: '#5A677A',
+    edgeLabelBg: '#E8ECF2',
+    edgeLabelBorder: '#CBD5E1',
+    edgeLabelText: '#2D3748',
+    secondary: '#D6E4F0',
+    tertiary: '#E6DFEC',
+    lifeline: '#64748B',
+    activationBg: '#DCE5F8',
+    activationBorder: '#5B7CFA'
+  },
+  // サイバーパンク: HUD切り落とし角と高コントラストなネオンシアン・マゼンタ
+  cyberpunk: {
+    clusterBg: '#EDF7FA',
+    clusterBorder: '#0097B2',
+    nodeBg: '#F5FBFC',
+    nodeStroke: '#0097B2',
+    nodeText: '#0F172A',
+    edgeStroke: '#C81E6E',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#67E8F9',
+    edgeLabelText: '#0F172A',
+    secondary: '#CFFAFE',
+    tertiary: '#FCE7F3',
+    lifeline: '#7E22CE',
+    activationBg: '#FCE7F3',
+    activationBorder: '#D91B73'
+  },
+  // コテージコア: クリームとボタニカルなセージグリーン・テラコッタ
+  cottagecore: {
+    clusterBg: '#FBF7EE',
+    clusterBorder: '#C6B598',
+    nodeBg: '#FFFDF7',
+    nodeStroke: '#7A9468',
+    nodeText: '#3A3226',
+    edgeStroke: '#7A9468',
+    edgeLabelBg: '#FFFDF7',
+    edgeLabelBorder: '#D8CBB3',
+    edgeLabelText: '#3A3226',
+    secondary: '#E7EFE0',
+    tertiary: '#F4E3DC',
+    lifeline: '#9A8466',
+    activationBg: '#E7EFE0',
+    activationBorder: '#7A9468'
+  },
+  // ピクセルアート: 8-16bit レトロゲーム風の明確な輪郭と制限パレット
+  pixel: {
+    clusterBg: '#F7F5EA',
+    clusterBorder: '#2B2B2B',
+    nodeBg: '#FFFFFF',
+    nodeStroke: '#2B2B2B',
+    nodeText: '#1A1A1A',
+    edgeStroke: '#2B2B2B',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#2B2B2B',
+    edgeLabelText: '#1A1A1A',
+    secondary: '#D9E8FF',
+    tertiary: '#FFE4C4',
+    lifeline: '#4A4A4A',
+    activationBg: '#FFD9D4',
+    activationBorder: '#D63826'
+  },
+  // ミニマリズム: 極限の余白とモノクロームの静謐な細線
+  minimalism: {
+    clusterBg: '#FAFAFA',
+    clusterBorder: '#D4D4D8',
+    nodeBg: '#FFFFFF',
+    nodeStroke: '#27272A',
+    nodeText: '#18181B',
+    edgeStroke: '#52525B',
+    edgeLabelBg: '#FFFFFF',
+    edgeLabelBorder: '#E4E4E7',
+    edgeLabelText: '#18181B',
+    secondary: '#F4F4F5',
+    tertiary: '#E4E4E7',
+    lifeline: '#71717A',
+    activationBg: '#F4F4F5',
+    activationBorder: '#27272A'
+  },
+  // ジャパンディ: 和の静謐さと北欧の機能美（生成り・セージ・ライトオーク・チャコール）
+  japandi: {
+    clusterBg: '#F6F3EC',
+    clusterBorder: '#C7BDAE',
+    nodeBg: '#FCFBF8',
+    nodeStroke: '#5C6E58',
+    nodeText: '#2E2D2A',
+    edgeStroke: '#5C6E58',
+    edgeLabelBg: '#FCFBF8',
+    edgeLabelBorder: '#D6CEC2',
+    edgeLabelText: '#2E2D2A',
+    secondary: '#E6ECE3',
+    tertiary: '#EFE5D8',
+    lifeline: '#8A7E6E',
+    activationBg: '#E6ECE3',
+    activationBorder: '#5C6E58'
+  },
+  // わびさび: 手漉き和紙の余白、墨・苔・錆茶・朱の控えめな佇まい
+  wabisabi: {
+    clusterBg: '#F4EFE6',
+    clusterBorder: '#B9AE9C',
+    nodeBg: '#FAF7F1',
+    nodeStroke: '#5E6B52',
+    nodeText: '#2B2824',
+    edgeStroke: '#6B6257',
+    edgeLabelBg: '#FAF7F1',
+    edgeLabelBorder: '#CFC5B5',
+    edgeLabelText: '#2B2824',
+    secondary: '#E5E9DF',
+    tertiary: '#EDE1D6',
+    lifeline: '#7C7265',
+    activationBg: '#EDE1D6',
+    activationBorder: '#8C6248'
+  },
   shapes: {
     clusterBg: '#F5FBFA',
     clusterBorder: '#94A3B8',
@@ -265,6 +421,15 @@ export const VISUAL_DARK_BASE = {
 };
 
 export const VISUAL_DARK_ACCENTS: Record<string, Partial<VisualThemeSpec>> = {
+  glassmorphism: { clusterBg: '#171C36', clusterBorder: '#6366F1', edgeStroke: '#A5B4FC', secondary: '#164E63', tertiary: '#5B2145', lifeline: '#818CF8', activationBg: '#312E81', activationBorder: '#818CF8', canvasBg: '#0F1224' },
+  bento: { clusterBg: '#18181B', clusterBorder: '#3F3F46', edgeStroke: '#A1A1AA', secondary: '#1E3A5F', tertiary: '#143D32', lifeline: '#71717A', activationBg: '#1E3A8A', activationBorder: '#60A5FA', canvasBg: '#111113' },
+  neumorphism: { clusterBg: '#262B34', clusterBorder: '#3B4252', edgeStroke: '#94A3B8', secondary: '#243B4A', tertiary: '#372B47', lifeline: '#94A3B8', activationBg: '#28365A', activationBorder: '#7C9BFF', canvasBg: '#1E222A' },
+  cyberpunk: { clusterBg: '#0E1529', clusterBorder: '#00D4FF', edgeStroke: '#00F0FF', secondary: '#1B2A4A', tertiary: '#4A1236', lifeline: '#C77DFF', activationBg: '#4A1236', activationBorder: '#FF2A85', canvasBg: '#080C18' },
+  cottagecore: { clusterBg: '#25211A', clusterBorder: '#8A9E78', edgeStroke: '#B8C4A8', secondary: '#2F3B28', tertiary: '#4E3128', lifeline: '#B5A184', activationBg: '#2F3B28', activationBorder: '#9EC086', canvasBg: '#1A1712' },
+  pixel: { clusterBg: '#1A1A26', clusterBorder: '#E2E2E2', edgeStroke: '#F2F2F2', secondary: '#223A66', tertiary: '#5C3B1E', lifeline: '#A0A0B8', activationBg: '#66241E', activationBorder: '#FF5C48', canvasBg: '#11111A' },
+  minimalism: { clusterBg: '#18181B', clusterBorder: '#52525B', edgeStroke: '#D4D4D8', secondary: '#27272A', tertiary: '#3F3F46', lifeline: '#A1A1AA', activationBg: '#27272A', activationBorder: '#E4E4E7', canvasBg: '#0E0E10' },
+  japandi: { clusterBg: '#22211D', clusterBorder: '#7D8E78', edgeStroke: '#B8B1A4', secondary: '#2D382B', tertiary: '#45382B', lifeline: '#9A9284', activationBg: '#2D382B', activationBorder: '#8FA889', canvasBg: '#181714' },
+  wabisabi: { clusterBg: '#211E1A', clusterBorder: '#7A856F', edgeStroke: '#B3AA9B', secondary: '#2D3427', tertiary: '#473327', lifeline: '#968C7D', activationBg: '#473327', activationBorder: '#BD9274', canvasBg: '#161411' },
   shapes: { clusterBg: '#16302F', secondary: '#155E75', tertiary: '#7C3A2E', activationBg: '#164E63' },
   cards: { secondary: '#3B4A75', tertiary: '#1F5254', activationBg: '#4A3A1A' },
   circles: { secondary: '#2F5266', tertiary: '#6B2E2A', activationBg: '#5A2B27' },
@@ -297,6 +462,15 @@ export const DARK_SECTION_HUES = [215, 172, 262, 32, 145, 330, 195, 12, 95, 285,
 
 // スタイルごとの 4 色（CSS の --vs-c1〜c4 と同じ値。DTP-VTPL-070）
 export const VISUAL_STYLE_PALETTES: Record<string, string[]> = {
+  glassmorphism: ['#5B5CE6', '#22A8C4', '#D95B96', '#8B6CE0'],
+  bento: ['#3B6FD8', '#2A9AC4', '#2F9E78', '#D69A32'],
+  neumorphism: ['#5B7CFA', '#469DA0', '#D47E66', '#8872D6'],
+  cyberpunk: ['#18A4BC', '#D63A7E', '#8A4FD4', '#D6952E'],
+  cottagecore: ['#7A9468', '#C87D65', '#CCA254', '#9682A4'],
+  pixel: ['#D44B3A', '#3A6FD4', '#38995C', '#D49E32'],
+  minimalism: ['#18181B', '#52525B', '#8E8E98', '#C4C4CC'],
+  japandi: ['#5C6E58', '#B08968', '#3D3C38', '#D4BC9E'],
+  wabisabi: ['#5E6B52', '#8C6248', '#3B3834', '#B5523C'],
   shapes: ['#E29578', '#EBB453', '#6CC4C9', '#9CCB86'],
   cards: ['#E29578', '#E6B34B', '#A3B4E4', '#6DB1B4'],
   circles: ['#D45D53', '#7EA6BF', '#ECB674', '#7D9763'],
@@ -533,6 +707,15 @@ export const COLOR_TONES: ColorToneSpec[] = [
 ];
 
 export const VISUAL_STYLE_PALETTES_DARK: Record<string, string[]> = {
+  glassmorphism: ['#818CF8', '#22D3EE', '#F472B6', '#A78BFA'],
+  bento: ['#60A5FA', '#38BDF8', '#34D399', '#FBBF24'],
+  neumorphism: ['#7C9BFF', '#4FD1C5', '#F4978E', '#A78BFA'],
+  cyberpunk: ['#00F0FF', '#FF2A85', '#C77DFF', '#FFD60A'],
+  cottagecore: ['#9EC086', '#E29B84', '#E8C479', '#BDA6CA'],
+  pixel: ['#FF5C48', '#5894FF', '#48D070', '#FFD040'],
+  minimalism: ['#F4F4F5', '#A1A1AA', '#71717A', '#D4D4D8'],
+  japandi: ['#8FA889', '#D4B08C', '#C8C4BC', '#B89878'],
+  wabisabi: ['#8CA07A', '#BD9274', '#C8C0B4', '#D97862'],
   shapes: ['#FF8C6B', '#FFC44D', '#4ADCEB', '#7FE07E'],
   cards: ['#FF9472', '#FFC857', '#96B0FF', '#56DDD0'],
   circles: ['#FF7D70', '#7AC4F5', '#FFC166', '#9CD868'],
@@ -552,9 +735,9 @@ export function resolveVisualPalette(style: string, appearance = 'light', toneId
     return [mode.c1, mode.c2, mode.c3, mode.c4];
   }
   if (appearance === 'dark') {
-    return VISUAL_STYLE_PALETTES_DARK[style] || VISUAL_STYLE_PALETTES_DARK.shapes;
+    return VISUAL_STYLE_PALETTES_DARK[style] || VISUAL_STYLE_PALETTES_DARK.japandi;
   }
-  return VISUAL_STYLE_PALETTES[style] || VISUAL_STYLE_PALETTES.shapes;
+  return VISUAL_STYLE_PALETTES[style] || VISUAL_STYLE_PALETTES.japandi;
 }
 
 export function buildDarkSectionScale(toneId = 'default'): Record<string, string> {

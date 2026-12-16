@@ -1,0 +1,106 @@
+/* ==========================================================================
+ * Visual Design Style Pack: japandi (ジャパンディ / Japandi)
+ * 和の静謐さと北欧モダンの機能美を融合した既定デザインスタイル。
+ * 障子・格子を思わせる細い縦桟、生成り・ウォームベージュ・ライトオーク・セージの
+ * マットな自然素材感、水平・垂直の落ち着いた余白で構成する。
+ * ========================================================================== */
+
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] {
+  --vs-style-pack-loaded: 1;
+  --jp-sage: var(--vs-c1);
+  --jp-oak: var(--vs-c2);
+  --jp-charcoal: var(--vs-c3);
+  --jp-border: color-mix(in oklab, var(--jp-oak) 32%, var(--vs-card-border));
+  --jp-slat: repeating-linear-gradient(90deg, transparent 0 31px, color-mix(in oklab, var(--jp-oak) 9%, transparent) 31px 32px);
+}
+
+/* ---------- 1. 表紙（障子の縦桟モチーフ＋マットな生成り面） ---------- */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-hero.vs-cover {
+  border-radius: 14px;
+  border: 1px solid var(--jp-border);
+  border-top: 4px solid var(--jp-sage);
+  background:
+    var(--jp-slat),
+    var(--vs-slab-bg);
+  box-shadow: 0 8px 24px rgba(46, 45, 42, 0.05);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .four-color-bar {
+  gap: 6px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .four-color-bar span {
+  border-radius: 2px;
+  height: 4px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-agenda {
+  border-top: 1px solid var(--jp-border);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-agenda-item {
+  border-radius: 8px;
+  background: var(--vs-card-bg);
+  border: 1px solid color-mix(in oklab, var(--jp-border) 65%, transparent);
+}
+
+/* ---------- 2. 章スラブ（ツヤを抑えた和紙・リネン調マット仕上げ） ---------- */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab {
+  border-radius: 14px;
+  border: 1px solid var(--jp-border);
+  border-left: 4px solid var(--jp-oak);
+  box-shadow: 0 6px 20px rgba(46, 45, 42, 0.045);
+  background-image: var(--paper-grain-light);
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab {
+  background-image: var(--paper-grain-dark);
+}
+
+/* ---------- 3. 見出し（水平の落ち着き＋セージ色バッジ） ---------- */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h2 {
+  border-bottom: 1px solid var(--jp-border);
+  padding-bottom: 0.9rem;
+  font-weight: 600;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 6px;
+  background: var(--jp-sage);
+  color: #FFFFFF;
+  box-shadow: none;
+  font-weight: 600;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h3 {
+  border-left: 3px solid var(--jp-oak);
+  padding-left: 0.75rem;
+}
+
+/* ---------- 4. ポイントカード・ステップ ---------- */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-points > li {
+  border-radius: 10px;
+  border: 1px solid var(--jp-border);
+  background: var(--vs-card-bg);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 6px;
+  background: var(--jp-sage);
+  color: var(--vs-c1-ink, #FFFFFF);
+}
+
+/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 10px;
+  border: 1px solid var(--jp-border);
+  border-left: 3px solid var(--jp-sage);
+  background: color-mix(in oklab, var(--jp-sage) 6%, var(--vs-card-bg));
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-diagram-card {
+  border-radius: 12px;
+  border: 1px solid var(--jp-border);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .md-alert {
+  border-radius: 10px;
+  border: 1px solid var(--jp-border);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--jp-oak), color-mix(in oklab, var(--jp-border) 50%, transparent), transparent);
+}
