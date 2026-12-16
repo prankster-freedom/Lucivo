@@ -48,6 +48,16 @@
         "command": "lucivo.convertPdfToMarkdown",
         "title": "%command.convertPdfToMarkdown%",
         "category": "Lucivo"
+      },
+      {
+        "command": "lucivo.downloadAllStyles",
+        "title": "%command.downloadAllStyles%",
+        "category": "Lucivo"
+      },
+      {
+        "command": "lucivo.clearStyleCache",
+        "title": "%command.clearStyleCache%",
+        "category": "Lucivo"
       }
     ],
     "menus": {
@@ -82,8 +92,27 @@
         {
           "command": "lucivo.convertPdfToMarkdown",
           "when": "true"
+        },
+        {
+          "command": "lucivo.downloadAllStyles",
+          "when": "true"
+        },
+        {
+          "command": "lucivo.clearStyleCache",
+          "when": "true"
         }
       ]
+    },
+    "configuration": {
+      "title": "Lucivo",
+      "properties": {
+        "lucivo.styleCacheMaxSizeMB": {
+          "type": "number",
+          "default": 50,
+          "minimum": 0,
+          "description": "%config.styleCacheMaxSizeMB%"
+        }
+      }
     },
     "customEditors": [
       {

@@ -4,5 +4,8 @@
   "command.showPreviewToSide": "プレビューを横に開く",
   "command.showPreview": "プレビューを開く",
   "command.convertPdfToMarkdown": "PDF を Markdown に変換して開く",
+  "command.downloadAllStyles": "すべてのデザインスタイルをダウンロード",
+  "command.clearStyleCache": "デザインスタイルのキャッシュをクリア",
+  "config.styleCacheMaxSizeMB": "動的にダウンロードする Visual デザインスタイルのキャッシュ上限サイズ（MB、0 で無制限）。",
   "customEditor.displayName": "Lucivo プレビュー"
 }

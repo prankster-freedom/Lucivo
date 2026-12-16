@@ -1,0 +1,7 @@
+/* Visual Design Style Pack: editorial (クリームチャート)
+ * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・アセット定義。
+ * （Phase 4 で全面刷新予定）
+ */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] {
+  --vs-style-pack-loaded: 1;
+}

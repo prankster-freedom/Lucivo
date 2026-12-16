@@ -76,6 +76,7 @@ import {
   setupAnimationToggle,
   setupAmbientEffectsToggle,
   setupAnalyticsOptOutToggle,
+  setupStyleCacheSettings,
   setupAboutModal
 } from './ui/display-settings';
 import { takePresentFromUrl, startPendingPresent } from './ui/present-modes';
@@ -489,6 +490,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setupAnimationToggle();
   setupAmbientEffectsToggle();
   setupAnalyticsOptOutToggle();
+  setupStyleCacheSettings();
   setupAboutModal();
   setupMuseumLightSetting();
   setupFormatter();

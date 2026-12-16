@@ -1,0 +1,7 @@
+/* Visual Design Style Pack: synthwave (ネオン・ホライズン)
+ * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・アセット定義。
+ * （Phase 2 で全面刷新予定）
+ */
+.exhibition-wrap.vs-theme-synthwave[data-style-pack="synthwave"] {
+  --vs-style-pack-loaded: 1;
+}

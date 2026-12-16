@@ -46,8 +46,20 @@ const template = readTemplate();
   const commands = extPackage.contributes.commands.map(c => c.command);
   assert.deepStrictEqual(
     commands.sort(),
-    ['lucivo.convertPdfToMarkdown', 'lucivo.showPreview', 'lucivo.showPreviewToSide'],
-    'コマンドは 3 つ'
+    [
+      'lucivo.clearStyleCache',
+      'lucivo.convertPdfToMarkdown',
+      'lucivo.downloadAllStyles',
+      'lucivo.showPreview',
+      'lucivo.showPreviewToSide'
+    ],
+    'コマンドは 5 つ'
+  );
+  assert.ok(
+    extPackage.contributes.configuration &&
+      extPackage.contributes.configuration.properties &&
+      extPackage.contributes.configuration.properties['lucivo.styleCacheMaxSizeMB'],
+    'スタイルキャッシュ上限サイズの設定項目がある'
   );
   const customEditors = extPackage.contributes.customEditors || [];
   assert.strictEqual(customEditors.length, 1, 'カスタムエディターを 1 つ登録する');

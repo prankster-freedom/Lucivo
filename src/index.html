@@ -580,6 +580,21 @@
         </div>
       </div>
 
+      <!-- VS Code 拡張版のデザインスタイルキャッシュ管理（選択時ダウンロード・上限指定・一括取得） -->
+      <div id="setting-style-cache-section" class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);" hidden>
+        <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.styleCacheSection">デザインスタイルのキャッシュ（VS Code 拡張）</label>
+        <p id="setting-style-cache-summary" class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="settings.styleCacheLoading">キャッシュ状態を確認中…</p>
+        <div class="flex items-center gap-2">
+          <label class="text-xs shrink-0" for="setting-style-cache-limit" style="color: var(--text-secondary);" data-i18n="settings.styleCacheLimitLabel">キャッシュ上限（MB、0 で無制限）</label>
+          <input id="setting-style-cache-limit" type="number" min="0" max="1000" step="5" value="50" class="w-24 px-2 py-1 text-xs rounded border" style="background: var(--panel-sub); border-color: var(--border-subtle); color: var(--text-primary);" />
+          <button id="btn-style-cache-save-limit" type="button" class="settings-action-btn" data-i18n="settings.styleCacheSaveLimit">保存</button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-style-cache-download-all" type="button" class="settings-action-btn" data-i18n="settings.styleCacheDownloadAll">すべてのスタイルをダウンロード</button>
+          <button id="btn-style-cache-clear" type="button" class="settings-action-btn" data-i18n="settings.styleCacheClear">キャッシュをクリア</button>
+        </div>
+      </div>
+
       <!-- Lucivo について（FR-WORKSPACE-011, DD-WORKSPACE-051） -->
       <div class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
         <button id="btn-open-about" type="button" class="settings-action-btn" data-i18n="settings.aboutButton">Lucivo について…</button>
