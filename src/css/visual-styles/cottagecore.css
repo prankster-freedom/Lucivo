@@ -1,0 +1,101 @@
+/* ==========================================================================
+ * Visual Design Style Pack: cottagecore (コテージコア / Cottagecore)
+ * クリーム＆リネン紙の温もり、優しいギンガムチェック帯、押し花・ハーブのボタニカル装飾、
+ * 手書きのレシピカードのような素朴な二重枠で牧歌的な心地よさを表現する。
+ * ========================================================================== */
+
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] {
+  --vs-style-pack-loaded: 1;
+  --cc-sage: var(--vs-c1);
+  --cc-terra: var(--vs-c2);
+  --cc-butter: var(--vs-c3);
+  --cc-border: color-mix(in oklab, var(--vs-c2) 26%, var(--vs-card-border));
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 20V9' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M12 14C7.5 14 4.5 11.2 4.5 7C8.8 7 12 10 12 14Z' fill='black' fill-opacity='0.78'/%3E%3Cpath d='M12 11.5C16.2 11.5 19.5 8.8 19.5 4.8C15.2 4.8 12 7.5 12 11.5Z' fill='black' fill-opacity='0.62'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. 表紙（リネン地＋優しいギンガム帯＋素朴な枠） ---------- */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-hero.vs-cover {
+  border-radius: 22px;
+  border: 2px solid var(--cc-border);
+  box-shadow: 0 10px 26px rgba(92, 74, 48, 0.08), inset 0 0 0 5px var(--vs-slab-bg), inset 0 0 0 6px color-mix(in oklab, var(--cc-sage) 32%, transparent);
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--cc-sage) 7%, transparent) 50%, transparent 50%) 0 0 / 24px 12px repeat-x,
+    var(--vs-slab-bg);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .four-color-bar span {
+  border-radius: 999px;
+  height: 6px;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .vs-cover-agenda-item {
+  border-radius: 12px;
+  border: 1px dashed var(--cc-border);
+  background: color-mix(in oklab, var(--cc-butter) 12%, var(--vs-card-bg));
+}
+
+/* ---------- 2. 章スラブ（レシピカード風の二重縁取り） ---------- */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab {
+  border-radius: 22px;
+  border: 1.5px solid var(--cc-border);
+  box-shadow: 0 8px 24px rgba(92, 74, 48, 0.07);
+  background-image: var(--paper-grain-light);
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab {
+  background-image: var(--paper-grain-dark);
+}
+
+/* ---------- 3. 見出し（セージ色の押し花モチーフ＋優しい点線） ---------- */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2 {
+  position: relative;
+  border-bottom: 1.5px dashed color-mix(in oklab, var(--cc-sage) 48%, var(--cc-border));
+  padding-bottom: 0.9rem;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 999px;
+  background: var(--cc-sage);
+  color: #FFFFFF;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  bottom: 10px;
+  width: 22px;
+  height: 22px;
+  background-color: var(--cc-sage);
+  -webkit-mask: var(--motif-flow-spark) no-repeat center / contain;
+  mask: var(--motif-flow-spark) no-repeat center / contain;
+  opacity: 0.78;
+}
+
+/* ---------- 4. ポイントカード・ステップ ---------- */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-points > li {
+  border-radius: 16px;
+  border: 1px solid var(--cc-border);
+  background: var(--vs-card-bg);
+  box-shadow: 0 3px 10px rgba(92, 74, 48, 0.05);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 50%;
+  background: var(--cc-terra);
+  color: var(--vs-c2-ink, #FFFFFF);
+}
+
+/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 16px;
+  border: 1px dashed var(--cc-border);
+  border-left: 4px solid var(--cc-sage);
+  background: color-mix(in oklab, var(--cc-sage) 7%, var(--vs-card-bg));
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-diagram-card {
+  border-radius: 18px;
+  border: 1.5px solid var(--cc-border);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .md-alert {
+  border-radius: 14px;
+  border: 1px dashed var(--cc-border);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab hr {
+  border: 0;
+  border-top: 1.5px dashed color-mix(in oklab, var(--cc-terra) 45%, transparent);
+}

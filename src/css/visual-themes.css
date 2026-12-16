@@ -60,15 +60,96 @@
   background-size: 100% 100%, 100% 100% !important;
 }
 
-/* スイス・グリッド／ネオン・ホライズン／アールデコ・ゴールド選択時のステージ地 */
-#visual-stage-container:has(.vs-theme-swiss) {
-  background: #EFEFEC;
+/* 新規 9 スタイルの図カード背景（Light） */
+.infographic-bg-glassmorphism {
+  background-color: #EEF2FF !important;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(91, 92, 230, 0.24) 0%, transparent 46%),
+    radial-gradient(circle at 84% 76%, rgba(34, 168, 196, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 74% 18%, rgba(217, 91, 150, 0.16) 0%, transparent 42%),
+    linear-gradient(135deg, #F5F7FF 0%, #ECF6FF 100%) !important;
 }
-#visual-stage-container:has(.vs-theme-synthwave) {
-  background: linear-gradient(180deg, #F4E8FF 0%, #FCE7F3 100%);
+.infographic-bg-bento {
+  background: #F5F5F7 !important;
 }
-#visual-stage-container:has(.vs-theme-deco) {
-  background-color: #EFE8D8;
+.infographic-bg-neumorphism {
+  background: #E0E5EC !important;
+}
+.infographic-bg-cyberpunk {
+  background-color: #EDF7FA !important;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 151, 178, 0.04) 3px 4px),
+    linear-gradient(135deg, #EEF9FC 0%, #F7EFFA 100%) !important;
+}
+.infographic-bg-cottagecore {
+  background-color: #FBF6EA !important;
+  background-image:
+    linear-gradient(90deg, rgba(122, 148, 104, 0.045) 50%, transparent 50%),
+    linear-gradient(rgba(122, 148, 104, 0.045) 50%, transparent 50%),
+    var(--paper-grain-light) !important;
+  background-size: 28px 28px, 28px 28px, 160px 160px !important;
+}
+.infographic-bg-pixel {
+  background-color: #F7F4E8 !important;
+  background-image:
+    radial-gradient(rgba(43, 43, 43, 0.09) 1px, transparent 1px),
+    radial-gradient(rgba(43, 43, 43, 0.06) 1px, transparent 1px) !important;
+  background-size: 16px 16px !important;
+  background-position: 0 0, 8px 8px !important;
+}
+.infographic-bg-minimalism {
+  background: #FFFFFF !important;
+}
+.infographic-bg-japandi {
+  background-color: #F7F4EC !important;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 47px, rgba(176, 137, 104, 0.06) 47px 48px),
+    var(--paper-grain-light) !important;
+  background-repeat: repeat !important;
+}
+.infographic-bg-wabisabi {
+  background-color: #F3EDE2 !important;
+  background-image:
+    radial-gradient(ellipse at 20% 25%, rgba(140, 98, 72, 0.06) 0%, transparent 55%),
+    var(--paper-grain-light) !important;
+  background-repeat: repeat !important;
+}
+
+/* スタイル選択時のステージ地（Light） */
+#visual-stage-container:has(.vs-theme-swiss) { background: #EFEFEC; }
+#visual-stage-container:has(.vs-theme-synthwave) { background: linear-gradient(180deg, #F4E8FF 0%, #FCE7F3 100%); }
+#visual-stage-container:has(.vs-theme-deco) { background-color: #EFE8D8; }
+#visual-stage-container:has(.vs-theme-glassmorphism) {
+  background:
+    radial-gradient(circle at 14% 18%, rgba(91, 92, 230, 0.24) 0%, transparent 38%),
+    radial-gradient(circle at 86% 24%, rgba(217, 91, 150, 0.2) 0%, transparent 36%),
+    radial-gradient(circle at 52% 84%, rgba(34, 168, 196, 0.22) 0%, transparent 42%),
+    linear-gradient(145deg, #E8EEFF 0%, #EDF8FA 55%, #F6ECF8 100%);
+}
+#visual-stage-container:has(.vs-theme-bento) { background: #ECECEF; }
+#visual-stage-container:has(.vs-theme-neumorphism) { background: #E0E5EC; }
+#visual-stage-container:has(.vs-theme-cyberpunk) {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 5px, rgba(0, 151, 178, 0.04) 5px 6px),
+    linear-gradient(160deg, #E2F4FA 0%, #EFE6F7 100%);
+}
+#visual-stage-container:has(.vs-theme-cottagecore) {
+  background-color: #F3EBDC;
+  background-image: var(--paper-grain-light);
+}
+#visual-stage-container:has(.vs-theme-pixel) {
+  background-color: #EBE7D6;
+  background-image: radial-gradient(rgba(43, 43, 43, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+#visual-stage-container:has(.vs-theme-minimalism) { background: #F4F4F5; }
+#visual-stage-container:has(.vs-theme-japandi) {
+  background-color: #ECE7DC;
+  background-image: var(--paper-grain-light);
+}
+#visual-stage-container:has(.vs-theme-wabisabi) {
+  background-color: #E8E1D4;
+  background-image: var(--paper-grain-light);
 }
 
 /* Editorial スタイル選択時のステージ地（紙の誌面テクスチャ） */
@@ -123,14 +204,85 @@ body[data-appearance="dark"] .infographic-bg-deco {
     repeating-conic-gradient(from 90deg at 50% 0%, rgba(227, 192, 107, 0.07) 0deg 3deg, transparent 3deg 12deg),
     linear-gradient(180deg, #161B26 0%, #0F131B 100%) !important;
 }
-body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-swiss) {
-  background: #0E0E0E;
+body[data-appearance="dark"] .infographic-bg-glassmorphism {
+  background-color: #11152B !important;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(129, 140, 248, 0.28) 0%, transparent 46%),
+    radial-gradient(circle at 84% 76%, rgba(34, 211, 238, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 74% 18%, rgba(244, 114, 182, 0.2) 0%, transparent 42%),
+    linear-gradient(135deg, #0E1226 0%, #141B34 100%) !important;
 }
-body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-synthwave) {
-  background: linear-gradient(180deg, #0B0420 0%, #1A0838 100%);
+body[data-appearance="dark"] .infographic-bg-bento { background: #141417 !important; }
+body[data-appearance="dark"] .infographic-bg-neumorphism { background: #23272F !important; }
+body[data-appearance="dark"] .infographic-bg-cyberpunk {
+  background-color: #090E1C !important;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 240, 255, 0.06) 3px 4px),
+    linear-gradient(135deg, #080E1E 0%, #170B28 100%) !important;
 }
-body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-deco) {
-  background-color: #0C0F15;
+body[data-appearance="dark"] .infographic-bg-cottagecore {
+  background-color: #211D17 !important;
+  background-image:
+    linear-gradient(90deg, rgba(158, 192, 134, 0.04) 50%, transparent 50%),
+    linear-gradient(rgba(158, 192, 134, 0.04) 50%, transparent 50%),
+    var(--paper-grain-dark) !important;
+  background-size: 28px 28px, 28px 28px, 160px 160px !important;
+}
+body[data-appearance="dark"] .infographic-bg-pixel {
+  background-color: #151520 !important;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) !important;
+  background-size: 16px 16px !important;
+  background-position: 0 0, 8px 8px !important;
+}
+body[data-appearance="dark"] .infographic-bg-minimalism { background: #121214 !important; }
+body[data-appearance="dark"] .infographic-bg-japandi {
+  background-color: #1D1C18 !important;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 47px, rgba(212, 176, 140, 0.05) 47px 48px),
+    var(--paper-grain-dark) !important;
+}
+body[data-appearance="dark"] .infographic-bg-wabisabi {
+  background-color: #1B1814 !important;
+  background-image:
+    radial-gradient(ellipse at 20% 25%, rgba(189, 146, 116, 0.07) 0%, transparent 55%),
+    var(--paper-grain-dark) !important;
+}
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-swiss) { background: #0E0E0E; }
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-synthwave) { background: linear-gradient(180deg, #0B0420 0%, #1A0838 100%); }
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-deco) { background-color: #0C0F15; }
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-glassmorphism) {
+  background:
+    radial-gradient(circle at 14% 18%, rgba(129, 140, 248, 0.28) 0%, transparent 40%),
+    radial-gradient(circle at 86% 24%, rgba(244, 114, 182, 0.22) 0%, transparent 38%),
+    radial-gradient(circle at 52% 84%, rgba(34, 211, 238, 0.22) 0%, transparent 44%),
+    linear-gradient(145deg, #0A0D1D 0%, #10172C 55%, #160F26 100%);
+}
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-bento) { background: #0D0D0F; }
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-neumorphism) { background: #23272F; }
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-cyberpunk) {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 5px, rgba(0, 240, 255, 0.05) 5px 6px),
+    linear-gradient(160deg, #060913 0%, #120920 100%);
+}
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-cottagecore) {
+  background-color: #171410;
+  background-image: var(--paper-grain-dark);
+}
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-pixel) {
+  background-color: #0F0F18;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-minimalism) { background: #0A0A0C; }
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-japandi) {
+  background-color: #151411;
+  background-image: var(--paper-grain-dark);
+}
+body[data-appearance="dark"] #visual-stage-container:has(.vs-theme-wabisabi) {
+  background-color: #14120F;
+  background-image: var(--paper-grain-dark);
 }
 
 /* カスタムトーン選択時: 図カード背景（.infographic-bg-*）をトーンの配色トークンへ追従させる（#311） */
@@ -179,12 +331,34 @@ body[data-appearance="dark"] .exhibition-wrap.has-custom-tone .infographic-bg-ed
 #visual-stage-container:has(.exhibition-wrap.has-custom-tone.vs-theme-editorial) {
   background-color: var(--vs-stage-bg);
 }
-#visual-stage-container:has(.exhibition-wrap.has-custom-tone:is(.vs-theme-swiss, .vs-theme-synthwave, .vs-theme-deco)) {
+#visual-stage-container:has(.exhibition-wrap.has-custom-tone:is(.vs-theme-swiss, .vs-theme-synthwave, .vs-theme-deco, .vs-theme-glassmorphism, .vs-theme-bento, .vs-theme-neumorphism, .vs-theme-cyberpunk, .vs-theme-cottagecore, .vs-theme-pixel, .vs-theme-minimalism, .vs-theme-japandi, .vs-theme-wabisabi)) {
   background: var(--vs-stage-bg);
 }
-/* カスタムトーン選択時: 新しい 3 スタイルも、地の模様（罫・グリッド・扇）は残したまま色をトーンへ追従させる */
-.exhibition-wrap.has-custom-tone .infographic-bg-swiss {
-  background-color: var(--vs-card-bg) !important;
+/* カスタムトーン選択時: 新スタイルも地の模様を残したまま色をトーンへ追従させる */
+.exhibition-wrap.has-custom-tone :is(.infographic-bg-swiss, .infographic-bg-bento, .infographic-bg-neumorphism, .infographic-bg-minimalism) {
+  background: var(--vs-card-bg) !important;
+}
+.exhibition-wrap.has-custom-tone .infographic-bg-glassmorphism {
+  background-color: var(--vs-slab-bg) !important;
+  background-image:
+    radial-gradient(circle at 18% 22%, color-mix(in oklab, var(--vs-c1) 24%, transparent) 0%, transparent 46%),
+    radial-gradient(circle at 84% 76%, color-mix(in oklab, var(--vs-c2) 22%, transparent) 0%, transparent 48%) !important;
+}
+.exhibition-wrap.has-custom-tone .infographic-bg-cyberpunk {
+  background-color: var(--vs-slab-bg) !important;
+  background-image: repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in oklab, var(--vs-c1) 8%, transparent) 3px 4px) !important;
+}
+.exhibition-wrap.has-custom-tone :is(.infographic-bg-cottagecore, .infographic-bg-japandi, .infographic-bg-wabisabi) {
+  background-color: var(--vs-slab-bg) !important;
+  background-image: var(--paper-grain-light) !important;
+}
+body[data-appearance="dark"] .exhibition-wrap.has-custom-tone :is(.infographic-bg-cottagecore, .infographic-bg-japandi, .infographic-bg-wabisabi) {
+  background-image: var(--paper-grain-dark) !important;
+}
+.exhibition-wrap.has-custom-tone .infographic-bg-pixel {
+  background-color: var(--vs-slab-bg) !important;
+  background-image: radial-gradient(color-mix(in oklab, var(--vs-c1) 14%, transparent) 1px, transparent 1px) !important;
+  background-size: 16px 16px !important;
 }
 .exhibition-wrap.has-custom-tone .infographic-bg-synthwave {
   background-color: var(--vs-slab-bg) !important;

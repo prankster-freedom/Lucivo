@@ -385,7 +385,7 @@ export function buildAppUrlWithState(
   if (displayState.appearance === 'dark') next.searchParams.set('theme', 'dark');
   else next.searchParams.delete('theme');
 
-  if (displayState.infographicStyle && displayState.infographicStyle !== 'shapes') {
+  if (displayState.infographicStyle && displayState.infographicStyle !== 'japandi') {
     next.searchParams.set('style', displayState.infographicStyle);
   } else {
     next.searchParams.delete('style');

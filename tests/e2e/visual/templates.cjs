@@ -198,6 +198,15 @@ function buildBoundaryMarkdown() {
 }
 
 const VTPL_COLORS = {
+  glassmorphism: ['#5B5CE6', '#22A8C4', '#D95B96', '#8B6CE0'],
+  bento: ['#3B6FD8', '#2A9AC4', '#2F9E78', '#D69A32'],
+  neumorphism: ['#5B7CFA', '#469DA0', '#D47E66', '#8872D6'],
+  cyberpunk: ['#18A4BC', '#D63A7E', '#8A4FD4', '#D6952E'],
+  cottagecore: ['#7A9468', '#C87D65', '#CCA254', '#9682A4'],
+  pixel: ['#D44B3A', '#3A6FD4', '#38995C', '#D49E32'],
+  minimalism: ['#18181B', '#52525B', '#8E8E98', '#C4C4CC'],
+  japandi: ['#5C6E58', '#B08968', '#3D3C38', '#D4BC9E'],
+  wabisabi: ['#5E6B52', '#8C6248', '#3B3834', '#B5523C'],
   shapes: ['#E29578', '#EBB453', '#6CC4C9', '#9CCB86'],
   cards: ['#E29578', '#E6B34B', '#A3B4E4', '#6DB1B4'],
   circles: ['#D45D53', '#7EA6BF', '#ECB674', '#7D9763'],
@@ -424,14 +433,13 @@ async function testVisualTemplates(browser) {
       const ok = !!g && g.stepNum.every(v => v >= 3) && g.cite >= 3 && g.leadText >= 4.5
         && g.cardTitle.every(v => v >= 4.5) && g.quoteText >= 4.5 && g.cardBgDiffers && g.lineDiffers;
       legRows.push({ tag: `${style}-${appearance}`, ok, ...g });
-      const shots = { lead: '(冒頭)', s02: '文字の装飾', s26: '要点のカード', s27: '手順', s28: 'ステートメント' };
-      for (const [key, title] of Object.entries(shots)) {
+      if (appearance === 'light') {
         const handle = await page.evaluateHandle(t => Array.from(document.querySelectorAll('#visual-stage-container .exhibition-slab')).find(sl => {
           const h2 = sl.querySelector('h2');
-          return t === '(冒頭)' ? !h2 : h2 && h2.textContent.replace(/^STAGE \d+/, '') === t;
-        }), title);
+          return h2 && h2.textContent.replace(/^STAGE \d+/, '') === t;
+        }), '要点のカード');
         const el = handle.asElement();
-        if (el) await el.screenshot({ path: path.join(SHOT_DIR, `vtpl-${style}-${appearance}-${key}.png`) });
+        if (el) await el.screenshot({ path: path.join(SHOT_DIR, `vtpl-${style}-${appearance}-s26.png`) });
       }
     }
   }

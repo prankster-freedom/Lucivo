@@ -160,7 +160,7 @@ async function testStyleBar(browser) {
   await waitRendered(page);
   const visual = await barState();
   // Visualモードでスタイルを押しても、モードは Visualモードのまま
-  await page.click('.info-style-btn[data-info-style="cards"]');
+  await selectVisualStyle(page, 'cards');
   await waitRendered(page);
   const styled = await barState();
   await page.click('#btn-mode-fast');
@@ -205,10 +205,10 @@ async function testStyleBar(browser) {
   const mob768 = await inspectMobileBar();
   await page.setViewportSize({ width: 1440, height: 900 });
   record('TC-WORKSPACE-020', !fastStart.visual && !fastStart.barShown
-    && visual.visual && visual.barShown && visual.workspaceTop > fastStart.workspaceTop
+    && visual.visual && visual.style === 'japandi' && visual.barShown && visual.workspaceTop > fastStart.workspaceTop
     && styled.visual && styled.style === 'cards' && styled.barShown
     && !backToFast.visual && !backToFast.barShown && backToFast.workspaceTop === fastStart.workspaceTop
-    && byKey.visual && byKey.style === 'circles' && byKey.barShown
+    && byKey.visual && byKey.style === 'neumorphism' && byKey.barShown
     && mob360.barScroll <= mob360.barClient && mob360.pillsHidden && mob360.mobileStyleShown
     && mob360.toneNameHidden && mob360.layoutNameHidden && mob360.layoutIconShown
     && styleMenuOpened && styleMenuEscaped
@@ -292,7 +292,7 @@ async function testWebAnalytics(browser) {
   await page.goto(`${srv.url}?mode=visual&style=cards&tone=warm`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof renderApp === 'function');
   // スタイルとトーンを切り替えても、E2E (navigator.webdriver=true) およびローカルビルドではカスタムイベントを送らない
-  await page.click('.info-style-btn[data-info-style="editorial"]');
+  await selectVisualStyle(page, 'editorial');
   await page.click('#btn-tone-menu');
   await page.click('.tone-menu-item[data-tone-id="matcha-wagashi"]');
   const events = await page.evaluate(() => (window.dataLayer || []).filter(item =>

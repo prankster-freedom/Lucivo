@@ -32,6 +32,25 @@ const STYLE_FONT_SPECS: Record<string, StyleFontSpec> = {
     family: 'Noto Serif JP',
     weight: '700',
     htmlClass: 'has-style-font-deco'
+  },
+  // コテージコア・ジャパンディ・わびさびも明朝書体を共有して穏やかな誌面を作る
+  cottagecore: {
+    cssHref: './vendor/style-fonts/editorial.css',
+    family: 'Noto Serif JP',
+    weight: '700',
+    htmlClass: 'has-style-font-cottagecore'
+  },
+  japandi: {
+    cssHref: './vendor/style-fonts/editorial.css',
+    family: 'Noto Serif JP',
+    weight: '600',
+    htmlClass: 'has-style-font-japandi'
+  },
+  wabisabi: {
+    cssHref: './vendor/style-fonts/editorial.css',
+    family: 'Noto Serif JP',
+    weight: '600',
+    htmlClass: 'has-style-font-wabisabi'
   }
 };
 

@@ -105,6 +105,7 @@ import {
   syncLayoutUi,
   setLayoutMenuOpen,
   syncStyleUi,
+  syncStyleBarOverflow,
   setStyleMenuOpen,
   selectVisualLayout,
   buildScaleMenuItems,
@@ -247,6 +248,12 @@ function setupEventListeners() {
     });
   }
   syncStyleUi();
+  const styleBarEl = document.getElementById('style-bar');
+  if (styleBarEl && typeof ResizeObserver !== 'undefined') {
+    const styleBarRo = new ResizeObserver(() => syncStyleBarOverflow());
+    styleBarRo.observe(styleBarEl);
+  }
+  window.addEventListener('resize', () => syncStyleBarOverflow(), { passive: true });
 
   const toneBtn = document.getElementById('btn-tone-menu');
   const toneMenu = document.getElementById('tone-menu');

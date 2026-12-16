@@ -38,7 +38,11 @@ const WEB_ONLY = ['assets/ogp'];
 // VS Code 拡張版にはスタイルパックのアセットを同梱せず、選択時に動的ダウンロードする
 const VSCODE_EXCLUDED = ['assets/styles'];
 // Visual モードのデザインスタイル一覧（スタイルパックの分離ビルド対象）
-const VISUAL_STYLE_IDS = ['shapes', 'cards', 'circles', 'editorial', 'swiss', 'synthwave', 'deco'];
+const VISUAL_STYLE_IDS = [
+  'glassmorphism', 'bento', 'neumorphism', 'cyberpunk', 'cottagecore',
+  'pixel', 'minimalism', 'japandi', 'wabisabi',
+  'shapes', 'cards', 'circles', 'editorial', 'swiss', 'synthwave', 'deco'
+];
 const VISUAL_STYLES_SRC_DIR = path.join(ROOT_DIR, 'src', 'css', 'visual-styles');
 // 言語別のページの canonical・hreflang・noindex の出し分け（production（既定）/ preview。ARC-DELIVERY-009）
 const pagesTarget = (process.env.LUCIVO_PAGES_TARGET || '').trim() || 'production';

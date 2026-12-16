@@ -262,9 +262,10 @@ async function testPerfOptimizations(browser) {
     });
     shadowResults.push({ style, ...res });
   }
+  const NO_SHADOW_STYLES = new Set(['swiss', 'bento', 'cyberpunk', 'pixel', 'minimalism', 'japandi', 'wabisabi']);
   record('TC-PERFORMANCE-012',
-    // スイス・グリッドは影を付けない（DTP-003）ため、フィルターの要素は 0 個になる
-    shadowResults.length === VISUAL_STYLES.length && shadowResults.every(r => r.nodes === 20 && r.filtered === (r.style === 'swiss' ? 0 : 1)),
+    // 影を付けないスタイルはフィルターの要素が 0 個、影付きスタイルはグループ化した 1 個になる
+    shadowResults.length === VISUAL_STYLES.length && shadowResults.every(r => r.nodes === 20 && r.filtered === (NO_SHADOW_STYLES.has(r.style) ? 0 : 1)),
     JSON.stringify(shadowResults)
   );
   await p12.close();
