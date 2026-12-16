@@ -190,7 +190,7 @@ tags: ["Lucivo", "SRS", "mermaid"]
 - **二層ハイブリッド保存と復元（標準 Markdown 互換・部分適用）**:
   - 座標はノード中心座標 `{ x, y }` で保持し、高速モード／Visualモードや 7 デザインスタイル間の切替（ノード外寸の変化）でも整列軸が崩れないこと。図に新規ノードが追加された場合は既存ノードの手動座標を保ったまま新規ノードのみ Mermaid 自動配置を残す部分適用とし、削除済みノードの座標は無視すること。
   - **インライン保存（単一ファイル完結）**: Mermaid コード内の標準コメント `%% lucivo-layout: {"v":1,...}` として保存・復元できること。標準コメント構文のため GitHub 等の外部ビューアーでも描画を壊さない。
-  - **外部サイドカー JSON 保存（Structurizr 統一運用）**: コードフェンスの info string に `layout=<相対パス>`（任意で複数図識別用 `id=<図ID>`）を指定した場合、フォルダ開時に外部 JSON から自動復元し、`downloadBlob` で JSON を書き出せること（優先度: セッション内編集 ＞ `layout=` 外部 JSON ＞ `%% lucivo-layout:` コメント ＞ 自動配置）。
+  - **外部サイドカー JSON 保存（Markdown ファイル単位の一括保存・自動復元）**: 「JSON 保存」では同一 Markdown 文書内の全手動配置済み Mermaid 図を 1 つの複数図コンテナ JSON（`{ "v": 1, "diagrams": { ... } }`、キーは明示 `id=` 優先・未指定時は決定的な `diagram-<index>` を自動付与）へ集約し、Markdown ファイル名から導出した **`<Markdownベース名>.lucivo-layout.json`**（例: `architecture.md` → `architecture.lucivo-layout.json`、無題時は `untitled.lucivo-layout.json`）として書き出すこと。フォルダ開時は同一フォルダ内の `<Markdownベース名>.lucivo-layout.json` を `layout=` 未指定でも自動検出し全図へ適用するほか、コードフェンスの info string に `layout=<相対パス>`（任意で `id=<図ID>`）を明示した場合はそのファイルを優先適用する（優先度: セッション内編集 ＞ 明示 `layout=` JSON ＞ 同名 `<base>.lucivo-layout.json` ＞ `%% lucivo-layout:` コメント ＞ 自動配置）。
 - **操作 UI（`DTP-006`, `DTP-007`）**:
   - 通常閲覧時は操作バーを非表示とし、レイアウト編集が発生した（または手動配置が適用されている）図にのみ、カード上部バーおよび Expand モーダル上部バーに「Markdown に反映」（VS Code 拡張版では「エディタに反映」として開いている `TextDocument` へ `WorkspaceEdit` で直接適用）、「JSON 保存」、「配置リセット」を表示すること。
   - Web 版／スタンドアロン版で読み取り専用（`FR-FILEIO-007`）中に「Markdown に反映」を押した場合は確認ダイアログで編集モードへの切替を確認してから反映する。
