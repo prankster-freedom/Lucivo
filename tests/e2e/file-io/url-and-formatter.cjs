@@ -492,6 +492,11 @@ async function testUrlLoading(browser) {
     await mockWebSamples(p51);
     await p51.goto(server.url);
     await p51.waitForFunction(() => document.querySelectorAll('.empty-guide-sample-card').length === 9, null, { timeout: 10000 });
+    await p51.waitForFunction(
+      () => Array.from(document.querySelectorAll('.empty-guide-sample-thumb img')).every(img => img.complete && img.naturalWidth > 0),
+      null,
+      { timeout: 10000 }
+    ).catch(() => {});
     const webCards = await p51.evaluate(() => {
       const modesRect = document.querySelector('.empty-guide-modes')?.getBoundingClientRect();
       const samplesRect = document.querySelector('.empty-guide-samples')?.getBoundingClientRect();

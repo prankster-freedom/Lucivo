@@ -458,7 +458,11 @@ async function testStageOverviewPointer(browser) {
   const entered = await page.evaluate(inspectShow);
   // 縮小図をクリックして入る。図のあるシーン（10: 解説＋図版型）では、光がまた流れる
   await page.keyboard.press('o');
-  await page.waitForTimeout(700);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 }).catch(async () => {
+    await page.keyboard.press('o');
+    await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 });
+  });
+  await page.waitForTimeout(300);
   await page.locator('#visual-stage-container .exhibition-wrap > *').nth(10).click();
   await page.waitForTimeout(1200);
   const clicked = await page.evaluate(() => ({
