@@ -1,7 +1,277 @@
-/* Visual Design Style Pack: deco (アールデコ・ゴールド)
- * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・アセット定義。
- * （Phase 1 で全面刷新予定）
- */
+/* ==========================================================================
+ * Visual Design Style Pack: deco (アールデコ・ゴールド / Art Deco)
+ * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・縁取り・専用アセット定義。
+ * カラートーンを切り替えても --vs-c1〜c4 / --vs-card-border / --vs-slab-bg に連動し、
+ * シンメトリー構図・二重額縁フレーム・ジッグラト装飾・ダイヤ造形によって
+ * アール・デコ様式としての個性を明確に保つ。
+ * ========================================================================== */
+
 .exhibition-wrap.vs-theme-deco[data-style-pack="deco"] {
   --vs-style-pack-loaded: 1;
+  --deco-accent: var(--vs-c2);
+  --deco-frame: color-mix(in oklab, var(--vs-c2) 68%, var(--vs-card-border));
+  --deco-frame-soft: color-mix(in oklab, var(--vs-c2) 34%, transparent);
+  --deco-hairline: color-mix(in oklab, var(--vs-c2) 52%, transparent);
+
+  /* アール・デコ専用モチーフ SVG（public/assets/styles/deco/*.svg と同一ベクター定義） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpolygon points='16,1.5 23,16 16,30.5 9,16' stroke='black' stroke-width='1.6' fill='black' fill-opacity='0.16'/%3E%3Cpolygon points='16,5.5 20.5,16 16,26.5 11.5,16' fill='black' fill-opacity='0.78'/%3E%3Cpath d='M16 1.5V30.5M2 16H30M5.5 7.5L11.5 13.5M26.5 7.5L20.5 13.5M5.5 24.5L11.5 18.5M26.5 24.5L20.5 18.5' stroke='black' stroke-width='1.3' stroke-opacity='0.72'/%3E%3Cpath d='M8.5 3.5L13 11M23.5 3.5L19 11M8.5 28.5L13 21M23.5 28.5L19 21' stroke='black' stroke-width='1.1' stroke-opacity='0.45'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M64 0H14V6H24V12H36V24H46V36H56V46H64V0Z' fill='black' fill-opacity='0.14'/%3E%3Cpath d='M10 4H60V54' stroke='black' stroke-width='1.6'/%3E%3Cpath d='M20 10H54V44' stroke='black' stroke-width='1.25' stroke-opacity='0.72'/%3E%3Cpath d='M32 16H48V32' stroke='black' stroke-width='1.1' stroke-opacity='0.5'/%3E%3Cpolygon points='54,10 58,14 54,18 50,14' fill='black' fill-opacity='0.82'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Cpath d='M8 36A24 24 0 0 1 56 36Z' stroke='black' stroke-width='1.5' fill='black' fill-opacity='0.12'/%3E%3Cpath d='M15 36A17 17 0 0 1 49 36' stroke='black' stroke-width='1.2' stroke-opacity='0.7'/%3E%3Cpath d='M32 36V12M32 36L20 16M32 36L44 16M32 36L12 24M32 36L52 24' stroke='black' stroke-width='1.25' stroke-opacity='0.75'/%3E%3Cpolygon points='32,3 37,9 32,15 27,9' fill='black'/%3E%3Cpath d='M6 39H58' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Cpath d='M2 7H18M46 7H62' stroke='black' stroke-width='1.25' stroke-opacity='0.65'/%3E%3Cpath d='M6 4H16M48 4H58M6 10H16M48 10H58' stroke='black' stroke-width='0.9' stroke-opacity='0.45'/%3E%3Cpolygon points='32,1.5 39,7 32,12.5 25,7' stroke='black' stroke-width='1.4' fill='black' fill-opacity='0.22'/%3E%3Cpolygon points='32,4 35.5,7 32,10 28.5,7' fill='black'/%3E%3Cpolygon points='21.5,5 23.5,7 21.5,9 19.5,7' fill='black' fill-opacity='0.75'/%3E%3Cpolygon points='42.5,5 44.5,7 42.5,9 40.5,7' fill='black' fill-opacity='0.75'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3 2.5L8.5 8L3 13.5' stroke='black' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter'/%3E%3Cpath d='M7.5 2.5L13 8L7.5 13.5' stroke='black' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter'/%3E%3Cpolygon points='4.2,8 5.8,6.4 7.4,8 5.8,9.6' fill='black'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpolygon points='12,1.5 17.5,12 12,22.5 6.5,12' stroke='black' stroke-width='1.5' fill='black' fill-opacity='0.22'/%3E%3Cpolygon points='12,5.5 15,12 12,18.5 9,12' fill='black'/%3E%3Cpath d='M2 12H6.5M17.5 12H22' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M0 32A16 16 0 0 1 32 32' stroke='black' stroke-width='1' stroke-opacity='0.28'/%3E%3Cpath d='M5 32A11 11 0 0 1 27 32' stroke='black' stroke-width='0.9' stroke-opacity='0.2'/%3E%3Cpath d='M16 32V16M16 32L7 19M16 32L25 19' stroke='black' stroke-width='0.85' stroke-opacity='0.2'/%3E%3Cpath d='M-16 16A16 16 0 0 1 16 16M16 16A16 16 0 0 1 48 16' stroke='black' stroke-width='1' stroke-opacity='0.22'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. 表紙（シンメトリー・サンバースト・二重額縁） ---------- */
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-hero.vs-cover {
+  border-radius: 2px;
+  border: 2px solid var(--deco-frame);
+  box-shadow:
+    inset 0 0 0 6px var(--vs-slab-bg),
+    inset 0 0 0 7.5px var(--deco-hairline),
+    0 14px 32px -12px rgba(15, 23, 42, 0.16);
+  background:
+    repeating-conic-gradient(
+      from 90deg at 50% 0%,
+      color-mix(in oklab, var(--vs-c2) 9%, transparent) 0deg 4deg,
+      transparent 4deg 15deg
+    ),
+    radial-gradient(68% 54% at 50% 0%, color-mix(in oklab, var(--vs-c2) 16%, transparent), transparent 72%),
+    var(--vs-slab-bg);
+}
+
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-hero-emblem {
+  width: 36px;
+  height: 36px;
+}
+
+/* 4色バーを中央が高い階段状（ジッグラト）のシンメトリー飾りへ */
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .four-color-bar {
+  align-items: center;
+  gap: 5px;
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .four-color-bar span {
+  border-radius: 0;
+  height: 3px;
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .four-color-bar span:nth-child(1),
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .four-color-bar span:nth-child(4) {
+  width: 24px;
+  height: 2px;
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .four-color-bar span:nth-child(2),
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .four-color-bar span:nth-child(3) {
+  width: 48px;
+  height: 4px;
+}
+
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .vs-cover-eyebrow {
+  letter-spacing: 0.28em;
+  padding: 0.25rem 1.1rem;
+  border-top: 1px solid var(--deco-hairline);
+  border-bottom: 1px solid var(--deco-hairline);
+  display: inline-block;
+}
+
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .vs-cover-title {
+  position: relative;
+  padding-bottom: 1rem;
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .vs-cover-title::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 14px;
+  margin: 0.85rem auto 0;
+  background-color: var(--deco-accent);
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / contain;
+  mask: var(--motif-quote-flourish) no-repeat center / contain;
+}
+
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .vs-cover-agenda {
+  border-top: 3px double var(--deco-frame);
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .vs-cover-agenda-item {
+  border-radius: 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--deco-frame) 24%, transparent);
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .vs-cover-agenda-no {
+  letter-spacing: 0.08em;
+}
+
+/* ---------- 2. 章スラブ（二重額縁＋四隅ジッグラトブラケット＋中央シンメトリー見出し） ---------- */
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab {
+  border-radius: 2px;
+  border: 1.5px solid var(--deco-frame);
+  box-shadow:
+    inset 0 0 0 5px var(--vs-slab-bg),
+    inset 0 0 0 6px var(--deco-frame-soft),
+    0 12px 26px -14px rgba(15, 23, 42, 0.14);
+  background-image:
+    linear-gradient(var(--deco-frame), var(--deco-frame)),
+    linear-gradient(var(--deco-frame), var(--deco-frame)),
+    linear-gradient(var(--deco-frame), var(--deco-frame)),
+    linear-gradient(var(--deco-frame), var(--deco-frame)),
+    linear-gradient(var(--deco-frame), var(--deco-frame)),
+    linear-gradient(var(--deco-frame), var(--deco-frame)),
+    linear-gradient(var(--deco-frame), var(--deco-frame)),
+    linear-gradient(var(--deco-frame), var(--deco-frame));
+  background-repeat: no-repeat;
+  background-size:
+    18px 2px, 2px 18px,
+    18px 2px, 2px 18px,
+    18px 2px, 2px 18px,
+    18px 2px, 2px 18px;
+  background-position:
+    10px 10px, 10px 10px,
+    calc(100% - 10px) 10px, calc(100% - 10px) 10px,
+    10px calc(100% - 10px), 10px calc(100% - 10px),
+    calc(100% - 10px) calc(100% - 10px), calc(100% - 10px) calc(100% - 10px);
+}
+
+/* 章見出し h2: 左寄せ 1 本線を廃し、中央揃えシンメトリー＋二重線＋中央ダイヤオーナメントへ */
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab h2 {
+  position: relative;
+  text-align: center;
+  padding-bottom: 0.9rem;
+  border-bottom: 3px double var(--deco-frame);
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab h2::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 11px;
+  height: 11px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--deco-accent);
+  border: 2px solid var(--vs-slab-bg);
+  pointer-events: none;
+}
+
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab h3 {
+  border-bottom: 1px solid var(--deco-hairline);
+  padding-bottom: 0.3rem;
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab h3::before {
+  content: "\25C6";
+  display: inline-block;
+  margin-right: 0.45em;
+  font-size: 0.72em;
+  vertical-align: 0.08em;
+  color: var(--deco-accent);
+}
+
+/* ---------- 3. リード型・要点カード型（二重額縁＋ジッグラト装飾） ---------- */
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab .vs-lead {
+  padding-left: 1.5rem;
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab .vs-lead::before {
+  width: 5px;
+  border-radius: 0;
+  background: transparent;
+  border-left: 2px solid var(--vs-c1);
+  border-right: 1px solid var(--deco-accent);
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab .vs-lead::after {
+  left: -5px;
+  width: 15px;
+  height: 15px;
+}
+
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab .vs-points > li {
+  border-radius: 0;
+  border: 1.5px solid color-mix(in oklab, var(--vs-c) 45%, var(--deco-frame));
+  outline: 1px solid color-mix(in oklab, var(--vs-c) 32%, transparent);
+  outline-offset: -5px;
+  box-shadow: 0 8px 18px -12px rgba(15, 23, 42, 0.18);
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab .vs-points > li::after {
+  height: 3px;
+  background: var(--vs-c);
+  box-shadow: 0 3px 0 0 color-mix(in oklab, var(--vs-c) 55%, transparent);
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab .vs-points > li.vs-point-featured {
+  outline: 1px solid color-mix(in srgb, var(--vs-c-ink) 50%, transparent);
+  outline-offset: -5px;
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab .vs-card-ornament {
+  width: 52px;
+  height: 52px;
+  opacity: 0.65;
+}
+
+/* ---------- 4. 手順型（ダイヤモンド菱形バッジ＋二重接続線＋シェブロン矢印） ---------- */
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab .vs-steps::before {
+  height: 1.5px;
+  top: calc(1.25rem - 2px);
+  background-color: var(--deco-frame);
+  box-shadow: 0 3px 0 0 var(--deco-hairline);
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  font-weight: 800;
+}
+
+/* ---------- 5. ステートメント引用型（シンメトリー二重額装） ---------- */
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab blockquote.vs-quote {
+  padding: 3.1rem 1.75rem 1.4rem;
+  border-top: 3px double var(--deco-frame);
+  border-bottom: 3px double var(--deco-frame);
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab blockquote.vs-quote::before {
+  top: 0.45rem;
+  width: 4.25rem;
+  height: 2.75rem;
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab blockquote.vs-quote::after {
+  width: 64px;
+  height: 14px;
+  margin-top: 1.1rem;
+}
+
+/* ---------- 6. 表・図カード・コールアウト・区切り線 ---------- */
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-diagram-card {
+  border-radius: 0;
+  border: 1.5px solid var(--deco-frame);
+  box-shadow:
+    inset 0 0 0 4px var(--vs-slab-bg),
+    inset 0 0 0 5px var(--deco-frame-soft),
+    0 10px 22px -12px rgba(15, 23, 42, 0.16);
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-diagram-header {
+  border-bottom: 3px double var(--deco-frame);
+  letter-spacing: 0.08em;
+}
+
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] thead th {
+  border-top: 2px solid var(--deco-frame) !important;
+  border-bottom: 3px double var(--deco-frame) !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] tbody tr:nth-child(even) td {
+  background: color-mix(in oklab, var(--vs-c2) 5%, transparent);
+}
+
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .md-alert {
+  border-radius: 0;
+  border: 1px solid var(--deco-frame);
+  border-left-width: 4px;
+  outline: 1px solid var(--deco-frame-soft);
+  outline-offset: -4px;
+}
+
+.exhibition-wrap.vs-theme-deco[data-style-pack="deco"] .exhibition-slab hr {
+  border: 0;
+  height: 14px;
+  background-color: var(--deco-accent);
+  opacity: 0.75;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / contain;
+  mask: var(--motif-quote-flourish) no-repeat center / contain;
 }
