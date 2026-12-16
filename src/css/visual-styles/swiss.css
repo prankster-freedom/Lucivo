@@ -1,7 +1,227 @@
-/* Visual Design Style Pack: swiss (スイス・グリッド)
- * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・アセット定義。
- * （Phase 3 で全面刷新予定）
- */
+/* ==========================================================================
+ * Visual Design Style Pack: swiss (スイス・グリッド / International Typographic Style)
+ * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・縁取り・専用アセット定義。
+ * 角丸ゼロ・影ゼロの徹底したフラット構成、左揃え非対称グリッド、太罫＋細罫のコントラスト、
+ * スイス十字・モジュラーレジストレーションマークで一目でスイス様式と分かる個性を確立する。
+ * ========================================================================== */
+
 .exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] {
   --vs-style-pack-loaded: 1;
+  --sw-ink: var(--vs-c2);
+  --sw-accent: var(--vs-c1);
+  --sw-rule: color-mix(in oklab, var(--vs-c2) 85%, var(--vs-card-border));
+  --sw-grid: color-mix(in oklab, var(--vs-c2) 8%, transparent);
+
+  /* スイス・グリッド専用モチーフ SVG（public/assets/styles/swiss/*.svg と同一ベクター定義） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect x='2' y='2' width='28' height='28' stroke='black' stroke-width='2'/%3E%3Crect x='13' y='7' width='6' height='18' fill='black'/%3E%3Crect x='7' y='13' width='18' height='6' fill='black'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M16 0V64M32 0V64M48 0V64M0 16H64M0 32H64M0 48H64' stroke='black' stroke-width='0.9' stroke-opacity='0.28'/%3E%3Crect x='48' y='0' width='16' height='16' fill='black' fill-opacity='0.85'/%3E%3Crect x='32' y='16' width='16' height='16' fill='black' fill-opacity='0.24'/%3E%3Cpath d='M32 6H44M38 0V12' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Crect x='4' y='6' width='22' height='6' fill='black'/%3E%3Crect x='4' y='16' width='12' height='22' fill='black'/%3E%3Crect x='20' y='16' width='6' height='22' fill='black' fill-opacity='0.32'/%3E%3Crect x='34' y='6' width='26' height='6' fill='black' fill-opacity='0.82'/%3E%3Crect x='34' y='16' width='12' height='22' fill='black' fill-opacity='0.82'/%3E%3Cpath d='M52 16V38M58 16V38' stroke='black' stroke-width='1.5' stroke-opacity='0.45'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Crect x='2' y='5' width='22' height='4' fill='black'/%3E%3Crect x='28' y='3' width='8' height='8' fill='black'/%3E%3Crect x='40' y='5' width='22' height='4' fill='black' fill-opacity='0.35'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M2 8H12.5' stroke='black' stroke-width='2.2' stroke-linecap='square'/%3E%3Cpath d='M8.5 3.5L13.5 8L8.5 12.5' stroke='black' stroke-width='2.2' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='10' y='2' width='4' height='20' fill='black'/%3E%3Crect x='2' y='10' width='20' height='4' fill='black'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M24 0V24H0' stroke='black' stroke-width='0.9' stroke-opacity='0.22'/%3E%3Cpath d='M12 10V14M10 12H14' stroke='black' stroke-width='1' stroke-opacity='0.35'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. 表紙（左揃え非対称グリッド・角丸ゼロ・影ゼロ・太上辺バー） ---------- */
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-hero.vs-cover {
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+  border: 2px solid var(--sw-rule);
+  border-top: 10px solid var(--sw-accent);
+  background:
+    linear-gradient(to right, var(--sw-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sw-grid) 1px, transparent 1px),
+    var(--vs-slab-bg);
+  background-size: 64px 64px, 64px 64px, 100% 100%;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-hero-top {
+  align-items: flex-start;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-hero-emblem {
+  width: 34px;
+  height: 34px;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .four-color-bar {
+  margin: 6px 0 4px;
+  gap: 0;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .four-color-bar span {
+  border-radius: 0;
+  height: 7px;
+  width: 44px;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .vs-cover-eyebrow {
+  margin-left: 0;
+  margin-right: 0;
+  letter-spacing: 0.2em;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .vs-cover-title {
+  margin-left: 0;
+  margin-right: 0;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .vs-cover-deck {
+  margin-left: 0;
+  margin-right: 0;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .vs-cover-agenda {
+  border-top: 4px solid var(--sw-rule);
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .vs-cover-agenda-item {
+  border-radius: 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--sw-rule) 30%, transparent);
+}
+
+/* ---------- 2. 章スラブ（フラット黒罫＋左太バー＋厳格モジュラー方眼） ---------- */
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab {
+  border-radius: 0;
+  box-shadow: none;
+  border: 2px solid var(--sw-rule);
+  border-left: 8px solid var(--sw-accent);
+  background-image:
+    linear-gradient(to right, var(--sw-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sw-grid) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* ---------- 3. 章見出し H2（不均衡2段太黒バー＋カラーブロック＋スイス十字） ---------- */
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab h2 {
+  position: relative;
+  padding-bottom: 1.15rem;
+  border-bottom: 0;
+  letter-spacing: -0.02em;
+  /* 左 26% がアクセント色・残りが黒の太い 5px バー ＋ 下に 1px の補助細線 */
+  background:
+    linear-gradient(90deg, var(--sw-accent) 0 26%, var(--sw-rule) 26% 100%) left bottom 6px / 100% 5px no-repeat,
+    linear-gradient(90deg, var(--sw-rule), var(--sw-rule)) left bottom 0 / 100% 1px no-repeat;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 0;
+  padding: 0.25rem 0.7rem;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.14em;
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab h2::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 16px;
+  width: 18px;
+  height: 18px;
+  background-color: var(--sw-accent);
+  -webkit-mask: var(--motif-flow-spark) no-repeat center / contain;
+  mask: var(--motif-flow-spark) no-repeat center / contain;
+  pointer-events: none;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab h3 {
+  border-left: 4px solid var(--sw-accent);
+  padding-left: 0.65rem;
+  letter-spacing: -0.015em;
+}
+
+/* ---------- 4. リード型 ---------- */
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-lead {
+  padding-left: 1.5rem;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-lead::before {
+  width: 6px;
+  border-radius: 0;
+  background: var(--sw-accent);
+}
+
+/* ---------- 5. 要点カード型（角丸ゼロ・影ゼロ・太8pxフラット帯・レジストレーション方眼） ---------- */
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-points > li {
+  border-radius: 0;
+  box-shadow: none;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border: 2px solid var(--sw-rule);
+  border-top: 0;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-points > li:hover {
+  transform: none;
+  box-shadow: 4px 4px 0 0 var(--sw-rule);
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-points > li::after {
+  height: 9px;
+  background: var(--vs-c);
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-points > li .vs-point-title {
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.55rem;
+  border-bottom: 2px solid var(--sw-rule);
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-points > li.vs-point-featured {
+  border: 2px solid var(--vs-c);
+  transform: none;
+  box-shadow: 5px 5px 0 0 var(--sw-rule);
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-points > li.vs-point-featured .vs-point-title {
+  border-bottom-color: color-mix(in srgb, var(--vs-c-ink) 50%, transparent);
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-card-ornament {
+  width: 56px;
+  height: 56px;
+  top: 9px;
+  right: 0;
+  opacity: 0.72;
+}
+
+/* ---------- 6. 手順型（完全正方形ブロック番号＋太直線＋直角矢印） ---------- */
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-steps::before {
+  background-color: var(--sw-rule);
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 0;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 2px solid var(--sw-rule);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 0 var(--sw-rule);
+}
+
+/* ---------- 7. ステートメント引用型（左揃え建築ブロック引用） ---------- */
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab blockquote.vs-quote {
+  border-top: 4px solid var(--sw-rule);
+  border-bottom: 2px solid var(--sw-rule);
+  padding: 3.2rem 1.25rem 1.25rem;
+  letter-spacing: -0.015em;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab blockquote.vs-quote::after {
+  width: 64px;
+  height: 14px;
+}
+
+/* ---------- 8. 表・図カード・コールアウト・区切り線 ---------- */
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-diagram-card {
+  border-radius: 0;
+  box-shadow: none;
+  border: 2px solid var(--sw-rule);
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-diagram-header {
+  border-bottom: 2px solid var(--sw-rule);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.06em;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] thead th {
+  border-top: 3px solid var(--sw-rule) !important;
+  border-bottom: 2px solid var(--sw-rule) !important;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .md-alert {
+  border-radius: 0;
+  box-shadow: none;
+  border: 2px solid var(--sw-rule);
+  border-left: 8px solid var(--sw-accent);
+}
+.exhibition-wrap.vs-theme-swiss[data-style-pack="swiss"] .exhibition-slab hr {
+  border: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--sw-accent) 0 28%, var(--sw-rule) 28% 100%);
 }

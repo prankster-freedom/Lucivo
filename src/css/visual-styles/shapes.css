@@ -1,7 +1,134 @@
-/* Visual Design Style Pack: shapes (パステル図形)
- * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・アセット定義。
- * （Phase 7 で全面刷新予定）
- */
+/* ==========================================================================
+ * Visual Design Style Pack: shapes (パステル図形 / Pastel Geometric Shapes)
+ * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・縁取り・専用アセット定義。
+ * 非対称シェイプ角丸（22px 22px 22px 4px）、フラッグ型 STAGE バッジ、4 色セグメント H2 バー、
+ * 吹き出しシェイプ手順バッジ、三角・丸・四角ジオメトリック専用モチーフで明確に差別化する。
+ * ========================================================================== */
+
 .exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] {
   --vs-style-pack-loaded: 1;
+  --shp-grid: color-mix(in oklab, var(--vs-c3) 14%, transparent);
+
+  /* パステル図形専用モチーフ SVG（public/assets/styles/shapes/*.svg と同一ベクター定義） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg id='hero-prism.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpolygon points='16,3 25,18 7,18' fill='black' fill-opacity='0.78'/%3E%3Ccircle cx='10.5' cy='23' r='5.5' fill='black' fill-opacity='0.45'/%3E%3Crect x='17' y='18.5' width='10' height='10' rx='2.5' stroke='black' stroke-width='1.8' fill='black' fill-opacity='0.18'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg id='card-corner-ornament.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpolygon points='48,4 60,26 36,26' fill='black' fill-opacity='0.22'/%3E%3Cpath d='M22 4A14 14 0 0 0 50 4Z' fill='black' fill-opacity='0.16'/%3E%3Crect x='44' y='30' width='14' height='14' rx='3' transform='rotate(15 51 37)' stroke='black' stroke-width='1.5' fill='black' fill-opacity='0.14'/%3E%3Ccircle cx='32' cy='20' r='4' fill='black' fill-opacity='0.48'/%3E%3Cpolygon points='34,34 38,38 34,42 30,38' fill='black' fill-opacity='0.35'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg id='quote-watermark.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Cpolygon points='18,10 28,28 8,28' fill='black' fill-opacity='0.72'/%3E%3Ccircle cx='33' cy='21' r='9.5' fill='black' fill-opacity='0.45'/%3E%3Crect x='40' y='12' width='16' height='16' rx='4' stroke='black' stroke-width='1.8' fill='black' fill-opacity='0.18'/%3E%3Cpath d='M12 35H52' stroke='black' stroke-width='1.4' stroke-dasharray='4 4' stroke-opacity='0.45'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg id='quote-end-flourish.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Cpolygon points='16,2.5 21.5,11.5 10.5,11.5' fill='black' fill-opacity='0.65'/%3E%3Ccircle cx='32' cy='7' r='4.5' fill='black'/%3E%3Crect x='43' y='2.8' width='8.4' height='8.4' rx='2' fill='black' fill-opacity='0.65'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg id='step-arrow.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpolygon points='4,2.5 13.5,8 4,13.5' fill='black' fill-opacity='0.82'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg id='flow-spark.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpolygon points='12,2 21,8.5 17.5,20 6.5,20 3,8.5' stroke='black' stroke-width='1.6' fill='black' fill-opacity='0.22'/%3E%3Cpolygon points='12,6 16.5,10 14.5,16.5 9.5,16.5 7.5,10' fill='black'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg id='dot-matrix-texture.svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none'%3E%3Cpolygon points='7,3 10.5,9 3.5,9' fill='black' fill-opacity='0.18'/%3E%3Ccircle cx='21' cy='7' r='2.2' fill='black' fill-opacity='0.18'/%3E%3Crect x='18.5' y='18.5' width='5' height='5' rx='1' fill='black' fill-opacity='0.16'/%3E%3Ccircle cx='7' cy='21' r='1.4' fill='black' fill-opacity='0.14'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. 表紙（パステル方眼＋非対称シェイプ角丸＋4色セグメント） ---------- */
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-hero.vs-cover {
+  border-radius: 26px 26px 26px 8px;
+  border: 2px solid color-mix(in oklab, var(--vs-c3) 45%, var(--vs-card-border));
+  box-shadow: 6px 6px 0 0 color-mix(in oklab, var(--vs-c3) 26%, transparent);
+  background:
+    linear-gradient(to right, var(--shp-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--shp-grid) 1px, transparent 1px),
+    radial-gradient(60% 60% at 0% 0%, color-mix(in oklab, var(--vs-c1) 16%, transparent), transparent 68%),
+    radial-gradient(55% 60% at 100% 100%, color-mix(in oklab, var(--vs-c3) 18%, transparent), transparent 68%),
+    var(--vs-slab-bg);
+  background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%, 100% 100%;
+}
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .four-color-bar span {
+  height: 8px;
+  width: 30px;
+  border-radius: 9999px 9999px 9999px 2px;
+}
+
+/* ---------- 2. 章スラブ（非対称パステルシェイプ＋ソフト・オフセット影） ---------- */
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab {
+  border-radius: 24px 24px 24px 8px;
+  border: 1.5px solid color-mix(in oklab, var(--vs-c3) 40%, var(--vs-card-border));
+  box-shadow: 5px 5px 0 0 color-mix(in oklab, var(--vs-c3) 22%, transparent);
+}
+
+/* ---------- 3. 章見出し H2（フラッグ型 STAGE バッジ＋4色セグメントバー＋右端図形トリオ） ---------- */
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab h2 {
+  position: relative;
+  padding-bottom: 1rem;
+  border-bottom: 0;
+  background: linear-gradient(
+    90deg,
+    var(--vs-c1) 0 22%,
+    var(--vs-c2) 22% 44%,
+    var(--vs-c3) 44% 66%,
+    var(--vs-c4) 66% 88%,
+    transparent 88%
+  ) left bottom / 100% 4px no-repeat;
+}
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 4px 0 0 4px;
+  padding: 0.24rem 1.05rem 0.24rem 0.75rem;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
+}
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab h2::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 12px;
+  width: 54px;
+  height: 14px;
+  background-color: var(--vs-c3);
+  opacity: 0.85;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / contain;
+  mask: var(--motif-quote-flourish) no-repeat center / contain;
+  pointer-events: none;
+}
+
+/* ---------- 4. 要点カード型（非対称シェイプ角丸＋ポップオフセット影＋幾何学コラージュ） ---------- */
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab .vs-points > li {
+  border-radius: 22px 22px 22px 4px;
+  padding: 1.5rem 1.3rem 1.3rem;
+  border: 2px solid color-mix(in oklab, var(--vs-c) 52%, var(--vs-card-border));
+  box-shadow: 4px 5px 0 0 color-mix(in oklab, var(--vs-c) 26%, transparent);
+}
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab .vs-points > li::after {
+  height: 7px;
+  background: var(--vs-c);
+}
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab .vs-card-ornament {
+  width: 66px;
+  height: 66px;
+  opacity: 0.68;
+}
+
+/* ---------- 5. 手順型（非対称吹き出しシェイプ番号＋プレイ三角矢印） ---------- */
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab .vs-steps::before {
+  background-color: var(--vs-c3);
+}
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 14px 14px 4px 14px;
+  width: 2.65rem;
+  height: 2.65rem;
+  box-shadow: 3px 3px 0 0 color-mix(in oklab, var(--vs-c) 35%, transparent);
+}
+
+/* ---------- 6. ステートメント引用型（上下破線＋図形トリオ止め。border-left は 0 を維持） ---------- */
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab blockquote.vs-quote {
+  border-left: 0;
+  border-right: 0;
+  border-top: 2px dashed color-mix(in oklab, var(--vs-c1) 50%, var(--vs-card-border));
+  border-bottom: 2px dashed color-mix(in oklab, var(--vs-c3) 50%, var(--vs-card-border));
+  padding: 3.1rem 1.75rem 1.4rem;
+}
+
+/* ---------- 7. 図カード・コールアウト・区切り線 ---------- */
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-diagram-card {
+  border-radius: 22px 22px 22px 6px;
+  box-shadow: 5px 5px 0 0 color-mix(in oklab, var(--vs-c3) 24%, transparent);
+}
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .md-alert {
+  border-radius: 16px 16px 16px 4px;
+  box-shadow: 3px 4px 0 0 color-mix(in oklab, var(--vs-c1) 20%, transparent);
+}
+.exhibition-wrap.vs-theme-shapes[data-style-pack="shapes"] .exhibition-slab hr {
+  border: 0;
+  height: 14px;
+  background-color: var(--vs-c1);
+  opacity: 0.78;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / contain;
+  mask: var(--motif-quote-flourish) no-repeat center / contain;
 }

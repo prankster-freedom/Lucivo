@@ -1,7 +1,175 @@
-/* Visual Design Style Pack: editorial (クリームチャート)
- * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・アセット定義。
- * （Phase 4 で全面刷新予定）
- */
+/* ==========================================================================
+ * Visual Design Style Pack: editorial (クリームチャート / Editorial Magazine)
+ * 選択時のみ動的に読み込まれるスタイル固有の造形・レイアウト・縁取り・専用アセット定義。
+ * 文芸・論説誌の品格（製本背表紙の二重縦線、上下細線の章扉 H2、栞リボン帯のコラムカード、
+ * 活版スタンプの破線二重輪ステップ、ボタニカル＆フルーロン装飾）で明確に差別化する。
+ * ========================================================================== */
+
 .exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] {
   --vs-style-pack-loaded: 1;
+  --ed-rule: color-mix(in oklab, var(--vs-c2) 55%, var(--vs-card-border));
+  --ed-rule-soft: color-mix(in oklab, var(--vs-c2) 28%, transparent);
+  --ed-accent: var(--vs-c1);
+
+  /* エディトリアル専用モチーフ SVG（public/assets/styles/editorial/*.svg と同一ベクター定義） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M9 3H23V28L16 23L9 28V3Z' stroke='black' stroke-width='1.6' fill='black' fill-opacity='0.14'/%3E%3Cpath d='M16 7C18.8 10.2 19.6 13.8 16 17.8C12.4 13.8 13.2 10.2 16 7Z' fill='black' fill-opacity='0.82'/%3E%3Cpath d='M16 12V20' stroke='black' stroke-width='1.2'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M58 6C44 10 32 20 22 36' stroke='black' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M46 12C43 6 36 4 30 6C34 11 40 13 46 12Z' fill='black' fill-opacity='0.28' stroke='black' stroke-width='1'/%3E%3Cpath d='M36 21C30 18 23 19 18 23C24 26 31 25 36 21Z' fill='black' fill-opacity='0.22' stroke='black' stroke-width='1'/%3E%3Cpath d='M48 16C54 20 56 27 54 33C49 29 47 23 48 16Z' fill='black' fill-opacity='0.25' stroke='black' stroke-width='1'/%3E%3Ccircle cx='56' cy='8' r='2.2' fill='black' fill-opacity='0.72'/%3E%3Ccircle cx='40' cy='30' r='1.4' fill='black' fill-opacity='0.5'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Cpath d='M27 11C19 12 14 17 14 25C14 30 17.5 34 22 34C26 34 29 31 29 27C29 23.2 26.2 20.5 22.5 20.5C21.5 20.5 20.6 20.7 19.9 21.1C20.5 16.8 23.4 14.2 27.8 13.4L27 11Z' fill='black'/%3E%3Cpath d='M47 11C39 12 34 17 34 25C34 30 37.5 34 42 34C46 34 49 31 49 27C49 23.2 46.2 20.5 42.5 20.5C41.5 20.5 40.6 20.7 39.9 21.1C40.5 16.8 43.4 14.2 47.8 13.4L47 11Z' fill='black' fill-opacity='0.8'/%3E%3Cpath d='M10 38H54' stroke='black' stroke-width='1' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Cpath d='M2 7H20M44 7H62' stroke='black' stroke-width='1' stroke-opacity='0.5'/%3E%3Cpath d='M32 2C34.5 4.8 34.5 9.2 32 12C29.5 9.2 29.5 4.8 32 2Z' fill='black'/%3E%3Cpath d='M22 7C24.8 4.6 28 4.8 30 7C28 9.2 24.8 9.4 22 7Z' fill='black' fill-opacity='0.65'/%3E%3Cpath d='M42 7C39.2 4.6 36 4.8 34 7C36 9.2 39.2 9.4 42 7Z' fill='black' fill-opacity='0.65'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M2 8H11' stroke='black' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M8.5 4.5L13.5 8L8.5 11.5L10 8L8.5 4.5Z' fill='black'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2C15 6.5 15.5 11 12 16C8.5 11 9 6.5 12 2Z' fill='black' fill-opacity='0.85'/%3E%3Cpath d='M12 16C15 14 19 14.5 21 17C17.5 18.5 14.5 18.5 12 16Z' fill='black' fill-opacity='0.55'/%3E%3Cpath d='M12 16C9 14 5 14.5 3 17C6.5 18.5 9.5 18.5 12 16Z' fill='black' fill-opacity='0.55'/%3E%3Cpath d='M12 15V22' stroke='black' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M0 12H24M12 0V24' stroke='black' stroke-width='0.6' stroke-opacity='0.14' stroke-dasharray='2 2'/%3E%3Ccircle cx='12' cy='12' r='0.8' fill='black' fill-opacity='0.22'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. 表紙（上質誌面の扉・製本背表紙ライン・フルーロン飾り） ---------- */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-hero.vs-cover {
+  border-radius: 6px;
+  border: 1px solid var(--ed-rule);
+  box-shadow:
+    inset 10px 0 0 0 color-mix(in oklab, var(--vs-c2) 22%, transparent),
+    inset 12px 0 0 0 var(--ed-rule),
+    0 12px 26px -14px rgba(43, 45, 66, 0.16);
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .four-color-bar span {
+  height: 2px;
+  width: 32px;
+  border-radius: 0;
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .vs-cover-eyebrow {
+  font-family: var(--vs-heading-font, Georgia, serif);
+  letter-spacing: 0.22em;
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .vs-cover-agenda {
+  border-top: 1px solid var(--ed-rule);
+  border-bottom: 1px solid var(--ed-rule);
+  padding-bottom: 1rem !important;
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .vs-cover-agenda-item {
+  border-radius: 2px;
+  border-bottom: 1px dotted var(--ed-rule-soft);
+}
+
+/* ---------- 2. 章スラブ（製本背表紙の二重縦線＋上質紙の佇まい） ---------- */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab {
+  border-radius: 6px;
+  border: 1px solid var(--ed-rule);
+  box-shadow:
+    inset 8px 0 0 0 color-mix(in oklab, var(--vs-c2) 18%, transparent),
+    inset 10px 0 0 0 var(--ed-rule),
+    0 10px 24px -14px rgba(43, 45, 66, 0.14);
+}
+
+/* ---------- 3. 章見出し H2（文芸誌の章扉：上下細線＋左の控えめな活版章札＋右端フルーロン） ---------- */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab h2 {
+  position: relative;
+  padding: 0.7rem 2.2rem 0.75rem 0.25rem;
+  border-top: 1.5px solid var(--ed-rule);
+  border-bottom: 1px solid var(--ed-rule);
+  background: linear-gradient(90deg, var(--ed-accent) 0 18%, transparent 18%) left bottom / 100% 3px no-repeat;
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 2px;
+  font-family: var(--vs-heading-font, Georgia, serif);
+  letter-spacing: 0.14em;
+  padding: 0.18rem 0.6rem;
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab h2::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 12px;
+  background-color: var(--ed-accent);
+  opacity: 0.7;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / contain;
+  mask: var(--motif-quote-flourish) no-repeat center / contain;
+  pointer-events: none;
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab h3 {
+  font-family: var(--vs-heading-font, Georgia, serif);
+  border-bottom: 1px dotted var(--ed-rule);
+  padding-bottom: 0.3rem;
+}
+
+/* ---------- 4. リード型 ---------- */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab .vs-lead {
+  font-family: var(--vs-heading-font, Georgia, serif);
+  padding-left: 1.5rem;
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab .vs-lead::before {
+  width: 2px;
+  background: var(--ed-rule);
+}
+
+/* ---------- 5. 要点カード型（雑誌コラム枠＋栞リボン帯＋明朝見出し＋ボタニカル装飾） ---------- */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab .vs-points > li {
+  border-radius: 4px;
+  padding: 1.55rem 1.3rem 1.3rem;
+  border: 1px solid color-mix(in oklab, var(--vs-c) 45%, var(--ed-rule));
+  box-shadow: 0 4px 14px -8px rgba(43, 45, 66, 0.12);
+  background-image: linear-gradient(90deg, color-mix(in oklab, var(--vs-c) 14%, transparent) 0 4px, transparent 4px);
+}
+/* 上部の帯を左寄せの栞（ブックマーク）リボン帯へ */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab .vs-points > li::after {
+  height: 8px;
+  width: 62%;
+  right: auto;
+  background: var(--vs-c);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab .vs-points > li .vs-point-title {
+  font-family: var(--vs-heading-font, Georgia, serif);
+  letter-spacing: 0.04em;
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.55rem;
+  border-bottom: 1px dotted color-mix(in oklab, var(--vs-c) 55%, var(--ed-rule));
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab .vs-card-ornament {
+  width: 60px;
+  height: 60px;
+  opacity: 0.62;
+}
+
+/* ---------- 6. 手順型（活版スタンプの破線二重輪＋点線接続＋ペン先矢印） ---------- */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab .vs-steps::before {
+  background-color: var(--ed-rule);
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab .vs-steps > li::before {
+  font-family: var(--vs-heading-font, Georgia, serif);
+  outline: 1.5px dashed color-mix(in oklab, var(--vs-c) 65%, var(--ed-rule));
+  outline-offset: 3px;
+}
+
+/* ---------- 7. ステートメント引用型（活版セリフ引用符＋明朝＋フルーロン止め） ---------- */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab blockquote.vs-quote {
+  font-family: var(--vs-heading-font, Georgia, serif);
+  border-top: 1px solid var(--ed-rule);
+  border-bottom: 1px solid var(--ed-rule);
+  padding: 3.1rem 1.5rem 1.3rem;
+}
+
+/* ---------- 8. 表・図カード・コールアウト・区切り線 ---------- */
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-diagram-card {
+  border-radius: 4px;
+  border: 1px solid var(--ed-rule);
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] thead th {
+  font-family: var(--vs-heading-font, Georgia, serif);
+  border-top: 1.5px solid var(--ed-rule) !important;
+  border-bottom: 1.5px solid var(--ed-rule) !important;
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .md-alert {
+  border-radius: 4px;
+  border: 1px solid var(--ed-rule);
+  border-left: 3px double var(--ed-accent);
+}
+.exhibition-wrap.vs-theme-editorial[data-style-pack="editorial"] .exhibition-slab hr {
+  border: 0;
+  height: 14px;
+  background-color: var(--ed-accent);
+  opacity: 0.7;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / contain;
+  mask: var(--motif-quote-flourish) no-repeat center / contain;
 }

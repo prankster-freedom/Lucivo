@@ -528,15 +528,20 @@ function paintEdges(svg, color: string, width: string, extra: Record<string, str
   });
 }
 
-// スタイル 5: スイス・グリッド。角を丸めない白い箱と黒の罫、最初のノードだけ赤のベタ（DTP-003）
+// スタイル 5: スイス・グリッド。角を丸めないフラットな箱と太い黒罫、最初のノードだけアクセント色のベタ（DTP-003）
 export function decorateVisualSwiss(svg, _uid) {
   const isDark = state.appearance === 'dark';
-  const ink = isDark ? '#F2F2F2' : '#1A1A1A';
-  const red = isDark ? '#FF5A4E' : '#D52B1E';
-  const paper = isDark ? '#1A1A1A' : '#FFFFFF';
+  const hasCustomTone = Boolean(state.tone && state.tone !== 'default');
+  const palette = getEffectiveVisualPalette('swiss', state.appearance);
+  const ink = hasCustomTone ? palette[1] : (isDark ? '#F2F2F2' : '#1A1A1A');
+  const red = hasCustomTone ? palette[0] : (isDark ? '#FF5A4E' : '#D52B1E');
+  const paper = isDark ? '#161616' : '#FFFFFF';
+  const labelInk = isDark ? '#F2F2F2' : '#1A1A1A';
   svg.querySelectorAll('g.cluster rect, g.statediagram-cluster rect').forEach(r => {
     r.setAttribute('rx', '0');
     r.setAttribute('ry', '0');
+    r.style.setProperty('stroke', ink, 'important');
+    r.style.setProperty('stroke-width', '2px', 'important');
   });
   eachVisualNode(svg, (g, _shape, idx) => {
     if (idx === 0) {
@@ -544,10 +549,10 @@ export function decorateVisualSwiss(svg, _uid) {
       paintNodeLabels(g, '#FFFFFF', VISUAL_NODE_LABEL_WEIGHT.swiss);
     } else {
       paintNodeShapes(g, paper, ink, '2px', '0');
-      paintNodeLabels(g, ink, VISUAL_NODE_LABEL_WEIGHT.swiss);
+      paintNodeLabels(g, labelInk, VISUAL_NODE_LABEL_WEIGHT.swiss);
     }
   });
-  paintEdges(svg, ink, '2px', { 'stroke-dasharray': 'none', 'stroke-linecap': 'square' });
+  paintEdges(svg, ink, '2.25px', { 'stroke-dasharray': 'none', 'stroke-linecap': 'square' });
 }
 
 // スタイル 6: ネオン・ホライズン（シンセウェイヴ）。鋭角ネオンベゼル箱＋上端レーザーバー＋破線ワイヤーフレーム枠（DTP-003）
