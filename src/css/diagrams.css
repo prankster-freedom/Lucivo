@@ -333,6 +333,40 @@ body.stage-active svg.lucivo-mermaid-editable [data-lucivo-cluster-drag] {
   cursor: default;
 }
 
+svg.lucivo-mermaid-editable path.lucivo-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+  cursor: move;
+}
+
+svg.lucivo-mermaid-editable circle.lucivo-edge-handle {
+  fill: #ffffff;
+  stroke: var(--accent, #2563eb);
+  stroke-width: 2.5px;
+  cursor: grab;
+}
+
+svg.lucivo-mermaid-editable circle.lucivo-edge-handle:hover {
+  fill: color-mix(in oklab, var(--accent, #2563eb) 18%, #ffffff);
+}
+
+svg.lucivo-mermaid-editable.is-lucivo-dragging circle.lucivo-edge-handle,
+svg.lucivo-mermaid-editable.is-lucivo-dragging path.lucivo-edge-hit {
+  cursor: grabbing;
+}
+
+html.is-stage-show svg.lucivo-mermaid-editable g.lucivo-edge-hits,
+html.is-stage-show svg.lucivo-mermaid-editable g.lucivo-edge-handles,
+body.stage-active svg.lucivo-mermaid-editable g.lucivo-edge-hits,
+body.stage-active svg.lucivo-mermaid-editable g.lucivo-edge-handles {
+  display: none;
+  pointer-events: none;
+}
+
 .c4-view-tabs {
   display: inline-flex;
   flex-wrap: wrap;

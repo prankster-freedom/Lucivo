@@ -198,6 +198,96 @@ export function computeEdgePoints(
 }
 
 /**
+ * 手動経由点列（waypoints）を通る経路点列を算出する（DD-MERMAID-103）。
+ * waypoints が空の場合は従来の computeEdgePoints へ委譲する。
+ */
+export function computeEdgePointsWithWaypoints(
+  src: BoxRect,
+  srcShape: NodeShapeKind,
+  dst: BoxRect,
+  dstShape: NodeShapeKind,
+  waypoints: Point[],
+  curve: EdgeCurveKind,
+  options: ComputeEdgePointsOptions = {}
+): Point[] {
+  if (!waypoints || waypoints.length === 0) {
+    return computeEdgePoints(src, srcShape, dst, dstShape, curve, options);
+  }
+  const cleanWps = waypoints.map(p => ({ x: round1(p.x), y: round1(p.y) }));
+  const firstWp = cleanWps[0];
+  const lastWp = cleanWps[cleanWps.length - 1];
+
+  if (curve === 'step') {
+    const srcCx = src.x + src.width / 2;
+    const srcCy = src.y + src.height / 2;
+    const dstCx = dst.x + dst.width / 2;
+    const dstCy = dst.y + dst.height / 2;
+
+    const pts: Point[] = [];
+    const startVertical = Boolean(options.forceVerticalEnds) || Math.abs(firstWp.y - srcCy) >= Math.abs(firstWp.x - srcCx);
+    if (startVertical) {
+      const sy = round1(firstWp.y >= srcCy ? src.y + src.height : src.y);
+      const sx = clampPort(firstWp.x, 0, src.x, src.x + src.width);
+      pts.push({ x: sx, y: sy });
+      if (Math.abs(sx - firstWp.x) >= 0.5) {
+        const elbowY = options.forceVerticalEnds
+          ? round1(sy + (firstWp.y >= srcCy ? Math.max(12, (firstWp.y - sy) * 0.5) : Math.min(-12, (firstWp.y - sy) * 0.5)))
+          : firstWp.y;
+        pts.push({ x: sx, y: elbowY }, { x: firstWp.x, y: elbowY });
+      }
+      pts.push(firstWp);
+    } else {
+      const sx = round1(firstWp.x >= srcCx ? src.x + src.width : src.x);
+      const sy = clampPort(firstWp.y, 0, src.y, src.y + src.height);
+      pts.push({ x: sx, y: sy });
+      if (Math.abs(sy - firstWp.y) >= 0.5) {
+        pts.push({ x: firstWp.x, y: sy });
+      }
+      pts.push(firstWp);
+    }
+
+    for (let i = 1; i < cleanWps.length; i++) {
+      const prev = cleanWps[i - 1];
+      const curr = cleanWps[i];
+      if (Math.abs(prev.x - curr.x) >= 0.5 && Math.abs(prev.y - curr.y) >= 0.5) {
+        if (Math.abs(curr.x - prev.x) >= Math.abs(curr.y - prev.y)) {
+          pts.push({ x: curr.x, y: prev.y });
+        } else {
+          pts.push({ x: prev.x, y: curr.y });
+        }
+      }
+      pts.push(curr);
+    }
+
+    const endVertical = Boolean(options.forceVerticalEnds) || Math.abs(dstCy - lastWp.y) >= Math.abs(dstCx - lastWp.x);
+    if (endVertical) {
+      const ey = round1(lastWp.y <= dstCy ? dst.y : dst.y + dst.height);
+      const ex = clampPort(lastWp.x, 0, dst.x, dst.x + dst.width);
+      if (Math.abs(ex - lastWp.x) >= 0.5) {
+        const elbowY = options.forceVerticalEnds
+          ? round1(ey + (lastWp.y <= dstCy ? Math.min(-12, (lastWp.y - ey) * 0.5) : Math.max(12, (lastWp.y - ey) * 0.5)))
+          : lastWp.y;
+        pts.push({ x: lastWp.x, y: elbowY }, { x: ex, y: elbowY });
+      }
+      pts.push({ x: ex, y: ey });
+    } else {
+      const ex = round1(lastWp.x <= dstCx ? dst.x : dst.x + dst.width);
+      const ey = clampPort(lastWp.y, 0, dst.y, dst.y + dst.height);
+      if (Math.abs(ey - lastWp.y) >= 0.5) {
+        pts.push({ x: lastWp.x, y: ey });
+      }
+      pts.push({ x: ex, y: ey });
+    }
+
+    return simplifyPolyline(pts);
+  }
+
+  const startPt = clipPointToNodeBoundary(src, srcShape, firstWp);
+  const endPt = clipPointToNodeBoundary(dst, dstShape, lastWp);
+  return simplifyPolyline([startPt, ...cleanWps, endPt]);
+}
+
+/**
  * 経路点列を SVG path の d 属性へ変換する。
  */
 export function serializeEdgePath(points: Point[], curve: EdgeCurveKind): string {
@@ -221,6 +311,23 @@ export function serializeEdgePath(points: Point[], curve: EdgeCurveKind): string
   if (curve === 'smooth' && points.length === 3) {
     const [p0, p1, p2] = points;
     return `M${round1(p0.x)},${round1(p0.y)}Q${round1(p1.x)},${round1(p1.y)},${round1(p2.x)},${round1(p2.y)}`;
+  }
+
+  if (curve === 'smooth' && points.length >= 4) {
+    // Catmull-Rom スプラインを 3 次ベジェへ変換して全経由点を滑らかに通過させる
+    const segs: string[] = [`M${round1(points[0].x)},${round1(points[0].y)}`];
+    for (let i = 0; i < points.length - 1; i++) {
+      const p0 = points[Math.max(0, i - 1)];
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const p3 = points[Math.min(points.length - 1, i + 2)];
+      const cp1x = round1(p1.x + (p2.x - p0.x) / 6);
+      const cp1y = round1(p1.y + (p2.y - p0.y) / 6);
+      const cp2x = round1(p2.x - (p3.x - p1.x) / 6);
+      const cp2y = round1(p2.y - (p3.y - p1.y) / 6);
+      segs.push(`C${cp1x},${cp1y},${cp2x},${cp2y},${round1(p2.x)},${round1(p2.y)}`);
+    }
+    return segs.join('');
   }
 
   return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${round1(p.x)},${round1(p.y)}`).join('');

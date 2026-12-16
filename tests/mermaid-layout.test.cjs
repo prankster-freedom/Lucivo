@@ -46,6 +46,7 @@ const {
   replaceSvgTranslate,
   clipPointToNodeBoundary,
   computeEdgePoints,
+  computeEdgePointsWithWaypoints,
   serializeEdgePath,
   pointAlongPath,
   computeClusterBoundingRect
@@ -206,6 +207,34 @@ function runTests() {
     assert.ok(classPts.length >= 4);
     assert.strictEqual(classPts[0].x, classPts[1].x, 'クラス図 step の始点区間は垂直であること');
     assert.strictEqual(classPts[classPts.length - 1].x, classPts[classPts.length - 2].x, 'クラス図 step の終点区間は垂直であること');
+
+    // 手動経由点（waypoints）付き配線: straight / smooth（多点 Catmull-Rom）/ step / classDiagram 垂直端点
+    const wps = [{ x: 140, y: 10 }, { x: 200, y: 90 }];
+    const wpStraight = computeEdgePointsWithWaypoints(src, 'rect', dst, 'rect', wps, 'straight');
+    assert.strictEqual(wpStraight.length, 4);
+    assert.ok(serializeEdgePath(wpStraight, 'smooth').includes('C'), '4点以上の smooth は3次ベジェ曲線で補間されること');
+
+    const wpStepClass = computeEdgePointsWithWaypoints(src, 'rect', dst, 'rect', wps, 'step', { forceVerticalEnds: true });
+    assert.ok(wpStepClass.length >= 4);
+    assert.strictEqual(wpStepClass[0].x, wpStepClass[1].x, '経由点付きクラス図 step でも始点区間は垂直であること');
+    assert.strictEqual(wpStepClass[wpStepClass.length - 1].x, wpStepClass[wpStepClass.length - 2].x, '経由点付きクラス図 step でも終点区間は垂直であること');
+
+    // エッジ経由点のみ（nodes が空）のレイアウトもインライン＆外部バンドルで往復保存・復元できること
+    const edgeOnlyLayout = { v: 1, diagram: 'flowchart', nodes: {}, edges: { 'A->B#0': { waypoints: [{ x: 150.24, y: 80.76 }] } } };
+    const edgeOnlyInline = upsertInlineLayoutComment('flowchart LR\n  A --> B', edgeOnlyLayout);
+    assert.deepStrictEqual(parseInlineLayoutComment(edgeOnlyInline), {
+      v: 1,
+      diagram: 'flowchart',
+      nodes: {},
+      edges: { 'A->B#0': { waypoints: [{ x: 150.2, y: 80.8 }] } }
+    });
+    const edgeBundleJson = serializeExternalLayoutBundle({ 'diagram-0': edgeOnlyLayout });
+    assert.deepStrictEqual(parseExternalLayoutJson(edgeBundleJson, 'diagram-0'), {
+      v: 1,
+      diagram: 'flowchart',
+      nodes: {},
+      edges: { 'A->B#0': { waypoints: [{ x: 150.2, y: 80.8 }] } }
+    });
   }
 
   // 7. SVG translate ヘルパーとクラスター外接矩形計算

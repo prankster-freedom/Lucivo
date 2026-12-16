@@ -4,7 +4,7 @@
    ・外部サイドカー JSON: 単一図形式 / 複数図コンテナ形式の両対応
    ・Markdown 内対象コードフェンスの安全置換（Web/Standalone・VS Code 共通）
    ========================================================================== */
-import type { LucivoDiagramLayoutBundleV1, LucivoDiagramLayoutV1, Point } from './types';
+import type { LucivoDiagramLayoutBundleV1, LucivoDiagramLayoutV1, LucivoEdgeLayoutV1, Point } from './types';
 import type { MermaidEditableKind } from '../mermaid/stamp';
 
 export const INLINE_LAYOUT_PREFIX = '%% lucivo-layout:';
@@ -28,16 +28,47 @@ function sanitizeNodeMap(raw: unknown): Record<string, Point> {
   return nodes;
 }
 
+function sanitizeEdgeMap(raw: unknown): Record<string, LucivoEdgeLayoutV1> {
+  const edges: Record<string, LucivoEdgeLayoutV1> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return edges;
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!key || !val || typeof val !== 'object') continue;
+    const rawPts = (val as { waypoints?: unknown }).waypoints;
+    if (!Array.isArray(rawPts)) continue;
+    const waypoints: Point[] = [];
+    for (const pt of rawPts) {
+      if (!pt || typeof pt !== 'object') continue;
+      const x = (pt as { x?: unknown }).x;
+      const y = (pt as { y?: unknown }).y;
+      if (typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y)) {
+        waypoints.push({ x: round1(x), y: round1(y) });
+      }
+    }
+    if (waypoints.length > 0) {
+      edges[key] = { waypoints };
+    }
+  }
+  return edges;
+}
+
 function normalizeSingleLayout(raw: unknown): LucivoDiagramLayoutV1 | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const obj = raw as { v?: unknown; diagram?: unknown; nodes?: unknown };
+  const obj = raw as { v?: unknown; diagram?: unknown; nodes?: unknown; edges?: unknown };
   if (obj.v !== undefined && obj.v !== 1) return null;
   const nodes = sanitizeNodeMap(obj.nodes);
-  if (Object.keys(nodes).length === 0) return null;
+  const edges = sanitizeEdgeMap(obj.edges);
+  const hasNodes = Object.keys(nodes).length > 0;
+  const hasEdges = Object.keys(edges).length > 0;
+  if (!hasNodes && !hasEdges) return null;
   const diagram = typeof obj.diagram === 'string' && ['flowchart', 'state', 'class', 'er'].includes(obj.diagram)
     ? (obj.diagram as MermaidEditableKind)
     : undefined;
-  return diagram ? { v: 1, diagram, nodes } : { v: 1, nodes };
+  return {
+    v: 1,
+    ...(diagram ? { diagram } : {}),
+    nodes,
+    ...(hasEdges ? { edges } : {})
+  };
 }
 
 /**
@@ -69,16 +100,12 @@ export function upsertInlineLayoutComment(code: string, layout: LucivoDiagramLay
   const lines = code.split(/\r?\n/);
   const filtered = lines.filter(line => !INLINE_LAYOUT_LINE_RE.test(line));
 
-  if (!layout || Object.keys(layout.nodes).length === 0) {
+  const normalized = layout ? normalizeSingleLayout(layout) : null;
+  if (!normalized) {
     return filtered.join(eol).trimEnd();
   }
 
-  const compact: LucivoDiagramLayoutV1 = {
-    v: 1,
-    ...(layout.diagram ? { diagram: layout.diagram } : {}),
-    nodes: sanitizeNodeMap(layout.nodes)
-  };
-  const commentLine = `${INLINE_LAYOUT_PREFIX} ${JSON.stringify(compact)}`;
+  const commentLine = `${INLINE_LAYOUT_PREFIX} ${JSON.stringify(normalized)}`;
   // 末尾の余分な空行を詰めて最終行へ追加
   while (filtered.length > 0 && filtered[filtered.length - 1].trim() === '') {
     filtered.pop();
@@ -181,7 +208,7 @@ export function serializeExternalLayoutBundle(diagrams: Record<string, LucivoDia
  * 外部サイドカー JSON 文字列へシリアライズする。
  */
 export function serializeExternalLayoutJson(layout: LucivoDiagramLayoutV1, diagramId?: string): string {
-  const clean: LucivoDiagramLayoutV1 = {
+  const clean: LucivoDiagramLayoutV1 = normalizeSingleLayout(layout) || {
     v: 1,
     ...(layout.diagram ? { diagram: layout.diagram } : {}),
     nodes: sanitizeNodeMap(layout.nodes)

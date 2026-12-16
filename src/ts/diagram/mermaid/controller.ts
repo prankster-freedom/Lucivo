@@ -14,12 +14,13 @@ import type {
   LayoutEdgeState,
   LayoutNodeState,
   LucivoDiagramLayoutV1,
+  LucivoEdgeLayoutV1,
   MermaidDiagramAdapter,
   Point
 } from '../layout-core/types';
 import {
   computeClusterBoundingRect,
-  computeEdgePoints,
+  computeEdgePointsWithWaypoints,
   extractPathEndpoints,
   parseSvgTranslate,
   pointAlongPath,
@@ -35,7 +36,7 @@ import {
   serializeExternalLayoutBundle,
   upsertInlineLayoutComment
 } from '../layout-core/persistence';
-import { bindGenericCanvasDrag, type CanvasDragTarget } from '../layout-core/canvas-drag';
+import { bindGenericCanvasDrag, clientPointToSvgPoint, type CanvasDragTarget } from '../layout-core/canvas-drag';
 import { resolveMermaidEditableKind, type MermaidEditableKind } from './stamp';
 import { flowchartAdapter } from './adapters/flowchart';
 import { stateAdapter } from './adapters/state';
@@ -360,9 +361,116 @@ function defaultSyncClusterDecorations(clusterEl: Element, rect: ClusterBoxRect)
   }
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function ensureOverlayGroup(svgEl: SVGSVGElement, className: string, beforeNodes: boolean): SVGGElement {
+  let g = svgEl.querySelector(`:scope > g.${className}`) as SVGGElement | null;
+  if (g) return g;
+  g = document.createElementNS(SVG_NS, 'g');
+  g.setAttribute('class', className);
+  if (beforeNodes) {
+    const nodesLayer = svgEl.querySelector('g.nodes');
+    if (nodesLayer && nodesLayer.parentNode === svgEl) {
+      svgEl.insertBefore(g, nodesLayer);
+      return g;
+    }
+  }
+  svgEl.appendChild(g);
+  return g;
+}
+
+function syncEdgeHitPaths(scene: SvgSceneGraph): void {
+  if (scene.edges.length === 0) return;
+  const hitLayer = ensureOverlayGroup(scene.svgEl, 'lucivo-edge-hits', true);
+  hitLayer.innerHTML = '';
+  for (const edge of scene.edges) {
+    const d = edge.pathEl.getAttribute('d') || '';
+    if (!d) continue;
+    const hit = document.createElementNS(SVG_NS, 'path');
+    hit.setAttribute('class', 'lucivo-edge-hit');
+    hit.setAttribute('data-lucivo-edge-hit', edge.key);
+    hit.setAttribute('d', d);
+    const off = ancestorTranslateOffset(edge.pathEl, scene.svgEl);
+    if (Math.abs(off.x) > 0.01 || Math.abs(off.y) > 0.01) {
+      hit.setAttribute('transform', `translate(${round1(off.x)}, ${round1(off.y)})`);
+    }
+    hitLayer.appendChild(hit);
+  }
+}
+
+function renderEdgeHandles(
+  scene: SvgSceneGraph,
+  selectedEdgeKey: string | null,
+  edgeWaypoints: Record<string, Point[]>
+): void {
+  const existing = scene.svgEl.querySelector(':scope > g.lucivo-edge-handles') as SVGGElement | null;
+  const wps = selectedEdgeKey ? edgeWaypoints[selectedEdgeKey] : undefined;
+  if (!selectedEdgeKey || !wps || wps.length === 0) {
+    if (existing) existing.innerHTML = '';
+    return;
+  }
+  const layer = existing || ensureOverlayGroup(scene.svgEl, 'lucivo-edge-handles', false);
+  layer.innerHTML = '';
+  wps.forEach((pt, idx) => {
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('class', 'lucivo-edge-handle');
+    circle.setAttribute('data-lucivo-edge-handle', selectedEdgeKey);
+    circle.setAttribute('data-lucivo-wp-index', String(idx));
+    circle.setAttribute('cx', String(round1(pt.x)));
+    circle.setAttribute('cy', String(round1(pt.y)));
+    circle.setAttribute('r', '6');
+    layer.appendChild(circle);
+  });
+}
+
+function distToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq < 1e-6) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+  return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+}
+
+function insertWaypointAtNearestSegment(
+  srcPt: Point,
+  dstPt: Point,
+  current: Point[],
+  newPt: Point
+): { next: Point[]; index: number } {
+  const cleanPt = { x: round1(newPt.x), y: round1(newPt.y) };
+  if (current.length === 0) {
+    return { next: [cleanPt], index: 0 };
+  }
+  const poly = [srcPt, ...current, dstPt];
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < poly.length - 1; i++) {
+    const d = distToSegment(cleanPt, poly[i], poly[i + 1]);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIdx = i;
+    }
+  }
+  const next = current.slice();
+  next.splice(bestIdx, 0, cleanPt);
+  return { next, index: bestIdx };
+}
+
+function cloneEdgeWaypoints(map: Record<string, Point[]>): Record<string, Point[]> {
+  const out: Record<string, Point[]> = {};
+  for (const [k, list] of Object.entries(map)) {
+    if (list && list.length > 0) {
+      out[k] = list.map(p => ({ x: round1(p.x), y: round1(p.y) }));
+    }
+  }
+  return out;
+}
+
 function applyPositionsToScene(
   scene: SvgSceneGraph,
   positions: Record<string, Point>,
+  edgeWaypoints: Record<string, Point[]>,
   curve: EdgeCurveKind,
   syncCluster: (clusterEl: Element, rect: ClusterBoxRect) => void,
   isManual: boolean
@@ -439,7 +547,9 @@ function applyPositionsToScene(
 
   const forceVerticalEnds = scene.adapter.shouldForceVerticalEnds(curve);
   for (const edge of scene.edges) {
-    const touched = Boolean(
+    const wps = edgeWaypoints[edge.key] || [];
+    const hasWaypoints = wps.length > 0;
+    const touched = hasWaypoints || Boolean(
       (edge.srcId && (movedIds.has(edge.srcId) || changedClusters.has(edge.srcId)))
       || (edge.dstId && (movedIds.has(edge.dstId) || changedClusters.has(edge.dstId)))
     );
@@ -460,7 +570,7 @@ function applyPositionsToScene(
     const orderInGroup = group.indexOf(edge.index);
     const parallelOffset = group.length > 1 ? (orderInGroup - (group.length - 1) / 2) * 14 : 0;
 
-    const ptsRoot = computeEdgePoints(src.rect, src.shape, dst.rect, dst.shape, curve, {
+    const ptsRoot = computeEdgePointsWithWaypoints(src.rect, src.shape, dst.rect, dst.shape, wps, curve, {
       forceVerticalEnds,
       parallelOffset
     });
@@ -499,11 +609,20 @@ function applyPositionsToScene(
       maxX = Math.max(maxX, c.rect.x + c.rect.width + pad);
       maxY = Math.max(maxY, c.rect.y + c.rect.height + pad);
     }
+    for (const wps of Object.values(edgeWaypoints)) {
+      for (const pt of wps) {
+        minX = Math.min(minX, pt.x - pad);
+        minY = Math.min(minY, pt.y - pad);
+        maxX = Math.max(maxX, pt.x + pad);
+        maxY = Math.max(maxY, pt.y + pad);
+      }
+    }
     scene.svgEl.setAttribute(
       'viewBox',
       `${round1(minX)} ${round1(minY)} ${round1(maxX - minX)} ${round1(maxY - minY)}`
     );
   }
+  syncEdgeHitPaths(scene);
   scene.svgEl.setAttribute('data-lucivo-layout-source', isManual ? 'manual' : 'auto');
   scene.svgEl.classList.add('lucivo-mermaid-editable');
 }
@@ -547,6 +666,8 @@ export class MermaidLayoutController {
   private modalScene: SvgSceneGraph | null = null;
   private modalBarHost: HTMLElement | null = null;
   private currentPositions: Record<string, Point> = {};
+  private currentEdgeWaypoints: Record<string, Point[]> = {};
+  private selectedEdgeKey: string | null = null;
   private hasManualLayout = false;
 
   constructor(options: MountMermaidLayoutOptions, kind: MermaidEditableKind) {
@@ -588,20 +709,28 @@ export class MermaidLayoutController {
     const inlineLayout = parseInlineLayoutComment(this.code);
     const initial = sessionLayout || externalLayout || inlineLayout;
 
-    if (initial && Object.keys(initial.nodes).length > 0) {
-      // 部分適用: SVG に存在するノードの座標のみ採用し、未登録ノードは自動配置を維持
-      for (const [nid, pt] of Object.entries(initial.nodes)) {
+    if (initial) {
+      // 部分適用: SVG に存在するノード座標とエッジ経由点のみ採用し、未登録要素は自動配置を維持
+      for (const [nid, pt] of Object.entries(initial.nodes || {})) {
         if (this.cardScene.nodes.has(nid)) {
           this.currentPositions[nid] = { x: round1(pt.x), y: round1(pt.y) };
         }
       }
-      this.hasManualLayout = Object.keys(this.currentPositions).length > 0;
+      const knownEdgeKeys = new Set(this.cardScene.edges.map(e => e.key));
+      for (const [ekey, edgeCfg] of Object.entries(initial.edges || {})) {
+        if (knownEdgeKeys.has(ekey) && edgeCfg?.waypoints?.length) {
+          this.currentEdgeWaypoints[ekey] = edgeCfg.waypoints.map(pt => ({ x: round1(pt.x), y: round1(pt.y) }));
+        }
+      }
+      this.hasManualLayout = Object.keys(this.currentPositions).length > 0
+        || Object.keys(this.currentEdgeWaypoints).length > 0;
     }
 
     if (this.hasManualLayout) {
-      applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, true);
+      applyPositionsToScene(this.cardScene, this.currentPositions, this.currentEdgeWaypoints, this.curve, this.syncCluster, true);
       targetBundle.set(this.bundleKey, this.buildExportLayout());
     } else {
+      syncEdgeHitPaths(this.cardScene);
       this.cardScene.svgEl.setAttribute('data-lucivo-layout-source', 'auto');
       this.cardScene.svgEl.classList.add('lucivo-mermaid-editable');
     }
@@ -623,7 +752,34 @@ export class MermaidLayoutController {
     for (const n of this.cardScene.nodes.values()) {
       nodes[n.id] = { x: round1(n.cx), y: round1(n.cy) };
     }
-    return { v: 1, diagram: this.kind, nodes };
+    const edges: Record<string, LucivoEdgeLayoutV1> = {};
+    for (const [ekey, wps] of Object.entries(this.currentEdgeWaypoints)) {
+      if (wps && wps.length > 0) {
+        edges[ekey] = { waypoints: wps.map(p => ({ x: round1(p.x), y: round1(p.y) })) };
+      }
+    }
+    return {
+      v: 1,
+      diagram: this.kind,
+      nodes,
+      ...(Object.keys(edges).length > 0 ? { edges } : {})
+    };
+  }
+
+  private getEdgeEndpointsCenter(scene: SvgSceneGraph, edgeKey: string): { srcPt: Point; dstPt: Point } | null {
+    const edge = scene.edges.find(e => e.key === edgeKey);
+    if (!edge) return null;
+    const resolveCenter = (id: string | null): Point | null => {
+      if (!id) return null;
+      const n = scene.nodes.get(id);
+      if (n) return { x: n.cx, y: n.cy };
+      const c = scene.clusters.get(id);
+      if (c) return { x: c.rect.x + c.rect.width / 2, y: c.rect.y + c.rect.height / 2 };
+      return null;
+    };
+    const srcPt = resolveCenter(edge.srcId);
+    const dstPt = resolveCenter(edge.dstId);
+    return srcPt && dstPt ? { srcPt, dstPt } : null;
   }
 
   private resolveTargetPositions(
@@ -642,23 +798,101 @@ export class MermaidLayoutController {
       return next;
     }
 
-    // クラスター見出しドラッグ: 所属する全子孫ノードを一括移動
-    const cluster = scene.clusters.get(target.id);
-    if (!cluster) return next;
-    for (const nid of cluster.childNodeIds) {
-      const node = scene.nodes.get(nid);
-      if (!node) continue;
-      const base = baseSnapshot[nid] || { x: node.initialCx, y: node.initialCy };
-      next[nid] = { x: round1(base.x + delta.x), y: round1(base.y + delta.y) };
+    if (target.kind === 'cluster') {
+      // クラスター見出しドラッグ: 所属する全子孫ノードを一括移動
+      const cluster = scene.clusters.get(target.id);
+      if (!cluster) return next;
+      for (const nid of cluster.childNodeIds) {
+        const node = scene.nodes.get(nid);
+        if (!node) continue;
+        const base = baseSnapshot[nid] || { x: node.initialCx, y: node.initialCy };
+        next[nid] = { x: round1(base.x + delta.x), y: round1(base.y + delta.y) };
+      }
     }
     return next;
   }
 
+  private resolveClusterEdgeWaypoints(
+    scene: SvgSceneGraph,
+    clusterId: string,
+    baseEdges: Record<string, Point[]>,
+    delta: Point
+  ): Record<string, Point[]> {
+    const next = cloneEdgeWaypoints(baseEdges);
+    const cluster = scene.clusters.get(clusterId);
+    if (!cluster) return next;
+    const childSet = new Set(cluster.childNodeIds);
+    for (const edge of scene.edges) {
+      if (!edge.srcId || !edge.dstId) continue;
+      if (childSet.has(edge.srcId) && childSet.has(edge.dstId) && next[edge.key]) {
+        next[edge.key] = next[edge.key].map(p => ({ x: round1(p.x + delta.x), y: round1(p.y + delta.y) }));
+      }
+    }
+    return next;
+  }
+
+  private commitCurrentState(sourceScene: SvgSceneGraph, isModal: boolean): void {
+    const anyMovedNode = Object.keys(this.currentPositions).some(nid => {
+      const n = this.cardScene.nodes.get(nid);
+      const p = this.currentPositions[nid];
+      return Boolean(n && p && Math.hypot(p.x - n.initialCx, p.y - n.initialCy) >= 0.5);
+    });
+    const anyEdgeWaypoints = Object.keys(this.currentEdgeWaypoints).length > 0;
+    this.hasManualLayout = anyMovedNode || anyEdgeWaypoints;
+
+    if (this.hasManualLayout) {
+      const exported = this.buildExportLayout();
+      sessionEditsByKey.set(this.sessionKey, exported);
+      getTargetBundleMap(this.targetFileName).set(this.bundleKey, exported);
+    } else {
+      sessionEditsByKey.delete(this.sessionKey);
+      docLayoutsByTargetFile.get(this.targetFileName)?.delete(this.bundleKey);
+    }
+
+    // カードと Expand モーダルを双方向同期
+    applyPositionsToScene(
+      this.cardScene,
+      this.currentPositions,
+      this.currentEdgeWaypoints,
+      this.curve,
+      this.syncCluster,
+      this.hasManualLayout
+    );
+    renderEdgeHandles(this.cardScene, this.selectedEdgeKey, this.currentEdgeWaypoints);
+    if (this.modalScene && this.modalScene.svgEl.isConnected) {
+      applyPositionsToScene(
+        this.modalScene,
+        this.currentPositions,
+        this.currentEdgeWaypoints,
+        this.curve,
+        this.syncCluster,
+        this.hasManualLayout
+      );
+      renderEdgeHandles(this.modalScene, this.selectedEdgeKey, this.currentEdgeWaypoints);
+    }
+    this.renderActionBar(this.barEl);
+    if (this.modalBarHost && this.modalBarHost.isConnected) {
+      this.renderActionBar(this.modalBarHost);
+    }
+    this.onSvgMutated?.(isModal ? this.cardScene.svgEl : sourceScene.svgEl, this.hasManualLayout);
+  }
+
   private bindSceneDrag(scene: SvgSceneGraph, isModal: boolean): void {
     let baseSnapshot: Record<string, Point> = {};
+    let baseEdgesSnapshot: Record<string, Point[]> = {};
+    let activeEdgeKey: string | null = null;
+    let activeWaypointIdx = -1;
+
+    const edgeKeySet = new Set(scene.edges.map(e => e.key));
 
     bindGenericCanvasDrag(scene.svgEl, {
       resolveTarget: rawTarget => {
+        const handleEl = rawTarget.closest('[data-lucivo-edge-handle]');
+        const handleKey = handleEl?.getAttribute('data-lucivo-edge-handle');
+        if (handleKey && edgeKeySet.has(handleKey)) {
+          const wpIdx = parseInt(handleEl?.getAttribute('data-lucivo-wp-index') || '0', 10);
+          return { kind: 'edge-handle', id: handleKey, waypointIndex: Number.isFinite(wpIdx) ? wpIdx : 0 };
+        }
         const clusterDrag = rawTarget.closest('[data-lucivo-cluster-drag]');
         const cid = clusterDrag?.getAttribute('data-lucivo-cluster-drag');
         if (cid && scene.clusters.has(cid)) {
@@ -669,39 +903,157 @@ export class MermaidLayoutController {
         if (nid && scene.nodes.has(nid)) {
           return { kind: 'node', id: nid };
         }
+        const edgeHit = rawTarget.closest('[data-lucivo-edge-hit]');
+        const ekey = edgeHit?.getAttribute('data-lucivo-edge-hit');
+        if (ekey && edgeKeySet.has(ekey)) {
+          return { kind: 'edge', id: ekey };
+        }
+        if (this.selectedEdgeKey) {
+          this.selectedEdgeKey = null;
+          renderEdgeHandles(this.cardScene, null, this.currentEdgeWaypoints);
+          if (this.modalScene && this.modalScene.svgEl.isConnected) {
+            renderEdgeHandles(this.modalScene, null, this.currentEdgeWaypoints);
+          }
+        }
         return null;
       },
-      onDragStart: () => {
+      onDragStart: (target, startSvg) => {
         baseSnapshot = {};
         for (const n of scene.nodes.values()) {
           baseSnapshot[n.id] = { x: n.cx, y: n.cy };
         }
+        baseEdgesSnapshot = cloneEdgeWaypoints(this.currentEdgeWaypoints);
+        activeEdgeKey = null;
+        activeWaypointIdx = -1;
+
+        if (target.kind === 'edge-handle') {
+          activeEdgeKey = target.id;
+          activeWaypointIdx = target.waypointIndex ?? 0;
+          this.selectedEdgeKey = target.id;
+          renderEdgeHandles(scene, this.selectedEdgeKey, baseEdgesSnapshot);
+        } else if (target.kind === 'edge') {
+          activeEdgeKey = target.id;
+          this.selectedEdgeKey = target.id;
+          const existing = baseEdgesSnapshot[target.id] || [];
+          // 既存経由点の近く（36px以内）を掴んだ場合はそれを移動、そうでなければ新経由点を挿入
+          let nearestIdx = -1;
+          let nearestDist = 36;
+          existing.forEach((pt, idx) => {
+            const d = Math.hypot(pt.x - startSvg.x, pt.y - startSvg.y);
+            if (d < nearestDist) {
+              nearestDist = d;
+              nearestIdx = idx;
+            }
+          });
+          if (nearestIdx >= 0) {
+            activeWaypointIdx = nearestIdx;
+          } else {
+            const endpoints = this.getEdgeEndpointsCenter(scene, target.id);
+            const inserted = endpoints
+              ? insertWaypointAtNearestSegment(endpoints.srcPt, endpoints.dstPt, existing, startSvg)
+              : { next: [...existing, { x: round1(startSvg.x), y: round1(startSvg.y) }], index: existing.length };
+            baseEdgesSnapshot[target.id] = inserted.next;
+            activeWaypointIdx = inserted.index;
+          }
+          renderEdgeHandles(scene, this.selectedEdgeKey, baseEdgesSnapshot);
+        }
       },
       onDragMove: (target, delta) => {
+        if ((target.kind === 'edge' || target.kind === 'edge-handle') && activeEdgeKey && activeWaypointIdx >= 0) {
+          const nextEdges = cloneEdgeWaypoints(baseEdgesSnapshot);
+          const list = nextEdges[activeEdgeKey];
+          if (list && list[activeWaypointIdx]) {
+            list[activeWaypointIdx] = {
+              x: round1(list[activeWaypointIdx].x + delta.x),
+              y: round1(list[activeWaypointIdx].y + delta.y)
+            };
+          }
+          applyPositionsToScene(scene, baseSnapshot, nextEdges, this.curve, this.syncCluster, true);
+          renderEdgeHandles(scene, this.selectedEdgeKey, nextEdges);
+          return;
+        }
         const nextPos = this.resolveTargetPositions(scene, target, baseSnapshot, delta);
-        applyPositionsToScene(scene, nextPos, this.curve, this.syncCluster, true);
+        const nextEdges = target.kind === 'cluster'
+          ? this.resolveClusterEdgeWaypoints(scene, target.id, baseEdgesSnapshot, delta)
+          : baseEdgesSnapshot;
+        applyPositionsToScene(scene, nextPos, nextEdges, this.curve, this.syncCluster, true);
+        renderEdgeHandles(scene, this.selectedEdgeKey, nextEdges);
       },
       onDragCancel: () => {
-        applyPositionsToScene(scene, this.currentPositions, this.curve, this.syncCluster, this.hasManualLayout);
+        applyPositionsToScene(scene, this.currentPositions, this.currentEdgeWaypoints, this.curve, this.syncCluster, this.hasManualLayout);
+        renderEdgeHandles(scene, this.selectedEdgeKey, this.currentEdgeWaypoints);
       },
       onDragCommit: (target, delta) => {
-        const nextPos = this.resolveTargetPositions(scene, target, baseSnapshot, delta);
-        this.currentPositions = nextPos;
-        this.hasManualLayout = true;
-        const exported = this.buildExportLayout();
-        sessionEditsByKey.set(this.sessionKey, exported);
-        getTargetBundleMap(this.targetFileName).set(this.bundleKey, exported);
+        if ((target.kind === 'edge' || target.kind === 'edge-handle') && activeEdgeKey && activeWaypointIdx >= 0) {
+          const nextEdges = cloneEdgeWaypoints(baseEdgesSnapshot);
+          const list = nextEdges[activeEdgeKey];
+          if (list && list[activeWaypointIdx]) {
+            list[activeWaypointIdx] = {
+              x: round1(list[activeWaypointIdx].x + delta.x),
+              y: round1(list[activeWaypointIdx].y + delta.y)
+            };
+          }
+          this.currentEdgeWaypoints = nextEdges;
+          this.commitCurrentState(scene, isModal);
+          return;
+        }
+        this.currentPositions = this.resolveTargetPositions(scene, target, baseSnapshot, delta);
+        if (target.kind === 'cluster') {
+          this.currentEdgeWaypoints = this.resolveClusterEdgeWaypoints(scene, target.id, baseEdgesSnapshot, delta);
+        }
+        this.commitCurrentState(scene, isModal);
+      }
+    });
 
-        // カードと Expand モーダルを双方向同期
-        applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, true);
-        if (this.modalScene && this.modalScene.svgEl.isConnected) {
-          applyPositionsToScene(this.modalScene, this.currentPositions, this.curve, this.syncCluster, true);
+    // エッジのダブルクリックで経由点追加、経由点ハンドルのダブルクリックで削除
+    scene.svgEl.addEventListener('dblclick', (ev: MouseEvent) => {
+      if (
+        document.documentElement.classList.contains('is-stage-show')
+        || document.body.classList.contains('stage-active')
+        || scene.svgEl.closest('#stage-overlay')
+      ) {
+        return;
+      }
+      const rawTarget = ev.target as Element | null;
+      if (!rawTarget) return;
+
+      const handleEl = rawTarget.closest('[data-lucivo-edge-handle]');
+      if (handleEl) {
+        ev.stopPropagation();
+        ev.preventDefault();
+        const ekey = handleEl.getAttribute('data-lucivo-edge-handle');
+        const idx = parseInt(handleEl.getAttribute('data-lucivo-wp-index') || '-1', 10);
+        if (!ekey || idx < 0) return;
+        const nextEdges = cloneEdgeWaypoints(this.currentEdgeWaypoints);
+        const list = nextEdges[ekey];
+        if (!list || idx >= list.length) return;
+        list.splice(idx, 1);
+        if (list.length === 0) {
+          delete nextEdges[ekey];
+          if (this.selectedEdgeKey === ekey) this.selectedEdgeKey = null;
         }
-        this.renderActionBar(this.barEl);
-        if (this.modalBarHost && this.modalBarHost.isConnected) {
-          this.renderActionBar(this.modalBarHost);
-        }
-        this.onSvgMutated?.(isModal ? this.cardScene.svgEl : scene.svgEl, true);
+        this.currentEdgeWaypoints = nextEdges;
+        this.commitCurrentState(scene, isModal);
+        return;
+      }
+
+      const edgeHit = rawTarget.closest('[data-lucivo-edge-hit]');
+      if (edgeHit) {
+        ev.stopPropagation();
+        ev.preventDefault();
+        const ekey = edgeHit.getAttribute('data-lucivo-edge-hit');
+        if (!ekey || !edgeKeySet.has(ekey)) return;
+        const clickSvg = clientPointToSvgPoint(scene.svgEl, { x: ev.clientX, y: ev.clientY });
+        const nextEdges = cloneEdgeWaypoints(this.currentEdgeWaypoints);
+        const existing = nextEdges[ekey] || [];
+        const endpoints = this.getEdgeEndpointsCenter(scene, ekey);
+        const inserted = endpoints
+          ? insertWaypointAtNearestSegment(endpoints.srcPt, endpoints.dstPt, existing, clickSvg)
+          : { next: [...existing, { x: round1(clickSvg.x), y: round1(clickSvg.y) }], index: existing.length };
+        nextEdges[ekey] = inserted.next;
+        this.selectedEdgeKey = ekey;
+        this.currentEdgeWaypoints = nextEdges;
+        this.commitCurrentState(scene, isModal);
       }
     });
   }
@@ -752,12 +1104,16 @@ export class MermaidLayoutController {
 
   resetLayout(): void {
     this.currentPositions = {};
+    this.currentEdgeWaypoints = {};
+    this.selectedEdgeKey = null;
     this.hasManualLayout = false;
     sessionEditsByKey.delete(this.sessionKey);
     docLayoutsByTargetFile.get(this.targetFileName)?.delete(this.bundleKey);
-    applyPositionsToScene(this.cardScene, this.currentPositions, this.curve, this.syncCluster, false);
+    applyPositionsToScene(this.cardScene, this.currentPositions, this.currentEdgeWaypoints, this.curve, this.syncCluster, false);
+    renderEdgeHandles(this.cardScene, null, this.currentEdgeWaypoints);
     if (this.modalScene && this.modalScene.svgEl.isConnected) {
-      applyPositionsToScene(this.modalScene, this.currentPositions, this.curve, this.syncCluster, false);
+      applyPositionsToScene(this.modalScene, this.currentPositions, this.currentEdgeWaypoints, this.curve, this.syncCluster, false);
+      renderEdgeHandles(this.modalScene, null, this.currentEdgeWaypoints);
     }
     this.renderActionBar(this.barEl);
     if (this.modalBarHost && this.modalBarHost.isConnected) {
@@ -815,7 +1171,13 @@ export class MermaidLayoutController {
         mCluster.initialRect = { ...cardCluster.initialRect };
       }
     }
+    for (let i = 0; i < this.cardScene.edges.length && i < this.modalScene.edges.length; i++) {
+      this.modalScene.edges[i].initialD = this.cardScene.edges[i].initialD;
+      this.modalScene.edges[i].initialLabelTransform = this.cardScene.edges[i].initialLabelTransform;
+    }
     this.modalBarHost = modalBarHost;
+    syncEdgeHitPaths(this.modalScene);
+    renderEdgeHandles(this.modalScene, this.selectedEdgeKey, this.currentEdgeWaypoints);
     this.bindSceneDrag(this.modalScene, true);
     this.renderActionBar(modalBarHost);
     onSvgUpdated?.(modalSvg);

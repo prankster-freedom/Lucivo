@@ -9,16 +9,47 @@ import type { Point } from './types';
 export const CANVAS_DRAG_THRESHOLD_PX = 4;
 
 export interface CanvasDragTarget {
-  kind: 'node' | 'cluster';
+  kind: 'node' | 'cluster' | 'edge' | 'edge-handle';
   id: string;
+  waypointIndex?: number;
 }
 
 export interface GenericCanvasDragCallbacks {
   resolveTarget: (eventTarget: Element) => CanvasDragTarget | null;
-  onDragStart?: (target: CanvasDragTarget) => void;
+  onDragStart?: (target: CanvasDragTarget, startSvg: Point) => void;
   onDragMove: (target: CanvasDragTarget, deltaSvg: Point) => void;
   onDragCommit: (target: CanvasDragTarget, deltaSvg: Point) => void;
   onDragCancel?: (target: CanvasDragTarget) => void;
+}
+
+export function clientPointToSvgPoint(svgEl: SVGSVGElement, clientPt: Point): Point {
+  try {
+    const ctm = svgEl.getScreenCTM();
+    if (ctm) {
+      const det = ctm.a * ctm.d - ctm.b * ctm.c;
+      if (Math.abs(det) > 1e-8) {
+        const dx = clientPt.x - ctm.e;
+        const dy = clientPt.y - ctm.f;
+        return {
+          x: (ctm.d * dx - ctm.c * dy) / det,
+          y: (-ctm.b * dx + ctm.a * dy) / det
+        };
+      }
+    }
+  } catch {
+    // getScreenCTM 非対応環境では viewBox / getBoundingClientRect 比へフォールバック
+  }
+
+  const rect = svgEl.getBoundingClientRect();
+  const vb = svgEl.viewBox?.baseVal;
+  const vbX = vb ? vb.x : 0;
+  const vbY = vb ? vb.y : 0;
+  const scaleX = rect.width > 0 && vb && vb.width > 0 ? vb.width / rect.width : 1;
+  const scaleY = rect.height > 0 && vb && vb.height > 0 ? vb.height / rect.height : 1;
+  return {
+    x: vbX + (clientPt.x - rect.left) * scaleX,
+    y: vbY + (clientPt.y - rect.top) * scaleY
+  };
 }
 
 export function clientDeltaToSvgDelta(
@@ -101,7 +132,7 @@ export function bindGenericCanvasDrag(
         if (dist <= CANVAS_DRAG_THRESHOLD_PX) return;
         moved = true;
         svgEl.classList.add('is-lucivo-dragging');
-        callbacks.onDragStart?.(dragTarget);
+        callbacks.onDragStart?.(dragTarget, clientPointToSvgPoint(svgEl, startClient));
         if (typeof svgEl.setPointerCapture === 'function') {
           try {
             svgEl.setPointerCapture(pointerId);

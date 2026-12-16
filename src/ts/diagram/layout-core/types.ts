@@ -19,10 +19,15 @@ export interface BoxRect {
 export type NodeShapeKind = 'rect' | 'stadium' | 'diamond' | 'circle' | 'ellipse';
 export type EdgeCurveKind = 'step' | 'smooth' | 'straight';
 
+export interface LucivoEdgeLayoutV1 {
+  waypoints: Point[];
+}
+
 export interface LucivoDiagramLayoutV1 {
   v: 1;
   diagram?: MermaidEditableKind;
   nodes: Record<string, Point>;
+  edges?: Record<string, LucivoEdgeLayoutV1>;
 }
 
 export interface LucivoDiagramLayoutBundleV1 {

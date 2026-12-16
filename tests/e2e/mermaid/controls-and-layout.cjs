@@ -1132,6 +1132,16 @@ async function testMermaidManualLayout(browser) {
       };
     });
 
+    // 矢印（エッジ）を直接ドラッグして経由点生成・経路変更・ハンドル表示を確認し、ダブルクリックで経由点削除できること
+    const edgeHitLoc = page.locator('#standard-doc-container path.lucivo-edge-hit').first();
+    const edgeBeforeDrag = await getFirstEdgeD('#standard-doc-container');
+    await dragLocatorBy(edgeHitLoc, 65, 20);
+    const edgeAfterDrag = await getFirstEdgeD('#standard-doc-container');
+    const handleCountAfterDrag = await page.locator('#standard-doc-container circle.lucivo-edge-handle').count();
+    await page.locator('#standard-doc-container circle.lucivo-edge-handle').first().dblclick();
+    await page.waitForTimeout(100);
+    const handleCountAfterDblClick = await page.locator('#standard-doc-container circle.lucivo-edge-handle').count();
+
     // 配置リセットで初期座標へ復帰し操作バーが再び非表示になる
     await page.click('#standard-doc-container [data-mermaid-layout-reset]');
     await page.waitForTimeout(100);
@@ -1149,13 +1159,19 @@ async function testMermaidManualLayout(browser) {
       && beforeGroup.A && afterGroup.A && (afterGroup.A.x - beforeGroup.A.x) > 15
       && beforeGroup.B && afterGroup.B && (afterGroup.B.x - beforeGroup.B.x) > 15
       && beforeGroup.rectX !== null && afterGroup.rectX !== null && (afterGroup.rectX - beforeGroup.rectX) > 15
+      && edgeBeforeDrag !== edgeAfterDrag
+      && handleCountAfterDrag >= 1
+      && handleCountAfterDblClick === 0
       && afterResetA && Math.abs(afterResetA.x - beforeA.x) <= 1.5 && Math.abs(afterResetA.y - beforeA.y) <= 1.5
       && barHiddenAfterReset
       && page.consoleErrors.length === 0
     );
     record('TC-MERMAID-075', ok75, JSON.stringify({
       barInitiallyHidden, beforeA, afterDragA, edgeChanged: beforeEdge !== afterEdge,
-      barShownAfterDrag, beforeGroup, afterGroup, afterResetA, barHiddenAfterReset,
+      barShownAfterDrag, beforeGroup, afterGroup,
+      edgeWaypointChanged: edgeBeforeDrag !== edgeAfterDrag,
+      handleCountAfterDrag, handleCountAfterDblClick,
+      afterResetA, barHiddenAfterReset,
       errors: page.consoleErrors
     }));
 
