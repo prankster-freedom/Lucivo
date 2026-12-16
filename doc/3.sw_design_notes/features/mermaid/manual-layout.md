@@ -1,0 +1,21 @@
+---
+title: Lucivo 詳細設計書 MERMAID - 4 軸直交設計と手動レイアウト調整・二層保存
+description: 図表サブシステムの 4 軸直交契約（構文認識・4 図種レイアウトアダプタ・二層永続化・スタイル枠同期）の詳細設計。
+tags: ["Lucivo", "詳細設計", "MERMAID", "手動レイアウト", "アーキテクチャ"]
+---
+
+# MERMAID: 4 軸直交設計と手動レイアウト調整・二層保存
+
+親文書: [mermaid.md](../mermaid.md) ／ 要求: `FR-MERMAID-011` ／ アーキテクチャ: `ARC-MERMAID-007`〜`009`
+
+## 手動レイアウトと 4 軸分離（`DD-MERMAID-100`〜`106`）
+
+| ID | 項目 | 設計仕様と根拠 | 対応 ID |
+| :--- | :--- | :--- | :--- |
+| DD-MERMAID-100 | 共通 info-string 解析と図表レジストリ契約 | `src/ts/diagram/core/info-string.ts` に全図表共通の `parseFenceInfoString(rawLang)`（先頭言語トークンと `key=value` / クォート付き値 / フラグ属性を外部依存ゼロで解析）と `parseMermaidInfoString()`（`layout=<相対パス>`, `id=<図ID>`）を置く。`src/ts/diagram/core/registry.ts` で図種ごとの認識・フレーム属性解決・キャッシュキー計算を集約し、`document-model.ts` が ```` ```mermaid layout=diagram.json id=flow1 ```` のような属性付きフェンスを通常のコードブロックへ落とさず `DiagramSpec` へ昇格させる。 | `FR-MERMAID-011`, `ARC-MERMAID-007` |
+| DD-MERMAID-101 | SVG 論理 ID 刻印と 4 図種独立アダプタ契約 | `postProcessSvg()` の冒頭（`scopeSvgIds()` によるタイムスタンプ付き `id` 接頭辞付与の直前）に `stampMermaidLogicalIds(svg, diagramType)` を実行し、ノードへ `data-lucivo-node-id`、クラスターへ `data-lucivo-cluster-id`、エッジへ `data-lucivo-edge-key` / `data-lucivo-edge-src` / `data-lucivo-edge-dst` を刻印する。`src/ts/diagram/mermaid/adapters/` 配下に `flowchart.ts`・`state.ts`・`class.ts`・`er.ts` の 4 アダプタを独立配置し、各図種固有の SVG クラス名・ID 命名規則・入れ子クラスター構造・エッジラベル紐付け・端点マーカー制約をアダプタ内へカプセル化する。 | `FR-MERMAID-011`, `ARC-MERMAID-008` |
+| DD-MERMAID-102 | 汎用キャンバスドラッグ・ノード移動・クラスター一括移動 | `src/ts/diagram/layout-core/canvas-drag.ts` が `<svg>` ルートへの委譲 `pointerdown`（左ボタン・非タッチ・非プレゼン中 `html.is-stage-show` / `body.stage-active` 除外）で `[data-lucivo-node-id]` およびクラスター見出し `[data-lucivo-cluster-drag]` を捕捉し、`stopPropagation()` で `pan-zoom.ts` の背景パン操作と分離する。4px 超過でドラッグ確定し、`svgEl.getScreenCTM()` 逆変換（非対応環境は `viewBox` / `getBoundingClientRect` 比フォールバック）で論理座標差分を算出。ノードドラッグ時は該当ノード中心座標を更新して親クラスター外接矩形を追従伸縮し、クラスター見出しドラッグ時は所属する全子孫ノードと内部エッジを一括平行移動する。 | `FR-MERMAID-011`, `ARC-MERMAID-008`, `DTP-007` |
+| DD-MERMAID-103 | 形状別外周クリップと矢印形状連動エッジ再配線 | `src/ts/diagram/layout-core/geometry.ts` がノード形状（矩形・丸角/スタジアム・ひし形 `polygon`・円/楕円）に応じた外周交点クリップと、`step`（Z/L 字直交折れ線）・`smooth`（3 次ベジェ曲線）・`straight`（直線）の経路生成・エッジラベル位置算出を行う。両端ノードおよび接続クラスターが未移動のエッジは Mermaid 生成時の元 `d` 属性とラベル位置をそのまま保持し、移動ノードに接続するエッジのみ現在の矢印形状設定（`curve`）に沿って再配線する。`classDiagram` の `step`（直角）選択時は `DD-MERMAID-084` と同じくマーカー端点の垂直出入り区間を維持する。 | `FR-MERMAID-011`, `FR-MERMAID-005`, `ARC-MERMAID-008` |
+| DD-MERMAID-104 | 二層ハイブリッド永続化スキーマと部分適用 | `src/ts/diagram/layout-core/persistence.ts` が共通スキーマ `LucivoDiagramLayoutV1`（`{ v: 1, diagram?: string, nodes: Record<string, { x: number, y: number }> }`、または複数図コンテナ `{ v: 1, diagrams: Record<string, ...> }`）を扱う。座標はスタイル変更による箱寸法差の影響を受けにくいノード中心座標 `{ x, y }` とし、未登録ノードは Mermaid 初期座標を維持する部分適用とする。読込優先度は「セッション内編集 ＞ 外部 JSON（`layout=<path>`、`folder-store.ts` の `loadFolderTextFile()` 経由でパストラバーサル防止）＞ インラインコメント（`%% lucivo-layout: {...}`）＞ 自動配置」とし、不正 JSON や欠損ファイル時は例外を投げず安全にフォールバックする。 | `FR-MERMAID-011`, `ARC-MERMAID-008`, `NFR-001` |
+| DD-MERMAID-105 | 編集時限定操作バー・Expand 同期・VS Code `WorkspaceEdit` 反映 | `src/ts/diagram/mermaid/controller.ts` がブロック単位の編集状態・初期スナップショット・Expand モーダル同期を管理する。通常閲覧時は操作バーを隠し、編集発生または手動配置適用中のみ `.lucivo-mermaid-layout-bar`（および Expand モーダルの `#zoom-c4-bar` 汎用スロット）に「Markdown に反映」（VS Code 拡張版は「エディタに反映」）、「JSON 保存」（`downloadBlob`）、「配置リセット」を表示する。Web/Standalone 版の「Markdown に反映」は読み取り専用確認（`FR-FILEIO-007`）後に該当フェンスの `%% lucivo-layout:` 行を挿入・更新する。VS Code 拡張版は `vscode-bridge.ts` 経由で `applyDiagramLayout` メッセージを拡張ホストへ送り、`vscode.WorkspaceEdit`（Undo 対応）で開いている `TextDocument` の該当フェンスを更新する。 | `FR-MERMAID-011`, `FR-FILEIO-007`, `FR-WORKSPACE-014`, `ARC-MERMAID-008`, `DTP-006`, `DTP-007` |
+| DD-MERMAID-106 | スタイル・トーン層分離と `syncClusterDecorations` 契約 | `src/ts/diagram/styles/` 配下に `theme-tokens.ts`（実効パレット・トーン解決）、`style-profiles.ts`（7 スタイル造形と `syncClusterDecorations(clusterEl, rect)` 契約）、`diagram-decorators.ts`（図種別ディスパッチ）を分離し、`svg-visual-styles.ts` から既存公開関数を再エクスポートして後方互換を保つ。クラスター外接矩形が伸縮された際、レイアウト層は `syncClusterDecorations` 契約のみを呼び出すことで、`deco` の内側金枠（`rect.deco-inner-frame`）や左上ピルヘッダー（`.cluster-label`）をスタイル固有知識へ結合せず追従更新する。ドラッグ確定・リセット後は `svgCache` 更新・背面カード/Expand 同期・`applyReadableFit` / `updateSlabSplit` 再判定・シグナル・ライト再構築（`unmountStageLights` → `mountStage`）を一貫実行する。 | `FR-MERMAID-002`, `FR-MERMAID-011`, `ARC-MERMAID-009` |
