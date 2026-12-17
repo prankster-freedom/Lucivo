@@ -221,7 +221,8 @@ html.has-style-font-cottagecore .vs-theme-cottagecore {
   --vs-heading-tracking: 0.04em;
 }
 .vs-theme-minimalism {
-  --vs-glow: #18181B;
+  /* 差し色（ライム 1 色）: 墨と灰だけの誌面に、光の流れ・注目の輪・短い線でだけ使う（RGH-162） */
+  --vs-glow: #A6C80A;
   --vs-c1: #18181B;
   --vs-c2: #52525B;
   --vs-c3: #8E8E98;
@@ -405,7 +406,7 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-pixel {
   --vs-card-border: #E2E2EC;
 }
 body[data-appearance="dark"] .exhibition-wrap.vs-theme-minimalism {
-  --vs-glow: #F4F4F5;
+  --vs-glow: #C8E84A;
   --vs-c1: #F4F4F5;
   --vs-c2: #A1A1AA;
   --vs-c3: #71717A;

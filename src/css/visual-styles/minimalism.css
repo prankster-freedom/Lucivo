@@ -14,6 +14,9 @@
   --mn-rule: color-mix(in oklab, var(--vs-tone) 16%, var(--vs-card-border));
   --mn-rule-strong: color-mix(in oklab, var(--vs-tone) 52%, var(--vs-c1));
   --mn-muted: color-mix(in oklab, var(--text-primary) 62%, var(--vs-slab-bg));
+  /* 差し色: 既定はライム 1 色（visual-base.css の --vs-glow）、カラートーン選択時はトーンの光の色に従う。
+     面積は盤面の 1% 未満に抑え、文字には使わない（線・点・輪だけ） */
+  --mn-accent: var(--vs-glow);
   /* 開いた段の面: 章面との差は計測上の最小（RGB 差 3 前後）に留め、文字の後ろだけに敷く（目に見える箱にしない） */
   --mn-open-col: color-mix(in oklab, var(--vs-slab-bg) 98.4%, var(--vs-tone));
   /* 骨格トークン（RGH-162）: 索引段の幅、本文段の行長、余白の段階（8px 単位の 1 : 2 : 3 : 5） */
@@ -142,6 +145,8 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-minimalism[data-style-pac
   margin: var(--mn-s5) 0 0;
   padding-top: var(--mn-s2);
   border-top: 1px solid var(--mn-rule);
+  /* 奥付の線の左端だけ差し色の短い線を重ねる（表紙で差し色を使うのはここ 1 か所） */
+  background: linear-gradient(var(--mn-accent), var(--mn-accent)) left top / 3rem 2px no-repeat;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-spec-pill {
   justify-content: flex-start;
@@ -367,14 +372,14 @@ html[data-visual-layout="slide"] .exhibition-wrap.vs-theme-minimalism[data-style
   box-shadow: none;
   border-top-color: var(--mn-rule-strong);
 }
-/* 項目の色は上端に重ねる 28×2px の短い線にだけ使う */
+/* 上端に重ねる 28×2px の短い線は墨 1 色にそろえる（項目ごとに灰の階調を変えると、ただのグレースケールに見えるため） */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li::after {
   top: -1px;
   right: auto;
   width: 28px;
   height: 2px;
   border-radius: 0;
-  background-color: var(--vs-c, var(--vs-c1));
+  background-color: var(--mn-ink);
 }
 /* 小さな通し番号（01・02 …）で段の並びを示す */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points:not(.vs-points-timeline, .vs-points-compare) > li::before {
@@ -397,8 +402,10 @@ html[data-visual-layout="slide"] .exhibition-wrap.vs-theme-minimalism[data-style
   font-weight: 600;
   color: var(--text-primary);
 }
-/* 主役: 盤面でただ 1 つの色面（拡大はせず、面と余白の対比だけで主役にする） */
+/* 主役: 盤面でただ 1 つの墨の面（拡大はせず、面と余白の対比だけで主役にする。中間の灰の面にはしない） */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured {
+  --vs-c: var(--mn-ink);
+  --vs-c-ink: var(--vs-slab-bg);
   padding: var(--mn-s3) var(--mn-s3) var(--mn-s3);
   background-color: var(--vs-c);
   background-clip: border-box;
@@ -425,7 +432,7 @@ html[data-visual-layout="slide"] .exhibition-wrap.vs-theme-minimalism[data-style
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured::after {
   left: var(--mn-s3);
   top: 0;
-  background-color: var(--vs-c-ink);
+  background-color: var(--mn-accent);
 }
 /* KPI: 数字を細字で大きく（本文の約 2.6 倍）、単位と説明は小さく。数字の下線は消す */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-metric-item .vs-point-title.vs-metric-value,
@@ -516,12 +523,17 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps::before {
   background-color: var(--mn-rule-strong);
 }
+/* 手順の丸は全段同じ「墨の 1px の輪＋墨の数字」にする（段ごとに灰の濃さを変えない）。差し色は注目中の輪と光の流れだけ */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li {
+  --vs-c: var(--mn-ink);
+  --vs-c-ink: var(--vs-slab-bg);
+}
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li::before {
   border-radius: 9999px;
   border: 0;
-  background-color: var(--vs-c, var(--mn-ink));
-  color: var(--vs-c-ink, #FFFFFF);
-  box-shadow: 0 0 0 4px var(--vs-slab-bg);
+  background-color: var(--vs-slab-bg);
+  color: var(--mn-ink);
+  box-shadow: inset 0 0 0 1px var(--mn-ink), 0 0 0 4px var(--vs-slab-bg);
   font-family: var(--vs-heading-font);
   font-size: 0.78rem;
   font-weight: 500;
@@ -725,10 +737,12 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps.is-vertical {
   clip-path: inset(-0.5rem -3rem);
 }
-/* 注目中の手順: 拡大と影をやめ、1px の輪だけで示す */
+/* 注目中の手順: 拡大と影をやめ、墨の丸を塗りつぶして外側に差し色の 2px の輪を添える */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps.is-vertical > li:is(:hover, .is-spotlight)::before {
   transform: none;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps > li.is-spotlight::before {
-  box-shadow: 0 0 0 4px var(--vs-slab-bg), 0 0 0 5px var(--vs-c, var(--mn-ink));
+  background-color: var(--mn-ink);
+  color: var(--vs-slab-bg);
+  box-shadow: 0 0 0 3px var(--vs-slab-bg), 0 0 0 5px var(--mn-accent);
 }
