@@ -542,6 +542,11 @@ async function testUrlLoading(browser) {
     await ctx51Mobile.close();
 
     const p51Dist = await openApp(browser, { viewport: { width: 1280, height: 900 }, locale: 'ja-JP' });
+    await p51Dist.waitForFunction(
+      () => Array.from(document.querySelectorAll('.empty-guide-sample-thumb img')).every(img => img.complete && img.naturalWidth > 0),
+      null,
+      { timeout: 10000 }
+    ).catch(() => {});
     const distCards = await p51Dist.evaluate(() => ({
       ids: Array.from(document.querySelectorAll('.empty-guide-sample-card')).map(c => c.getAttribute('data-sample-card')),
       thumbsOk: Array.from(document.querySelectorAll('.empty-guide-sample-thumb img')).every(img => img.complete && img.naturalWidth > 0)

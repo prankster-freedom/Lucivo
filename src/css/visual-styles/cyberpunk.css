@@ -161,7 +161,7 @@
   background-size: 100% 3px;
   background-position: 0 100%;
 }
-@media (min-width: 768px) {
+@container (min-width: 40.01rem) {
   .exhibition-wrap.vs-theme-cyberpunk[data-style-pack="cyberpunk"] .exhibition-slab h2 {
     padding-right: 2.2rem;
   }

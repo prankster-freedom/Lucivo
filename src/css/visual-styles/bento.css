@@ -134,7 +134,7 @@
 }
 
 /* ---------- 3. 見出し体系（左 STAGE セル＋右タイトルセルが噛み合う分割モジュール H2） ---------- */
-@media (min-width: 768px) {
+@container (min-width: 40.01rem) {
   .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 {
     border-bottom: 0;
     padding: 0.55rem 0.75rem;
@@ -144,7 +144,7 @@
     gap: 0.75rem;
   }
 }
-@media (max-width: 767px) {
+@container (max-width: 40rem) {
   .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 {
     border-bottom: 1.5px solid var(--bt-seam);
     padding-bottom: 0.75rem;
@@ -194,7 +194,7 @@
   box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--vs-c) 45%, rgba(15, 23, 42, 0.25));
 }
 /* 5項目・7項目などの複数行モジュールでは先頭セルをワイドスパン（2列分）にして Bento 非対称構成を作る */
-@media (min-width: 960px) {
+@container (min-width: 54rem) {
   .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li:first-child:nth-last-child(5),
   .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li:first-child:nth-last-child(7) {
     grid-column: span 2;
