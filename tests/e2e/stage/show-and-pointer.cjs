@@ -462,19 +462,21 @@ async function testStageOverviewPointer(browser) {
     await page.keyboard.press('o');
     await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 });
   });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !document.querySelector('#visual-stage-container .is-ov-entering, #visual-stage-container .is-ov-zooming'), null, { timeout: 5000 }).catch(() => {});
   await page.locator('#visual-stage-container .exhibition-wrap > *').nth(10).click();
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().overview, null, { timeout: 5000 });
+  await page.waitForTimeout(300);
   const clicked = await page.evaluate(() => ({
     ...LucivoStage.showState(),
     lightsOn: LucivoStage.lightPlans().some(p => p.active)
   }));
   // Escape で、開く前のシーンへ戻る（発表は続く）
   await page.keyboard.press('o');
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('#visual-stage-container .is-ov-entering, #visual-stage-container .is-ov-zooming'), null, { timeout: 5000 }).catch(() => {});
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(1000);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().overview, null, { timeout: 5000 });
   const escaped = await page.evaluate(inspectShow);
   // シーンの数と列の数は、ページ割り（続きのページ）で変わるため、発表の中の値から期待値を作る
   const scenesInShow = grid.scenes;
@@ -545,13 +547,14 @@ async function testStageOverviewPointer(browser) {
   await waitRendered(page);
   await page.waitForTimeout(300);
   await page.keyboard.press('o');
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('#visual-stage-container .is-ov-entering, #visual-stage-container .is-ov-zooming'), null, { timeout: 5000 }).catch(() => {});
   const inOverview = await page.evaluate(() => ({ pointer: LucivoStage.showState().pointer, display: getComputedStyle(document.querySelector('.stage-pointer')).display }));
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(900);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().overview, null, { timeout: 5000 });
   await page.keyboard.press('l');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().active, null, { timeout: 5000 });
   const afterExit = await page.evaluate(() => ({ active: LucivoStage.showState().active, pointer: LucivoStage.showState().pointer, htmlClass: document.documentElement.className }));
   const pointerOk = follow.reads === 0 && follow.pointer && follow.display === 'block' && follow.px === '820px' && follow.py === '460px'
     && /translate3d\(820px, 460px/.test(follow.dot) && follow.cursor === 'none'
@@ -753,11 +756,12 @@ async function testStageOverviewPointer(browser) {
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.showState().active);
   await page.keyboard.press('o');
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('#visual-stage-container .is-ov-entering, #visual-stage-container .is-ov-zooming'), null, { timeout: 5000 }).catch(() => {});
   await page.locator('#visual-stage-container .exhibition-wrap > *').nth(10).click();
-  await page.waitForTimeout(900);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().overview, null, { timeout: 5000 });
   await page.keyboard.press('m');
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().magnifier, null, { timeout: 5000 });
   await page.mouse.move(320, 260);
   await page.evaluate(() => {
     window.__magLayoutReads = 0;
