@@ -1,115 +1,313 @@
 /* ==========================================================================
  * Visual Design Style Pack: minimalism (ミニマリズム / Minimalism)
- * 装飾を極限まで削ぎ落とし、広大なネガティブスペース（余白）、厳格なアライメント、
- * 極細の 1px 罫線、無彩色モノクロームのみで静謐な機能美を構成する。
+ * 「Less, but better」— 囲み箱と影を極限まで消去し、広大なネガティブスペース（余白）、
+ * 1px 極細ヘアライン、左 48px ショートストップライン、外枠なしオープン・コラムだけで
+ * 情報の純粋階層を立ち上げる（swiss の太黒枠・方眼・ハード影と明確に分離。DTP-003, RGH-154, AST-150）。
  * ========================================================================== */
 
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] {
   --vs-style-pack-loaded: 1;
-  --mn-line: color-mix(in oklab, var(--vs-c1) 16%, transparent);
-  --mn-line-strong: color-mix(in oklab, var(--vs-c1) 42%, transparent);
+  --mn-ink: var(--vs-c1);
+  --mn-sub: var(--vs-c2);
+  --mn-rule: color-mix(in oklab, var(--vs-tone) 18%, var(--vs-card-border));
+  --mn-rule-strong: color-mix(in oklab, var(--vs-tone) 52%, var(--vs-c1));
+  /* スラブ背景と最小限（RGB差 >= 4）の静かな面差を保ちつつ外枠を消してオープンコラムに見せる */
+  --mn-open-col: color-mix(in oklab, var(--vs-card-bg) 88%, var(--vs-tone) 3.5%);
+
+  --mn-jxl-backdrop: var(--vs-jxl-minimalism-backdrop, none);
+  --mn-jxl-surface: var(--vs-jxl-minimalism-surface, none);
+
+  /* Minimalism 専用単色マスク SVG 7 種（public/assets/styles/minimalism/*.svg と同一ベクター） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Ccircle cx='16' cy='16' r='12' stroke='black' stroke-width='1.35'/%3E%3Cline x1='16' y1='2' x2='16' y2='30' stroke='black' stroke-width='1.35'/%3E%3Ccircle cx='16' cy='16' r='2.4' fill='black'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M20 6H58V44' stroke='black' stroke-width='1.2'/%3E%3Cline x1='48' y1='16' x2='58' y2='6' stroke='black' stroke-width='1' stroke-opacity='0.5'/%3E%3Ccircle cx='58' cy='6' r='2' fill='black'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Ccircle cx='12' cy='12' r='7.5' stroke='black' stroke-width='1.3'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='black'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Cline x1='25' y1='8' x2='17' y2='36' stroke='black' stroke-width='1.8'/%3E%3Cline x1='43' y1='8' x2='35' y2='36' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Cline x1='4' y1='7' x2='27' y2='7' stroke='black' stroke-width='1.15'/%3E%3Ccircle cx='32' cy='7' r='2' fill='black'/%3E%3Cline x1='37' y1='7' x2='60' y2='7' stroke='black' stroke-width='1.15'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M5.5 3L10.5 8L5.5 13' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M16 13.5V18.5M13.5 16H18.5' stroke='black' stroke-width='0.9' stroke-opacity='0.32'/%3E%3C/svg%3E");
 }
 
-/* ---------- 1. 表紙（影なし・広大な余白・極細境界） ---------- */
+/* ---------- 1. 表紙（左上起点・右側32%ネガティブスペース開放・極小6px点スウォッチ） ---------- */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-hero.vs-cover {
-  border-radius: 4px;
-  box-shadow: none;
-  border: 1px solid var(--mn-line);
-  background: var(--vs-slab-bg);
   text-align: left;
-  padding: 2.75rem 2.5rem;
+  align-items: flex-start;
+  border-radius: 0;
+  border: 0;
+  border-top: 1.5px solid var(--mn-rule-strong);
+  border-bottom: 1px solid var(--mn-rule);
+  box-shadow: none;
+  background-image: var(--mn-jxl-backdrop);
+  background-size: 128px 128px;
+  background-color: var(--vs-slab-bg);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-texture {
+  opacity: 0.08;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-hero-top {
-  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 1.25rem;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-title,
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-deck,
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-eyebrow {
-  margin-left: 0;
-  margin-right: 0;
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-hero-emblem {
+  width: 26px;
+  height: 26px;
 }
+/* 4色バーを 7×7px の極小精密スウォッチ点 4 個に引き算 */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .four-color-bar {
-  margin: 10px 0 6px;
-  gap: 4px;
+  gap: 9px;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .four-color-bar span {
+  width: 7px;
+  height: 7px;
   border-radius: 0;
-  height: 2px;
-  width: 28px;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda {
-  border-top: 1px solid var(--mn-line);
-}
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-item {
-  border-radius: 2px;
-  background: transparent;
-  border-bottom: 1px solid var(--mn-line);
-}
-
-/* ---------- 2. 章スラブ（装飾レス・余白重視・影ゼロ） ---------- */
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab {
-  border-radius: 4px;
-  box-shadow: none;
-  border: 1px solid var(--mn-line);
-  background: var(--vs-slab-bg);
-}
-
-/* ---------- 3. 見出し（控えめな番号＋極細 1px 下線） ---------- */
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 {
-  border-bottom: 1px solid var(--mn-line-strong);
-  padding-bottom: 0.9rem;
-  font-weight: 600;
-}
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 .exhibition-num-badge {
-  border-radius: 2px;
-  background: var(--vs-c1);
-  color: var(--vs-c1-ink, #FFFFFF);
-  border: 1px solid var(--vs-c1);
-  box-shadow: none;
-  font-family: 'JetBrains Mono', monospace;
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-eyebrow {
+  letter-spacing: 0.22em;
   font-weight: 500;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h3 {
-  border-left: 2px solid var(--vs-c1);
-  padding-left: 0.75rem;
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-title {
+  text-align: left;
+  max-width: 68%;
   font-weight: 600;
+  letter-spacing: -0.02em;
 }
-
-/* ---------- 4. ポイントカード・ステップ ---------- */
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li {
-  border-radius: 2px;
-  border: 1px solid var(--mn-line);
-  background: var(--vs-card-bg);
-  box-shadow: none;
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-deck {
+  text-align: left;
+  margin-inline: 0;
+  max-width: 66%;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li::before {
-  border-radius: 2px;
-  background: var(--vs-c1);
-  color: var(--vs-c1-ink, #FFFFFF);
-  border: 1px solid var(--vs-c1);
-  box-shadow: none;
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-specs {
+  justify-content: flex-start;
 }
-
-/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab blockquote.vs-quote {
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-spec-pill {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--mn-rule);
+  background: transparent;
+  padding-inline: 0.35rem;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda {
+  width: 100%;
+  border-top: 1px solid var(--mn-rule);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-item {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--mn-rule);
+  background: transparent;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-no {
   border-radius: 0;
   background: transparent;
+  color: var(--mn-ink);
+  border-right: 1px solid var(--mn-rule);
+  padding-right: 0.5rem;
+}
+
+/* ---------- 2. 章スラブ（影ゼロ・角丸ゼロ・1px上辺ヘアラインのみのホワイトキューブ） ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab {
+  border-radius: 0;
   border: 0;
-  border-left: 2px solid var(--vs-c1);
+  border-top: 1px solid var(--mn-rule-strong);
+  border-bottom: 1px solid var(--mn-rule);
   box-shadow: none;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-diagram-card {
-  border-radius: 4px;
-  border: 1px solid var(--mn-line);
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] > .exhibition-slab {
+  background-image: var(--mn-jxl-surface);
+  background-size: 96px 96px;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+  font-weight: 300;
+  font-size: 4.5rem;
+  letter-spacing: -0.04em;
+  opacity: 0.045;
+}
+
+/* ---------- 3. 見出し体系（全幅線を引かず左端 48px のみのショートストップライン） ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 {
+  border-bottom: 0;
+  padding-bottom: 1rem;
+  font-weight: 600;
+  background-image: linear-gradient(90deg, var(--mn-ink) 0 48px, transparent 48px 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 2px;
+  background-position: 0 100%;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 0;
+  background-color: var(--mn-ink);
+  color: var(--vs-c1-ink, #FFFFFF);
+  box-shadow: none;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab :is(h1, h3) {
+  font-weight: 600;
+  padding-bottom: 0.35rem;
+  background-image: linear-gradient(90deg, var(--mn-rule-strong) 0 28px, transparent 28px 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 1.5px;
+  background-position: 0 100%;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h4 {
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- 4. 要点カード & 派生（外枠消去オープン・コラム＋上端 2px 水平ルール線のみ） ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--mn-rule);
+  background-color: var(--mn-open-col);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured {
+  background-color: var(--vs-c);
+  color: var(--vs-c-ink);
+  border-bottom: 1px solid var(--vs-c);
+  transform: none;
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li::after {
+  height: 2px;
+  border-radius: 0;
+  background-color: var(--vs-c, var(--vs-c1));
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured::after {
+  background-color: color-mix(in srgb, var(--vs-c-ink) 50%, transparent);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li > .vs-card-ornament {
+  width: 44px;
+  height: 44px;
+  opacity: 0.28;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-metric-num {
+  font-weight: 300;
+  letter-spacing: -0.04em;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-timeline-badge {
+  border-radius: 0;
+}
+
+/* ---------- 5. 手順・リード・引用（シャープ正円ステップ・枠なしタイポ引用） ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps::before {
+  background-color: var(--mn-rule-strong);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 9999px;
+  background-color: var(--vs-c, var(--mn-ink));
+  color: var(--vs-c-ink, #FFFFFF);
+  box-shadow: none;
+  font-weight: 500;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li::after {
+  border-radius: 9999px;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-lead::before {
+  width: 1.5px;
+  border-radius: 0;
+  background: var(--mn-ink);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--mn-rule-strong);
+  border-bottom: 1px solid var(--mn-rule);
+  background: transparent;
+  box-shadow: none;
+  font-weight: 500;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab blockquote:not(.vs-quote) {
+  border-radius: 0;
+  border: 0;
+  border-left: 1.5px solid var(--mn-ink);
+  background: transparent;
+}
+
+/* ---------- 6. 共通文書ウィジェット（表・コード・用語集・リスト・アラート・図枠） ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .table-container {
+  border-radius: 0;
+  border: 0;
+  border-top: 1.5px solid var(--mn-rule-strong);
+  border-bottom: 1px solid var(--mn-rule);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] table thead th {
+  background: transparent;
+  border-bottom: 1px solid var(--mn-rule-strong);
+  font-weight: 600;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] table tbody td {
+  border-bottom: 1px solid var(--mn-rule);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-symbol-badge {
+  border-radius: 0;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab pre.vs-code-block {
+  border-radius: 0;
+  border: 0 !important;
+  border-top: 1px solid var(--mn-rule-strong) !important;
+  border-bottom: 1px solid var(--mn-rule) !important;
+  box-shadow: none !important;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab pre.vs-code-block::before,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab pre.vs-code-block > .vs-code-copy-btn {
+  border-radius: 0;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] dl.vs-glossary .vs-gloss-row {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--mn-rule);
+  background: transparent;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] dl.vs-glossary dt::before,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ul:not(.vs-points):not(.vs-cover-agenda) > li::before {
+  width: 8px;
+  height: 1.5px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol:not(.vs-steps):not(.vs-cover-agenda) > li::before {
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--mn-ink);
+  color: var(--mn-ink);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-list-card,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab details {
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--mn-rule);
   box-shadow: none;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .md-alert {
-  border-radius: 2px;
-  border: 1px solid var(--mn-line);
-  box-shadow: none;
+  border-radius: 0;
+  border: 0;
+  border-left: 2px solid var(--alert-c, var(--mn-ink));
+  background: var(--mn-open-col);
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab hr {
   border: 0;
   height: 1px;
-  background: var(--mn-line);
+  background: var(--mn-rule);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab hr::after {
+  display: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-diagram-card {
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--mn-rule-strong);
+  border-bottom: 1px solid var(--mn-rule);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-diagram-header {
+  border-bottom: 1px solid var(--mn-rule);
+  background: transparent;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-diagram-header .rounded-full {
+  border-radius: 0;
+  width: 6px;
+  height: 6px;
+  background-color: var(--mn-ink);
 }

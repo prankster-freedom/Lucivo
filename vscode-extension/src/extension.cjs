@@ -158,7 +158,14 @@ async function handleStylePackMessage(webview, stylePackCache, message) {
         protectedIds: [styleId]
       });
       const cssUri = webview.asWebviewUri(vscode.Uri.file(res.cssPath)).toString();
-      safePost({ type: 'stylePackReady', requestId: reqId, styleId, ok: true, cssUri, fromCache: res.fromCache });
+      const styleAssetsDir = path.join(path.dirname(path.dirname(path.dirname(res.cssPath))), 'assets', 'styles', styleId);
+      const backdropJxl = path.join(styleAssetsDir, 'backdrop.jxl');
+      const surfaceJxl = path.join(styleAssetsDir, 'surface.jxl');
+      const jxlUrls = {
+        backdrop: fs.existsSync(backdropJxl) ? await decodeJxlFileToDataUrl(backdropJxl).catch(() => null) : null,
+        surface: fs.existsSync(surfaceJxl) ? await decodeJxlFileToDataUrl(surfaceJxl).catch(() => null) : null
+      };
+      safePost({ type: 'stylePackReady', requestId: reqId, styleId, ok: true, cssUri, jxlUrls, fromCache: res.fromCache });
       safePost({ type: 'styleCacheStatus', status: stylePackCache.getStatus({ maxSizeMB: getStyleCacheMaxSizeMB() }) });
     } catch (err) {
       safePost({

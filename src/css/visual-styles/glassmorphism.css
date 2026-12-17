@@ -1,127 +1,333 @@
 /* ==========================================================================
  * Visual Design Style Pack: glassmorphism (グラスモーフィズム / Glassmorphism)
- * すりガラス状の半透明レイヤー（backdrop-filter: blur + saturate）、
- * 光の当たりを示す 1px 上辺ハイライト境界線、背後のぼかしカラーブロブ、
- * 奥行きある浮遊シャドウで洗練された透明感を表現する。
+ * 背面に大径カラーオーブ（ボケ光球）とコースティクス屈折 JXL 幕を配置し、
+ * backdrop-filter: blur(18px) のすりガラス層・上左辺のみ高輝度に光る 1px 光学スペキュラベベル・
+ * 独立浮遊ガラスカプセル H2・右下二層オフセットガラスカードで空間深度を構築する。
+ * カラートーンを切り替えても --vs-c1〜c4 の背面オーブと光学リムで一目で識別可能（DTP-003, RGH-155, AST-151）。
  * ========================================================================== */
 
 .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] {
   --vs-style-pack-loaded: 1;
-  --gm-surface: rgba(234, 240, 255, 0.56);
-  --gm-surface-strong: rgba(255, 255, 255, 0.84);
-  --gm-border: rgba(255, 255, 255, 0.72);
-  --gm-border-top: rgba(255, 255, 255, 0.96);
-  --gm-shadow: 0 18px 42px rgba(31, 38, 135, 0.12), inset 0 1px 0 var(--gm-border-top);
-  --gm-card-shadow: 0 10px 26px rgba(31, 38, 135, 0.08), inset 0 1px 0 var(--gm-border-top);
+  --gm-c1: var(--vs-c1);
+  --gm-c2: var(--vs-c2);
+  --gm-c3: var(--vs-c3);
+  --gm-c4: var(--vs-c4);
+  --gm-pane: color-mix(in oklab, var(--vs-card-bg) 88%, var(--gm-c1) 12%);
+  --gm-pane-deep: color-mix(in oklab, var(--vs-card-bg) 78%, var(--gm-c1) 16%);
+  --gm-rim-bright: rgba(255, 255, 255, 0.88);
+  --gm-rim-mid: color-mix(in oklab, var(--gm-c1) 24%, rgba(255, 255, 255, 0.52));
+  --gm-rim-dim: color-mix(in oklab, var(--gm-c2) 22%, rgba(148, 163, 184, 0.28));
+  --gm-shadow: 0 16px 36px -14px color-mix(in oklab, var(--gm-c1) 26%, rgba(15, 23, 42, 0.16));
+  --gm-layer-offset: 6px 7px 0 -1px color-mix(in oklab, var(--gm-c2) 14%, rgba(255, 255, 255, 0.36));
+
+  --gm-jxl-backdrop: var(--vs-jxl-glassmorphism-backdrop, none);
+  --gm-jxl-surface: var(--vs-jxl-glassmorphism-surface, none);
+
+  /* Glassmorphism 専用単色マスク SVG 7 種（public/assets/styles/glassmorphism/*.svg と同一ベクター） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Ccircle cx='13' cy='14' r='9.5' fill='black' fill-opacity='0.24' stroke='black' stroke-width='1.6'/%3E%3Crect x='12' y='11' width='15.5' height='15.5' rx='5' fill='black' fill-opacity='0.42' stroke='black' stroke-width='1.6'/%3E%3Cpath d='M14.5 13.5H23.5' stroke='black' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Ccircle cx='52' cy='12' r='26' stroke='black' stroke-width='1.6' fill='black' fill-opacity='0.12'/%3E%3Ccircle cx='52' cy='12' r='16' stroke='black' stroke-width='1.3' stroke-opacity='0.72'/%3E%3Cpath d='M22 10C30 10 38 16 42 24' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Ccircle cx='11' cy='13' r='7' fill='black' fill-opacity='0.32' stroke='black' stroke-width='1.6'/%3E%3Ccircle cx='15.5' cy='8.5' r='4.5' fill='black' fill-opacity='0.78'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Crect x='8' y='10' width='18' height='24' rx='6' fill='black' fill-opacity='0.2' stroke='black' stroke-width='1.6'/%3E%3Crect x='13' y='6' width='18' height='24' rx='6' fill='black' fill-opacity='0.52'/%3E%3Crect x='34' y='10' width='18' height='24' rx='6' fill='black' fill-opacity='0.2' stroke='black' stroke-width='1.6'/%3E%3Crect x='39' y='6' width='18' height='24' rx='6' fill='black' fill-opacity='0.52'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Crect x='6' y='4' width='52' height='6' rx='3' stroke='black' stroke-width='1.3' fill='black' fill-opacity='0.18'/%3E%3Ccircle cx='32' cy='7' r='3.5' fill='black'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 3.5L8.5 8L4 12.5' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.55'/%3E%3Cpath d='M7.5 3.5L12 8L7.5 12.5' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Ccircle cx='16' cy='16' r='10' stroke='black' stroke-width='0.9' stroke-opacity='0.24'/%3E%3Ccircle cx='8' cy='8' r='3' fill='black' fill-opacity='0.16'/%3E%3C/svg%3E");
 }
 
 body[data-appearance="dark"] .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] {
-  --gm-surface: rgba(23, 28, 54, 0.62);
-  --gm-surface-strong: rgba(30, 38, 72, 0.76);
-  --gm-border: rgba(255, 255, 255, 0.16);
-  --gm-border-top: rgba(255, 255, 255, 0.36);
-  --gm-shadow: 0 20px 46px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--gm-border-top);
-  --gm-card-shadow: 0 12px 28px rgba(0, 0, 0, 0.32), inset 0 1px 0 var(--gm-border-top);
+  --gm-pane: color-mix(in oklab, var(--vs-card-bg) 85%, white 7%);
+  --gm-pane-deep: color-mix(in oklab, var(--vs-card-bg) 80%, var(--gm-c1) 10%);
+  --gm-rim-bright: rgba(255, 255, 255, 0.36);
+  --gm-rim-mid: color-mix(in oklab, var(--gm-c2) 34%, rgba(255, 255, 255, 0.22));
+  --gm-rim-dim: rgba(255, 255, 255, 0.1);
+  --gm-shadow: 0 18px 42px -12px rgba(2, 6, 23, 0.62);
+  --gm-layer-offset: 6px 7px 0 -1px color-mix(in oklab, var(--gm-c1) 22%, rgba(255, 255, 255, 0.08));
 }
 
-/* ---------- 1. 表紙（カラーブロブ背景＋すりガラス層） ---------- */
+/* ---------- 1. 表紙（背面多色オーブ光球＋コースティクス JXL 透過＋斜光1pxスペキュラ窓） ---------- */
 .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-hero.vs-cover {
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at 12% 16%, color-mix(in oklab, var(--vs-c1) 28%, transparent) 0%, transparent 42%),
-    radial-gradient(circle at 88% 24%, color-mix(in oklab, var(--vs-c3) 24%, transparent) 0%, transparent 40%),
-    radial-gradient(circle at 60% 92%, color-mix(in oklab, var(--vs-c2) 24%, transparent) 0%, transparent 44%),
-    var(--gm-surface-strong);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid var(--gm-border);
-  border-top-color: var(--gm-border-top);
-  box-shadow: var(--gm-shadow);
+  border-radius: 28px;
+  border-top: 1.5px solid var(--gm-rim-bright);
+  border-left: 1.5px solid var(--gm-rim-bright);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--gm-rim-bright),
+    inset 1px 0 0 rgba(255, 255, 255, 0.32),
+    var(--gm-shadow);
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, transparent 48%),
+    radial-gradient(250px 210px at 14% 20%, color-mix(in oklab, var(--gm-c1) 30%, transparent), transparent 72%),
+    radial-gradient(270px 220px at 86% 24%, color-mix(in oklab, var(--gm-c2) 28%, transparent), transparent 74%),
+    radial-gradient(230px 190px at 62% 86%, color-mix(in oklab, var(--gm-c3) 24%, transparent), transparent 72%),
+    linear-gradient(color-mix(in oklab, var(--vs-slab-bg) 86%, transparent), color-mix(in oklab, var(--vs-slab-bg) 86%, transparent)),
+    var(--gm-jxl-backdrop);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 256px 256px;
+  background-color: var(--vs-slab-bg);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-hero-emblem {
+  width: 36px;
+  height: 36px;
+}
+/* 4色バー: 半透明ガラスチューブに包まれた発光ピル群 */
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .four-color-bar {
+  padding: 5px 9px;
+  border-radius: 9999px;
+  background: var(--gm-pane);
+  border-top: 1px solid var(--gm-rim-bright);
+  border-left: 1px solid var(--gm-rim-mid);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
+  gap: 6px;
 }
 .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .four-color-bar span {
-  border-radius: 999px;
   height: 6px;
-  opacity: 0.9;
+  width: 26px;
+  border-radius: 9999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .vs-cover-spec-pill {
+  border-radius: 9999px;
+  background: var(--gm-pane);
+  border-top: 1px solid var(--gm-rim-bright);
+  border-left: 1px solid var(--gm-rim-mid);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .vs-cover-agenda {
+  border-top: 1px solid var(--gm-rim-mid);
 }
 .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .vs-cover-agenda-item {
-  border-radius: 14px;
-  background: var(--gm-surface);
-  border: 1px solid var(--gm-border);
+  border-radius: 16px;
+  background: var(--gm-pane);
+  border-top: 1px solid var(--gm-rim-bright);
+  border-left: 1px solid var(--gm-rim-mid);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
-/* ---------- 2. 章スラブ（半透明アクリルパネル） ---------- */
-.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab {
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at 92% 8%, color-mix(in oklab, var(--vs-c2) 14%, transparent) 0%, transparent 36%),
-    radial-gradient(circle at 8% 92%, color-mix(in oklab, var(--vs-c1) 12%, transparent) 0%, transparent 36%),
-    var(--gm-surface-strong);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border: 1px solid var(--gm-border);
-  border-top-color: var(--gm-border-top);
-  box-shadow: var(--gm-shadow);
+/* ---------- 2. 章スラブ（背面オーブ光球を内包し、上のカードが実際にぼかして透かす構造） ---------- */
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"]:not(.is-single-page) > .exhibition-slab {
+  border-radius: 26px;
+  border-top: 1.5px solid var(--gm-rim-bright);
+  border-left: 1.5px solid var(--gm-rim-bright);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 var(--gm-rim-bright),
+    var(--gm-shadow);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] > .exhibition-slab {
+  background-image:
+    radial-gradient(230px 190px at 12% 28%, color-mix(in oklab, var(--gm-c1) 24%, transparent), transparent 74%),
+    radial-gradient(250px 200px at 88% 74%, color-mix(in oklab, var(--gm-c2) 22%, transparent), transparent 75%),
+    radial-gradient(190px 160px at 54% 50%, color-mix(in oklab, var(--gm-c3) 16%, transparent), transparent 76%),
+    linear-gradient(color-mix(in oklab, var(--vs-slab-bg) 88%, transparent), color-mix(in oklab, var(--vs-slab-bg) 88%, transparent)),
+    var(--gm-jxl-backdrop);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 256px 256px;
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--gm-c1) 45%, var(--vs-tone)), transparent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0.1;
 }
 
-/* ---------- 3. 見出し（透明感のあるガラスバッジ＋淡い光彩下線） ---------- */
-.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab h2 {
-  border-bottom: 1px solid color-mix(in oklab, var(--vs-c1) 24%, var(--gm-border));
-  padding-bottom: 0.9rem;
+/* ---------- 3. 見出し体系（独立浮遊ガラスカプセルバー H2） ---------- */
+@container (min-width: 40.01rem) {
+  .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab h2 {
+    padding: 0.65rem 1.1rem;
+    border-radius: 16px;
+    background: var(--gm-pane);
+    border-top: 1px solid var(--gm-rim-bright);
+    border-left: 1px solid var(--gm-rim-bright);
+    border-right: 1px solid var(--gm-rim-dim);
+    border-bottom: 1px solid var(--gm-rim-dim);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--gm-c1) 22%, rgba(15, 23, 42, 0.14));
+  }
+}
+@container (max-width: 40rem) {
+  .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab h2 {
+    border-bottom: 1px solid var(--gm-rim-mid);
+    padding-bottom: 0.75rem;
+  }
 }
 .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab h2 .exhibition-num-badge {
-  border-radius: 12px;
-  background-color: var(--vs-c1);
-  background-image: linear-gradient(135deg, var(--vs-c1), var(--vs-c2));
-  color: #FFFFFF;
-  box-shadow: 0 6px 16px color-mix(in oklab, var(--vs-c1) 34%, transparent);
+  border-radius: 9999px;
+  background-color: var(--gm-c1);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 58%);
+  color: var(--vs-c1-ink, #FFFFFF);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    0 4px 12px -3px color-mix(in oklab, var(--gm-c1) 48%, transparent);
 }
-.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab h3 {
-  border-left: 3px solid var(--vs-c1);
-  padding-left: 0.75rem;
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab :is(h1, h3) {
+  display: inline-block;
+  padding: 0.25rem 0.85rem;
+  border-radius: 10px;
+  background: var(--gm-pane);
+  border-top: 1px solid var(--gm-rim-bright);
+  border-left: 1px solid var(--gm-rim-mid);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
 }
 
-/* ---------- 4. ポイントカード（重なるすりガラスレイヤー） ---------- */
+/* ---------- 4. 要点カード & 派生（二層オフセット浮遊アクリルカード＋発光ガラスチューブ帯） ---------- */
 .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab .vs-points > li {
-  border-radius: 18px;
-  background: var(--gm-surface);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border: 1px solid var(--gm-border);
-  border-top-color: var(--gm-border-top);
-  box-shadow: var(--gm-card-shadow);
+  border-radius: 20px;
+  border-top: 1.5px solid var(--gm-rim-bright);
+  border-left: 1.5px solid var(--gm-rim-bright);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
+  background-color: var(--gm-pane);
+  background-image:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, transparent 55%),
+    linear-gradient(color-mix(in oklab, var(--gm-pane) 86%, transparent), color-mix(in oklab, var(--gm-pane) 86%, transparent)),
+    var(--gm-jxl-surface);
+  background-size: 100% 100%, 100% 100%, 128px 128px;
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 var(--gm-rim-bright),
+    var(--gm-layer-offset),
+    0 12px 26px -12px rgba(15, 23, 42, 0.16);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab .vs-points > li.vs-point-featured {
+  background-color: var(--vs-c);
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.26) 0%, transparent 52%, rgba(0, 0, 0, 0.1) 100%);
+  color: var(--vs-c-ink);
+  border-top-color: rgba(255, 255, 255, 0.72);
+  border-left-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    var(--gm-layer-offset),
+    0 14px 30px -10px color-mix(in srgb, var(--vs-c) 45%, rgba(15, 23, 42, 0.24));
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab .vs-points > li::after {
+  top: 8px;
+  left: 18px;
+  right: 18px;
+  width: auto;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--vs-c, var(--vs-c1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab .vs-points > li.vs-point-featured::after {
+  background-color: color-mix(in srgb, var(--vs-c-ink) 48%, transparent);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab .vs-points > li > .vs-card-ornament {
+  width: 60px;
+  height: 60px;
+  opacity: 0.52;
+}
+
+/* ---------- 5. 手順・リード・引用（球面ガラスオーブステップ＆フロストガラス引用板） ---------- */
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab .vs-steps::before {
+  background-color: color-mix(in oklab, var(--gm-c2) 52%, var(--vs-card-border));
 }
 .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab .vs-steps > li::before {
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--vs-c1), var(--vs-c4));
-  color: #FFFFFF;
-  box-shadow: 0 4px 12px color-mix(in oklab, var(--vs-c1) 30%, transparent);
+  border-radius: 9999px;
+  background-color: var(--vs-c, var(--gm-c1));
+  background-image: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.44), transparent 56%);
+  color: var(--vs-c-ink, #1E293B);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+    0 6px 14px -4px color-mix(in oklab, var(--vs-c, var(--gm-c1)) 45%, transparent);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab .vs-steps > li::after {
+  border-radius: 9999px;
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab .vs-lead {
+  padding: 0.75rem 1.1rem 0.75rem 1.35rem;
+  border-radius: 16px;
+  background: var(--gm-pane);
+  border-top: 1px solid var(--gm-rim-bright);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 22px;
+  border-top: 1.5px solid var(--gm-rim-bright);
+  border-left: 1.5px solid var(--gm-rim-bright);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
+  background-color: var(--gm-pane-deep);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--gm-pane-deep) 86%, transparent), color-mix(in oklab, var(--gm-pane-deep) 86%, transparent)),
+    var(--gm-jxl-surface);
+  background-size: 100% 100%, 128px 128px;
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: var(--gm-layer-offset), var(--gm-shadow);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab blockquote:not(.vs-quote) {
+  border-radius: 14px;
+  background: var(--gm-pane);
+  border-top: 1px solid var(--gm-rim-bright);
+  border-left: 3px solid var(--gm-c1);
 }
 
-/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
-.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab blockquote.vs-quote {
-  border-radius: 18px;
-  background: var(--gm-surface);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--gm-border);
-  border-left: 4px solid var(--vs-c1);
-  box-shadow: var(--gm-card-shadow);
-}
+/* ---------- 6. 共通文書ウィジェット（表・コード・用語集・リスト・アラート・図枠） ---------- */
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .table-container,
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .vs-list-card,
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab details,
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .md-alert,
 .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-diagram-card {
   border-radius: 20px;
-  border: 1px solid var(--gm-border);
-  border-top-color: var(--gm-border-top);
-  box-shadow: var(--gm-card-shadow);
-  backdrop-filter: blur(16px);
+  border-top: 1.5px solid var(--gm-rim-bright);
+  border-left: 1.5px solid var(--gm-rim-bright);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--gm-rim-bright), var(--gm-shadow);
 }
-.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .md-alert {
-  border-radius: 16px;
-  background: var(--gm-surface);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--gm-border);
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab pre.vs-code-block {
+  border-radius: 20px;
+  border-top: 1.5px solid var(--gm-rim-bright) !important;
+  border-left: 1.5px solid var(--gm-rim-bright) !important;
+  border-right: 1px solid var(--gm-rim-dim) !important;
+  border-bottom: 1px solid var(--gm-rim-dim) !important;
+  box-shadow: inset 0 1px 0 var(--gm-rim-bright), var(--gm-shadow) !important;
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] table thead th {
+  background: var(--gm-pane-deep);
+  border-bottom: 1px solid var(--gm-rim-mid);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] dl.vs-glossary .vs-gloss-row {
+  border-radius: 14px;
+  background: var(--gm-pane);
+  border-top: 1px solid var(--gm-rim-bright);
+  border-left: 1px solid var(--gm-rim-mid);
+  border-right: 1px solid var(--gm-rim-dim);
+  border-bottom: 1px solid var(--gm-rim-dim);
 }
 .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab hr {
   border: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--vs-c1) 40%, transparent), color-mix(in oklab, var(--vs-c2) 40%, transparent), transparent);
+  height: 14px;
+  background-color: var(--gm-c2);
+  opacity: 0.72;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / 96px 14px;
+  mask: var(--motif-quote-flourish) no-repeat center / 96px 14px;
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab hr::after {
+  display: none;
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-diagram-header {
+  background: var(--gm-pane);
+  border-bottom: 1px solid var(--gm-rim-mid);
+}
+.exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-diagram-header .rounded-full {
+  background-color: var(--gm-c2);
+  box-shadow: 0 0 8px var(--gm-c2);
 }
