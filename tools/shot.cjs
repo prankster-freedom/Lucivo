@@ -27,6 +27,8 @@ const W = +(process.argv[5] || 1440);
   const pill = page.locator(`.info-style-btn[data-info-style="${STYLE}"]`);
   if (await pill.isVisible()) await pill.click();
   else { await page.click('#btn-mobile-style'); await page.click(`#mobile-style-menu [data-mobile-style="${STYLE}"]`); }
+  await page.waitForTimeout(800);
+  if ((await page.evaluate(() => state.appearance)) !== APPEAR) await page.click('#btn-theme-toggle');
   await page.waitForTimeout(2500);
   await page.mouse.move(5, 5);
   const cover = page.locator('#visual-stage-container .vs-cover').first();

@@ -18,7 +18,8 @@
 | 回 | スタイル | 状態 |
 | :- | :------- | :--- |
 | 1 | `bento`（Bento Grid） | 完了。`canary` へ push し Canary リリース済み（`lucivo-canary-v1.9.261217943`、`/preview/` に反映）。コミットは `1ec0cac`（共有スキル）・`71736ef`（CSS と DTP 文書）・`363f683`（見た目の基準値） |
-| 2 | 未定（下の「次の候補」からユーザーが選ぶ） | 未着手 |
+| 2 | `minimalism`（ミニマリズム） | 実装・文書・スキル反映済み。`canary` へ push して Canary リリース（版・コミットは下の「今回（ミニマリズム）」に記す） |
+| 3 | 未定（下の「次の候補」からユーザーが選ぶ） | 未着手 |
 
 ## 1 回（1 スタイル）の進め方
 
@@ -41,7 +42,7 @@
 
 骨格がレイアウトそのものに依存し、表皮だけでは成立しにくい順の目安（推論。まだゲラで比較していない）:
 
-1. **`minimalism`**: 余白と非対称グリッド（左寄せ・右の空き）が本体。カードを等寸で並べたままだと `cards` と同じ骨格に見えやすい。
+1. ~~`minimalism`~~（2 回目で実施）
 2. **`pixel`**: 固定セル・整数座標のグリッド、RPG のウィンドウとコマンド選択の画面構成。
 3. **`cyberpunk`**: HUD の非対称パネル配置・計器の帯。`synthwave` との骨格の差を出す。
 4. **`japandi`・`wabisabi`**: 既定スタイル（`japandi`）なので目に触れる機会が最も多い。非対称の余白・余白の比率が本体。
@@ -74,6 +75,18 @@
 
 - ファイルの書き換えに `sed` を使わない（`AGENTS.md` 1.5、`AGENTS.repo.md` 3 章）。コメント 1 語でも編集ツールで書く。
 - 報告は画像付きで。ユーザーは画面を見ないと判断できない。
+
+## 今回（ミニマリズム）で分かったこと（次の回で使う）
+
+- **骨格**: 章番号を左の索引段（`--mn-index: 6.25rem`）へ大きな細字で吊り下げ、`h2` を `grid-template-columns: 索引 1fr auto` にし、本文の直下の子に `margin-inline-start: 索引` を掛けて左端を 1 本にした。採用ラフは `RGH-162`（旧 `RGH-154` をボツ・置換）。
+- **番号札（`.exhibition-num-badge`）は背景色 `--vs-c1` を保つ必要がある**（TC-VISUAL-016 が全スタイルで `backgroundColor` を見る）。見た目を変えたいときは形（幅・高さ）を変える。ミニマリズムでは 24×2px の短い線にし、文字は `font-size: 0` で残した。
+- **カード面は章面と RGB で 2 以上違う必要がある**（TC-VISUAL-017 の `cardBgDiffers`）。箱を見せたくないスタイルは、ごく淡い色を `background-clip: content-box` で文字の後ろだけに敷く。最初のカードの `::after` の背景色は `--vs-c1`（`firstBand`）、手順の丸の文字は丸の背景と 3:1 以上。
+- **主役カードの題の色**: スタイル側で `.vs-point-title` に色を付けると主役（色面）の題も同じ色になって沈む。主役の題には `--vs-c-ink` を明示で戻す。
+- **続きのページの札（`.page-no-pill`）は `h2` の 3 番目の子**。`h2` を grid にするときは置き場所（列）を決めないと索引段に落ちる。
+- **ページの箱（`html[data-page-ratio]`）は全端末で同じ組みにする**（FR-VISUAL-019）。幅で切り替える `@media` は `html:not([data-page-ratio])` に限る（ゲラの幅 430 で気付いた）。
+- **撮影**: スタイルごとの既定の外観（`29e600a`）が入ったため、`tools/shot.cjs` はスタイル選択の後に外観を合わせるよう直した。高速モードとの比較は `tools/fast-mode-shot.cjs`、比較画像は `compare/minimalism.cjs`（3 列。`compare/make.cjs` の Bento 用 2 列を一般化）。
+- **テスト環境**: `/opt/pw-browsers` には本リポジトリの Playwright（headless shell v1255）がないため、`PLAYWRIGHT_BROWSERS_PATH=$PWD/work/pw-browsers npx playwright install chromium` が必要（撮影スクリプトは `CHROMIUM_PATH=/opt/pw-browsers/chromium` で動く）。`testCoverAndTables` 等は `dist/index.html` を使うので先に `npm run build:standalone`。
+- **Web 調査**: ユーザー指定の 12 件（URL は依頼文）。記事は Web 全般向けでスライドの数値はほぼない。数値で拾えたのは 4・8px 単位、ジャンプ率 2〜3 倍、要素間は端からの距離の約 1/2、無彩色＋1 色。`muuuuu.org` はサムネイル画像のみで読めない。
 
 ## 残っている課題
 
