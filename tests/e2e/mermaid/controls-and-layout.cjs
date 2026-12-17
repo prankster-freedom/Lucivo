@@ -190,7 +190,9 @@ async function testDiagramPanZoom(browser) {
     await selectScale(page, `#preview-scroll [data-action="scale-actual"][data-index="0"]`);
     await page.locator(vpSel(0)).scrollIntoViewIfNeeded();
     await page.waitForTimeout(100);
-    const c = await center(0);
+    // ノード直上は要素ドラッグ（FR-MERMAID-011）が優先されるため、背景余白をつかんでパンする
+    const vpBox0 = await page.locator(vpSel(0)).boundingBox();
+    const c = { x: vpBox0.x + vpBox0.width / 2, y: vpBox0.y + 8 };
     await page.mouse.move(c.x, c.y);
     const before = await vpState(0);
     await page.mouse.down();
@@ -1037,7 +1039,467 @@ async function testGitCommandGraphPlayer(browser) {
   await page.context().close();
 }
 
-// TC-VISUAL-026: 量子化レイアウト＆計算済みスタイル指紋（#337）
+// TC-MERMAID-075〜078: Mermaid 図の手動レイアウト調整・4図種対応・二層永続化・Visual/Expand/発表連携（FR-MERMAID-011）
+async function testMermaidManualLayout(browser) {
+  const srv = await startWebServer();
+  const page = await openApp(browser, { url: srv.url, viewport: { width: 1440, height: 960 } });
+  try {
+    const dragLocatorBy = async (locator, dx, dy) => {
+      await locator.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(80);
+      const box = await locator.boundingBox();
+      if (!box) throw new Error('drag target has no boundingBox');
+      const sx = box.x + box.width / 2;
+      const sy = box.y + box.height / 2;
+      await page.mouse.move(sx, sy);
+      await page.mouse.down();
+      await page.mouse.move(sx + dx, sy + dy, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(120);
+    };
+
+    const getNodeTranslate = (containerSel, nodeId) => page.evaluate(({ sel, id }) => {
+      const el = document.querySelector(`${sel} g.node[data-lucivo-node-id="${id}"]`);
+      if (!el) return null;
+      const m = /translate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+))?\s*\)/.exec(el.getAttribute('transform') || '');
+      return m ? { x: parseFloat(m[1]), y: parseFloat(m[2] || '0') } : null;
+    }, { sel: containerSel, id: nodeId });
+
+    const getFirstEdgeD = (containerSel) => page.evaluate((sel) => {
+      const p = document.querySelector(`${sel} path.flowchart-link, ${sel} path.transition, ${sel} path.relation`);
+      return p ? (p.getAttribute('d') || '') : '';
+    }, containerSel);
+
+    // --- TC-MERMAID-075: フローチャート＋サブグラフのノードドラッグ・クラスターグループドラッグ・リセット ---
+    const flowMd = [
+      '# Flowchart Manual Layout',
+      '',
+      '```mermaid',
+      'flowchart TD',
+      '  subgraph sg1[処理グループ]',
+      '    A[入力] --> B[変換]',
+      '  end',
+      '  B --> C[出力]',
+      '```'
+    ].join('\n');
+
+    await setDocument(page, flowMd);
+    await waitRendered(page);
+    await page.waitForFunction(() => Boolean(document.querySelector('#standard-doc-container g.node[data-lucivo-node-id="A"]')));
+
+    const barInitiallyHidden = await page.evaluate(() => {
+      const bar = document.querySelector('#standard-doc-container .lucivo-mermaid-layout-bar');
+      return Boolean(bar && bar.classList.contains('hidden'));
+    });
+
+    const beforeA = await getNodeTranslate('#standard-doc-container', 'A');
+    const beforeEdge = await getFirstEdgeD('#standard-doc-container');
+    await dragLocatorBy(page.locator('#standard-doc-container g.node[data-lucivo-node-id="A"]'), 90, 40);
+    const afterDragA = await getNodeTranslate('#standard-doc-container', 'A');
+    const afterEdge = await getFirstEdgeD('#standard-doc-container');
+
+    const barShownAfterDrag = await page.evaluate(() => {
+      const bar = document.querySelector('#standard-doc-container .lucivo-mermaid-layout-bar');
+      return Boolean(bar && !bar.classList.contains('hidden'));
+    });
+
+    // クラスター見出しドラッグで配下ノード A・B が同時に移動し、クラスター枠も追従する
+    const beforeGroup = await page.evaluate(() => {
+      const parseTr = id => {
+        const el = document.querySelector(`#standard-doc-container g.node[data-lucivo-node-id="${id}"]`);
+        const m = el && /translate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+))?\s*\)/.exec(el.getAttribute('transform') || '');
+        return m ? { x: parseFloat(m[1]), y: parseFloat(m[2] || '0') } : null;
+      };
+      const rect = document.querySelector('#standard-doc-container g.cluster > rect');
+      return {
+        A: parseTr('A'),
+        B: parseTr('B'),
+        rectX: rect ? parseFloat(rect.getAttribute('x') || '0') : null
+      };
+    });
+    await dragLocatorBy(page.locator('#standard-doc-container g.cluster .cluster-label').first(), 60, 0);
+    const afterGroup = await page.evaluate(() => {
+      const parseTr = id => {
+        const el = document.querySelector(`#standard-doc-container g.node[data-lucivo-node-id="${id}"]`);
+        const m = el && /translate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+))?\s*\)/.exec(el.getAttribute('transform') || '');
+        return m ? { x: parseFloat(m[1]), y: parseFloat(m[2] || '0') } : null;
+      };
+      const rect = document.querySelector('#standard-doc-container g.cluster > rect');
+      return {
+        A: parseTr('A'),
+        B: parseTr('B'),
+        rectX: rect ? parseFloat(rect.getAttribute('x') || '0') : null
+      };
+    });
+
+    // 矢印（エッジ）を直接ドラッグして経由点生成・経路変更・ハンドル表示を確認し、ダブルクリックで経由点削除できること
+    const edgeHitLoc = page.locator('#standard-doc-container path.lucivo-edge-hit').first();
+    const edgeBeforeDrag = await getFirstEdgeD('#standard-doc-container');
+    await dragLocatorBy(edgeHitLoc, 65, 20);
+    const edgeAfterDrag = await getFirstEdgeD('#standard-doc-container');
+    const handleCountAfterDrag = await page.locator('#standard-doc-container circle.lucivo-edge-handle').count();
+    await page.locator('#standard-doc-container circle.lucivo-edge-handle').first().dblclick();
+    await page.waitForTimeout(100);
+    const handleCountAfterDblClick = await page.locator('#standard-doc-container circle.lucivo-edge-handle').count();
+
+    // 配置リセットで初期座標へ復帰し操作バーが再び非表示になる
+    await page.click('#standard-doc-container [data-mermaid-layout-reset]');
+    await page.waitForTimeout(100);
+    const afterResetA = await getNodeTranslate('#standard-doc-container', 'A');
+    const barHiddenAfterReset = await page.evaluate(() => {
+      const bar = document.querySelector('#standard-doc-container .lucivo-mermaid-layout-bar');
+      return Boolean(bar && bar.classList.contains('hidden'));
+    });
+
+    const ok75 = Boolean(
+      barInitiallyHidden
+      && beforeA && afterDragA && Math.abs(afterDragA.x - beforeA.x) > 25
+      && beforeEdge !== afterEdge
+      && barShownAfterDrag
+      && beforeGroup.A && afterGroup.A && (afterGroup.A.x - beforeGroup.A.x) > 15
+      && beforeGroup.B && afterGroup.B && (afterGroup.B.x - beforeGroup.B.x) > 15
+      && beforeGroup.rectX !== null && afterGroup.rectX !== null && (afterGroup.rectX - beforeGroup.rectX) > 15
+      && edgeBeforeDrag !== edgeAfterDrag
+      && handleCountAfterDrag >= 1
+      && handleCountAfterDblClick === 0
+      && afterResetA && Math.abs(afterResetA.x - beforeA.x) <= 1.5 && Math.abs(afterResetA.y - beforeA.y) <= 1.5
+      && barHiddenAfterReset
+      && page.consoleErrors.length === 0
+    );
+    record('TC-MERMAID-075', ok75, JSON.stringify({
+      barInitiallyHidden, beforeA, afterDragA, edgeChanged: beforeEdge !== afterEdge,
+      barShownAfterDrag, beforeGroup, afterGroup,
+      edgeWaypointChanged: edgeBeforeDrag !== edgeAfterDrag,
+      handleCountAfterDrag, handleCountAfterDblClick,
+      afterResetA, barHiddenAfterReset,
+      errors: page.consoleErrors
+    }));
+
+    // --- TC-MERMAID-076: stateDiagram-v2 / classDiagram / erDiagram ドラッグ対応と sequenceDiagram 非ドラッグ保護 ---
+    const multiTypesMd = [
+      '# Multi Diagram Types',
+      '',
+      '```mermaid',
+      'stateDiagram-v2',
+      '  state Active {',
+      '    Idle --> Running',
+      '  }',
+      '  Running --> Done',
+      '```',
+      '',
+      '```mermaid',
+      'classDiagram',
+      '  class Animal {',
+      '    +String name',
+      '  }',
+      '  class Dog {',
+      '    +bark()',
+      '  }',
+      '  Animal <|-- Dog',
+      '```',
+      '',
+      '```mermaid',
+      'erDiagram',
+      '  CUSTOMER ||--o{ ORDER : places',
+      '```',
+      '',
+      '```mermaid',
+      'sequenceDiagram',
+      '  Alice->>Bob: Hello',
+      '```'
+    ].join('\n');
+
+    await setDocument(page, multiTypesMd);
+    await waitRendered(page);
+    await page.waitForFunction(() => document.querySelectorAll('#standard-doc-container [id^="diagram-frame-"] svg').length === 4);
+
+    // 0: stateDiagram-v2
+    const stateNodeSel = '#standard-doc-container #diagram-frame-0 g.node[data-lucivo-node-id="Idle"]';
+    const stateBefore = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'Idle');
+    await dragLocatorBy(page.locator(stateNodeSel), 70, 30);
+    const stateAfter = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'Idle');
+
+    // 1: classDiagram（直角 step の垂直端点制約が維持されることも検証）
+    await page.click('#standard-doc-container #diagram-frame-1 .edge-curve-btn[data-curve="step"]');
+    await page.waitForTimeout(100);
+    const classNodeSel = '#standard-doc-container #diagram-frame-1 g.node[data-lucivo-node-id="Dog"]';
+    const classBefore = await getNodeTranslate('#standard-doc-container #diagram-frame-1', 'Dog');
+    await dragLocatorBy(page.locator(classNodeSel), 80, 20);
+    const classAfter = await getNodeTranslate('#standard-doc-container #diagram-frame-1', 'Dog');
+    const classVerticalEndsOk = await page.evaluate(() => {
+      const p = document.querySelector('#standard-doc-container #diagram-frame-1 path.relation');
+      if (!p) return false;
+      const d = p.getAttribute('d') || '';
+      const nums = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+      if (nums.length < 6) return false;
+      const startVertical = Math.abs(nums[0] - nums[2]) < 1.5;
+      const endVertical = Math.abs(nums[nums.length - 4] - nums[nums.length - 2]) < 1.5;
+      return startVertical && endVertical;
+    });
+
+    // 2: erDiagram
+    const erNodeSel = '#standard-doc-container #diagram-frame-2 g.node[data-lucivo-node-id="ORDER"]';
+    const erBefore = await getNodeTranslate('#standard-doc-container #diagram-frame-2', 'ORDER');
+    await dragLocatorBy(page.locator(erNodeSel), 70, 30);
+    const erAfter = await getNodeTranslate('#standard-doc-container #diagram-frame-2', 'ORDER');
+
+    // 3: sequenceDiagram（非ドラッグ保護）
+    const seqState = await page.evaluate(() => {
+      const frame = document.querySelector('#standard-doc-container #diagram-frame-3');
+      if (!frame) return null;
+      return {
+        stampedNodes: frame.querySelectorAll('[data-lucivo-node-id]').length,
+        hasLayoutBar: Boolean(frame.querySelector('.lucivo-mermaid-layout-bar'))
+      };
+    });
+
+    const ok76 = Boolean(
+      stateBefore && stateAfter && Math.abs(stateAfter.x - stateBefore.x) > 15
+      && classBefore && classAfter && Math.abs(classAfter.x - classBefore.x) > 15
+      && classVerticalEndsOk
+      && erBefore && erAfter && Math.abs(erAfter.x - erBefore.x) > 15
+      && seqState && seqState.stampedNodes === 0 && !seqState.hasLayoutBar
+      && page.consoleErrors.length === 0
+    );
+    record('TC-MERMAID-076', ok76, JSON.stringify({
+      stateBefore, stateAfter, classBefore, classAfter, classVerticalEndsOk,
+      erBefore, erAfter, seqState, errors: page.consoleErrors
+    }));
+
+    // --- TC-MERMAID-077: インライン保存・部分適用・Markdown単位一括JSON保存（<base>.lucivo-layout.json）・自動復元＆明示layout=・不正フォールバック ---
+    const persistMd = [
+      '# Persist Test',
+      '',
+      '```mermaid',
+      'flowchart LR',
+      '  A[開始] --> B[終了]',
+      '```',
+      '',
+      '```mermaid',
+      'flowchart TD',
+      '  P[入力] --> Q[出力]',
+      '```'
+    ].join('\n');
+
+    await setDocument(page, persistMd);
+    await waitRendered(page);
+    await page.waitForFunction(() => Boolean(
+      document.querySelector('#standard-doc-container #diagram-frame-0 g.node[data-lucivo-node-id="A"]')
+      && document.querySelector('#standard-doc-container #diagram-frame-1 g.node[data-lucivo-node-id="P"]')
+    ));
+
+    const persistBeforeA = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'A');
+    await dragLocatorBy(page.locator('#standard-doc-container #diagram-frame-0 g.node[data-lucivo-node-id="A"]'), 90, 50);
+    const persistDraggedA = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'A');
+
+    await dragLocatorBy(page.locator('#standard-doc-container #diagram-frame-1 g.node[data-lucivo-node-id="P"]'), 70, 40);
+    const persistDraggedP = await getNodeTranslate('#standard-doc-container #diagram-frame-1', 'P');
+
+    // JSON ダウンロード検証（2図が 1 つの <base>.lucivo-layout.json にまとめて書き出されること）
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#standard-doc-container #diagram-frame-0 [data-mermaid-layout-export]')
+    ]);
+    const dlFilename = download.suggestedFilename();
+    const dlPath = await download.path();
+    const dlJson = dlPath ? JSON.parse(fs.readFileSync(dlPath, 'utf8')) : null;
+
+    // Markdown 反映（confirm を承認してエディタへ %% lucivo-layout: を書き戻し）
+    page.once('dialog', d => d.accept());
+    await page.click('#standard-doc-container #diagram-frame-0 [data-mermaid-layout-apply]');
+    await page.waitForFunction(() => {
+      const ed = document.getElementById('markdown-editor');
+      return Boolean(ed && ed.value.includes('%% lucivo-layout:'));
+    });
+    const updatedMdText = await page.evaluate(() => document.getElementById('markdown-editor').value);
+    await waitRendered(page);
+    const restoredAfterInlineA = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'A');
+
+    // ノード C を追加しても既存ノード A の手動座標が部分適用される
+    const addedNodeMd = updatedMdText.replace('  A[開始] --> B[終了]', '  A[開始] --> B[終了]\n  B --> C[追加]');
+    await setDocument(page, addedNodeMd);
+    await waitRendered(page);
+    const partialA = await getNodeTranslate('#standard-doc-container #diagram-frame-0', 'A');
+    const hasNewNodeC = await page.evaluate(() => Boolean(document.querySelector('#standard-doc-container #diagram-frame-0 g.node[data-lucivo-node-id="C"]')));
+
+    // フォルダ開きで (1) layout= 未指定の同名 architecture.lucivo-layout.json 自動一括復元
+    // (2) 明示 layout= 優先、(3) 不正 JSON 安全フォールバックをまとめて検証
+    const folderMd = [
+      '# Architecture Diagrams',
+      '',
+      '```mermaid',
+      'flowchart LR',
+      '  A[開始] --> B[終了]',
+      '```',
+      '',
+      '```mermaid id="sub-flow"',
+      'flowchart TD',
+      '  P[入力] --> Q[出力]',
+      '```',
+      '',
+      '```mermaid layout="layouts/broken.layout.json"',
+      'flowchart LR',
+      '  X[左] --> Y[右]',
+      '```'
+    ].join('\n');
+    const autoSidecarJson = JSON.stringify({
+      v: 1,
+      diagrams: {
+        'diagram-0': { v: 1, diagram: 'flowchart', nodes: { A: { x: 420, y: 180 } } },
+        'sub-flow': { v: 1, diagram: 'flowchart', nodes: { P: { x: 310, y: 140 } } }
+      }
+    });
+
+    await page.evaluate(({ mdText, sidecarJson }) => {
+      const makeFile = (name, text, type) => ({
+        kind: 'file',
+        name,
+        getFile: async () => new File([text], name, { type, lastModified: 1700000000000 })
+      });
+      const makeDir = (name, children) => ({
+        kind: 'directory',
+        name,
+        async *entries() { for (const c of children) yield [c.name, c]; },
+        async getDirectoryHandle(n) {
+          const c = children.find(x => x.name === n && x.kind === 'directory');
+          if (!c) throw new DOMException('', 'NotFoundError');
+          return c;
+        },
+        async getFileHandle(n) {
+          const c = children.find(x => x.name === n && x.kind === 'file');
+          if (!c) throw new DOMException('', 'NotFoundError');
+          return c;
+        },
+        async queryPermission() { return 'granted'; },
+        async requestPermission() { return 'granted'; }
+      });
+      window.__mermaidFolderRoot = makeDir('mermaid-project', [
+        makeFile('architecture.md', mdText, 'text/markdown'),
+        makeFile('architecture.lucivo-layout.json', sidecarJson, 'application/json'),
+        makeDir('layouts', [
+          makeFile('broken.layout.json', '{not valid json', 'application/json')
+        ])
+      ]);
+      window.showDirectoryPicker = async () => window.__mermaidFolderRoot;
+    }, { mdText: folderMd, sidecarJson: autoSidecarJson });
+
+    await page.click('#btn-file-menu');
+    await page.click('#menu-open-folder');
+    await page.waitForFunction(() => Boolean(document.querySelector('.folder-list-item[data-path="architecture.md"]')));
+    await page.click('.folder-list-item[data-path="architecture.md"]');
+    await page.waitForFunction(() => document.title.startsWith('architecture.md'));
+    await waitRendered(page);
+
+    // フォルダで開いた architecture.md 上で JSON 保存すると architecture.lucivo-layout.json が書き出されること
+    const [folderDl] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#standard-doc-container #diagram-frame-0 [data-mermaid-layout-export]')
+    ]);
+    const folderDlFilename = folderDl.suggestedFilename();
+
+    const externalState = await page.evaluate(() => {
+      const parseTr = (frameSel, id) => {
+        const el = document.querySelector(`${frameSel} g.node[data-lucivo-node-id="${id}"]`);
+        const m = el && /translate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+))?\s*\)/.exec(el.getAttribute('transform') || '');
+        return m ? { x: parseFloat(m[1]), y: parseFloat(m[2] || '0') } : null;
+      };
+      return {
+        frame0A: parseTr('#standard-doc-container #diagram-frame-0', 'A'),
+        frame0BarVisible: !document.querySelector('#standard-doc-container #diagram-frame-0 .lucivo-mermaid-layout-bar')?.classList.contains('hidden'),
+        frame1P: parseTr('#standard-doc-container #diagram-frame-1', 'P'),
+        frame1BarVisible: !document.querySelector('#standard-doc-container #diagram-frame-1 .lucivo-mermaid-layout-bar')?.classList.contains('hidden'),
+        frame2HasX: Boolean(document.querySelector('#standard-doc-container #diagram-frame-2 g.node[data-lucivo-node-id="X"]')),
+        frame2BarHidden: Boolean(document.querySelector('#standard-doc-container #diagram-frame-2 .lucivo-mermaid-layout-bar')?.classList.contains('hidden'))
+      };
+    });
+
+    const ok77 = Boolean(
+      persistBeforeA && persistDraggedA && Math.abs(persistDraggedA.x - persistBeforeA.x) > 20
+      && persistDraggedP
+      && dlFilename.endsWith('.lucivo-layout.json')
+      && dlJson && dlJson.v === 1 && dlJson.diagrams && dlJson.diagrams['diagram-0']?.nodes?.A && dlJson.diagrams['diagram-1']?.nodes?.P
+      && updatedMdText.includes('%% lucivo-layout:')
+      && restoredAfterInlineA && Math.abs(restoredAfterInlineA.x - persistDraggedA.x) <= 2
+      && partialA && Math.abs(partialA.x - persistDraggedA.x) <= 2 && hasNewNodeC
+      && folderDlFilename === 'architecture.lucivo-layout.json'
+      && externalState.frame0A && Math.abs(externalState.frame0A.x - 420) <= 2 && externalState.frame0BarVisible
+      && externalState.frame1P && Math.abs(externalState.frame1P.x - 310) <= 2 && externalState.frame1BarVisible
+      && externalState.frame2HasX && externalState.frame2BarHidden
+      && page.consoleErrors.length === 0
+    );
+    record('TC-MERMAID-077', ok77, JSON.stringify({
+      persistBeforeA, persistDraggedA, dlFilename, folderDlFilename,
+      dlKeys: dlJson?.diagrams ? Object.keys(dlJson.diagrams) : [],
+      restoredAfterInlineA, partialA, hasNewNodeC, externalState, errors: page.consoleErrors
+    }));
+
+    // --- TC-MERMAID-078: Visual モード（deco 装飾枠追従）・Expand モーダル双方向同期・発表中ドラッグ無効 ---
+    await setDocument(page, flowMd);
+    await setMode(page, { style: 'deco', appearance: 'light' });
+    await waitRendered(page);
+    await page.waitForFunction(() => Boolean(document.querySelector('#visual-stage-container g.node[data-lucivo-node-id="A"]')));
+
+    const decoBefore = await page.evaluate(() => {
+      const inner = document.querySelector('#visual-stage-container g.cluster rect.deco-inner-frame');
+      const outer = document.querySelector('#visual-stage-container g.cluster > rect');
+      return {
+        innerW: inner ? parseFloat(inner.getAttribute('width') || '0') : null,
+        outerW: outer ? parseFloat(outer.getAttribute('width') || '0') : null
+      };
+    });
+    await dragLocatorBy(page.locator('#visual-stage-container g.node[data-lucivo-node-id="A"]'), 120, 0);
+    const decoAfter = await page.evaluate(() => {
+      const inner = document.querySelector('#visual-stage-container g.cluster rect.deco-inner-frame');
+      const outer = document.querySelector('#visual-stage-container g.cluster > rect');
+      return {
+        innerW: inner ? parseFloat(inner.getAttribute('width') || '0') : null,
+        outerW: outer ? parseFloat(outer.getAttribute('width') || '0') : null
+      };
+    });
+
+    // Expand モーダルでドラッグすると背面カード側も同期する
+    await page.click('#visual-stage-container [data-action="zoom"]');
+    await page.waitForFunction(() => !document.getElementById('zoom-modal').classList.contains('hidden'));
+    await page.waitForSelector('#zoom-canvas g.node[data-lucivo-node-id="C"]');
+    const cardBeforeModalC = await getNodeTranslate('#visual-stage-container', 'C');
+    await dragLocatorBy(page.locator('#zoom-canvas g.node[data-lucivo-node-id="C"]'), 80, 40);
+    await page.click('#zoom-close-btn');
+    await page.waitForFunction(() => document.getElementById('zoom-modal').classList.contains('hidden'));
+    const cardAfterModalC = await getNodeTranslate('#visual-stage-container', 'C');
+
+    // 発表モード（#btn-stage-show）中はドラッグを無効化する
+    await page.click('#btn-stage-show');
+    await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show'));
+    const nodeCLoc = page.locator('#visual-stage-container g.node[data-lucivo-node-id="C"]');
+    if (!(await nodeCLoc.isVisible())) {
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(250);
+    }
+    const beforeShowC = await getNodeTranslate('#visual-stage-container', 'C');
+    await dragLocatorBy(nodeCLoc, 70, 0);
+    const afterShowC = await getNodeTranslate('#visual-stage-container', 'C');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'));
+
+    const decoSynced = decoBefore.innerW !== null && decoAfter.innerW !== null && decoAfter.outerW !== null
+      && Math.abs((decoAfter.outerW - decoAfter.innerW) - 10) <= 2;
+
+    const ok78 = Boolean(
+      decoSynced
+      && cardBeforeModalC && cardAfterModalC && Math.abs(cardAfterModalC.x - cardBeforeModalC.x) > 15
+      && beforeShowC && afterShowC
+      && Math.abs(afterShowC.x - beforeShowC.x) <= 0.5 && Math.abs(afterShowC.y - beforeShowC.y) <= 0.5
+      && page.consoleErrors.length === 0
+    );
+    record('TC-MERMAID-078', ok78, JSON.stringify({
+      decoBefore, decoAfter, decoSynced, cardBeforeModalC, cardAfterModalC,
+      beforeShowC, afterShowC, errors: page.consoleErrors
+    }));
+  } finally {
+    await page.context().close();
+    await srv.close();
+  }
+}
 
 module.exports = {
   testEdgeStyle,
@@ -1045,5 +1507,6 @@ module.exports = {
   testVisualStageQuality,
   testDiagramScaleModes,
   testGitGraphRendering,
-  testGitCommandGraphPlayer
+  testGitCommandGraphPlayer,
+  testMermaidManualLayout
 };

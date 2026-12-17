@@ -21,6 +21,10 @@ const {
   decodeJxlFileToDataUrl,
   decodeJxlBufferToPngDataUrl
 } = require('./jxl-decoder-host.cjs');
+const {
+  findMermaidBlockReplacement,
+  handleApplyDiagramLayoutMessage: handleApplyDiagramLayoutMessageCore
+} = require('./diagram-layout-host.cjs');
 
 const VIEW_TYPE = 'lucivo.preview';
 const CUSTOM_VIEW_TYPE = 'lucivo.customPreview';
@@ -312,6 +316,10 @@ class LucivoPreview {
       await handleDecodeJxlMessage(this.panel.webview, this.document, this.appRoot, message);
       return;
     }
+    if (message.type === 'applyDiagramLayout' && this.panel) {
+      await handleApplyDiagramLayoutMessage(this.panel.webview, this.document, message);
+      return;
+    }
     if (message.type === 'openLink' && typeof message.href === 'string' && this.document) {
       await openRelativeLink(this.document, message.href);
     }
@@ -380,6 +388,10 @@ class LucivoCustomEditorProvider {
       }
       if (message.type === 'decodeJxl') {
         await handleDecodeJxlMessage(webviewPanel.webview, document, this.appRoot, message);
+        return;
+      }
+      if (message.type === 'applyDiagramLayout') {
+        await handleApplyDiagramLayoutMessage(webviewPanel.webview, document, message);
         return;
       }
       if (message.type === 'openLink' && typeof message.href === 'string') {
@@ -568,6 +580,17 @@ function activate(context) {
   return { preview, customEditorProvider, stageZen, stylePackCache };
 }
 
+function handleApplyDiagramLayoutMessage(webview, document, message) {
+  return handleApplyDiagramLayoutMessageCore(webview, document, message, vscode);
+}
+
 function deactivate() {}
 
-module.exports = { activate, deactivate, VIEW_TYPE, CUSTOM_VIEW_TYPE };
+module.exports = {
+  activate,
+  deactivate,
+  VIEW_TYPE,
+  CUSTOM_VIEW_TYPE,
+  findMermaidBlockReplacement,
+  handleApplyDiagramLayoutMessage
+};

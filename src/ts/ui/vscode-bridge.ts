@@ -97,6 +97,16 @@ export async function requestVscodeClearStyleCache(): Promise<StyleCacheStatus |
   return status;
 }
 
+export async function requestVscodeApplyDiagramLayout(
+  originalCode: string,
+  nextCode: string
+): Promise<{ ok: boolean; reason?: string } | null> {
+  return sendBridgeRequest<{ ok: boolean; reason?: string }>(
+    { type: 'applyDiagramLayout', originalCode, nextCode },
+    10000
+  );
+}
+
 // 同じ文書の書き換えは、読んでいた位置を保ったまま描き直す。別の文書に替わったら先頭から表示する
 export function applyVscodeDocument(message: VscodeDocumentMessage): void {
   const text = String(message.text ?? '');
@@ -203,6 +213,17 @@ export function setupVscodeBridge(): void {
         if (resolver) {
           pendingCacheOps.delete(reqId);
           resolver(data);
+        }
+      }
+      return;
+    }
+    if (data.type === 'applyDiagramLayoutResult') {
+      const reqId = Number(data.requestId);
+      if (Number.isFinite(reqId)) {
+        const resolver = pendingCacheOps.get(reqId);
+        if (resolver) {
+          pendingCacheOps.delete(reqId);
+          resolver({ ok: Boolean(data.ok), reason: typeof data.reason === 'string' ? data.reason : undefined });
         }
       }
       return;

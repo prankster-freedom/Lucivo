@@ -297,7 +297,88 @@ const template = readTemplate();
       fs.rmSync(tmpOut, { recursive: true, force: true });
     }
 
-    console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031, TC-DELIVERY-035, TC-PDF2MD-015, TC-PDF2MD-016)');
+    // TC-MERMAID-079: VS Code 拡張ホスト側での Mermaid レイアウト安全書き戻し（FR-MERMAID-011, DD-MERMAID-106）
+    const {
+      findMermaidBlockReplacement,
+      handleApplyDiagramLayoutMessage
+    } = require('../vscode-extension/src/diagram-layout-host.cjs');
+
+    const sampleMd = [
+      '# Sample',
+      '',
+      '```mermaid',
+      'flowchart TD',
+      '  A --> B',
+      '```',
+      '',
+      '```mermaid',
+      'flowchart LR',
+      '  C --> D',
+      '```'
+    ].join('\n');
+
+    const nextBlock = 'flowchart TD\n  A --> B\n%% lucivo-layout: {"v":1,"nodes":{"A":{"x":10,"y":20}}}';
+    const found = findMermaidBlockReplacement(sampleMd, 'flowchart TD\n  A --> B', nextBlock);
+    assert.ok(found, '対象 Mermaid ブロックの範囲を特定できる');
+    const appliedMd = sampleMd.slice(0, found.startOffset) + found.replacementText + sampleMd.slice(found.endOffset);
+    assert.ok(appliedMd.includes('%% lucivo-layout:'), '対象ブロックへレイアウトコメントが挿入される');
+    assert.ok(appliedMd.includes('C --> D'), '他の Mermaid ブロックは維持される');
+
+    // WorkspaceEdit 適用と成功応答の検証
+    const posted = [];
+    const appliedEdits = [];
+    const mockVscode = {
+      Range: class Range {
+        constructor(start, end) { this.start = start; this.end = end; }
+      },
+      WorkspaceEdit: class WorkspaceEdit {
+        constructor() { this.ops = []; }
+        replace(uri, range, text) { this.ops.push({ uri, range, text }); }
+      },
+      workspace: {
+        async applyEdit(edit) {
+          appliedEdits.push(edit);
+          return true;
+        }
+      }
+    };
+    const mockDoc = {
+      uri: 'file:///demo.md',
+      getText: () => sampleMd,
+      positionAt: offset => ({ offset })
+    };
+    const mockWebview = {
+      postMessage: msg => posted.push(msg)
+    };
+
+    const okApply = await handleApplyDiagramLayoutMessage(
+      mockWebview,
+      mockDoc,
+      { requestId: 1, originalCode: 'flowchart TD\n  A --> B', nextCode: nextBlock },
+      mockVscode
+    );
+    assert.strictEqual(okApply, true);
+    assert.strictEqual(appliedEdits.length, 1);
+    assert.strictEqual(appliedEdits[0].ops[0].text, `${nextBlock}\n`);
+    assert.deepStrictEqual(posted[0], { type: 'applyDiagramLayoutResult', requestId: 1, ok: true });
+
+    // 該当ブロック不一致時は編集を行わず安全に失敗応答を返す
+    const ngApply = await handleApplyDiagramLayoutMessage(
+      mockWebview,
+      mockDoc,
+      { requestId: 2, originalCode: 'flowchart TD\n  MISSING --> Z', nextCode: 'flowchart TD\n  Z --> Z' },
+      mockVscode
+    );
+    assert.strictEqual(ngApply, false);
+    assert.strictEqual(appliedEdits.length, 1, '不一致時は WorkspaceEdit を発行しない');
+    assert.deepStrictEqual(posted[1], {
+      type: 'applyDiagramLayoutResult',
+      requestId: 2,
+      ok: false,
+      reason: 'block-not-found'
+    });
+
+    console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031, TC-DELIVERY-035, TC-PDF2MD-015, TC-PDF2MD-016, TC-MERMAID-079)');
   })().catch(err => {
     console.error(err);
     process.exit(1);

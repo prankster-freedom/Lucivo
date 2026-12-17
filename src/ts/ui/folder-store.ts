@@ -285,22 +285,19 @@ export function clearFolderImageUrls(): void {
 }
 
 /**
- * フォルダ開時に Structurizr 手動配置用の workspace.json（または layout= 指定パス）を読み込む（DD-STRUCTURIZR-022）。
- * リモート GitHub フォルダでは不要な 404 通信を避けるため layoutPath が明示された場合のみ取得する。
+ * フォルダ開時に現在の文書からの相対テキストファイル（外部レイアウト JSON 等）を安全に読み込む（DD-MERMAID-104）。
+ * パストラバーサル（フォルダ外脱出）は resolveFolderPath で拒否する。
  */
-export async function loadFolderWorkspaceJson(layoutPath?: string): Promise<string | undefined> {
+export async function loadFolderTextFile(relTarget: string): Promise<string | undefined> {
   const folder = runtime.openedFolder;
   const currentPath = runtime.currentFolderPath;
   if (!folder || currentPath === null || typeof folder.getFile !== 'function') {
     return undefined;
   }
-  const explicit = typeof layoutPath === 'string' && layoutPath.trim().length > 0;
-  if (folder.isRemote && !explicit) {
-    return undefined;
-  }
+  const trimmed = String(relTarget || '').trim();
+  if (!trimmed) return undefined;
   const baseDir = folderDirOf(currentPath);
-  const relTarget = explicit ? layoutPath!.trim() : 'workspace.json';
-  const resolved = resolveFolderPath(baseDir, relTarget);
+  const resolved = resolveFolderPath(baseDir, trimmed);
   if (!resolved) {
     return undefined;
   }
@@ -318,6 +315,37 @@ export async function loadFolderWorkspaceJson(layoutPath?: string): Promise<stri
     return undefined;
   }
   return undefined;
+}
+
+/**
+ * フォルダ開時に Structurizr 手動配置用の workspace.json（または layout= 指定パス）を読み込む（DD-STRUCTURIZR-022）。
+ * リモート GitHub フォルダでは不要な 404 通信を避けるため layoutPath が明示された場合のみ取得する。
+ */
+export async function loadFolderWorkspaceJson(layoutPath?: string): Promise<string | undefined> {
+  const folder = runtime.openedFolder;
+  if (!folder) return undefined;
+  const explicit = typeof layoutPath === 'string' && layoutPath.trim().length > 0;
+  if (folder.isRemote && !explicit) {
+    return undefined;
+  }
+  return loadFolderTextFile(explicit ? layoutPath!.trim() : 'workspace.json');
+}
+
+/**
+ * フォルダ開時に Mermaid 手動配置用の `<base>.lucivo-layout.json`（または明示 `layout=` パス）を読み込む（DD-MERMAID-104）。
+ * リモート GitHub フォルダでは不要な 404 通信を避けるため layoutPath が明示された場合のみ取得する。
+ */
+export async function loadFolderMermaidLayoutJson(
+  layoutPath: string | undefined,
+  defaultFileName: string
+): Promise<string | undefined> {
+  const folder = runtime.openedFolder;
+  if (!folder) return undefined;
+  const explicit = typeof layoutPath === 'string' && layoutPath.trim().length > 0;
+  if (folder.isRemote && !explicit) {
+    return undefined;
+  }
+  return loadFolderTextFile(explicit ? layoutPath!.trim() : defaultFileName);
 }
 
 /**
