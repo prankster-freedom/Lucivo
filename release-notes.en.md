@@ -2,6 +2,12 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.9.0 (2026-12-17)
+
+- feat(visual): Added nine new Visual Mode design styles (Glassmorphism, Bento Grid, Neumorphism, Cyberpunk, Cottagecore, Pixel Art, Minimalism, Japandi, and Wabi-Sabi) to expand the selection to 16 styles, and set Japandi as the default style
+- feat(visual): Redesigned the seven style-derived color tones as independent scene- and philosophy-inspired palettes (Coral Shallows, Celadon Folio, Poppy Mobile, Parchment & Sage, Vermilion Press, Afterglow Neon, and Gilded Navy) so you can pair any tone with any style
+- feat(diagram): Added manual layout adjustment for Mermaid diagrams (flowchart, stateDiagram-v2, classDiagram, and erDiagram), including node/cluster dragging, manual edge waypoint routing, and per-Markdown layout saving and automatic restoration
+
 ## 1.8.0 (2026-12-16)
 
 - feat(visual): Redesigned all 7 Visual Mode design styles (Pastel Shapes, Two-Tone Cards, Circles & Dots, Cream Chart, Swiss Grid, Neon Horizon, and Deco Gold) with dedicated visual motifs, refined headings, cards, steps, and diagram styling to give each style a distinct visual identity
