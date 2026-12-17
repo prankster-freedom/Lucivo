@@ -164,7 +164,7 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-japandi[data-style-pack="
   background-position: 0 100%;
   font-weight: 600;
 }
-@media (min-width: 768px) {
+@container (min-width: 40.01rem) {
   .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h2 {
     padding-right: 2.2rem;
   }

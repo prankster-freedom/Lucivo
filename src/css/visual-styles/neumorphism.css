@@ -101,7 +101,7 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-neumorphism[data-style-pa
 }
 
 /* ---------- 3. 見出し体系（凹 Inset 彫り込みウェル溝の中に浮かぶ凸 STAGE キー） ---------- */
-@media (min-width: 768px) {
+@container (min-width: 40.01rem) {
   .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab h2 {
     border-bottom: 0;
     padding: 0.7rem 1.1rem;
@@ -110,7 +110,7 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-neumorphism[data-style-pa
     box-shadow: var(--nm-inset);
   }
 }
-@media (max-width: 767px) {
+@container (max-width: 40rem) {
   .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab h2 {
     border-bottom: 0;
     padding-bottom: 0.85rem;

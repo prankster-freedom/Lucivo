@@ -141,7 +141,7 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-glassmorphism[data-style-
 }
 
 /* ---------- 3. 見出し体系（独立浮遊ガラスカプセルバー H2） ---------- */
-@media (min-width: 768px) {
+@container (min-width: 40.01rem) {
   .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab h2 {
     padding: 0.65rem 1.1rem;
     border-radius: 16px;
@@ -155,7 +155,7 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-glassmorphism[data-style-
     box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--gm-c1) 22%, rgba(15, 23, 42, 0.14));
   }
 }
-@media (max-width: 767px) {
+@container (max-width: 40rem) {
   .exhibition-wrap.vs-theme-glassmorphism[data-style-pack="glassmorphism"] .exhibition-slab h2 {
     border-bottom: 1px solid var(--gm-rim-mid);
     padding-bottom: 0.75rem;

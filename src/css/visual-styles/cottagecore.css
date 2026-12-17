@@ -120,7 +120,7 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-cottagecore[data-style-pa
   border-bottom: 1.5px dashed var(--cc-stitch);
   padding-bottom: 0.9rem;
 }
-@media (min-width: 768px) {
+@container (min-width: 40.01rem) {
   .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2 {
     padding-right: 2.2rem;
   }
