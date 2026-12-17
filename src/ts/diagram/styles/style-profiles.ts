@@ -605,6 +605,147 @@ interface ModernStyleNodeConfig {
   lightNodeFill?: string;
   darkClusterFill?: string;
   lightClusterFill?: string;
+  ornament?: 'glassmorphism' | 'bento' | 'neumorphism' | 'cyberpunk' | 'cottagecore' | 'pixel' | 'minimalism' | 'japandi' | 'wabisabi';
+}
+
+function decorateNodeOrnament(
+  g: Element,
+  rect: Element,
+  kind: NonNullable<ModernStyleNodeConfig['ornament']>,
+  stroke: string,
+  secondary: string,
+  isDark: boolean,
+  isFirstHighlighted: boolean
+): void {
+  const x = parseFloat(rect.getAttribute('x') || '0');
+  const y = parseFloat(rect.getAttribute('y') || '0');
+  const w = parseFloat(rect.getAttribute('width') || '0');
+  const h = parseFloat(rect.getAttribute('height') || '0');
+  if (w < 18 || h < 16) return;
+
+  if (kind === 'japandi' && !g.querySelector('line.jp-node-joinery')) {
+    const bar = createSvgElement('line', {
+      class: 'jp-node-joinery',
+      x1: String(x + 8),
+      y1: String(y + 3.5),
+      x2: String(x + w - 8),
+      y2: String(y + 3.5),
+      stroke: isFirstHighlighted ? 'rgba(255,255,255,0.65)' : secondary,
+      'stroke-width': '2',
+      'stroke-opacity': '0.78',
+      'pointer-events': 'none'
+    });
+    rect.insertAdjacentElement('afterend', bar);
+  } else if (kind === 'wabisabi' && !g.querySelector('path.ws-node-kintsugi')) {
+    const kintsugi = createSvgElement('path', {
+      class: 'ws-node-kintsugi',
+      d: `M${x + w - 16} ${y + 1.5} L${x + w - 9} ${y + 7} L${x + w - 1.5} ${y + 9}`,
+      fill: 'none',
+      stroke: isFirstHighlighted ? 'rgba(255,255,255,0.72)' : secondary,
+      'stroke-width': '1.5',
+      'stroke-linecap': 'round',
+      'stroke-opacity': '0.82',
+      'pointer-events': 'none'
+    });
+    rect.insertAdjacentElement('afterend', kintsugi);
+  } else if (kind === 'minimalism' && !g.querySelector('line.mn-node-index')) {
+    const rule = createSvgElement('line', {
+      class: 'mn-node-index',
+      x1: String(x + 1),
+      y1: String(y + 3),
+      x2: String(x + Math.min(20, w - 4)),
+      y2: String(y + 3),
+      stroke,
+      'stroke-width': '2.2',
+      'pointer-events': 'none'
+    });
+    rect.insertAdjacentElement('afterend', rule);
+  } else if (kind === 'glassmorphism' && !g.querySelector('line.gm-node-specular')) {
+    const spec = createSvgElement('line', {
+      class: 'gm-node-specular',
+      x1: String(x + 9),
+      y1: String(y + 2.5),
+      x2: String(x + w - 9),
+      y2: String(y + 2.5),
+      stroke: '#FFFFFF',
+      'stroke-width': '1.6',
+      'stroke-linecap': 'round',
+      'stroke-opacity': isDark ? '0.52' : '0.9',
+      'pointer-events': 'none'
+    });
+    rect.insertAdjacentElement('afterend', spec);
+  } else if (kind === 'bento' && !g.querySelector('rect.bento-node-chip')) {
+    const chip = createSvgElement('rect', {
+      class: 'bento-node-chip',
+      x: String(x + 7),
+      y: String(y + 4.5),
+      width: '14',
+      height: '3.5',
+      rx: '1.75',
+      ry: '1.75',
+      fill: isFirstHighlighted ? 'rgba(255,255,255,0.78)' : stroke,
+      'fill-opacity': '0.88',
+      'pointer-events': 'none'
+    });
+    rect.insertAdjacentElement('afterend', chip);
+  } else if (kind === 'neumorphism' && !g.querySelector('rect.nm-node-bevel')) {
+    const bevel = createSvgElement('rect', {
+      class: 'nm-node-bevel',
+      x: String(x + 2.5),
+      y: String(y + 2.5),
+      width: String(w - 5),
+      height: String(h - 5),
+      rx: '13',
+      ry: '13',
+      fill: 'none',
+      stroke: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.82)',
+      'stroke-width': '1.2',
+      'pointer-events': 'none'
+    });
+    rect.insertAdjacentElement('afterend', bevel);
+  } else if (kind === 'cyberpunk' && !g.querySelector('path.cp-node-hud')) {
+    const br = createSvgElement('path', {
+      class: 'cp-node-hud',
+      d: `M${x + 3} ${y + 10} V${y + 3} H${x + 11} M${x + w - 11} ${y + h - 3} H${x + w - 3} V${y + h - 10}`,
+      fill: 'none',
+      stroke: isFirstHighlighted ? '#FFFFFF' : secondary,
+      'stroke-width': '1.8',
+      'pointer-events': 'none'
+    });
+    rect.insertAdjacentElement('afterend', br);
+  } else if (kind === 'cottagecore' && !g.querySelector('rect.cc-node-stitch')) {
+    const stitch = createSvgElement('rect', {
+      class: 'cc-node-stitch',
+      x: String(x + 3.5),
+      y: String(y + 3.5),
+      width: String(w - 7),
+      height: String(h - 7),
+      rx: '10',
+      ry: '10',
+      fill: 'none',
+      stroke: isFirstHighlighted ? 'rgba(255,255,255,0.68)' : stroke,
+      'stroke-width': '1',
+      'stroke-dasharray': '3 2.5',
+      'stroke-opacity': '0.72',
+      'pointer-events': 'none'
+    });
+    rect.insertAdjacentElement('afterend', stitch);
+  } else if (kind === 'pixel' && !g.querySelector('rect.px-node-shadow')) {
+    // SVG filter を使わない整数ピクセル・ハードオフセット影（NO_SHADOW_STYLES 契約維持）
+    const hardShadow = createSvgElement('rect', {
+      class: 'px-node-shadow',
+      x: String(x + 3.5),
+      y: String(y + 3.5),
+      width: String(w),
+      height: String(h),
+      rx: '0',
+      ry: '0',
+      fill: isDark ? '#07070D' : '#2B2B2B',
+      'fill-opacity': isDark ? '0.85' : '0.78',
+      'pointer-events': 'none'
+    });
+    rect.insertAdjacentElement('beforebegin', hardShadow);
+  }
 }
 
 function decorateVisualModernProfile(svg, uid, cfg: ModernStyleNodeConfig) {
@@ -625,6 +766,35 @@ function decorateVisualModernProfile(svg, uid, cfg: ModernStyleNodeConfig) {
       outerRect.style.setProperty('stroke', secondary, 'important');
       outerRect.style.setProperty('stroke-width', cfg.strokeWidth, 'important');
       if (cfg.clusterDash) outerRect.style.setProperty('stroke-dasharray', cfg.clusterDash, 'important');
+
+      const cx = parseFloat(outerRect.getAttribute('x') || '0');
+      const cy = parseFloat(outerRect.getAttribute('y') || '0');
+      const cw = parseFloat(outerRect.getAttribute('width') || '0');
+      const ch = parseFloat(outerRect.getAttribute('height') || '0');
+      if (cfg.ornament === 'japandi' && cw > 24 && !cluster.querySelector('line.jp-cluster-kamoi')) {
+        const kamoi = createSvgElement('line', {
+          class: 'jp-cluster-kamoi',
+          x1: String(cx + 10),
+          y1: String(cy + 4),
+          x2: String(cx + cw - 10),
+          y2: String(cy + 4),
+          stroke: secondary,
+          'stroke-width': '2',
+          'stroke-opacity': '0.65',
+          'pointer-events': 'none'
+        });
+        outerRect.insertAdjacentElement('afterend', kamoi);
+      } else if (cfg.ornament === 'cyberpunk' && cw > 24 && ch > 24 && !cluster.querySelector('path.cp-cluster-hud')) {
+        const hud = createSvgElement('path', {
+          class: 'cp-cluster-hud',
+          d: `M${cx + 4} ${cy + 14} V${cy + 4} H${cx + 14} M${cx + cw - 14} ${cy + ch - 4} H${cx + cw - 4} V${cy + ch - 14}`,
+          fill: 'none',
+          stroke: primary,
+          'stroke-width': '2',
+          'pointer-events': 'none'
+        });
+        outerRect.insertAdjacentElement('afterend', hud);
+      }
     }
   });
 
@@ -632,12 +802,19 @@ function decorateVisualModernProfile(svg, uid, cfg: ModernStyleNodeConfig) {
   const weight = VISUAL_NODE_LABEL_WEIGHT[cfg.styleId] || 600;
   eachVisualNode(svg, (g, _shape, idx) => {
     const stroke = palette[idx % palette.length];
-    if (cfg.highlightFirst && idx === 0) {
+    const isFirstHighlighted = Boolean(cfg.highlightFirst && idx === 0);
+    if (isFirstHighlighted) {
       paintNodeShapes(g, primary, stroke, cfg.strokeWidth, cfg.rx);
       paintNodeLabels(g, firstText, weight);
     } else {
       paintNodeShapes(g, cardBg, stroke, cfg.strokeWidth, cfg.rx);
       paintNodeLabels(g, cardText, weight);
+    }
+    if (cfg.ornament) {
+      const rect = g.querySelector('rect.basic, rect.label-container') || g.querySelector('rect');
+      if (rect && !rect.closest('foreignObject')) {
+        decorateNodeOrnament(g, rect, cfg.ornament, stroke, secondary, isDark, isFirstHighlighted);
+      }
     }
     if (cfg.shadow) shadowNodes.add(g);
   });
@@ -645,7 +822,10 @@ function decorateVisualModernProfile(svg, uid, cfg: ModernStyleNodeConfig) {
     applyGroupedNodeShadow(svg, shadowNodes, `url(#vis-card-shadow-${uid})`);
   }
   const edgeColor = isDark ? getDiagramSpec(true).edgeStroke : secondary;
-  paintEdges(svg, edgeColor, '1.75px', { 'stroke-dasharray': 'none' });
+  const edgeAttrs = cfg.ornament === 'pixel' || cfg.ornament === 'cyberpunk' || cfg.ornament === 'minimalism'
+    ? { 'stroke-dasharray': 'none', 'stroke-linecap': 'square' }
+    : { 'stroke-dasharray': 'none' };
+  paintEdges(svg, edgeColor, cfg.ornament === 'minimalism' ? '1.35px' : cfg.ornament === 'pixel' ? '2.25px' : '1.75px', edgeAttrs);
 }
 
 export function decorateVisualGlassmorphism(svg, uid) {
@@ -658,7 +838,8 @@ export function decorateVisualGlassmorphism(svg, uid) {
     lightNodeFill: '#F8FAFF',
     darkNodeFill: '#1B2242',
     lightClusterFill: 'rgba(255, 255, 255, 0.58)',
-    darkClusterFill: 'rgba(23, 28, 54, 0.62)'
+    darkClusterFill: 'rgba(23, 28, 54, 0.62)',
+    ornament: 'glassmorphism'
   });
 }
 
@@ -666,14 +847,15 @@ export function decorateVisualBento(svg, uid) {
   decorateVisualModernProfile(svg, uid, {
     styleId: 'bento',
     rx: '14',
-    strokeWidth: '1.5px',
+    strokeWidth: '1.65px',
     clusterRx: '18',
     shadow: false,
     highlightFirst: true,
     lightNodeFill: '#FFFFFF',
     darkNodeFill: '#1E1E24',
     lightClusterFill: '#F5F5F7',
-    darkClusterFill: '#16161A'
+    darkClusterFill: '#16161A',
+    ornament: 'bento'
   });
 }
 
@@ -681,13 +863,14 @@ export function decorateVisualNeumorphism(svg, uid) {
   decorateVisualModernProfile(svg, uid, {
     styleId: 'neumorphism',
     rx: '16',
-    strokeWidth: '1.5px',
+    strokeWidth: '1.4px',
     clusterRx: '20',
     shadow: true,
     lightNodeFill: '#E0E5EC',
     darkNodeFill: '#23272F',
     lightClusterFill: '#E6EAF0',
-    darkClusterFill: '#1E222A'
+    darkClusterFill: '#1E222A',
+    ornament: 'neumorphism'
   });
 }
 
@@ -697,12 +880,14 @@ export function decorateVisualCyberpunk(svg, uid) {
     rx: '0',
     strokeWidth: '2.25px',
     clusterRx: '0',
+    clusterDash: '10 4',
     shadow: false,
     highlightFirst: true,
     lightNodeFill: '#F5FBFC',
     darkNodeFill: '#0E1529',
     lightClusterFill: 'rgba(237, 247, 250, 0.84)',
-    darkClusterFill: 'rgba(10, 16, 32, 0.82)'
+    darkClusterFill: 'rgba(10, 16, 32, 0.82)',
+    ornament: 'cyberpunk'
   });
 }
 
@@ -717,7 +902,8 @@ export function decorateVisualCottagecore(svg, uid) {
     lightNodeFill: '#FFFDF7',
     darkNodeFill: '#29241C',
     lightClusterFill: '#FBF6EA',
-    darkClusterFill: 'rgba(37, 33, 26, 0.72)'
+    darkClusterFill: 'rgba(37, 33, 26, 0.72)',
+    ornament: 'cottagecore'
   });
 }
 
@@ -727,56 +913,62 @@ export function decorateVisualPixel(svg, uid) {
     rx: '0',
     strokeWidth: '2.5px',
     clusterRx: '0',
+    clusterDash: '4 4',
     shadow: false,
     highlightFirst: true,
     lightNodeFill: '#FFFFFF',
     darkNodeFill: '#1C1C2A',
     lightClusterFill: '#F7F4E8',
-    darkClusterFill: '#151520'
+    darkClusterFill: '#151520',
+    ornament: 'pixel'
   });
 }
 
 export function decorateVisualMinimalism(svg, uid) {
   decorateVisualModernProfile(svg, uid, {
     styleId: 'minimalism',
-    rx: '2',
-    strokeWidth: '1.25px',
-    clusterRx: '4',
+    rx: '0',
+    strokeWidth: '1.15px',
+    clusterRx: '0',
     shadow: false,
     lightNodeFill: '#FFFFFF',
     darkNodeFill: '#141417',
     lightClusterFill: '#FAFAFA',
-    darkClusterFill: '#101012'
+    darkClusterFill: '#101012',
+    ornament: 'minimalism'
   });
 }
 
 export function decorateVisualJapandi(svg, uid) {
   decorateVisualModernProfile(svg, uid, {
     styleId: 'japandi',
-    rx: '8',
+    rx: '6',
     strokeWidth: '1.5px',
-    clusterRx: '12',
+    clusterRx: '8',
     shadow: false,
     highlightFirst: true,
     lightNodeFill: '#FCFBF8',
     darkNodeFill: '#24231E',
     lightClusterFill: '#F6F3EC',
-    darkClusterFill: 'rgba(34, 33, 29, 0.76)'
+    darkClusterFill: 'rgba(34, 33, 29, 0.76)',
+    ornament: 'japandi'
   });
 }
 
 export function decorateVisualWabisabi(svg, uid) {
   decorateVisualModernProfile(svg, uid, {
     styleId: 'wabisabi',
-    rx: '6',
+    rx: '8',
     strokeWidth: '1.5px',
-    clusterRx: '8',
+    clusterRx: '10',
+    clusterDash: '10 4 3 4',
     shadow: false,
     highlightFirst: true,
     lightNodeFill: '#FAF7F1',
     darkNodeFill: '#221F1B',
     lightClusterFill: '#F4EFE6',
-    darkClusterFill: 'rgba(33, 30, 26, 0.76)'
+    darkClusterFill: 'rgba(33, 30, 26, 0.76)',
+    ornament: 'wabisabi'
   });
 }
 
@@ -810,12 +1002,12 @@ export function decorateVisualSequence(svg, styleMode, visualSpec, uid) {
       rect.style.setProperty('stroke', '#FFFFFF', 'important');
       rect.style.setProperty('stroke-width', '2px', 'important');
     } else if (styleMode === 'swiss' || styleMode === 'pixel' || styleMode === 'minimalism') {
-      rect.setAttribute('rx', styleMode === 'minimalism' ? '2' : '0');
-      rect.setAttribute('ry', styleMode === 'minimalism' ? '2' : '0');
+      rect.setAttribute('rx', '0');
+      rect.setAttribute('ry', '0');
       rect.removeAttribute('filter');
       rect.style.setProperty('fill', '#FFFFFF', 'important');
       rect.style.setProperty('stroke', visualSpec.nodeStroke, 'important');
-      rect.style.setProperty('stroke-width', styleMode === 'minimalism' ? '1.25px' : '2px', 'important');
+      rect.style.setProperty('stroke-width', styleMode === 'minimalism' ? '1.15px' : styleMode === 'pixel' ? '2.5px' : '2px', 'important');
     } else if (styleMode === 'synthwave' || styleMode === 'cyberpunk') {
       rect.setAttribute('rx', styleMode === 'cyberpunk' ? '0' : '6');
       rect.setAttribute('ry', styleMode === 'cyberpunk' ? '0' : '6');
@@ -828,6 +1020,21 @@ export function decorateVisualSequence(svg, styleMode, visualSpec, uid) {
       rect.style.setProperty('fill', '#FFFDF6', 'important');
       rect.style.setProperty('stroke', '#B08D3C', 'important');
       rect.style.setProperty('stroke-width', '1.75px', 'important');
+    } else if (styleMode === 'cottagecore') {
+      rect.setAttribute('rx', '14');
+      rect.setAttribute('ry', '14');
+      rect.style.setProperty('fill', visualSpec.nodeBg || '#FFFDF7', 'important');
+      rect.style.setProperty('stroke', visualSpec.nodeStroke, 'important');
+      rect.style.setProperty('stroke-width', '1.75px', 'important');
+      rect.style.setProperty('stroke-dasharray', '4 2.5', 'important');
+    } else if (styleMode === 'japandi' || styleMode === 'wabisabi' || styleMode === 'bento') {
+      const rx = styleMode === 'bento' ? '12' : styleMode === 'wabisabi' ? '8' : '6';
+      rect.setAttribute('rx', rx);
+      rect.setAttribute('ry', rx);
+      rect.removeAttribute('filter');
+      rect.style.setProperty('fill', visualSpec.nodeBg || '#FFFFFF', 'important');
+      rect.style.setProperty('stroke', visualSpec.nodeStroke, 'important');
+      rect.style.setProperty('stroke-width', '1.6px', 'important');
     } else {
       rect.style.setProperty('fill', visualSpec.nodeBg || '#FFFFFF', 'important');
       rect.style.setProperty('stroke', visualSpec.nodeStroke, 'important');

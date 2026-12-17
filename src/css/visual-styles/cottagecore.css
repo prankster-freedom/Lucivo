@@ -1,101 +1,290 @@
 /* ==========================================================================
  * Visual Design Style Pack: cottagecore (コテージコア / Cottagecore)
- * クリーム＆リネン紙の温もり、優しいギンガムチェック帯、押し花・ハーブのボタニカル装飾、
- * 手書きのレシピカードのような素朴な二重枠で牧歌的な心地よさを表現する。
+ * 田園の手仕事・植物標本帳・手作りレシピカードの温もりを表現するスタイル。
+ * 手織りギンガム・リネン JXL 地、内側ミシン目刺繍ステッチ枠（dashed outline）、
+ * 右端燕尾 V 字カットのしおりリボンバッジ、中央マスキングテープ帯、封蝋メダルステップで
+ * 都会的文芸誌の editorial とは異なる牧歌的クラフト骨格を構成する（DTP-003, RGH-159, AST-155）。
  * ========================================================================== */
 
 .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] {
   --vs-style-pack-loaded: 1;
   --cc-sage: var(--vs-c1);
-  --cc-terra: var(--vs-c2);
+  --cc-terracotta: var(--vs-c2);
   --cc-butter: var(--vs-c3);
-  --cc-border: color-mix(in oklab, var(--vs-c2) 26%, var(--vs-card-border));
-  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 20V9' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M12 14C7.5 14 4.5 11.2 4.5 7C8.8 7 12 10 12 14Z' fill='black' fill-opacity='0.78'/%3E%3Cpath d='M12 11.5C16.2 11.5 19.5 8.8 19.5 4.8C15.2 4.8 12 7.5 12 11.5Z' fill='black' fill-opacity='0.62'/%3E%3C/svg%3E");
+  --cc-lavender: var(--vs-c4);
+  --cc-border: color-mix(in oklab, var(--cc-terracotta) 34%, var(--vs-card-border));
+  --cc-stitch: color-mix(in oklab, var(--cc-sage) 52%, var(--vs-card-border));
+  --cc-linen: color-mix(in oklab, var(--cc-butter) 8%, var(--vs-card-bg));
+  --cc-serif: var(--vs-heading-font, 'Noto Serif JP', Georgia, serif);
+
+  --cc-jxl-backdrop: var(--vs-jxl-cottagecore-backdrop, none);
+  --cc-jxl-surface: var(--vs-jxl-cottagecore-surface, none);
+
+  /* Cottagecore 専用単色マスク SVG 7 種（public/assets/styles/cottagecore/*.svg と同一ベクター） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Ccircle cx='16' cy='16' r='3.2' fill='black'/%3E%3Cellipse cx='16' cy='7.5' rx='3' ry='4.8' fill='black' fill-opacity='0.72'/%3E%3Cellipse cx='16' cy='24.5' rx='3' ry='4.8' fill='black' fill-opacity='0.72'/%3E%3Cellipse cx='7.5' cy='16' rx='4.8' ry='3' fill='black' fill-opacity='0.72'/%3E%3Cellipse cx='24.5' cy='16' rx='4.8' ry='3' fill='black' fill-opacity='0.72'/%3E%3Cellipse cx='10' cy='10' rx='2.6' ry='4.2' transform='rotate(-45 10 10)' fill='black' fill-opacity='0.45'/%3E%3Cellipse cx='22' cy='22' rx='2.6' ry='4.2' transform='rotate(-45 22 22)' fill='black' fill-opacity='0.45'/%3E%3Cellipse cx='22' cy='10' rx='2.6' ry='4.2' transform='rotate(45 22 10)' fill='black' fill-opacity='0.45'/%3E%3Cellipse cx='10' cy='22' rx='2.6' ry='4.2' transform='rotate(45 10 22)' fill='black' fill-opacity='0.45'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M14 8C32 6 52 18 56 48' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Cellipse cx='26' cy='11' rx='4.5' ry='2.2' transform='rotate(-18 26 11)' fill='black' fill-opacity='0.65'/%3E%3Cellipse cx='38' cy='15' rx='4.5' ry='2.2' transform='rotate(15 38 15)' fill='black' fill-opacity='0.75'/%3E%3Cellipse cx='48' cy='25' rx='4.5' ry='2.2' transform='rotate(45 48 25)' fill='black' fill-opacity='0.65'/%3E%3Cellipse cx='53' cy='38' rx='4.2' ry='2' transform='rotate(72 53 38)' fill='black' fill-opacity='0.55'/%3E%3Ccircle cx='44' cy='10' r='2.2' fill='black'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 21V10' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M12 13C7 13 4 9.5 4 5.5C8 5.5 12 8.2 12 13Z' fill='black' fill-opacity='0.82'/%3E%3Cpath d='M12 11C16.5 11 19.5 8 19.5 4.2C15.5 4.2 12 6.8 12 11Z' fill='black' fill-opacity='0.6'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Cpath d='M10 30C12 18 20 10 27 10C25 18 22 22 22 28A5 5 0 1 1 10 30Z' fill='black' fill-opacity='0.74'/%3E%3Cpath d='M34 30C36 18 44 10 51 10C49 18 46 22 46 28A5 5 0 1 1 34 30Z' fill='black' fill-opacity='0.74'/%3E%3Ccircle cx='29' cy='8' r='2' fill='black'/%3E%3Ccircle cx='53' cy='8' r='2' fill='black'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Cpath d='M4 7C12 4 20 10 28 7M36 7C44 10 52 4 60 7' stroke='black' stroke-width='1.4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='7' r='2.8' fill='black'/%3E%3Cellipse cx='22' cy='5.2' rx='2.8' ry='1.4' transform='rotate(-20 22 5.2)' fill='black' fill-opacity='0.7'/%3E%3Cellipse cx='42' cy='5.2' rx='2.8' ry='1.4' transform='rotate(20 42 5.2)' fill='black' fill-opacity='0.7'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3 8H12.5M8 3.5L13 8L8 12.5' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cellipse cx='5.5' cy='5.5' rx='2.2' ry='1.1' transform='rotate(30 5.5 5.5)' fill='black' fill-opacity='0.75'/%3E%3Cellipse cx='5.5' cy='10.5' rx='2.2' ry='1.1' transform='rotate(-30 5.5 10.5)' fill='black' fill-opacity='0.75'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='0' y='0' width='12' height='12' fill='black' fill-opacity='0.22'/%3E%3Crect x='12' y='0' width='12' height='12' fill='black' fill-opacity='0.1'/%3E%3Crect x='0' y='12' width='12' height='12' fill='black' fill-opacity='0.1'/%3E%3C/svg%3E");
 }
 
-/* ---------- 1. 表紙（リネン地＋優しいギンガム帯＋素朴な枠） ---------- */
+/* ---------- 1. 表紙（ギンガム織り JXL 地＋内側刺繍ステッチ破線枠＋花弁4色チップ） ---------- */
 .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-hero.vs-cover {
   border-radius: 22px;
-  border: 2px solid var(--cc-border);
-  box-shadow: 0 10px 26px rgba(92, 74, 48, 0.08), inset 0 0 0 5px var(--vs-slab-bg), inset 0 0 0 6px color-mix(in oklab, var(--cc-sage) 32%, transparent);
-  background:
-    linear-gradient(90deg, color-mix(in oklab, var(--cc-sage) 7%, transparent) 50%, transparent 50%) 0 0 / 24px 12px repeat-x,
-    var(--vs-slab-bg);
+  border: 1.5px solid var(--cc-border);
+  outline: 1.5px dashed var(--cc-stitch);
+  outline-offset: -9px;
+  box-shadow: 0 12px 28px -12px rgba(74, 58, 40, 0.14);
+  background-image:
+    linear-gradient(180deg, color-mix(in oklab, var(--vs-slab-bg) 74%, transparent), color-mix(in oklab, var(--vs-slab-bg) 78%, transparent)),
+    var(--cc-jxl-backdrop),
+    radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--cc-butter) 16%, transparent), transparent 72%);
+  background-size: 100% 100%, 160px 160px, 100% 100%;
+  background-color: var(--vs-slab-bg);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .vs-cover-texture {
+  opacity: 0.11;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-hero-emblem {
+  width: 38px;
+  height: 38px;
+}
+/* 4色バー: リーフ（花弁・ハーブ葉）シェイプ 4 連 */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .four-color-bar {
+  gap: 7px;
 }
 .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .four-color-bar span {
-  border-radius: 999px;
-  height: 6px;
+  width: 20px;
+  height: 9px;
+  border-radius: 10px 2px 10px 2px;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .vs-cover-title::after {
+  content: "";
+  display: block;
+  width: 92px;
+  height: 14px;
+  margin: 0.7rem auto 0;
+  background-color: var(--cc-sage);
+  opacity: 0.78;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / contain;
+  mask: var(--motif-quote-flourish) no-repeat center / contain;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .vs-cover-spec-pill {
+  border-radius: 9999px;
+  border: 1px dashed var(--cc-stitch);
+  background: var(--cc-linen);
+  font-family: var(--cc-serif);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .vs-cover-agenda {
+  border-top: 1.5px dashed var(--cc-stitch);
 }
 .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .vs-cover-agenda-item {
-  border-radius: 12px;
+  border-radius: 14px;
+  background: var(--cc-linen);
   border: 1px dashed var(--cc-border);
-  background: color-mix(in oklab, var(--cc-butter) 12%, var(--vs-card-bg));
 }
 
-/* ---------- 2. 章スラブ（レシピカード風の二重縁取り） ---------- */
-.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab {
-  border-radius: 22px;
+/* ---------- 2. 章スラブ（コールドプレス水彩紙 JXL＋内側ミシン目ステッチ額装） ---------- */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"]:not(.is-single-page) > .exhibition-slab {
+  border-radius: 20px;
   border: 1.5px solid var(--cc-border);
-  box-shadow: 0 8px 24px rgba(92, 74, 48, 0.07);
-  background-image: var(--paper-grain-light);
+  outline: 1.5px dashed color-mix(in oklab, var(--cc-stitch) 65%, transparent);
+  outline-offset: -8px;
+  box-shadow: 0 10px 26px -12px rgba(74, 58, 40, 0.12);
 }
-body[data-appearance="dark"] .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab {
-  background-image: var(--paper-grain-dark);
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] > .exhibition-slab {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--vs-slab-bg) 82%, transparent), color-mix(in oklab, var(--vs-slab-bg) 82%, transparent)),
+    var(--cc-jxl-surface),
+    var(--paper-grain-light);
+  background-size: 100% 100%, 128px 128px, 160px 160px;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] > .exhibition-slab {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--vs-slab-bg) 86%, transparent), color-mix(in oklab, var(--vs-slab-bg) 86%, transparent)),
+    var(--cc-jxl-surface),
+    var(--paper-grain-dark);
+  background-size: 100% 100%, 128px 128px, 160px 160px;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+  font-family: var(--cc-serif);
+  font-style: italic;
+  opacity: 0.055;
 }
 
-/* ---------- 3. 見出し（セージ色の押し花モチーフ＋優しい点線） ---------- */
+/* ---------- 3. 見出し体系（右端燕尾V字カットしおりリボンバッジ＋ボタニカル蔓下線） ---------- */
 .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2 {
   position: relative;
-  border-bottom: 1.5px dashed color-mix(in oklab, var(--cc-sage) 48%, var(--cc-border));
+  border-bottom: 1.5px dashed var(--cc-stitch);
   padding-bottom: 0.9rem;
 }
-.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2 .exhibition-num-badge {
-  border-radius: 999px;
-  background: var(--cc-sage);
-  color: #FFFFFF;
+@media (min-width: 768px) {
+  .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2 {
+    padding-right: 2.2rem;
+  }
+  .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2::after {
+    content: "";
+    position: absolute;
+    right: 0.35rem;
+    bottom: 0.65rem;
+    width: 20px;
+    height: 20px;
+    background-color: var(--cc-sage);
+    opacity: 0.76;
+    -webkit-mask: var(--motif-flow-spark) no-repeat center / contain;
+    mask: var(--motif-flow-spark) no-repeat center / contain;
+  }
 }
-.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2::after {
-  content: "";
-  position: absolute;
-  right: 2px;
-  bottom: 10px;
-  width: 22px;
-  height: 22px;
+/* 燕尾V字カットのしおりリボンタグ（backgroundColor === --vs-c1 を維持） */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 4px 0 0 4px;
+  padding-right: 1.05rem;
   background-color: var(--cc-sage);
-  -webkit-mask: var(--motif-flow-spark) no-repeat center / contain;
-  mask: var(--motif-flow-spark) no-repeat center / contain;
-  opacity: 0.78;
+  color: var(--vs-c1-ink, #FFFFFF);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
+  box-shadow: none;
+  font-family: var(--cc-serif);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab :is(h1, h3)::before {
+  content: "✿ ";
+  color: var(--cc-terracotta);
+  font-size: 0.85em;
 }
 
-/* ---------- 4. ポイントカード・ステップ ---------- */
+/* ---------- 4. 要点カード & 派生（内側刺繍ステッチ付きレシピカード＋中央マステ上部帯） ---------- */
 .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-points > li {
   border-radius: 16px;
   border: 1px solid var(--cc-border);
-  background: var(--vs-card-bg);
-  box-shadow: 0 3px 10px rgba(92, 74, 48, 0.05);
+  outline: 1.25px dashed color-mix(in oklab, var(--cc-stitch) 78%, transparent);
+  outline-offset: -6px;
+  background-color: var(--vs-card-bg);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--vs-card-bg) 84%, transparent), color-mix(in oklab, var(--vs-card-bg) 84%, transparent)),
+    var(--cc-jxl-surface);
+  background-size: 100% 100%, 128px 128px;
+  box-shadow: 0 6px 16px -8px rgba(74, 58, 40, 0.12);
+  padding-top: 1.5rem;
 }
-.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-steps > li::before {
-  border-radius: 50%;
-  background: var(--cc-terra);
-  color: var(--vs-c2-ink, #FFFFFF);
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-points > li.vs-point-featured {
+  background-color: var(--vs-c);
+  background-image: none;
+  border-color: color-mix(in oklab, var(--vs-c) 75%, var(--vs-tone));
+  outline-color: color-mix(in srgb, var(--vs-c-ink) 55%, transparent);
+  color: var(--vs-c-ink);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--vs-c) 45%, rgba(74, 58, 40, 0.25));
+}
+/* カード上辺中央に貼られたマスキングテープ／リネンリボン帯（backgroundColor === --vs-c 維持） */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-points > li::after {
+  left: 28%;
+  right: 28%;
+  width: auto;
+  height: 7px;
+  border-radius: 1px 1px 3px 3px;
+  background-color: var(--vs-c, var(--vs-c1));
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-points > li.vs-point-featured::after {
+  background-color: color-mix(in srgb, var(--vs-c-ink) 45%, transparent);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-points > li > .vs-card-ornament {
+  width: 64px;
+  height: 64px;
+  opacity: 0.54;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-point-title {
+  font-family: var(--cc-serif);
 }
 
-/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
-.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab blockquote.vs-quote {
-  border-radius: 16px;
-  border: 1px dashed var(--cc-border);
-  border-left: 4px solid var(--cc-sage);
-  background: color-mix(in oklab, var(--cc-sage) 7%, var(--vs-card-bg));
+/* ---------- 5. 手順・リード・引用（封蝋シーリングワックスメダル＆標本台紙引用） ---------- */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-steps::before {
+  background-color: var(--cc-stitch);
 }
-.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-diagram-card {
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 9999px;
+  background-color: var(--vs-c, var(--cc-terracotta));
+  color: var(--vs-c-ink, #FFFFFF);
+  font-family: var(--cc-serif);
+  outline: 1.5px dashed var(--vs-c, var(--cc-terracotta));
+  outline-offset: 2px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.32);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-steps > li::after {
+  border-radius: 9999px;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-lead {
+  font-family: var(--cc-serif);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab .vs-lead::before {
+  width: 3px;
+  background: var(--cc-sage);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab blockquote.vs-quote {
+  font-family: var(--cc-serif);
   border-radius: 18px;
   border: 1.5px solid var(--cc-border);
+  outline: 1.5px dashed var(--cc-stitch);
+  outline-offset: -7px;
+  background-color: var(--cc-linen);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--cc-linen) 84%, transparent), color-mix(in oklab, var(--cc-linen) 84%, transparent)),
+    var(--cc-jxl-surface);
+  background-size: 100% 100%, 128px 128px;
 }
-.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .md-alert {
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab blockquote.vs-quote::after {
+  width: 72px;
+  height: 14px;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab blockquote:not(.vs-quote) {
   border-radius: 14px;
-  border: 1px dashed var(--cc-border);
+  border: 1px dashed var(--cc-stitch);
+  border-left: 4px solid var(--cc-sage);
+  background: var(--cc-linen);
+}
+
+/* ---------- 6. 共通文書ウィジェット（表・コード・用語集・リスト・アラート・図枠） ---------- */
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .table-container,
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .vs-list-card,
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab details,
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .md-alert,
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-diagram-card {
+  border-radius: 16px;
+  border: 1.5px solid var(--cc-border);
+  box-shadow: 0 6px 16px -10px rgba(74, 58, 40, 0.12);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab pre.vs-code-block {
+  border-radius: 16px;
+  border: 1.5px solid var(--cc-border) !important;
+  box-shadow: 0 6px 16px -10px rgba(74, 58, 40, 0.12) !important;
+}
+:is(body[data-appearance="dark"], html.is-stage-show body) .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab pre.vs-code-block {
+  background-color: color-mix(in oklab, var(--vs-slab-bg) 42%, #08090C 58%) !important;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] table thead th {
+  font-family: var(--cc-serif);
+  background: var(--cc-linen);
+  border-bottom: 1.5px dashed var(--cc-stitch);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] dl.vs-glossary .vs-gloss-row {
+  border-radius: 14px;
+  border: 1px dashed var(--cc-stitch);
+  background: var(--cc-linen);
 }
 .exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab hr {
   border: 0;
-  border-top: 1.5px dashed color-mix(in oklab, var(--cc-terra) 45%, transparent);
+  height: 14px;
+  background-color: var(--cc-sage);
+  opacity: 0.74;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / 112px 14px;
+  mask: var(--motif-quote-flourish) no-repeat center / 112px 14px;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-slab hr::after {
+  display: none;
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-diagram-header {
+  background: var(--cc-linen);
+  border-bottom: 1.5px dashed var(--cc-stitch);
+}
+.exhibition-wrap.vs-theme-cottagecore[data-style-pack="cottagecore"] .exhibition-diagram-header .rounded-full {
+  background-color: var(--cc-terracotta);
 }

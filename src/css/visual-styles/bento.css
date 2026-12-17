@@ -1,123 +1,375 @@
 /* ==========================================================================
  * Visual Design Style Pack: bento (Bento Grid)
- * 弁当箱の仕切りのように異なるサイズの矩形タイルを統一角丸と厳密なギャップで配置し、
- * ニュートラルなカード面＋微細ボーダー＋主役セルのアクセントで情報を構造化する。
+ * 表紙・見出し・要点カード・手順・用語集・表・図枠すべてを等間隔ギャップの「弁当箱セル」へ
+ * モジュール分割するダッシュボード設計。外角丸 24px ＞ 中セル 16px ＞ 内チップ 9px の入れ子半径と、
+ * 端数行ワイドスパン・左上角丸ステータスチップ・分割 H2 セルで一目の構造化を実現（DTP-003, RGH-156, AST-152）。
  * ========================================================================== */
 
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] {
   --vs-style-pack-loaded: 1;
-  --bt-tile: #FFFFFF;
-  --bt-tile-sub: #F5F5F7;
-  --bt-border: #E5E7EB;
-  --bt-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+  --bt-c1: var(--vs-c1);
+  --bt-c2: var(--vs-c2);
+  --bt-tray: color-mix(in oklab, var(--vs-slab-bg) 90%, var(--vs-tone) 4%);
+  --bt-cell: var(--vs-card-bg);
+  --bt-cell-alt: color-mix(in oklab, var(--vs-card-bg) 92%, var(--bt-c1) 8%);
+  --bt-seam: color-mix(in oklab, var(--vs-tone) 15%, var(--vs-card-border));
+  --bt-seam-strong: color-mix(in oklab, var(--bt-c1) 36%, var(--vs-card-border));
+
+  --bt-jxl-backdrop: var(--vs-jxl-bento-backdrop, none);
+  --bt-jxl-surface: var(--vs-jxl-bento-surface, none);
+
+  /* Bento Grid 専用単色マスク SVG 7 種（public/assets/styles/bento/*.svg と同一ベクター） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect x='2.5' y='2.5' width='15' height='17' rx='4' fill='black' fill-opacity='0.85'/%3E%3Crect x='20.5' y='2.5' width='9' height='9' rx='3' stroke='black' stroke-width='1.8' fill='black' fill-opacity='0.2'/%3E%3Crect x='20.5' y='14.5' width='9' height='15' rx='3' fill='black' fill-opacity='0.55'/%3E%3Crect x='2.5' y='22.5' width='15' height='7' rx='3' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect x='28' y='6' width='30' height='16' rx='5' stroke='black' stroke-width='1.6' fill='black' fill-opacity='0.16'/%3E%3Crect x='42' y='26' width='16' height='26' rx='5' stroke='black' stroke-width='1.6' fill='black' fill-opacity='0.32'/%3E%3Crect x='24' y='26' width='14' height='14' rx='4' stroke='black' stroke-width='1.4' stroke-opacity='0.6'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='3' y='3' width='10' height='18' rx='3.5' fill='black'/%3E%3Crect x='15.5' y='3' width='5.5' height='8' rx='2.5' fill='black' fill-opacity='0.55'/%3E%3Crect x='15.5' y='13' width='5.5' height='8' rx='2.5' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Crect x='8' y='7' width='20' height='18' rx='5' fill='black' fill-opacity='0.72'/%3E%3Crect x='14' y='28' width='14' height='9' rx='3.5' fill='black' fill-opacity='0.35'/%3E%3Crect x='36' y='7' width='20' height='18' rx='5' fill='black' fill-opacity='0.72'/%3E%3Crect x='42' y='28' width='14' height='9' rx='3.5' fill='black' fill-opacity='0.35'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Crect x='6' y='3.5' width='14' height='7' rx='3' stroke='black' stroke-width='1.4'/%3E%3Crect x='23' y='3.5' width='18' height='7' rx='3' fill='black'/%3E%3Crect x='44' y='3.5' width='14' height='7' rx='3' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Crect x='1.5' y='2.5' width='13' height='11' rx='3.5' stroke='black' stroke-width='1.5' fill='black' fill-opacity='0.14'/%3E%3Cpath d='M6.2 5.2L9.5 8L6.2 10.8' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect x='2' y='2' width='12' height='12' rx='3' stroke='black' stroke-width='0.9' stroke-opacity='0.26'/%3E%3Crect x='18' y='2' width='12' height='28' rx='3' stroke='black' stroke-width='0.9' stroke-opacity='0.22'/%3E%3Crect x='2' y='18' width='12' height='12' rx='3' stroke='black' stroke-width='0.9' stroke-opacity='0.22'/%3E%3C/svg%3E");
 }
 
-body[data-appearance="dark"] .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] {
-  --bt-tile: #1C1C20;
-  --bt-tile-sub: #242429;
-  --bt-border: #32323A;
-  --bt-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-}
-
-/* ---------- 1. 表紙（構造化されたプロダクトショーケース風タイル） ---------- */
+/* ---------- 1. 表紙（外枠トレーの中にタイトルセル・スペックセル・目次セルが噛み合う弁当箱扉） ---------- */
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-hero.vs-cover {
-  border-radius: 24px;
-  background: var(--bt-tile);
-  border: 1px solid var(--bt-border);
-  box-shadow: var(--bt-shadow);
   text-align: left;
+  align-items: stretch;
+  border-radius: 26px;
+  border: 1.5px solid var(--bt-seam);
+  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.12);
+  background-color: var(--bt-tray);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--bt-tray) 84%, transparent), color-mix(in oklab, var(--bt-tray) 84%, transparent)),
+    var(--bt-jxl-backdrop);
+  background-size: 100% 100%, 160px 160px;
 }
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-hero-top {
-  align-items: flex-start;
+  margin-inline: 0;
+  align-self: flex-start;
+  justify-content: space-between;
+  padding: 0.65rem 1rem;
+  border-radius: 14px;
+  background: var(--bt-cell);
+  border: 1.5px solid var(--bt-seam);
 }
-.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-title,
-.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-deck,
-.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-eyebrow {
-  margin-left: 0;
-  margin-right: 0;
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-hero-emblem {
+  width: 32px;
+  height: 32px;
 }
+/* 4色バー: Bento モジュールタイル 4 連 */
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .four-color-bar {
-  margin: 8px 0 4px;
-  gap: 6px;
+  margin-inline: 0;
+  gap: 5px;
 }
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .four-color-bar span {
-  border-radius: 6px;
-  height: 8px;
+  width: 18px;
+  height: 12px;
+  border-radius: 4px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-eyebrow {
+  margin-inline: 0;
+  text-align: left;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-title {
+  margin-inline: 0;
+  max-width: none;
+  text-align: left;
+  padding: 1.15rem 1.35rem;
+  border-radius: 16px;
+  background: var(--vs-slab-bg);
+  border: 1.5px solid var(--bt-seam-strong);
+  letter-spacing: -0.025em;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-deck {
+  text-align: left;
+  margin-inline: 0;
+  max-width: none;
+  padding: 0.85rem 1.15rem;
+  border-radius: 14px;
+  background: var(--bt-cell);
+  border: 1px solid var(--bt-seam);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-specs {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-spec-pill {
+  border-radius: 10px;
+  background: var(--vs-slab-bg);
+  border: 1.5px solid var(--bt-seam);
+  font-weight: 600;
 }
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-agenda {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 10px;
   border-top: 0;
-  padding-top: 1rem;
+  padding-top: 0.35rem;
+  gap: 10px;
 }
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-agenda-item {
   border-radius: 14px;
-  background: var(--bt-tile-sub);
-  border: 1px solid var(--bt-border);
-  padding: 0.6rem 0.85rem;
+  background: var(--vs-slab-bg);
+  border: 1.5px solid var(--bt-seam);
+  padding: 0.65rem 0.9rem;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-agenda-no {
+  border-radius: 7px;
+  font-weight: 800;
 }
 
-/* ---------- 2. 章スラブ（弁当箱外枠・均一角丸） ---------- */
-.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab {
+/* ---------- 2. 章スラブ（弁当箱外枠 24px トレー＋サテンアルマイト JXL 肌） ---------- */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"]:not(.is-single-page) > .exhibition-slab {
   border-radius: 24px;
-  background: var(--bt-tile);
-  border: 1px solid var(--bt-border);
-  box-shadow: var(--bt-shadow);
+  border: 1.5px solid var(--bt-seam);
+  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.1);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] > .exhibition-slab {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--vs-slab-bg) 86%, transparent), color-mix(in oklab, var(--vs-slab-bg) 86%, transparent)),
+    var(--bt-jxl-backdrop);
+  background-size: 100% 100%, 160px 160px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  padding: 0.1rem 0.55rem;
+  border-radius: 12px;
+  opacity: 0.06;
 }
 
-/* ---------- 3. 見出し（クリーンなモジュールヘッダ） ---------- */
-.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 {
-  border-bottom: 1px solid var(--bt-border);
-  padding-bottom: 0.85rem;
-  letter-spacing: -0.02em;
+/* ---------- 3. 見出し体系（左 STAGE セル＋右タイトルセルが噛み合う分割モジュール H2） ---------- */
+@media (min-width: 768px) {
+  .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 {
+    border-bottom: 0;
+    padding: 0.55rem 0.75rem;
+    border-radius: 16px;
+    background: var(--bt-cell);
+    border: 1.5px solid var(--bt-seam);
+    gap: 0.75rem;
+  }
+}
+@media (max-width: 767px) {
+  .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 {
+    border-bottom: 1.5px solid var(--bt-seam);
+    padding-bottom: 0.75rem;
+  }
 }
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 .exhibition-num-badge {
   border-radius: 10px;
-  background: var(--vs-c1);
+  background-color: var(--bt-c1);
   color: var(--vs-c1-ink, #FFFFFF);
-  font-weight: 800;
   box-shadow: none;
+  font-weight: 800;
+  padding: 0.32rem 0.75rem;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab :is(h1, h3) {
+  padding: 0.35rem 0.85rem;
+  border-radius: 11px;
+  background: var(--bt-cell);
+  border: 1px solid var(--bt-seam);
 }
 
-/* ---------- 4. ポイントカード（大小の弁当箱セル＋先頭セル強調） ---------- */
+/* ---------- 4. 要点カード & 派生（12px均一ギャップ弁当セル・端数行ワイドスパン・左上ステータスチップ） ---------- */
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points {
-  gap: 14px;
+  gap: 12px;
 }
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li {
-  border-radius: 18px;
-  background: var(--bt-tile-sub);
-  border: 1px solid var(--bt-border);
-  box-shadow: none;
+  border-radius: 16px;
+  border: 1.5px solid var(--bt-seam);
+  background-color: var(--bt-cell);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--bt-cell) 86%, transparent), color-mix(in oklab, var(--bt-cell) 86%, transparent)),
+    var(--bt-jxl-surface);
+  background-size: 100% 100%, 128px 128px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  padding-top: 1.85rem;
 }
+/* 1枚目セルに微差ティントと強調シームを与え、主従リズムを明確化 */
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li:first-child {
-  background: color-mix(in oklab, var(--vs-c1) 8%, var(--bt-tile-sub));
-  border-color: color-mix(in oklab, var(--vs-c1) 36%, var(--bt-border));
+  background-color: var(--bt-cell-alt);
+  border-color: var(--bt-seam-strong);
+}
+/* ★主役カードはBentoアクセントカラーセルとして高コントラスト強調 */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li.vs-point-featured {
+  background-color: var(--vs-c);
+  background-image: none;
+  border-color: color-mix(in oklab, var(--vs-c) 76%, var(--vs-tone));
+  color: var(--vs-c-ink);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--vs-c) 45%, rgba(15, 23, 42, 0.25));
+}
+/* 5項目・7項目などの複数行モジュールでは先頭セルをワイドスパン（2列分）にして Bento 非対称構成を作る */
+@media (min-width: 960px) {
+  .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li:first-child:nth-last-child(5),
+  .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li:first-child:nth-last-child(7) {
+    grid-column: span 2;
+  }
+}
+/* 上端帯をカード左上の「角丸ステータスチップ」に変換（backgroundColor === --vs-c を維持） */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li::after {
+  top: 12px;
+  left: 16px;
+  right: auto;
+  width: 36px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: var(--vs-c, var(--vs-c1));
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li.vs-point-featured::after {
+  background-color: color-mix(in srgb, var(--vs-c-ink) 48%, transparent);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li > .vs-card-ornament {
+  width: 58px;
+  height: 58px;
+  opacity: 0.48;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-timeline-badge {
+  border-radius: 8px;
+}
+
+/* ---------- 5. 手順・リード・引用（各ステップを独立 Bento セル化・番号重なりゼロ） ---------- */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps::before {
+  background-color: var(--bt-seam-strong);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps:not(.is-vertical)::before {
+  top: calc(0.75rem + 1.25rem - 1px);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps:not(.is-vertical)::after {
+  top: calc(0.75rem + 1.25rem - 6px);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps > li {
+  border-radius: 14px;
+  background: var(--bt-cell);
+  border: 1.5px solid var(--bt-seam);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps:not(.is-vertical) > li {
+  padding: 3.7rem 0.85rem 1rem;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps:not(.is-vertical) > li::before,
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps:not(.is-vertical) > li::after {
+  top: 0.75rem;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps:not(.is-vertical) .vs-step-chevron {
+  top: calc(0.75rem + 1.25rem - 8px);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps.is-vertical > li {
+  padding: 0.75rem 0.9rem 0.75rem 3.8rem;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps.is-vertical > li::before,
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps.is-vertical > li::after {
+  top: 0.65rem;
+  left: 0.65rem;
+}
+@container (max-width: 40rem) {
+  .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps:not(.is-vertical) > li {
+    padding: 0.75rem 0.9rem 0.75rem 3.8rem;
+  }
+  .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps:not(.is-vertical) > li::before,
+  .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps:not(.is-vertical) > li::after {
+    top: 0.65rem;
+    left: 0.65rem;
+  }
 }
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps > li::before {
   border-radius: 10px;
-  background: var(--vs-c1);
-  color: var(--vs-c1-ink, #FFFFFF);
+  background-color: var(--vs-c, var(--bt-c1));
+  color: var(--vs-c-ink, #FFFFFF);
+  box-shadow: none;
+  font-weight: 800;
 }
-
-/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps > li::after {
+  border-radius: 10px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-lead {
+  padding: 0.9rem 1.15rem 0.9rem 1.4rem;
+  border-radius: 16px;
+  background: var(--bt-cell);
+  border: 1.5px solid var(--bt-seam);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-lead::before {
+  left: 8px;
+  top: 10px;
+  bottom: 10px;
+  width: 5px;
+  border-radius: 9999px;
+}
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab blockquote.vs-quote {
   border-radius: 18px;
-  background: var(--bt-tile-sub);
-  border: 1px solid var(--bt-border);
-  border-left: 4px solid var(--vs-c1);
-}
-.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-diagram-card {
-  border-radius: 20px;
-  border: 1px solid var(--bt-border);
+  border: 1.5px solid var(--bt-seam-strong);
+  background-color: var(--bt-cell-alt);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--bt-cell-alt) 86%, transparent), color-mix(in oklab, var(--bt-cell-alt) 86%, transparent)),
+    var(--bt-jxl-surface);
+  background-size: 100% 100%, 128px 128px;
   box-shadow: none;
 }
-.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .md-alert {
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab blockquote:not(.vs-quote) {
+  border-radius: 14px;
+  border: 1.5px solid var(--bt-seam);
+  border-left: 5px solid var(--bt-c1);
+  background: var(--bt-cell);
+}
+
+/* ---------- 6. 共通文書ウィジェット（用語集2列弁当セル・表・コード・リスト・図枠） ---------- */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .table-container,
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-list-card,
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab details,
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .md-alert,
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-diagram-card {
   border-radius: 16px;
-  border: 1px solid var(--bt-border);
+  border: 1.5px solid var(--bt-seam);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab pre.vs-code-block {
+  border-radius: 16px;
+  border: 1.5px solid var(--bt-seam) !important;
+  box-shadow: none !important;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] table thead th {
+  background: var(--bt-cell-alt);
+  border-bottom: 1.5px solid var(--bt-seam-strong);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-symbol-badge {
+  border-radius: 7px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] dl.vs-glossary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@container (max-width: 42rem) {
+  .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] dl.vs-glossary {
+    grid-template-columns: 1fr;
+  }
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] dl.vs-glossary .vs-gloss-row {
+  border-radius: 14px;
+  border: 1.5px solid var(--bt-seam);
+  background: var(--bt-cell);
+  margin: 0;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] dl.vs-glossary dt::before,
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab ul:not(.vs-points):not(.vs-cover-agenda) > li::before {
+  border-radius: 3px;
+  width: 7px;
+  height: 7px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab ol:not(.vs-steps):not(.vs-cover-agenda) > li::before {
+  border-radius: 6px;
 }
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab hr {
   border: 0;
-  height: 1px;
-  background: var(--bt-border);
+  height: 14px;
+  background-color: var(--bt-c1);
+  opacity: 0.65;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / 88px 14px;
+  mask: var(--motif-quote-flourish) no-repeat center / 88px 14px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab hr::after {
+  display: none;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-diagram-header {
+  background: var(--bt-cell);
+  border-bottom: 1.5px solid var(--bt-seam);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-diagram-header .rounded-full {
+  border-radius: 3px;
+  width: 10px;
+  height: 10px;
+  background-color: var(--bt-c1);
 }

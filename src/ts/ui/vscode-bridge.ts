@@ -8,7 +8,7 @@ import { applyLoadedMarkdown } from './document-session';
 import { runtime, DROPPABLE_FILE_PATTERN } from './state';
 import { applyBatchDisplayState } from './view-controls';
 import { isRelativeSrc, setJxlFallbackDecoder } from '../markdown/local-images';
-import { clearLoadedStylePacks, setVscodeStylePackRequester } from './style-packs';
+import { clearLoadedStylePacks, setVscodeStylePackRequester, type StylePackJxlUrls } from './style-packs';
 
 interface VsCodeApi {
   postMessage: (message: unknown) => void;
@@ -50,7 +50,7 @@ declare const acquireVsCodeApi: (() => VsCodeApi) | undefined;
 
 let vscodeApi: VsCodeApi | null = null;
 let bridgeReqSeq = 0;
-const pendingStylePacks = new Map<number, (res: { ok: boolean; cssUri?: string | null; error?: string }) => void>();
+const pendingStylePacks = new Map<number, (res: { ok: boolean; cssUri?: string | null; jxlUrls?: StylePackJxlUrls | null; error?: string }) => void>();
 const pendingCacheOps = new Map<number, (res: unknown) => void>();
 const cacheStatusListeners = new Set<(status: StyleCacheStatus) => void>();
 
@@ -183,6 +183,7 @@ export function setupVscodeBridge(): void {
         resolver({
           ok: Boolean(data.ok),
           cssUri: typeof data.cssUri === 'string' ? data.cssUri : null,
+          jxlUrls: data.jxlUrls && typeof data.jxlUrls === 'object' ? data.jxlUrls : null,
           error: typeof data.error === 'string' ? data.error : undefined
         });
       }
