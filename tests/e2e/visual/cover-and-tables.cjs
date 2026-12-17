@@ -1235,6 +1235,8 @@ async function testVisualTones(browser) {
   await setDocument(page, TONE_CHECK_MD);
   const toneIds = [
     'default',
+    'coral-shallows', 'celadon-folio', 'poppy-mobile', 'parchment-sage',
+    'vermilion-press', 'afterglow-neon', 'gilded-navy',
     'cotton-candy', 'spring-mist', 'lavender-apricot', 'dried-rose',
     'peach-blossom', 'lime-aqua-dune', 'lemon-meringue', 'lilac-snow',
     'cobalt-workshop', 'morning-window', 'blush-chambray', 'butterfly-sketch',
@@ -1312,7 +1314,7 @@ async function testVisualTones(browser) {
   const toneBad = toneResults.filter(r =>
     r.minStepRatio < 4.5 || r.badgeRatio < 4.5 || r.chevronZ <= r.cometZ || r.chevronRatio < 2.2
   );
-  record('TC-VISUAL-024', toneResults.length === 42 && toneBad.length === 0 && darkSlabSet.size >= 15,
+  record('TC-VISUAL-024', toneResults.length === toneIds.length * 2 && toneBad.length === 0 && darkSlabSet.size >= 15,
     JSON.stringify(toneBad.length ? { toneBad, darkSlabs: darkSlabSet.size } : { checked: toneResults.length, minStepAcrossAll: Math.min(...toneResults.map(r => r.minStepRatio)), minBadgeAcrossAll: Math.min(...toneResults.map(r => r.badgeRatio)), minChevronAcrossAll: Math.min(...toneResults.map(r => r.chevronRatio)), darkSlabs: darkSlabSet.size }));
 
   // TC-VISUAL-045 カラートーン選択時の Mermaid 配色連動（#311）とインラインコードカラーコードスウォッチ（#312）
