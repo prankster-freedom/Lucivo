@@ -240,9 +240,9 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
   left: var(--page-pad-x, var(--mn-pad));
   right: auto;
   z-index: 1;
-  font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--vs-heading-font);
   font-size: 3rem;
-  font-weight: 200;
+  font-weight: 300;
   line-height: 1;
   letter-spacing: -0.04em;
   color: var(--mn-ink);
@@ -292,7 +292,7 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
   padding: 0;
   border: 0;
   border-radius: 0;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--vs-heading-font);
   font-weight: 500;
   letter-spacing: 0.14em;
   color: var(--mn-muted);
@@ -381,7 +381,7 @@ html[data-visual-layout="slide"] .exhibition-wrap.vs-theme-minimalism[data-style
   content: counter(mn-pt, decimal-leading-zero);
   display: block;
   margin-bottom: var(--mn-s2);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--vs-heading-font);
   font-size: 0.68rem;
   font-weight: 500;
   letter-spacing: 0.16em;
@@ -433,9 +433,9 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
   display: block;
   margin: 0 0 var(--mn-s2);
   padding: 0;
-  font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--vs-heading-font);
   font-size: 2.6rem;
-  font-weight: 200;
+  font-weight: 300;
   line-height: 1;
   letter-spacing: -0.045em;
 }
@@ -455,7 +455,7 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--vs-heading-font);
   font-size: 0.74rem;
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -522,7 +522,7 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
   background-color: var(--vs-c, var(--mn-ink));
   color: var(--vs-c-ink, #FFFFFF);
   box-shadow: 0 0 0 4px var(--vs-slab-bg);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--vs-heading-font);
   font-size: 0.78rem;
   font-weight: 500;
 }
@@ -567,7 +567,7 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
   background: transparent;
   box-shadow: none;
   text-align: left;
-  font-family: 'Inter', 'Noto Sans JP', sans-serif;
+  font-family: var(--vs-heading-font);
   font-size: 1.75rem;
   font-weight: 300;
   line-height: 1.6;
@@ -694,4 +694,41 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
 /* 解説＋図版: 解説の段の左線を消し、索引段と同じ 1 本の左端にそろえる */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab-split > .exhibition-slab-body {
   column-gap: var(--mn-s5);
+}
+
+/* ---------- 7. 細部（字詰め・約物・小さな部品の仕上げ。高速モードの素の組版と、文字の扱いで見分けられるようにする） ---------- */
+/* 見出し・表紙の題・ステートメントは IBM Plex Sans JP（Web 版で遅延読込）でプロポーショナル詰め（palt）にし、
+   行頭の括弧の半角取りで左端を 1 本にそろえる。本文は読みやすさを優先して詰めない */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] :is(.exhibition-slab h2, .exhibition-slab h3, .vs-cover-title, blockquote.vs-quote, .vs-point-title) {
+  font-feature-settings: "palt" 1;
+  text-spacing-trim: trim-start;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab :is(p, li) {
+  text-spacing-trim: space-first;
+  hanging-punctuation: allow-end;
+}
+/* 要点の説明文は前置きより大きくならないよう一段小さくし、題 → 前置き → 説明の字の大小を逆転させない */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li {
+  font-size: 0.94em;
+  line-height: 1.8;
+}
+/* 文中のコード: 枠を外し、ごく淡い面と等幅字だけで示す（色付きの小箱を並べない） */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab :not(pre) > code {
+  padding: 0.08em 0.32em;
+  border: 0;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--text-primary) 6%, transparent);
+  font-size: 0.84em;
+  color: var(--text-primary);
+}
+/* 縦並びの手順: 光の帯が手順の外（前置き段落）へ伸びて見えないよう、上下を手順の範囲で切る */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps.is-vertical {
+  clip-path: inset(-0.5rem -3rem);
+}
+/* 注目中の手順: 拡大と影をやめ、1px の輪だけで示す */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps.is-vertical > li:is(:hover, .is-spotlight)::before {
+  transform: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps > li.is-spotlight::before {
+  box-shadow: 0 0 0 4px var(--vs-slab-bg), 0 0 0 5px var(--vs-c, var(--mn-ink));
 }

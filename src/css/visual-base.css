@@ -233,6 +233,10 @@ html.has-style-font-cottagecore .vs-theme-cottagecore {
   --vs-heading-weight: 600;
   --vs-heading-tracking: 0.02em;
 }
+/* ミニマリズムの見出し・章番号・ラベルは Web 版で IBM Plex Sans JP（300 / 500 / 600）に切り替える（スタンドアロン版は上の共通書体） */
+html.has-style-font-minimalism .vs-theme-minimalism {
+  --vs-heading-font: 'IBM Plex Sans JP', 'Inter', 'Noto Sans JP', sans-serif;
+}
 .vs-theme-japandi {
   --vs-glow: #5C6E58;
   --vs-c1: #5C6E58;
