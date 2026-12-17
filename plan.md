@@ -88,15 +88,18 @@
 - **テスト環境**: `/opt/pw-browsers` には本リポジトリの Playwright（headless shell v1255）がないため、`PLAYWRIGHT_BROWSERS_PATH=$PWD/work/pw-browsers npx playwright install chromium` が必要（撮影スクリプトは `CHROMIUM_PATH=/opt/pw-browsers/chromium` で動く）。`testCoverAndTables` 等は `dist/index.html` を使うので先に `npm run build:standalone`。
 - **Web 調査**: ユーザー指定の 12 件（URL は依頼文）。記事は Web 全般向けでスライドの数値はほぼない。数値で拾えたのは 4・8px 単位、ジャンプ率 2〜3 倍、要素間は端からの距離の約 1/2、無彩色＋1 色。`muuuuu.org` はサムネイル画像のみで読めない。
 
-## 3 回目（ミニマリズムの細部）— 作業中
+## 3 回目（ミニマリズムの細部）— 完了（Canary 公開済み、ユーザーの確認待ち）
 
 ユーザーの依頼（2026-12-18 0 時ごろ JST）: 骨格・レイアウトは良い。次は細部の作り込み。指定の外部サイト 12 件（2 回目と同じ URL）をベンチマークに、それを上回る品質に仕上げる。フォントはフリー素材の追加も可。**朝まで不在のため Canary リリースまで承認不要**。会話が切り替わるので次のモデルへの引き継ぎプロンプトを作る。
 
-- **予約**: トークンのリセット（2:30 JST）後の 2:40 JST に、このセッションへ再開のメッセージが届く（`send_later`、`trig_01E3HjsKRNUPqxZhsGgYawYb`）。
-- **書体（実装済み・未コミット、canary の作業ツリー）**: IBM Plex Sans JP（`@fontsource/ibm-plex-sans-jp` 5.3.2、OFL-1.1、devDependencies に完全一致の版で追加）を見出し・章番号・ラベル用に採用。Zen Kaku Gothic New は fontsource の配信形式だと `palt` が効かず、かなの間が開きすぎるので不採用。Noto Sans JP（素の文書・高速モードの書体）との声色の差を出す。
+- **結果（2026-12-18 0:40 JST）**: canary `0a4a3eb`（feat: 書体＋細部＋文書＋TC-VISUAL-025）、`bf1d3a3`（test: 基準値。差分はミニマリズムの 4 通りのみ）、`d1ca3be`（doc(skills): 細部の実装要点）。Canary Release・Deploy 成功、プレリリース `lucivo-canary-v1.9.261218027`、`/preview/` に反映済み。2:40 の再開予約は削除した。
+- **細部の変更**: 章番号・KPI・ラベル・ステートメントを `var(--vs-heading-font)`（Web 版は IBM Plex Sans JP 300/500/600）に、数字の太さ 200→300、見出し・要点の題・題名を `palt`＋`text-spacing-trim`、要点の説明文 0.94em、文中コードを枠なしの淡い面、縦並び手順を `clip-path` で範囲内に切る（光の帯のはみ出し対策。ミニマリズムのみ）、注目中の手順は拡大なしで 1px の輪。
+- **テスト**: testCoverAndTables 15/15、testVisualTemplates 13/13、testVisualTones 2/2、testVisualLayoutAndFonts 4/4、testStyleBar 2/2、testPageLayoutConstant・testPageFill・testPageTuck 各 1/1、基準値更新。lint の各検査（eslint はビルド生成物以外で問題なし）・typecheck・unit 通過。
+- **次の候補（未着手）**: 表紙の題の書体がゲラで Inter 寄りに見える（計算値は Plex を含む。欧文は Plex の欧文が使われる想定なので目視で再確認）、KPI の説明文の文節折り返しの細かさ、ダーク外観の細部の目視（`work/dtp_review/galley/mn2-r1-dark/`）。
+- **書体（実装済み）**: IBM Plex Sans JP（`@fontsource/ibm-plex-sans-jp` 5.3.2、OFL-1.1、devDependencies に完全一致の版で追加）を見出し・章番号・ラベル用に採用。Zen Kaku Gothic New は fontsource の配信形式だと `palt` が効かず、かなの間が開きすぎるので不採用。Noto Sans JP（素の文書・高速モードの書体）との声色の差を出す。
   - `tools/build-app.cjs` の `STYLE_FONT_SPECS` に `minimalism`（`cssFile: ['300.css', '500.css']`、配列に対応させた）、`src/ts/ui/style-fonts.ts` に `minimalism`、`src/css/visual-base.css` に `html.has-style-font-minimalism .vs-theme-minimalism { --vs-heading-font: 'IBM Plex Sans JP', … }`。
   - `package-lock.json` は Node 22 同梱の npm で `npm i` すると無関係な `libc` 行が消えるため、元に戻して必要な 2 か所だけを手で足した。
-  - 残り: `minimalism.css` の `'Inter'` 指定を `var(--vs-heading-font)` に寄せる、`TC-VISUAL-025`（テストと `doc/4.test_spec/visual.md`）に minimalism の書体の確認を足す、`doc/2.ARCHITECTURE.md` 1 章の「Web 限定書体」行、`doc/0.DTP/README.md` の書体表（`minimalism` 行）と英語表示の書体一覧、`doc/3.sw_design_notes/features/visual/templates.md` の `DD-VISUAL-042` を更新する。
+  - 600 を使う部品（小見出し・要点の題）の合成太字を避けるため、最終的に `['300.css', '500.css', '600.css']` を読み込む。
 - **細部の点検**: 2 倍解像度のゲラを `DPR=2 node work/vss/shot.cjs <出力> minimalism light 1440` で撮る（`work/dtp_review/galley/mn2-r0/` が書体適用直後）。
 
 ## 残っている課題
