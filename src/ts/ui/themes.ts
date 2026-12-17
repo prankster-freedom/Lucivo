@@ -444,6 +444,12 @@ export const VISUAL_THEMES_DARK: Record<string, VisualThemeSpec> = Object.fromEn
 );
 export const VISUAL_STYLE_KEYS = Object.keys(VISUAL_THEMES);
 
+// スタイルを選んだときに適用する既定の外観。発光・ネオンが主役のスタイルは Dark、それ以外は Light
+const DARK_DEFAULT_STYLES: readonly string[] = ['glassmorphism', 'cyberpunk', 'synthwave'];
+export function getDefaultAppearance(style: string): 'light' | 'dark' {
+  return DARK_DEFAULT_STYLES.includes(style) ? 'dark' : 'light';
+}
+
 // Visual Stage のノード装飾（g.node の形・塗りの置き換え）を適用する図種（FR-MERMAID-003）
 export const NODE_DECORATED_TYPES = ['flowchart-v2', 'flowchart', 'stateDiagram'];
 

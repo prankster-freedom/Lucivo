@@ -24,6 +24,7 @@ import {
   VISUAL_STYLE_KEYS,
   COLOR_TONES,
   VISUAL_LAYOUT_IDS,
+  getDefaultAppearance,
   normalizeVisualLayout,
   type VisualLayoutId,
   getToneEntry,
@@ -658,6 +659,12 @@ export function setStageMode(isVisual: boolean) {
 export function selectInfographicStyle(style: string) {
   state.infographicStyle = style;
   syncStyleUi();
+  // スタイルごとの既定の外観（Light / Dark）に切り替える。後から手動で切り替えた外観は次のスタイル選択まで保つ
+  const defaultAppearance = getDefaultAppearance(style);
+  if (state.appearance !== defaultAppearance) {
+    state.appearance = defaultAppearance;
+    syncAppearanceUi();
+  }
   // スタイルバーは Visualモードのときだけ表示する。高速モードから選べるのはキーボードの 1〜7 だけで、
   // その場合は Visualモードに切り替えて適用する（FR-STAGE-008）
   if (!state.isVisualMode) {
