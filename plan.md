@@ -88,6 +88,17 @@
 - **テスト環境**: `/opt/pw-browsers` には本リポジトリの Playwright（headless shell v1255）がないため、`PLAYWRIGHT_BROWSERS_PATH=$PWD/work/pw-browsers npx playwright install chromium` が必要（撮影スクリプトは `CHROMIUM_PATH=/opt/pw-browsers/chromium` で動く）。`testCoverAndTables` 等は `dist/index.html` を使うので先に `npm run build:standalone`。
 - **Web 調査**: ユーザー指定の 12 件（URL は依頼文）。記事は Web 全般向けでスライドの数値はほぼない。数値で拾えたのは 4・8px 単位、ジャンプ率 2〜3 倍、要素間は端からの距離の約 1/2、無彩色＋1 色。`muuuuu.org` はサムネイル画像のみで読めない。
 
+## 3 回目（ミニマリズムの細部）— 作業中
+
+ユーザーの依頼（2026-12-18 0 時ごろ JST）: 骨格・レイアウトは良い。次は細部の作り込み。指定の外部サイト 12 件（2 回目と同じ URL）をベンチマークに、それを上回る品質に仕上げる。フォントはフリー素材の追加も可。**朝まで不在のため Canary リリースまで承認不要**。会話が切り替わるので次のモデルへの引き継ぎプロンプトを作る。
+
+- **予約**: トークンのリセット（2:30 JST）後の 2:40 JST に、このセッションへ再開のメッセージが届く（`send_later`、`trig_01E3HjsKRNUPqxZhsGgYawYb`）。
+- **書体（実装済み・未コミット、canary の作業ツリー）**: IBM Plex Sans JP（`@fontsource/ibm-plex-sans-jp` 5.3.2、OFL-1.1、devDependencies に完全一致の版で追加）を見出し・章番号・ラベル用に採用。Zen Kaku Gothic New は fontsource の配信形式だと `palt` が効かず、かなの間が開きすぎるので不採用。Noto Sans JP（素の文書・高速モードの書体）との声色の差を出す。
+  - `tools/build-app.cjs` の `STYLE_FONT_SPECS` に `minimalism`（`cssFile: ['300.css', '500.css']`、配列に対応させた）、`src/ts/ui/style-fonts.ts` に `minimalism`、`src/css/visual-base.css` に `html.has-style-font-minimalism .vs-theme-minimalism { --vs-heading-font: 'IBM Plex Sans JP', … }`。
+  - `package-lock.json` は Node 22 同梱の npm で `npm i` すると無関係な `libc` 行が消えるため、元に戻して必要な 2 か所だけを手で足した。
+  - 残り: `minimalism.css` の `'Inter'` 指定を `var(--vs-heading-font)` に寄せる、`TC-VISUAL-025`（テストと `doc/4.test_spec/visual.md`）に minimalism の書体の確認を足す、`doc/2.ARCHITECTURE.md` 1 章の「Web 限定書体」行、`doc/0.DTP/README.md` の書体表（`minimalism` 行）と英語表示の書体一覧、`doc/3.sw_design_notes/features/visual/templates.md` の `DD-VISUAL-042` を更新する。
+- **細部の点検**: 2 倍解像度のゲラを `DPR=2 node work/vss/shot.cjs <出力> minimalism light 1440` で撮る（`work/dtp_review/galley/mn2-r0/` が書体適用直後）。
+
 ## 残っている課題
 
 - **縦並び手順の光の筋**: 全スタイル共通。`.vs-steps.is-vertical::after` の彗星アニメーションが最初の手順より上へ流れ、前置き段落に重なる。Bento では前置き段落をセルにしたため目立つ。別タスクとして提案済み（未着手）。
