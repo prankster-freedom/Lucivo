@@ -32,6 +32,19 @@ const STYLE_FONT_SPECS: Record<string, StyleFontSpec> = {
     family: 'Noto Serif JP',
     weight: '700',
     htmlClass: 'has-style-font-deco'
+  },
+  // コテージコア・わびさびは選択時のみ明朝書体を遅延読み込みする（既定の japandi は起動時無通信のため共通書体）
+  cottagecore: {
+    cssHref: './vendor/style-fonts/editorial.css',
+    family: 'Noto Serif JP',
+    weight: '700',
+    htmlClass: 'has-style-font-cottagecore'
+  },
+  wabisabi: {
+    cssHref: './vendor/style-fonts/editorial.css',
+    family: 'Noto Serif JP',
+    weight: '600',
+    htmlClass: 'has-style-font-wabisabi'
   }
 };
 

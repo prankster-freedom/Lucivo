@@ -140,6 +140,128 @@ html.has-style-font-editorial .vs-theme-editorial {
 html.has-style-font-deco .vs-theme-deco {
   --vs-heading-font: 'Noto Serif JP', Georgia, serif;
 }
+/* 新規 9 デザインスタイル（グラスモーフィズム〜わびさび）の基本変数・書体定義 */
+.vs-theme-glassmorphism {
+  --vs-glow: #4F46E5;
+  --vs-c1: #5B5CE6;
+  --vs-c2: #22A8C4;
+  --vs-c3: #D95B96;
+  --vs-c4: #8B6CE0;
+  --vs-slab-bg: rgba(255, 255, 255, 0.72);
+  --vs-card-bg: rgba(255, 255, 255, 0.56);
+  --vs-card-border: rgba(255, 255, 255, 0.78);
+  --vs-heading-weight: 700;
+  --vs-heading-tracking: 0.01em;
+}
+.vs-theme-bento {
+  --vs-glow: #2563EB;
+  --vs-c1: #3B6FD8;
+  --vs-c2: #2A9AC4;
+  --vs-c3: #2F9E78;
+  --vs-c4: #D69A32;
+  --vs-slab-bg: #FFFFFF;
+  --vs-card-bg: #F5F5F7;
+  --vs-card-border: #E5E7EB;
+  --vs-heading-font: 'Inter', 'Noto Sans JP', sans-serif;
+  --vs-heading-weight: 800;
+  --vs-heading-tracking: -0.02em;
+}
+.vs-theme-neumorphism {
+  --vs-glow: #5B7CFA;
+  --vs-c1: #5B7CFA;
+  --vs-c2: #469DA0;
+  --vs-c3: #D47E66;
+  --vs-c4: #8872D6;
+  --vs-slab-bg: #E0E5EC;
+  --vs-card-bg: #E6EAF0;
+  --vs-card-border: rgba(255, 255, 255, 0.55);
+  --vs-heading-weight: 700;
+  --vs-heading-tracking: 0.01em;
+}
+.vs-theme-cyberpunk {
+  --vs-glow: #00D4FF;
+  --vs-c1: #18A4BC;
+  --vs-c2: #D63A7E;
+  --vs-c3: #8A4FD4;
+  --vs-c4: #D6952E;
+  --vs-slab-bg: #F3FAFC;
+  --vs-card-bg: #EAF6FA;
+  --vs-card-border: #7DD3FC;
+  --vs-heading-font: 'JetBrains Mono', 'Inter', 'Noto Sans JP', sans-serif;
+  --vs-heading-weight: 800;
+  --vs-heading-tracking: 0.05em;
+}
+.vs-theme-cottagecore {
+  --vs-glow: #7A9468;
+  --vs-c1: #7A9468;
+  --vs-c2: #C87D65;
+  --vs-c3: #CCA254;
+  --vs-c4: #9682A4;
+  --vs-slab-bg: #FFFDF7;
+  --vs-card-bg: #FBF6EA;
+  --vs-card-border: #DDD0B8;
+  --vs-heading-weight: 700;
+  --vs-heading-tracking: 0.03em;
+}
+html.has-style-font-cottagecore .vs-theme-cottagecore {
+  --vs-heading-font: 'Noto Serif JP', Georgia, serif;
+}
+.vs-theme-pixel {
+  --vs-glow: #D44B3A;
+  --vs-c1: #D44B3A;
+  --vs-c2: #3A6FD4;
+  --vs-c3: #38995C;
+  --vs-c4: #D49E32;
+  --vs-slab-bg: #FFFDF5;
+  --vs-card-bg: #F7F4E8;
+  --vs-card-border: #2B2B2B;
+  --vs-heading-font: 'JetBrains Mono', monospace;
+  --vs-heading-weight: 800;
+  --vs-heading-tracking: 0.04em;
+}
+.vs-theme-minimalism {
+  --vs-glow: #18181B;
+  --vs-c1: #18181B;
+  --vs-c2: #52525B;
+  --vs-c3: #8E8E98;
+  --vs-c4: #C4C4CC;
+  --vs-slab-bg: #FFFFFF;
+  --vs-card-bg: #FAFAFA;
+  --vs-card-border: #E4E4E7;
+  --vs-heading-font: 'Inter', 'Noto Sans JP', sans-serif;
+  --vs-heading-weight: 600;
+  --vs-heading-tracking: 0.02em;
+}
+.vs-theme-japandi {
+  --vs-glow: #5C6E58;
+  --vs-c1: #5C6E58;
+  --vs-c2: #B08968;
+  --vs-c3: #3D3C38;
+  --vs-c4: #D4BC9E;
+  --vs-slab-bg: #FCFBF8;
+  --vs-card-bg: #F5F1E8;
+  --vs-card-border: #DDD5C7;
+  --vs-heading-weight: 600;
+  --vs-heading-tracking: 0.05em;
+}
+html.has-style-font-japandi .vs-theme-japandi {
+  --vs-heading-font: 'Noto Serif JP', Georgia, serif;
+}
+.vs-theme-wabisabi {
+  --vs-glow: #5E6B52;
+  --vs-c1: #5E6B52;
+  --vs-c2: #8C6248;
+  --vs-c3: #3B3834;
+  --vs-c4: #B5523C;
+  --vs-slab-bg: #FAF7F1;
+  --vs-card-bg: #F2ECE0;
+  --vs-card-border: #CFC5B5;
+  --vs-heading-weight: 600;
+  --vs-heading-tracking: 0.07em;
+}
+html.has-style-font-wabisabi .vs-theme-wabisabi {
+  --vs-heading-font: 'Noto Serif JP', Georgia, serif;
+}
 /* スイス・グリッドは角を丸めず、カードは黒の細い枠と影なしで面を区切る */
 .vs-theme-swiss :is(.exhibition-slab, .exhibition-hero, .exhibition-diagram-card) {
   border-radius: 0;
@@ -169,6 +291,15 @@ html.has-style-font-deco .vs-theme-deco {
   border-color: var(--vs-card-border);
 }
 /* 英語表示（html[lang="en"]）の Visualモード組版調整（DTP-004, ARC-I18N-005） */
+html[lang="en"] .vs-theme-glassmorphism { --vs-heading-tracking: -0.01em; }
+html[lang="en"] .vs-theme-bento { --vs-heading-tracking: -0.025em; }
+html[lang="en"] .vs-theme-neumorphism { --vs-heading-tracking: -0.005em; }
+html[lang="en"] .vs-theme-cyberpunk { --vs-heading-tracking: 0.03em; }
+html[lang="en"] .vs-theme-cottagecore { --vs-heading-tracking: 0.005em; }
+html[lang="en"] .vs-theme-pixel { --vs-heading-tracking: 0.02em; }
+html[lang="en"] .vs-theme-minimalism { --vs-heading-tracking: 0em; }
+html[lang="en"] .vs-theme-japandi { --vs-heading-tracking: 0.015em; }
+html[lang="en"] .vs-theme-wabisabi { --vs-heading-tracking: 0.025em; }
 html[lang="en"] .vs-theme-shapes {
   --vs-heading-tracking: -0.01em;
 }
@@ -211,6 +342,96 @@ body[data-appearance="dark"] .exhibition-wrap {
   --vs-sub-text: #9FB1C8;
 }
 /* Dark 外観のスタイル別パレット: 暗い背景で色あせない鮮明な発色を独立定義する（#260） */
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-glassmorphism {
+  --vs-glow: #818CF8;
+  --vs-c1: #818CF8;
+  --vs-c2: #22D3EE;
+  --vs-c3: #F472B6;
+  --vs-c4: #A78BFA;
+  --vs-slab-bg: rgba(23, 28, 54, 0.72);
+  --vs-card-bg: rgba(30, 38, 72, 0.56);
+  --vs-card-border: rgba(255, 255, 255, 0.2);
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-bento {
+  --vs-glow: #60A5FA;
+  --vs-c1: #60A5FA;
+  --vs-c2: #38BDF8;
+  --vs-c3: #34D399;
+  --vs-c4: #FBBF24;
+  --vs-slab-bg: #18181B;
+  --vs-card-bg: #202024;
+  --vs-card-border: #323238;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-neumorphism {
+  --vs-glow: #7C9BFF;
+  --vs-c1: #7C9BFF;
+  --vs-c2: #4FD1C5;
+  --vs-c3: #F4978E;
+  --vs-c4: #A78BFA;
+  --vs-slab-bg: #23272F;
+  --vs-card-bg: #282D36;
+  --vs-card-border: rgba(255, 255, 255, 0.08);
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-cyberpunk {
+  --vs-glow: #00F0FF;
+  --vs-c1: #00F0FF;
+  --vs-c2: #FF2A85;
+  --vs-c3: #C77DFF;
+  --vs-c4: #FFD60A;
+  --vs-slab-bg: #0D1326;
+  --vs-card-bg: rgba(15, 23, 46, 0.76);
+  --vs-card-border: #1E4E68;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-cottagecore {
+  --vs-glow: #9EC086;
+  --vs-c1: #9EC086;
+  --vs-c2: #E29B84;
+  --vs-c3: #E8C479;
+  --vs-c4: #BDA6CA;
+  --vs-slab-bg: #242019;
+  --vs-card-bg: #2D281F;
+  --vs-card-border: #4A4235;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-pixel {
+  --vs-glow: #FF5C48;
+  --vs-c1: #FF5C48;
+  --vs-c2: #5894FF;
+  --vs-c3: #48D070;
+  --vs-c4: #FFD040;
+  --vs-slab-bg: #181824;
+  --vs-card-bg: #222234;
+  --vs-card-border: #E2E2EC;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-minimalism {
+  --vs-glow: #F4F4F5;
+  --vs-c1: #F4F4F5;
+  --vs-c2: #A1A1AA;
+  --vs-c3: #71717A;
+  --vs-c4: #D4D4D8;
+  --vs-slab-bg: #121214;
+  --vs-card-bg: #18181B;
+  --vs-card-border: #2E2E33;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-japandi {
+  --vs-glow: #8FA889;
+  --vs-c1: #8FA889;
+  --vs-c2: #D4B08C;
+  --vs-c3: #C8C4BC;
+  --vs-c4: #B89878;
+  --vs-slab-bg: #201F1B;
+  --vs-card-bg: #292722;
+  --vs-card-border: #434038;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-wabisabi {
+  --vs-glow: #8CA07A;
+  --vs-c1: #8CA07A;
+  --vs-c2: #BD9274;
+  --vs-c3: #C8C0B4;
+  --vs-c4: #D97862;
+  --vs-slab-bg: #1E1B17;
+  --vs-card-bg: #27231E;
+  --vs-card-border: #453E35;
+}
 body[data-appearance="dark"] .exhibition-wrap.vs-theme-cards {
   --vs-glow: #FF9D80;
   --vs-c1: #FF9472;

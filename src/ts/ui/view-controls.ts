@@ -47,6 +47,8 @@ export function syncStageModeUi(isVisual: boolean) {
     setLayoutMenuOpen(false);
     setScaleMenuOpen(false);
     setViewMenuOpen(false);
+  } else {
+    syncStyleBarOverflow();
   }
 }
 
@@ -371,6 +373,98 @@ export function setLayoutMenuOpen(open: boolean) {
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
+// 画面幅に応じてピルボタンを右端から段階的に折りたたみ、収まらないスタイルをドロップダウンメニューへ収容する
+export function syncStyleBarOverflow() {
+  const bar = document.getElementById('style-bar');
+  const stylesGroup = document.getElementById('style-bar-styles');
+  const pillContainer = document.getElementById('style-pill-container');
+  const triggerBtn = document.getElementById('btn-mobile-style');
+  if (!bar || !stylesGroup || !pillContainer || !triggerBtn) return;
+
+  const buttons = Array.from(pillContainer.querySelectorAll('.info-style-btn')) as HTMLElement[];
+  if (buttons.length === 0) return;
+
+  // 1024px 未満（lg 未満）はピルコンテナ自体が hidden なので、トリガーボタンに選択中スタイルを表示
+  const isDesktop = window.innerWidth >= 1024;
+  if (!isDesktop || bar.classList.contains('is-hidden')) {
+    pillContainer.classList.remove('!hidden');
+    buttons.forEach(b => b.classList.remove('is-style-overflow'));
+    triggerBtn.classList.remove('is-overflow-hidden', 'is-active-collapsed');
+    updateStyleTriggerLabel(false);
+    return;
+  }
+
+  // 一旦全ボタンとトリガーを表示して実測する
+  pillContainer.classList.remove('!hidden');
+  buttons.forEach(b => b.classList.remove('is-style-overflow'));
+  triggerBtn.classList.remove('is-overflow-hidden');
+
+  const labelSpan = stylesGroup.querySelector('[data-i18n="styleBar.designStyle"]') as HTMLElement | null;
+  const labelW = labelSpan ? labelSpan.offsetWidth + 8 : 0;
+  const triggerReserve = Math.max(triggerBtn.offsetWidth, 88) + 12;
+  const groupW = stylesGroup.clientWidth;
+  if (groupW <= 0) return;
+
+  // 全ボタンがトリガー無しで収まるか確認
+  const pillPad = 12;
+  const widths = buttons.map(b => b.offsetWidth + 2);
+  const totalAll = widths.reduce((sum, w) => sum + w, pillPad);
+
+  if (totalAll + labelW <= groupW) {
+    triggerBtn.classList.add('is-overflow-hidden');
+    triggerBtn.classList.remove('is-active-collapsed');
+    return;
+  }
+
+  // 収まらない場合は先頭から収まる分だけ残し、残りを段階的に折りたたむ
+  const budget = Math.max(0, groupW - labelW - triggerReserve);
+  let used = pillPad;
+  let visibleCount = 0;
+  let activeCollapsed = false;
+
+  for (let i = 0; i < buttons.length; i++) {
+    const btn = buttons[i];
+    if (used + widths[i] <= budget) {
+      used += widths[i];
+      visibleCount++;
+    } else {
+      btn.classList.add('is-style-overflow');
+      if (btn.getAttribute('data-info-style') === state.infographicStyle) {
+        activeCollapsed = true;
+      }
+    }
+  }
+
+  // 1つも入らない場合はピルコンテナを空にせずトリガーに集約する
+  pillContainer.classList.toggle('!hidden', visibleCount === 0);
+  triggerBtn.classList.toggle('is-active-collapsed', activeCollapsed);
+  updateStyleTriggerLabel(visibleCount > 0 && !activeCollapsed);
+}
+
+function updateStyleTriggerLabel(showMoreLabel: boolean) {
+  const style = state.infographicStyle;
+  const activeBtn = document.querySelector(`.info-style-btn[data-info-style="${style}"]`);
+  const iconWrap = document.getElementById('mobile-style-icon');
+  const nameEl = document.getElementById('mobile-style-name');
+  const label = t(`style.${style}`);
+
+  if (showMoreLabel) {
+    if (iconWrap) iconWrap.innerHTML = '';
+    if (nameEl) {
+      nameEl.setAttribute('data-i18n', 'styleBar.moreStyles');
+      nameEl.textContent = t('styleBar.moreStyles');
+    }
+  } else {
+    const srcSvg = activeBtn?.querySelector('svg');
+    if (iconWrap && srcSvg) iconWrap.innerHTML = srcSvg.outerHTML;
+    if (nameEl) {
+      nameEl.setAttribute('data-i18n', `style.${style}`);
+      nameEl.textContent = label;
+    }
+  }
+  document.getElementById('btn-mobile-style')?.setAttribute('aria-label', `${t('styleBar.styleTitle')}: ${label}`);
+}
+
 export function syncStyleUi() {
   const style = state.infographicStyle;
   document.querySelectorAll('.info-style-btn').forEach(b => {
@@ -381,17 +475,8 @@ export function syncStyleUi() {
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-checked', active ? 'true' : 'false');
   });
-  const activeBtn = document.querySelector(`.info-style-btn[data-info-style="${style}"]`);
-  const iconWrap = document.getElementById('mobile-style-icon');
-  const srcSvg = activeBtn?.querySelector('svg');
-  if (iconWrap && srcSvg) iconWrap.innerHTML = srcSvg.outerHTML;
-  const label = t(`style.${style}`);
-  const nameEl = document.getElementById('mobile-style-name');
-  if (nameEl) {
-    nameEl.setAttribute('data-i18n', `style.${style}`);
-    nameEl.textContent = label;
-  }
-  document.getElementById('btn-mobile-style')?.setAttribute('aria-label', `${t('styleBar.styleTitle')}: ${label}`);
+  updateStyleTriggerLabel(false);
+  syncStyleBarOverflow();
 }
 
 export function setStyleMenuOpen(open: boolean) {
@@ -404,8 +489,10 @@ export function setStyleMenuOpen(open: boolean) {
     setScaleMenuOpen(false);
     setViewMenuOpen(false);
     const rect = btn.getBoundingClientRect();
-    menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+    const top = Math.round(rect.bottom + 6);
+    menu.style.top = `${top}px`;
     menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - 236)))}px`;
+    menu.style.maxHeight = `${Math.max(180, Math.min(460, Math.round(window.innerHeight - top - 16)))}px`;
   }
   menu.classList.toggle('hidden', !open);
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');

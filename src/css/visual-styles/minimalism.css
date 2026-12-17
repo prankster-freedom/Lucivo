@@ -1,0 +1,115 @@
+/* ==========================================================================
+ * Visual Design Style Pack: minimalism (ミニマリズム / Minimalism)
+ * 装飾を極限まで削ぎ落とし、広大なネガティブスペース（余白）、厳格なアライメント、
+ * 極細の 1px 罫線、無彩色モノクロームのみで静謐な機能美を構成する。
+ * ========================================================================== */
+
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] {
+  --vs-style-pack-loaded: 1;
+  --mn-line: color-mix(in oklab, var(--vs-c1) 16%, transparent);
+  --mn-line-strong: color-mix(in oklab, var(--vs-c1) 42%, transparent);
+}
+
+/* ---------- 1. 表紙（影なし・広大な余白・極細境界） ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-hero.vs-cover {
+  border-radius: 4px;
+  box-shadow: none;
+  border: 1px solid var(--mn-line);
+  background: var(--vs-slab-bg);
+  text-align: left;
+  padding: 2.75rem 2.5rem;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-hero-top {
+  align-items: flex-start;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-title,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-deck,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-eyebrow {
+  margin-left: 0;
+  margin-right: 0;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .four-color-bar {
+  margin: 10px 0 6px;
+  gap: 4px;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .four-color-bar span {
+  border-radius: 0;
+  height: 2px;
+  width: 28px;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda {
+  border-top: 1px solid var(--mn-line);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-item {
+  border-radius: 2px;
+  background: transparent;
+  border-bottom: 1px solid var(--mn-line);
+}
+
+/* ---------- 2. 章スラブ（装飾レス・余白重視・影ゼロ） ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab {
+  border-radius: 4px;
+  box-shadow: none;
+  border: 1px solid var(--mn-line);
+  background: var(--vs-slab-bg);
+}
+
+/* ---------- 3. 見出し（控えめな番号＋極細 1px 下線） ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 {
+  border-bottom: 1px solid var(--mn-line-strong);
+  padding-bottom: 0.9rem;
+  font-weight: 600;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 2px;
+  background: var(--vs-c1);
+  color: var(--vs-c1-ink, #FFFFFF);
+  border: 1px solid var(--vs-c1);
+  box-shadow: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h3 {
+  border-left: 2px solid var(--vs-c1);
+  padding-left: 0.75rem;
+  font-weight: 600;
+}
+
+/* ---------- 4. ポイントカード・ステップ ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li {
+  border-radius: 2px;
+  border: 1px solid var(--mn-line);
+  background: var(--vs-card-bg);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 2px;
+  background: var(--vs-c1);
+  color: var(--vs-c1-ink, #FFFFFF);
+  border: 1px solid var(--vs-c1);
+  box-shadow: none;
+}
+
+/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-left: 2px solid var(--vs-c1);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-diagram-card {
+  border-radius: 4px;
+  border: 1px solid var(--mn-line);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .md-alert {
+  border-radius: 2px;
+  border: 1px solid var(--mn-line);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab hr {
+  border: 0;
+  height: 1px;
+  background: var(--mn-line);
+}

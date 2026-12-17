@@ -503,7 +503,6 @@ body[data-appearance="light"] .brand-mark-dark {
 @media (min-width: 1024px) {
   #mobile-file-wrap,
   #mobile-view-wrap,
-  #btn-mobile-style,
   #active-layout-icon {
     display: none !important;
   }
@@ -737,8 +736,19 @@ body[data-appearance="light"] .brand-mark-dark {
 .info-style-btn {
   white-space: nowrap;
 }
-/* スタイルが 7 種になり名前を並べると 1536px 未満で横にあふれるため、選択中以外はアイコンだけにする。
-   名前はマウスを載せたときの title と読み上げ名（aria-label）で伝える（FR-MERMAID-002, DTP-006） */
+.info-style-btn.is-style-overflow {
+  display: none !important;
+}
+#btn-mobile-style.is-overflow-hidden {
+  display: none !important;
+}
+#btn-mobile-style.is-active-collapsed {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 12%, var(--panel-bg));
+  color: var(--accent);
+}
+/* 16 スタイルを並べると横幅を圧迫するため、1536px 未満では選択中以外はアイコンのみとし、
+   さらに収まらないスタイルは JS の段階的折りたたみでドロップダウンへ収容する（FR-MERMAID-002, DTP-006） */
 @media (min-width: 1024px) and (max-width: 1535.98px) {
   #style-bar .info-style-btn:not(.is-active) > span {
     display: none;

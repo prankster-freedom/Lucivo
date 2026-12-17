@@ -144,7 +144,7 @@ export const state: AppState = {
   tone: 'default',
   viewMode: isVscodeChannel ? 'canvas' : 'split',
   isVisualMode: isVscodeChannel,
-  infographicStyle: 'shapes',
+  infographicStyle: 'japandi',
   visualLayout: isVscodeChannel ? 'scroll' : 'slide',
   pageScale: 'fit',
   showFrontMatter: false,

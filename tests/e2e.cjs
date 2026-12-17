@@ -117,7 +117,7 @@ const SUITES = [
   ...GATE_SUITES,
   { name: 'testFolder', tcPrefix: ['TC-FILEIO-019', 'TC-FILEIO-040', 'TC-FILEIO-041', 'TC-FILEIO-042', 'TC-FILEIO-043', 'TC-FILEIO-045', 'TC-FILEIO-047'], fn: testFolder },
   // 16 モード × 全図のスクリーンショット（TC-MERMAID-012）を撮るため、並列実行では CI で約 310 秒以上かかる。CI の揺らぎを見込んで既定より長くする
-  { name: 'testDiagramRendering', tcPrefix: ['TC-MERMAID-010', 'TC-MERMAID-011', 'TC-MERMAID-012', 'TC-MERMAID-013', 'TC-MERMAID-014', 'TC-MERMAID-020', 'TC-MERMAID-021', 'TC-MERMAID-022', 'TC-MERMAID-032', 'TC-MERMAID-033', 'TC-MERMAID-040', 'TC-MERMAID-041', 'TC-MERMAID-042', 'TC-WORKSPACE-010', 'TC-WORKSPACE-011', 'TC-WORKSPACE-012'], fn: testDiagramRendering, timeoutMs: 540000 },
+  { name: 'testDiagramRendering', tcPrefix: ['TC-MERMAID-010', 'TC-MERMAID-011', 'TC-MERMAID-012', 'TC-MERMAID-013', 'TC-MERMAID-014', 'TC-MERMAID-020', 'TC-MERMAID-021', 'TC-MERMAID-022', 'TC-MERMAID-032', 'TC-MERMAID-033', 'TC-MERMAID-040', 'TC-MERMAID-041', 'TC-MERMAID-042', 'TC-WORKSPACE-010', 'TC-WORKSPACE-011', 'TC-WORKSPACE-012'], fn: testDiagramRendering, timeoutMs: 900000 },
   { name: 'testMarkdownTypography', tcPrefix: ['TC-MARKDOWN-010', 'TC-MARKDOWN-011', 'TC-MARKDOWN-012', 'TC-MARKDOWN-013', 'TC-MARKDOWN-014', 'TC-MARKDOWN-015', 'TC-MARKDOWN-016', 'TC-MARKDOWN-017', 'TC-MARKDOWN-018', 'TC-MARKDOWN-019', 'TC-MARKDOWN-020', 'TC-MARKDOWN-022', 'TC-MARKDOWN-023'], fn: testMarkdownTypography, timeoutMs: 150000 },
   { name: 'testLocalImages', tcPrefix: ['TC-MARKDOWN-030', 'TC-MARKDOWN-031', 'TC-MARKDOWN-032'], fn: testLocalImages },
   { name: 'testTree', tcPrefix: ['TC-MARKDOWN-024', 'TC-MARKDOWN-025', 'TC-MARKDOWN-026'], fn: testTree },
@@ -128,16 +128,16 @@ const SUITES = [
   { name: 'testGitCommandGraphPlayer', tcPrefix: ['TC-MERMAID-073'], fn: testGitCommandGraphPlayer },
   { name: 'testMermaidManualLayout', tcPrefix: ['TC-MERMAID-075', 'TC-MERMAID-076', 'TC-MERMAID-077', 'TC-MERMAID-078'], fn: testMermaidManualLayout },
   { name: 'testDiagramScaleModes', tcPrefix: ['TC-MERMAID-044', 'TC-MERMAID-045'], fn: testDiagramScaleModes },
-  { name: 'testVisualStageQuality', tcPrefix: ['TC-MERMAID-016', 'TC-MERMAID-017', 'TC-MERMAID-023', 'TC-MERMAID-024', 'TC-MERMAID-027', 'TC-MERMAID-028', 'TC-MERMAID-029', 'TC-MERMAID-030', 'TC-MERMAID-043', 'TC-MERMAID-049', 'TC-MERMAID-050', 'TC-MERMAID-051'], fn: testVisualStageQuality, timeoutMs: 150000 },
-  { name: 'testVisualTemplates', tcPrefix: ['TC-VISUAL-010', 'TC-VISUAL-011', 'TC-VISUAL-012', 'TC-VISUAL-013', 'TC-VISUAL-014', 'TC-VISUAL-015', 'TC-VISUAL-016', 'TC-VISUAL-017', 'TC-VISUAL-018', 'TC-VISUAL-019', 'TC-VISUAL-020', 'TC-VISUAL-021', 'TC-VISUAL-022', 'TC-VISUAL-023'], fn: testVisualTemplates, timeoutMs: 180000 },
+  { name: 'testVisualStageQuality', tcPrefix: ['TC-MERMAID-016', 'TC-MERMAID-017', 'TC-MERMAID-023', 'TC-MERMAID-024', 'TC-MERMAID-027', 'TC-MERMAID-028', 'TC-MERMAID-029', 'TC-MERMAID-030', 'TC-MERMAID-043', 'TC-MERMAID-049', 'TC-MERMAID-050', 'TC-MERMAID-051'], fn: testVisualStageQuality, timeoutMs: 360000 },
+  { name: 'testVisualTemplates', tcPrefix: ['TC-VISUAL-010', 'TC-VISUAL-011', 'TC-VISUAL-012', 'TC-VISUAL-013', 'TC-VISUAL-014', 'TC-VISUAL-015', 'TC-VISUAL-016', 'TC-VISUAL-017', 'TC-VISUAL-018', 'TC-VISUAL-019', 'TC-VISUAL-020', 'TC-VISUAL-021', 'TC-VISUAL-022', 'TC-VISUAL-023'], fn: testVisualTemplates, timeoutMs: 360000 },
   { name: 'testVisualBaseline', tcPrefix: ['TC-VISUAL-026'], fn: testVisualBaseline, timeoutMs: 150000 },
   { name: 'testCoverAndTables', tcPrefix: ['TC-VISUAL-030', 'TC-VISUAL-031', 'TC-VISUAL-032', 'TC-VISUAL-033', 'TC-VISUAL-034', 'TC-VISUAL-036', 'TC-VISUAL-037', 'TC-VISUAL-038', 'TC-VISUAL-039', 'TC-VISUAL-040', 'TC-VISUAL-041', 'TC-VISUAL-042', 'TC-VISUAL-043', 'TC-VISUAL-045', 'TC-VISUAL-047'], fn: testCoverAndTables, timeoutMs: 150000 },
   { name: 'testVisualTones', tcPrefix: ['TC-VISUAL-024', 'TC-VISUAL-045'], fn: testVisualTones, timeoutMs: 240000 },
   { name: 'testVisualLayoutAndFonts', tcPrefix: ['TC-VISUAL-025', 'TC-VISUAL-044', 'TC-VISUAL-050', 'TC-WORKSPACE-036'], fn: testVisualLayoutAndFonts, timeoutMs: 150000 },
-  { name: 'testSignalLight', tcPrefix: ['TC-STAGE-01', 'TC-STAGE-020', 'TC-STAGE-021'], fn: testSignalLight, serial: true },
+  { name: 'testSignalLight', tcPrefix: ['TC-STAGE-01', 'TC-STAGE-020', 'TC-STAGE-021'], fn: testSignalLight, serial: true, timeoutMs: 240000 },
   { name: 'testSignalLightDpr', tcPrefix: ['TC-STAGE-022'], fn: testSignalLightDpr },
   { name: 'testStageShow', tcPrefix: ['TC-STAGE-030', 'TC-STAGE-031', 'TC-STAGE-032', 'TC-STAGE-033', 'TC-STAGE-034', 'TC-STAGE-035', 'TC-STAGE-036', 'TC-STAGE-037', 'TC-STAGE-038', 'TC-STAGE-044', 'TC-STAGE-045'], fn: testStageShow, timeoutMs: 180000, serial: true },
-  { name: 'testStageOverviewPointer', tcPrefix: ['TC-STAGE-039', 'TC-STAGE-040', 'TC-STAGE-041', 'TC-STAGE-042', 'TC-STAGE-043', 'TC-STAGE-046', 'TC-STAGE-047', 'TC-WORKSPACE-035'], fn: testStageOverviewPointer },
+  { name: 'testStageOverviewPointer', tcPrefix: ['TC-STAGE-039', 'TC-STAGE-040', 'TC-STAGE-041', 'TC-STAGE-042', 'TC-STAGE-043', 'TC-STAGE-046', 'TC-STAGE-047', 'TC-WORKSPACE-035'], fn: testStageOverviewPointer, timeoutMs: 180000 },
   // 誌面用途（スライド・縦スクロール・A4 冊子）とページ割り（FR-VISUAL-015, #438, #519）。同梱サンプル 6 本の全ページのゲラを撮るため、既定より長くする
   { name: 'testPageRatio', tcPrefix: ['TC-VISUAL-051', 'TC-VISUAL-052', 'TC-VISUAL-053', 'TC-VISUAL-054', 'TC-VISUAL-055', 'TC-VISUAL-056', 'TC-VISUAL-057', 'TC-VISUAL-058'], fn: testPageRatio, timeoutMs: 240000 },
   // A4 冊子（1段・2段）、5種の誌面用途メニュー・URL 同期、ステージ発表連動（#438, #519）
@@ -155,8 +155,8 @@ const SUITES = [
   // 時間を測るスイートと、アニメーションの終わりを決め打ちの時間で待つスイート（testStageShow、testMuseumWalk）は serial: true にし、
   // 並列の分が終わった後に 1 つずつ流す（他のスイートの負荷で値が乱れたり、アニメーションが待ち時間内に終わらなかったりしないようにする）
   { name: 'testStartupAndCache', tcPrefix: ['TC-PERFORMANCE-001', 'TC-PERFORMANCE-002', 'TC-PERFORMANCE-003', 'TC-PERFORMANCE-004', 'TC-PERFORMANCE-005', 'TC-PERFORMANCE-006', 'TC-PERFORMANCE-007'], fn: testStartupAndCache, serial: true },
-  { name: 'testPerfBudget', tcPrefix: ['TC-PERFORMANCE-008'], fn: testPerfBudget, timeoutMs: 120000, serial: true },
-  { name: 'testPerfOptimizations', tcPrefix: ['TC-PERFORMANCE-009', 'TC-PERFORMANCE-010', 'TC-PERFORMANCE-011', 'TC-PERFORMANCE-012', 'TC-PERFORMANCE-013', 'TC-PERFORMANCE-014', 'TC-PERFORMANCE-015', 'TC-PERFORMANCE-017', 'TC-PERFORMANCE-018'], fn: testPerfOptimizations, serial: true },
+  { name: 'testPerfBudget', tcPrefix: ['TC-PERFORMANCE-008'], fn: testPerfBudget, timeoutMs: 300000, serial: true },
+  { name: 'testPerfOptimizations', tcPrefix: ['TC-PERFORMANCE-009', 'TC-PERFORMANCE-010', 'TC-PERFORMANCE-011', 'TC-PERFORMANCE-012', 'TC-PERFORMANCE-013', 'TC-PERFORMANCE-014', 'TC-PERFORMANCE-015', 'TC-PERFORMANCE-017', 'TC-PERFORMANCE-018'], fn: testPerfOptimizations, serial: true, timeoutMs: 180000 },
   { name: 'testResponsiveAndWebUi', tcPrefix: ['TC-WORKSPACE-016', 'TC-WORKSPACE-022', 'TC-WORKSPACE-023', 'TC-WORKSPACE-034'], fn: testResponsiveAndWebUi },
   { name: 'testInteractionDetails', tcPrefix: ['TC-WORKSPACE-024'], fn: testInteractionDetails },
   { name: 'testOffline', tcPrefix: ['TC-DELIVERY-01'], fn: testOffline },

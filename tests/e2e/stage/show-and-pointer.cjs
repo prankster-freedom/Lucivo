@@ -458,7 +458,11 @@ async function testStageOverviewPointer(browser) {
   const entered = await page.evaluate(inspectShow);
   // 縮小図をクリックして入る。図のあるシーン（10: 解説＋図版型）では、光がまた流れる
   await page.keyboard.press('o');
-  await page.waitForTimeout(700);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 }).catch(async () => {
+    await page.keyboard.press('o');
+    await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 });
+  });
+  await page.waitForTimeout(300);
   await page.locator('#visual-stage-container .exhibition-wrap > *').nth(10).click();
   await page.waitForTimeout(1200);
   const clicked = await page.evaluate(() => ({
@@ -584,12 +588,12 @@ async function testStageOverviewPointer(browser) {
   await page.waitForFunction(expected => state.isVisualMode === expected, initMode, { timeout: 5000 }).catch(() => {});
   const revertedMode = await page.evaluate(() => state.isVisualMode);
 
-  // 3. 数字キー 1〜4 で Visual スタイル切替
+  // 3. 数字キー 1〜9 で Visual スタイル切替
   await page.keyboard.press('3');
-  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'circles', { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'neumorphism', { timeout: 5000 }).catch(() => {});
   const style3 = await page.evaluate(() => ({ isVis: state.isVisualMode, style: state.infographicStyle }));
   await page.keyboard.press('1');
-  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'shapes', { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(s => state.isVisualMode && state.infographicStyle === s, 'glassmorphism', { timeout: 5000 }).catch(() => {});
   const style1 = await page.evaluate(() => ({ isVis: state.isVisualMode, style: state.infographicStyle }));
 
   // 4. J / K キーで #preview-scroll が確実に次章・前章へスクロールすること
@@ -670,12 +674,12 @@ async function testStageOverviewPointer(browser) {
 
   const show13Ok = modalOpen && modalClosed
     && toggledMode !== initMode && revertedMode === initMode
-    && style3.isVis && style3.style === 'circles'
-    && style1.isVis && style1.style === 'shapes'
+    && style3.isVis && style3.style === 'neumorphism'
+    && style1.isVis && style1.style === 'glassmorphism'
     && scrollBefore === 0 && scrollAfterJ1 > scrollBefore && scrollAfterJ2 > scrollAfterJ1 && scrollAfterK < scrollAfterJ2
     && scrollAfterBracketR > scrollAfterK && scrollAfterBracketL < scrollAfterBracketR && modalListsBrackets
     && guideHasQuestion && f5NotIntercepted
-    && editorValAfter.includes('m1234') && editorStyle === 'shapes';
+    && editorValAfter.includes('m1234') && editorStyle === 'glassmorphism';
   record('TC-WORKSPACE-035', show13Ok, JSON.stringify({ modalOpen, modalClosed, toggledMode, style3, style1, scrollBefore, scrollAfterJ1, scrollAfterJ2, scrollAfterK, scrollAfterBracketR, scrollAfterBracketL, modalListsBrackets, guideHasQuestion, f5NotIntercepted, editorValAfter: editorValAfter.slice(-10), ...(show13Ok ? {} : { navTimeline }) }));
 
   // TC-STAGE-042 幕間・質疑（Q&A）スタンバイカーテン（FR-STAGE-005）と自動進行ループ待機パルス（FR-STAGE-006）

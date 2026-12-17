@@ -25,11 +25,15 @@ const APP_URL = pathToFileURL(path.join(APP_DIR, 'index.html')).href;
 const SAMPLE = path.join(APP_DIR, 'samples', 'notation_sample.md');
 const OUT_DIR = process.env.E2E_OUT_DIR ? path.resolve(ROOT_DIR, process.env.E2E_OUT_DIR) : path.join(ROOT_DIR, 'work', 'test');
 const SHOT_DIR = path.join(OUT_DIR, 'shots');
-const VISUAL_STYLES = ['shapes', 'cards', 'circles', 'editorial', 'swiss', 'synthwave', 'deco'];
+const VISUAL_STYLES = [
+  'glassmorphism', 'bento', 'neumorphism', 'cyberpunk', 'cottagecore',
+  'pixel', 'minimalism', 'japandi', 'wabisabi',
+  'shapes', 'cards', 'circles', 'editorial', 'swiss', 'synthwave', 'deco'
+];
 const MODES = [
   { style: 'std', appearance: 'light' }, { style: 'std', appearance: 'dark' },
   ...VISUAL_STYLES.map(style => ({ style, appearance: 'light' })),
-  // Dark の Visual Stage は 7 スタイルとも確かめる
+  // Dark の Visual Stage は全スタイル確かめる
   ...VISUAL_STYLES.map(style => ({ style, appearance: 'dark' }))
 ];
 
@@ -126,9 +130,16 @@ async function loadSample(page) {
 }
 
 // Visualモードのスタイルを選ぶ。スタイルバーは Visualモードのときだけ表示されるため、先に Visualモードにする（DD-WORKSPACE-070）
+// 画面幅に応じてピルが折りたたまれている場合はドロップダウンメニュー（#btn-mobile-style）経由で選ぶ
 async function selectVisualStyle(page, style) {
   if (!(await page.evaluate(() => state.isVisualMode))) await page.click('#btn-visual-mode');
-  await page.click(`.info-style-btn[data-info-style="${style}"]`);
+  const pill = page.locator(`.info-style-btn[data-info-style="${style}"]`);
+  if (await pill.isVisible()) {
+    await pill.click();
+  } else {
+    await page.click('#btn-mobile-style');
+    await page.click(`#mobile-style-menu [data-mobile-style="${style}"]`);
+  }
 }
 
 // 表示モードの切替（Visual Stage はスタイルバーのボタン、通常モードは高速モードボタンで戻す）

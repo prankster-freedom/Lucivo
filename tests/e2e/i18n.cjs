@@ -1,7 +1,7 @@
 // 多言語対応（日本語・英語）E2E テスト（FR-I18N-001〜003, FR-FILEIO-001, DTP-004, TC-I18N-001〜009）
 const path = require('path');
 const fs = require('fs');
-const { ROOT_DIR, record, openApp, waitRendered, startWebServer, mockWebSamples } = require('./helpers.cjs');
+const { ROOT_DIR, record, openApp, waitRendered, selectVisualStyle, startWebServer, mockWebSamples } = require('./helpers.cjs');
 
 // 英語表示で残ってはいけない日本語文字（ひらがな・カタカナ・漢字・全角約物）
 const JP_CHAR_RE = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3001\u3002\u300C\u300D\uFF01-\uFF5E]/;
@@ -177,7 +177,7 @@ async function testI18n(browser) {
       return { tracking, overflow };
     });
     await samplePage.screenshot({ path: path.join(galleyDir, 'visual-en-shapes-cover.png') });
-    await samplePage.click('.info-style-btn[data-info-style="editorial"]');
+    await selectVisualStyle(samplePage, 'editorial');
     await waitRendered(samplePage);
     const editorialTracking = await samplePage.evaluate(() => {
       const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
@@ -188,10 +188,10 @@ async function testI18n(browser) {
 
     record(
       'TC-I18N-004',
-      Math.abs(parseFloat(styleCheck.tracking) - (-0.01)) < 1e-6
+      Math.abs(parseFloat(styleCheck.tracking) - 0.015) < 1e-6
         && Math.abs(parseFloat(editorialTracking)) < 1e-6
         && !styleCheck.overflow,
-      `shapes=${styleCheck.tracking}, editorial=${editorialTracking}, overflow=${styleCheck.overflow}`
+      `japandi=${styleCheck.tracking}, editorial=${editorialTracking}, overflow=${styleCheck.overflow}`
     );
 
     await page.close();

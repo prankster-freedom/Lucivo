@@ -1,0 +1,123 @@
+/* ==========================================================================
+ * Visual Design Style Pack: bento (Bento Grid)
+ * 弁当箱の仕切りのように異なるサイズの矩形タイルを統一角丸と厳密なギャップで配置し、
+ * ニュートラルなカード面＋微細ボーダー＋主役セルのアクセントで情報を構造化する。
+ * ========================================================================== */
+
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] {
+  --vs-style-pack-loaded: 1;
+  --bt-tile: #FFFFFF;
+  --bt-tile-sub: #F5F5F7;
+  --bt-border: #E5E7EB;
+  --bt-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+}
+
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] {
+  --bt-tile: #1C1C20;
+  --bt-tile-sub: #242429;
+  --bt-border: #32323A;
+  --bt-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 1. 表紙（構造化されたプロダクトショーケース風タイル） ---------- */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-hero.vs-cover {
+  border-radius: 24px;
+  background: var(--bt-tile);
+  border: 1px solid var(--bt-border);
+  box-shadow: var(--bt-shadow);
+  text-align: left;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-hero-top {
+  align-items: flex-start;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-title,
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-deck,
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-eyebrow {
+  margin-left: 0;
+  margin-right: 0;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .four-color-bar {
+  margin: 8px 0 4px;
+  gap: 6px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .four-color-bar span {
+  border-radius: 6px;
+  height: 8px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-agenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  border-top: 0;
+  padding-top: 1rem;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .vs-cover-agenda-item {
+  border-radius: 14px;
+  background: var(--bt-tile-sub);
+  border: 1px solid var(--bt-border);
+  padding: 0.6rem 0.85rem;
+}
+
+/* ---------- 2. 章スラブ（弁当箱外枠・均一角丸） ---------- */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab {
+  border-radius: 24px;
+  background: var(--bt-tile);
+  border: 1px solid var(--bt-border);
+  box-shadow: var(--bt-shadow);
+}
+
+/* ---------- 3. 見出し（クリーンなモジュールヘッダ） ---------- */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 {
+  border-bottom: 1px solid var(--bt-border);
+  padding-bottom: 0.85rem;
+  letter-spacing: -0.02em;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 10px;
+  background: var(--vs-c1);
+  color: var(--vs-c1-ink, #FFFFFF);
+  font-weight: 800;
+  box-shadow: none;
+}
+
+/* ---------- 4. ポイントカード（大小の弁当箱セル＋先頭セル強調） ---------- */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points {
+  gap: 14px;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li {
+  border-radius: 18px;
+  background: var(--bt-tile-sub);
+  border: 1px solid var(--bt-border);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-points > li:first-child {
+  background: color-mix(in oklab, var(--vs-c1) 8%, var(--bt-tile-sub));
+  border-color: color-mix(in oklab, var(--vs-c1) 36%, var(--bt-border));
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 10px;
+  background: var(--vs-c1);
+  color: var(--vs-c1-ink, #FFFFFF);
+}
+
+/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 18px;
+  background: var(--bt-tile-sub);
+  border: 1px solid var(--bt-border);
+  border-left: 4px solid var(--vs-c1);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-diagram-card {
+  border-radius: 20px;
+  border: 1px solid var(--bt-border);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .md-alert {
+  border-radius: 16px;
+  border: 1px solid var(--bt-border);
+}
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab hr {
+  border: 0;
+  height: 1px;
+  background: var(--bt-border);
+}

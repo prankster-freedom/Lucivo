@@ -180,7 +180,7 @@ async function run() {
   assert.ok(!syncedUrl.includes('present='), 'buildAppUrlWithState がクエリおよびハッシュから present を取り除くこと');
 
   // 言語別のページ（FR-I18N-001, ARC-DELIVERY-009）: 言語をパスの言語のディレクトリで表し、lang を付けない。クエリと # は保つ
-  const baseState = { isVisualMode: true, appearance: 'light', infographicStyle: 'shapes', tone: 'default', viewMode: 'split' };
+  const baseState = { isVisualMode: true, appearance: 'light', infographicStyle: 'japandi', tone: 'default', viewMode: 'split' };
   assert.strictEqual(
     buildAppUrlWithState('https://example.com/Lucivo/preview/ja/?mode=visual#memo', { ...baseState, lang: 'en', pageLang: 'ja' }, null, 'split'),
     'https://example.com/Lucivo/preview/en/?mode=visual#memo',

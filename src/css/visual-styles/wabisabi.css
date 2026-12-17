@@ -1,0 +1,131 @@
+/* ==========================================================================
+ * Visual Design Style Pack: wabisabi (わびさび / Wabi-Sabi)
+ * 不完全さ・非対称・経年変化・手漉き和紙の繊維感に美を見出す日本の美意識。
+ * 墨・生成り・苔・錆茶の低彩度色と、閉じきらない円相モチーフ、小さな朱の差し色で構成する。
+ * ========================================================================== */
+
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] {
+  --vs-style-pack-loaded: 1;
+  --ws-moss: var(--vs-c1);
+  --ws-rust: var(--vs-c2);
+  --ws-ink: var(--vs-c3);
+  --ws-shu: var(--vs-c4);
+  --ws-border: color-mix(in oklab, var(--ws-rust) 28%, var(--vs-card-border));
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M18.2 6.5A8.2 8.2 0 1 0 20.1 13.8' stroke='black' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. 表紙（非対称の余白＋手漉き和紙＋朱の落款風アクセント） ---------- */
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-hero.vs-cover {
+  border-radius: 6px 14px 8px 16px;
+  border: 1px solid var(--ws-border);
+  background:
+    radial-gradient(ellipse at 14% 18%, color-mix(in oklab, var(--ws-rust) 8%, transparent) 0%, transparent 50%),
+    var(--paper-grain-light),
+    var(--vs-slab-bg);
+  box-shadow: 0 6px 20px rgba(43, 40, 36, 0.06);
+  text-align: left;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-hero.vs-cover {
+  background:
+    radial-gradient(ellipse at 14% 18%, color-mix(in oklab, var(--ws-rust) 12%, transparent) 0%, transparent 50%),
+    var(--paper-grain-dark),
+    var(--vs-slab-bg);
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-hero-top {
+  align-items: flex-start;
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .vs-cover-title,
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .vs-cover-deck,
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .vs-cover-eyebrow {
+  margin-left: 0;
+  margin-right: 0;
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .four-color-bar {
+  margin: 8px 0 4px;
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .four-color-bar span {
+  border-radius: 1px;
+  height: 3px;
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .vs-cover-agenda-item {
+  border-radius: 4px;
+  border-bottom: 1px solid var(--ws-border);
+  background: transparent;
+}
+
+/* ---------- 2. 章スラブ（わずかに有機的な非対称角丸＋和紙繊維） ---------- */
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab {
+  border-radius: 6px 14px 8px 12px;
+  border: 1px solid var(--ws-border);
+  box-shadow: 0 5px 18px rgba(43, 40, 36, 0.05);
+  background-image: var(--paper-grain-light);
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab {
+  background-image: var(--paper-grain-dark);
+}
+
+/* ---------- 3. 見出し（かすれた墨下線＋円相モチーフ＋落款風の朱印バッジ） ---------- */
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab h2 {
+  position: relative;
+  border-bottom: 0;
+  padding-bottom: 1rem;
+  background: linear-gradient(90deg, var(--ws-ink) 0%, var(--ws-rust) 52%, transparent 94%) left bottom / 100% 1.5px no-repeat;
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab h2 .exhibition-num-badge {
+  border-radius: 3px;
+  background: var(--ws-moss);
+  color: #FAF7F1;
+  box-shadow: none;
+  font-weight: 600;
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab h2::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 10px;
+  width: 22px;
+  height: 22px;
+  background-color: var(--ws-moss);
+  -webkit-mask: var(--motif-flow-spark) no-repeat center / contain;
+  mask: var(--motif-flow-spark) no-repeat center / contain;
+  opacity: 0.68;
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab h3 {
+  border-left: 2px solid var(--ws-moss);
+  padding-left: 0.75rem;
+}
+
+/* ---------- 4. ポイントカード・ステップ ---------- */
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab .vs-points > li {
+  border-radius: 5px 10px 6px 8px;
+  border: 1px solid var(--ws-border);
+  background: var(--vs-card-bg);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 4px;
+  background: var(--ws-moss);
+  color: var(--vs-c1-ink, #FAF7F1);
+}
+
+/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 4px 10px 6px 8px;
+  border: 1px solid var(--ws-border);
+  border-left: 3px solid var(--ws-rust);
+  background: color-mix(in oklab, var(--ws-rust) 6%, var(--vs-card-bg));
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-diagram-card {
+  border-radius: 6px 12px 8px 10px;
+  border: 1px solid var(--ws-border);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .md-alert {
+  border-radius: 6px;
+  border: 1px solid var(--ws-border);
+}
+.exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ws-rust) 22%, var(--ws-moss) 68%, transparent);
+}
