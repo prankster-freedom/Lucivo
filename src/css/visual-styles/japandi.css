@@ -328,7 +328,11 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-japandi[data-style-pack="
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-symbol-badge {
   border-radius: 4px;
 }
+/* 上パディングを共通値 2.45rem から 2.1rem へ詰める（言語ラベル・コピーボタンの下に約 0.35rem のアキを残す）。
+   共通値のままでは STAGE 13（2 / 3 ページ）の末尾の箇条が版面下端を 1px 未満で超え、表示倍率による行高の丸め差で
+   PC とスマホの改ページ位置が 1 ブロックずれるため、収容に数 px の余裕を持たせる（FR-VISUAL-019, TC-VISUAL-073） */
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab pre.vs-code-block {
+  padding-top: 2.1rem !important;
   border-radius: 6px;
   border: 1px solid var(--jp-frame) !important;
   border-left: 4px solid var(--jp-timber) !important;
