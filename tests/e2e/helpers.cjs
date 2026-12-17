@@ -144,14 +144,15 @@ async function selectVisualStyle(page, style) {
 
 // 表示モードの切替（Visual Stage はスタイルバーのボタン、通常モードは高速モードボタンで戻す）
 async function setMode(page, { style, appearance }) {
-  const current = await page.evaluate(() => state.appearance);
-  if (current !== appearance) await page.click('#btn-theme-toggle');
+  // スタイルを選ぶとそのスタイルの既定の外観に切り替わるため、外観の指定はスタイルの選択のあとに行う
   const isVisual = await page.evaluate(() => state.isVisualMode);
   if (style === 'std') {
     if (isVisual) await page.click('#btn-mode-fast');
   } else {
     await selectVisualStyle(page, style);
   }
+  const current = await page.evaluate(() => state.appearance);
+  if (current !== appearance) await page.click('#btn-theme-toggle');
   await waitRendered(page);
 }
 

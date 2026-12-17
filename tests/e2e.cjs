@@ -9,6 +9,7 @@ const { OUT_DIR, SHOT_DIR, E2E_BROWSER, isWebKit, chromium, webkit, results, rec
 const {
   testEditFollow,
   testStyleBar,
+  testStyleDefaultAppearance,
   testWebAnalytics,
   testResponsiveAndWebUi,
   testInteractionDetails,
@@ -145,6 +146,7 @@ const SUITES = [
   { name: 'testCalloutsGlossaryPrint', tcPrefix: ['TC-MARKDOWN-021', 'TC-VISUAL-035', 'TC-VISUAL-064', 'TC-VISUAL-066', 'TC-VISUAL-067', 'TC-VISUAL-068'], fn: testCalloutsGlossaryPrint },
   { name: 'testEditFollow', tcPrefix: ['TC-WORKSPACE-013', 'TC-WORKSPACE-014', 'TC-WORKSPACE-015'], fn: testEditFollow },
   { name: 'testStyleBar', tcPrefix: ['TC-WORKSPACE-020', 'TC-WORKSPACE-021'], fn: testStyleBar },
+  { name: 'testStyleDefaultAppearance', tcPrefix: ['TC-WORKSPACE-046'], fn: testStyleDefaultAppearance },
   { name: 'testSyntaxErrorCleanup', tcPrefix: ['TC-MERMAID-015'], fn: testSyntaxErrorCleanup },
   { name: 'testDiagramLongLabel', tcPrefix: ['TC-MERMAID-018'], fn: testDiagramLongLabel },
   { name: 'testNodeLabelWrap', tcPrefix: ['TC-MERMAID-031'], fn: testNodeLabelWrap },
@@ -246,6 +248,7 @@ const WEBKIT_SUITE_NAMES = new Set([
   'testStageOverviewPointer',
   'testEditFollow',
   'testStyleBar',
+  'testStyleDefaultAppearance',
   'testSyntaxErrorCleanup',
   'testDiagramLongLabel',
   'testNodeLabelWrap',

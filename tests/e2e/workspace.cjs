@@ -926,9 +926,46 @@ async function testEditorHighlightAndColorPicker(browser) {
   await page.close();
 }
 
+// TC-WORKSPACE-046 スタイルごとの既定の外観（FR-WORKSPACE-004）。選んだスタイルの既定へ切り替わり、手動の切替は次の選択まで保たれる
+async function testStyleDefaultAppearance(browser) {
+  const page = await openStagePage(browser);
+  await setDocument(page, fs.readFileSync(SAMPLE, 'utf8'));
+  const appearance = () => page.evaluate(() => ({ state: state.appearance, body: document.body.dataset.appearance }));
+  const pick = async style => {
+    await selectVisualStyle(page, style);
+    await waitRendered(page);
+    return appearance();
+  };
+  const initial = await appearance();
+  const results = {};
+  for (const style of ['glassmorphism', 'cyberpunk', 'synthwave', 'japandi', 'cards', 'swiss']) {
+    results[style] = await pick(style);
+  }
+  // 手動で Light に切り替えた外観は、同じスタイルを保つ間は残り、次にスタイルを選ぶと既定へ戻る
+  await pick('synthwave');
+  await page.click('#btn-theme-toggle');
+  await waitRendered(page);
+  const manualLight = await appearance();
+  const backToDark = await pick('cyberpunk');
+  // キーボードの 1〜7 でも既定が適用される（順番は VISUAL_STYLE_KEYS 先頭の glassmorphism が 1）
+  await page.locator('#btn-mode-fast').focus();
+  await page.keyboard.press('2');
+  await waitRendered(page);
+  const byKey = await page.evaluate(() => ({ style: state.infographicStyle, appearance: state.appearance }));
+  const darkStyles = ['glassmorphism', 'cyberpunk', 'synthwave'];
+  const ok = initial.state === 'light'
+    && Object.entries(results).every(([style, r]) => r.state === (darkStyles.includes(style) ? 'dark' : 'light') && r.body === r.state)
+    && manualLight.state === 'light' && backToDark.state === 'dark'
+    && byKey.appearance === (darkStyles.includes(byKey.style) ? 'dark' : 'light')
+    && page.consoleErrors.length === 0;
+  record('TC-WORKSPACE-046', ok, JSON.stringify({ initial, results, manualLight, backToDark, byKey, errors: page.consoleErrors }));
+  await page.context().close();
+}
+
 module.exports = {
   testEditFollow,
   testStyleBar,
+  testStyleDefaultAppearance,
   testWebAnalytics,
   testResponsiveAndWebUi,
   testInteractionDetails,
