@@ -1566,14 +1566,15 @@ async function testVisualLayoutAndFonts(browser) {
         hasCircles: document.documentElement.classList.contains('has-style-font-circles'),
         hasEditorial: document.documentElement.classList.contains('has-style-font-editorial'),
         circlesLoaded: document.fonts ? document.fonts.check('800 16px "M PLUS Rounded 1c"', '見出し') : false,
-        editorialLoaded: document.fonts ? document.fonts.check('700 16px "Noto Serif JP"', '見出し') : false
+        editorialLoaded: document.fonts ? document.fonts.check('700 16px "Noto Serif JP"', '見出し') : false,
+        minimalismLoaded: document.fonts ? document.fonts.check('500 16px "IBM Plex Sans JP"', '見出し') : false
       };
     });
 
     const voices = {};
     for (const st of VISUAL_STYLES) {
       await selectVisualStyle(webPage, st);
-      if (st === 'circles' || st === 'editorial' || st === 'deco') {
+      if (st === 'circles' || st === 'editorial' || st === 'deco' || st === 'minimalism') {
         await webPage.waitForFunction(cls => document.documentElement.classList.contains(cls), `has-style-font-${st}`, { timeout: 10000 });
       }
       await webPage.waitForTimeout(150);
@@ -1608,8 +1609,12 @@ async function testVisualLayoutAndFonts(browser) {
     && /Inter/.test(webFontCheck.voices.swiss.h2Font)
     && /Plus Jakarta Sans/.test(webFontCheck.voices.synthwave.h2Font)
     && /Noto Serif JP/.test(webFontCheck.voices.deco.h2Font)
+    // ミニマリズム（RGH-162）: 見出しは IBM Plex Sans JP（Web 版のみ遅延読込）で、本文は共通書体のまま
+    && /IBM Plex Sans JP/.test(webFontCheck.voices.minimalism.coverFont)
+    && /IBM Plex Sans JP/.test(webFontCheck.voices.minimalism.h2Font)
+    && webFontCheck.voices.minimalism.minimalismLoaded
     && VISUAL_STYLES.every(st =>
-      !/M PLUS Rounded 1c|Noto Serif JP/.test(webFontCheck.voices[st].bodyFont)
+      !/M PLUS Rounded 1c|Noto Serif JP|IBM Plex Sans JP/.test(webFontCheck.voices[st].bodyFont)
     );
   record('TC-VISUAL-025', vtpl36Ok, JSON.stringify({ standaloneNoFontDir, standaloneLinks, webFontCheck }));
 

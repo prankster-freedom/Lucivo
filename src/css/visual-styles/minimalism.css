@@ -1,18 +1,32 @@
 /* ==========================================================================
  * Visual Design Style Pack: minimalism (ミニマリズム / Minimalism)
- * 「Less, but better」— 囲み箱と影を極限まで消去し、広大なネガティブスペース（余白）、
- * 1px 極細ヘアライン、左 48px ショートストップライン、外枠なしオープン・コラムだけで
- * 情報の純粋階層を立ち上げる（swiss の太黒枠・方眼・ハード影と明確に分離。DTP-003, RGH-154, AST-150）。
+ * 「Less, but better」— 箱・影・面を消し、骨格（非対称グリッド・余白の比率・文字の大小差）だけで誌面を立てる。
+ * 章番号を左の「余白の柱」（索引段）へ大きな細字で吊り下げ、題と本文は右の本文段の 1 本の左端にそろえる。
+ * 余りの余白は下と右へ回し、見出しの位置を全ページで固定する。要点は箱でなく上端の極細線で区切る開いた段、
+ * 主役は 1 枚だけ色面にする。表紙は上に小さな案内、下寄せの大きな題、最下段に奥付の帯（DTP-003, RGH-162, AST-150）。
+ * 高速モード（素の Markdown の 1 段の流れ）とは、索引段・文字の大小差・右の空き・開いた段の割付で見分けられる。
  * ========================================================================== */
 
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] {
   --vs-style-pack-loaded: 1;
   --mn-ink: var(--vs-c1);
   --mn-sub: var(--vs-c2);
-  --mn-rule: color-mix(in oklab, var(--vs-tone) 18%, var(--vs-card-border));
+  --mn-rule: color-mix(in oklab, var(--vs-tone) 16%, var(--vs-card-border));
   --mn-rule-strong: color-mix(in oklab, var(--vs-tone) 52%, var(--vs-c1));
-  /* スラブ背景と最小限（RGB差 >= 4）の静かな面差を保ちつつ外枠を消してオープンコラムに見せる */
-  --mn-open-col: color-mix(in oklab, var(--vs-card-bg) 88%, var(--vs-tone) 3.5%);
+  --mn-muted: color-mix(in oklab, var(--text-primary) 62%, var(--vs-slab-bg));
+  /* 差し色: 既定はライム 1 色（visual-base.css の --vs-glow）、カラートーン選択時はトーンの光の色に従う。
+     面積は盤面の 1% 未満に抑え、文字には使わない（線・点・輪だけ） */
+  --mn-accent: var(--vs-glow);
+  /* 開いた段の面: 章面との差は計測上の最小（RGB 差 3 前後）に留め、文字の後ろだけに敷く（目に見える箱にしない） */
+  --mn-open-col: color-mix(in oklab, var(--vs-slab-bg) 98.4%, var(--vs-tone));
+  /* 骨格トークン（RGH-162）: 索引段の幅、本文段の行長、余白の段階（8px 単位の 1 : 2 : 3 : 5） */
+  --mn-index: 6.25rem;
+  --mn-measure: 38em;
+  --mn-s1: 0.5rem;
+  --mn-s2: 1rem;
+  --mn-s3: 1.5rem;
+  --mn-s5: 2.5rem;
+  --mn-pad: 2.25rem;
 
   --mn-jxl-backdrop: var(--vs-jxl-minimalism-backdrop, none);
   --mn-jxl-surface: var(--vs-jxl-minimalism-surface, none);
@@ -26,216 +40,583 @@
   --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M5.5 3L10.5 8L5.5 13' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E");
   --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M16 13.5V18.5M13.5 16H18.5' stroke='black' stroke-width='0.9' stroke-opacity='0.32'/%3E%3C/svg%3E");
 }
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] {
+  --mn-open-col: color-mix(in oklab, var(--vs-slab-bg) 97.6%, var(--vs-tone));
+  --mn-rule: color-mix(in oklab, var(--vs-tone) 14%, var(--vs-card-border));
+}
+/* 狭い画面の縦スクロール（ページの箱を使わない表示）だけ索引段を畳む。ページの箱は全端末で同じ組みにする（FR-VISUAL-019） */
+@media (max-width: 640px) {
+  html:not([data-page-ratio]) .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] {
+    --mn-index: 0px;
+    --mn-pad: 1.25rem;
+  }
+}
 
-/* ---------- 1. 表紙（左上起点・右側32%ネガティブスペース開放・極小6px点スウォッチ） ---------- */
+/* ---------- 1. 表紙（上に小さな案内、下寄せの大きな題、最下段に奥付の帯。中央の主軸を作らない左下起点の非対称） ---------- */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-hero.vs-cover {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto minmax(var(--mn-s5), 1fr) auto auto auto;
+  column-gap: var(--mn-s3);
+  align-items: end;
   text-align: left;
-  align-items: flex-start;
+  padding: var(--mn-s5) calc(var(--mn-s5) + 0.5rem);
   border-radius: 0;
   border: 0;
-  border-top: 1.5px solid var(--mn-rule-strong);
-  border-bottom: 1px solid var(--mn-rule);
   box-shadow: none;
   background-image: var(--mn-jxl-backdrop);
   background-size: 128px 128px;
   background-color: var(--vs-slab-bg);
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-texture {
-  opacity: 0.08;
+  opacity: 0.06;
+}
+/* 1 段目: 左に案内（パンくず）、右端にブランド（紋＋4 階調の点）。どちらも小さく、題との大小差を最大にする */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-eyebrow {
+  grid-column: 1 / span 9;
+  grid-row: 1;
+  align-self: center;
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  color: var(--mn-muted);
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-hero-top {
+  grid-column: 10 / -1;
+  grid-row: 1;
+  align-self: center;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
   justify-content: flex-start;
-  gap: 1.25rem;
+  gap: var(--mn-s2);
+  margin: 0;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover:not(:has(> .vs-cover-eyebrow)) > .exhibition-hero-top {
+  grid-column: 1 / -1;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-hero-emblem {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
+  background: var(--mn-ink);
 }
-/* 4色バーを 7×7px の極小精密スウォッチ点 4 個に引き算 */
+/* 4 色バーを 6px の正方形 4 点に引き算 */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .four-color-bar {
-  gap: 9px;
+  margin: 0;
+  gap: 6px;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .four-color-bar span {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 0;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-eyebrow {
-  letter-spacing: 0.22em;
-  font-weight: 500;
-}
+/* 主役の題: 下寄せ・左 10/12 段・細めの太さで大きく（本文の約 3 倍のジャンプ率） */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-title {
+  grid-column: 1 / span 10;
+  grid-row: 3;
+  max-width: none;
+  margin: 0;
+  font-size: clamp(2rem, 4.4vw, 3.1rem);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
   text-align: left;
-  max-width: 68%;
-  font-weight: 600;
-  letter-spacing: -0.02em;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-deck {
+  grid-column: 1 / span 7;
+  grid-row: 4;
+  max-width: none;
+  margin: var(--mn-s3) 0 0;
+  font-size: 0.92rem;
+  font-weight: 400;
+  line-height: 1.9;
+  color: var(--mn-muted);
   text-align: left;
-  margin-inline: 0;
-  max-width: 66%;
 }
+/* 最下段: 奥付の帯（全幅の極細線の上に、等間隔の 4 項目を小さな字で並べる） */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-specs {
-  justify-content: flex-start;
+  grid-column: 1 / -1;
+  grid-row: 5;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mn-s3);
+  justify-content: start;
+  margin: var(--mn-s5) 0 0;
+  padding-top: var(--mn-s2);
+  border-top: 1px solid var(--mn-rule);
+  /* 奥付の線の左端だけ差し色の短い線を重ねる（表紙で差し色を使うのはここ 1 か所） */
+  background: linear-gradient(var(--mn-accent), var(--mn-accent)) left top / 3rem 2px no-repeat;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-spec-pill {
-  border-radius: 0;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-bottom: 1px solid var(--mn-rule);
+  border-radius: 0;
   background: transparent;
-  padding-inline: 0.35rem;
+  box-shadow: none;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--mn-muted);
+}
+/* 目次があるときは題・概要を左 7/12 に寄せ、右 4/12 に細い索引の列を立てる */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover:has(> .vs-cover-agenda) > :is(.vs-cover-title, .vs-cover-deck) {
+  grid-column: 1 / span 7;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda {
-  width: 100%;
-  border-top: 1px solid var(--mn-rule);
+  grid-column: 9 / -1;
+  grid-row: 2 / span 3;
+  align-self: end;
+  grid-auto-flow: row;
+  grid-template-rows: none;
+  grid-template-columns: minmax(0, 1fr);
+  width: auto;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-top: 0;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-item {
+  padding: 0.4rem 0;
   border-radius: 0;
   border: 0;
   border-bottom: 1px solid var(--mn-rule);
   background: transparent;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-no {
-  border-radius: 0;
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-item:hover,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-item:focus-visible {
   background: transparent;
-  color: var(--mn-ink);
-  border-right: 1px solid var(--mn-rule);
-  padding-right: 0.5rem;
+  border-bottom-color: var(--mn-ink);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-no {
+  min-width: 1.6rem;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--mn-muted);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda-title {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+/* ページの箱（slide）でも題の大きさを保つ（共通 CSS の 2.35rem 固定を上書き） */
+html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) .vs-cover-title {
+  font-size: 2.85rem;
+}
+html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) .vs-cover:has(> .vs-cover-agenda) .vs-cover-title {
+  font-size: 2.35rem;
+}
+/* 狭い画面の縦スクロールだけ 1 段に畳む（ページの箱は全端末で同じ組みにするため対象外。FR-VISUAL-019） */
+@media (max-width: 640px) {
+  html:not([data-page-ratio]) .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-hero.vs-cover {
+    padding: var(--mn-s3) var(--mn-s3);
+  }
+  html:not([data-page-ratio]) .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover > :is(.vs-cover-title, .vs-cover-deck, .vs-cover-agenda),
+  html:not([data-page-ratio]) .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover:has(> .vs-cover-agenda) > :is(.vs-cover-title, .vs-cover-deck) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  html:not([data-page-ratio]) .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-agenda {
+    margin-top: var(--mn-s3) !important;
+  }
+  html:not([data-page-ratio]) .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-cover-specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-/* ---------- 2. 章スラブ（影ゼロ・角丸ゼロ・1px上辺ヘアラインのみのホワイトキューブ） ---------- */
+/* ---------- 2. 章スラブ（影・角丸・枠なし。上辺 1px のヘアラインだけで頁を区切るホワイトキューブ） ---------- */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab {
   border-radius: 0;
   border: 0;
-  border-top: 1px solid var(--mn-rule-strong);
-  border-bottom: 1px solid var(--mn-rule);
+  border-top: 1px solid var(--mn-rule);
   box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(html[data-page-ratio] *) > .exhibition-slab {
+  padding: var(--mn-pad);
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] > .exhibition-slab {
   background-image: var(--mn-jxl-surface);
   background-size: 96px 96px;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+/* 章番号: 透かしをやめ、索引段に吊り下げる大きな細字の数字にする（題の頭の短い線の下） */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after,
+html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+  top: calc(var(--page-pad-y, var(--mn-pad)) + 1.35rem);
+  left: var(--page-pad-x, var(--mn-pad));
+  right: auto;
+  z-index: 1;
+  font-family: var(--vs-heading-font);
+  font-size: 3rem;
   font-weight: 300;
-  font-size: 4.5rem;
+  line-height: 1;
   letter-spacing: -0.04em;
-  opacity: 0.045;
+  color: var(--mn-ink);
+  opacity: 1;
+}
+@media (max-width: 640px) {
+  html:not([data-page-ratio]) .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+    display: none;
+  }
 }
 
-/* ---------- 3. 見出し体系（全幅線を引かず左端 48px のみのショートストップライン） ---------- */
+/* ---------- 3. 見出し体系（索引段＋本文段の 2 段。線を引かず、文字の大小と太さの差だけで階層を作る） ---------- */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 {
+  display: grid;
+  grid-template-columns: var(--mn-index) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0;
+  padding-bottom: 0;
   border-bottom: 0;
-  padding-bottom: 1rem;
-  font-weight: 600;
-  background-image: linear-gradient(90deg, var(--mn-ink) 0 48px, transparent 48px 100%);
-  background-repeat: no-repeat;
-  background-size: 100% 2px;
-  background-position: 0 100%;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
+/* 章番号の札は、索引段の頭に置く 24×2px の短い線にする（文字は読み上げ用に残し、見た目の番号は大きな細字が担う） */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 .exhibition-num-badge {
+  justify-self: start;
+  width: 24px;
+  height: 2px;
+  margin-top: 0.62em;
+  padding: 0;
+  overflow: hidden;
   border-radius: 0;
   background-color: var(--mn-ink);
-  color: var(--vs-c1-ink, #FFFFFF);
   box-shadow: none;
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
+}
+/* 続きのページの印（2 / 3）は題の右端に小さな字で置く（索引段に落とさない） */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 > .page-no-pill {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+  margin-left: var(--mn-s3);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--vs-heading-font);
   font-weight: 500;
   letter-spacing: 0.14em;
+  color: var(--mn-muted);
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab :is(h1, h3) {
-  font-weight: 600;
-  padding-bottom: 0.35rem;
-  background-image: linear-gradient(90deg, var(--mn-rule-strong) 0 28px, transparent 28px 100%);
-  background-repeat: no-repeat;
-  background-size: 100% 1.5px;
-  background-position: 0 100%;
-}
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h4 {
-  font-weight: 500;
-  letter-spacing: 0.04em;
-}
-
-/* ---------- 4. 要点カード & 派生（外枠消去オープン・コラム＋上端 2px 水平ルール線のみ） ---------- */
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li {
-  border-radius: 0;
-  border: 0;
-  border-bottom: 1px solid var(--mn-rule);
-  background-color: var(--mn-open-col);
-  box-shadow: none;
-}
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured {
-  background-color: var(--vs-c);
-  color: var(--vs-c-ink);
-  border-bottom: 1px solid var(--vs-c);
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 .exhibition-num-badge:hover {
   transform: none;
   box-shadow: none;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li::after {
-  height: 2px;
-  border-radius: 0;
-  background-color: var(--vs-c, var(--vs-c1));
+/* 見出しは全ページで同じ位置に固定する: 背の低い章の余り（--page-center-pad）は見出しの下に入れず、下と右の余白に回す */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab > h2,
+html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab > h2,
+html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab > .is-pf-tucked > h2 {
+  margin-bottom: var(--mn-s5);
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured::after {
-  background-color: color-mix(in srgb, var(--vs-c-ink) 50%, transparent);
+html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab[data-fit-step]:not([data-fit-step="0"]) > h2,
+html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab[data-fit-step]:not([data-fit-step="0"]) > .is-pf-tucked > h2 {
+  margin-bottom: var(--mn-s3);
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li > .vs-card-ornament {
-  width: 44px;
-  height: 44px;
-  opacity: 0.28;
+html[data-visual-layout="slide"] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) > .exhibition-slab > h2 {
+  font-size: 1.6rem;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-metric-num {
-  font-weight: 300;
-  letter-spacing: -0.04em;
+/* 本文段: 題の文字の左端（索引段の右）に全要素の左端を 1 本でそろえる */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab > :not(h2, .exhibition-slab, .slab-actions, .page-continued, .vs-cover-texture, .vs-watermark-num),
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab > .exhibition-slab > :not(h2) {
+  margin-inline-start: var(--mn-index);
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-timeline-badge {
-  border-radius: 0;
+/* 段落は行長を約 38 字幅に抑え、右側を空ける（表・図・カード・手順は本文段の全幅を使う） */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab > p,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .exhibition-slab-body > :not(.exhibition-diagram-card, .lucivo-slot) p {
+  max-width: var(--mn-measure);
+}
+/* 雛形の前置き段落は一段小さく淡くし、題 → 前置き → 本体の 3 段の階層にする */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab > p:has(+ :is(ul.vs-points, ol.vs-steps, dl.vs-glossary)) {
+  font-size: 0.92em;
+  color: var(--mn-muted);
+  margin-bottom: var(--mn-s3);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab :is(h1, h3) {
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  padding-bottom: 0;
+  margin-top: var(--mn-s5);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h4 {
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  color: var(--mn-muted);
 }
 
-/* ---------- 5. 手順・リード・引用（シャープ正円ステップ・枠なしタイポ引用） ---------- */
+/* ---------- 4. 要点カード & 派生（箱を作らない開いた段: 上端 1px の線＋色の短い線＋小さな番号。主役 1 枚だけ色面） ---------- */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ul.vs-points {
+  column-gap: var(--mn-s3);
+  row-gap: var(--mn-s5);
+  counter-reset: mn-pt;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li {
+  counter-increment: mn-pt;
+  padding: var(--mn-s3) 0 0;
+  overflow: visible;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--mn-rule);
+  background-color: var(--mn-open-col);
+  background-clip: content-box;
+  box-shadow: none;
+  line-height: 1.75;
+  color: var(--mn-muted);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li:hover {
+  transform: none;
+  box-shadow: none;
+  border-top-color: var(--mn-rule-strong);
+}
+/* 上端に重ねる 28×2px の短い線は墨 1 色にそろえる（項目ごとに灰の階調を変えると、ただのグレースケールに見えるため） */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li::after {
+  top: -1px;
+  right: auto;
+  width: 28px;
+  height: 2px;
+  border-radius: 0;
+  background-color: var(--mn-ink);
+}
+/* 小さな通し番号（01・02 …）で段の並びを示す */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points:not(.vs-points-timeline, .vs-points-compare) > li::before {
+  content: counter(mn-pt, decimal-leading-zero);
+  display: block;
+  margin-bottom: var(--mn-s2);
+  font-family: var(--vs-heading-font);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--mn-muted);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li > .vs-card-ornament {
+  display: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-point-title {
+  margin-bottom: var(--mn-s1);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+/* 主役: 盤面でただ 1 つの墨の面（拡大はせず、面と余白の対比だけで主役にする。中間の灰の面にはしない） */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured {
+  --vs-c: var(--mn-ink);
+  --vs-c-ink: var(--vs-slab-bg);
+  padding: var(--mn-s3) var(--mn-s3) var(--mn-s3);
+  background-color: var(--vs-c);
+  background-clip: border-box;
+  color: var(--vs-c-ink);
+  border-top-color: var(--vs-c);
+  transform: none;
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured:hover,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ul.vs-points > li.vs-point-featured.is-spotlight,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ul.vs-points > li.is-spotlight {
+  transform: none;
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ul.vs-points > li.is-spotlight:not(.vs-point-featured) {
+  border-top-color: var(--mn-ink);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured .vs-point-title {
+  color: var(--vs-c-ink);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured::before {
+  color: color-mix(in srgb, var(--vs-c-ink) 70%, transparent);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-point-featured::after {
+  left: var(--mn-s3);
+  top: 0;
+  background-color: var(--mn-accent);
+}
+/* KPI: 数字を細字で大きく（本文の約 2.6 倍）、単位と説明は小さく。数字の下線は消す */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-metric-item .vs-point-title.vs-metric-value,
+html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) .exhibition-slab .vs-points .vs-metric-value {
+  display: block;
+  margin: 0 0 var(--mn-s2);
+  padding: 0;
+  font-family: var(--vs-heading-font);
+  font-size: 2.6rem;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-metric-item .vs-point-title.vs-metric-value .vs-metric-unit {
+  margin-left: 0.2em;
+  font-size: 0.34em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li.vs-metric-item .vs-point-title.vs-metric-value::after {
+  display: none;
+}
+/* タイムライン: 日付の札は枠を外して小さな字の見出しにする */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points.vs-points-timeline > li.vs-timeline-item .vs-point-title.vs-timeline-badge {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--vs-heading-font);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--mn-ink);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points.vs-points-timeline > li::before {
+  display: none;
+}
+/* 比較の対: 左右を等幅の 2 段に置き、間を 1 本の縦線で分ける（課題側は淡く、解決側は通常の濃さ） */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points.vs-points-compare > li {
+  border-style: solid;
+  box-shadow: none;
+  transform: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points.vs-points-compare > li:first-child {
+  opacity: 0.72;
+}
+
+/* ---------- 5. 手順・リード・引用（左揃えの細い手順線・枠なしの大きな一文） ---------- */
+/* 横並びの手順: 丸を各段の左端に置き、文字も左揃えにする（中央揃えの軸を作らない） */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical) {
+  --mn-dot: 1.75rem;
+  --mn-step-gap: var(--mn-s5);
+  gap: var(--mn-step-gap);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical)::before,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical)::after {
+  left: calc(var(--mn-dot) / 2);
+  right: calc((100% - (var(--vs-n, 4) - 1) * var(--mn-step-gap)) / var(--vs-n, 4) - var(--mn-dot) / 2);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical)::before {
+  top: calc(var(--mn-dot) / 2);
+  height: 1px;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical)::after {
+  top: calc(var(--mn-dot) / 2 - 6px);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical) > li {
+  padding: calc(var(--mn-dot) + var(--mn-s3)) 0 0;
+  text-align: left;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical) > li::before,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical) > li::after {
+  left: 0;
+  margin-left: 0;
+  width: var(--mn-dot);
+  height: var(--mn-dot);
+  transform: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical) > li:hover::before,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical) > li.is-spotlight::before {
+  transform: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps:not(.is-vertical) .vs-step-chevron {
+  top: calc(var(--mn-dot) / 2 - 8px);
+  left: calc(var(--mn-step-gap) / -2);
+}
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps::before {
   background-color: var(--mn-rule-strong);
 }
+/* 手順の丸は全段同じ「墨の 1px の輪＋墨の数字」にする（段ごとに灰の濃さを変えない）。差し色は注目中の輪と光の流れだけ */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li {
+  --vs-c: var(--mn-ink);
+  --vs-c-ink: var(--vs-slab-bg);
+}
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li::before {
   border-radius: 9999px;
-  background-color: var(--vs-c, var(--mn-ink));
-  color: var(--vs-c-ink, #FFFFFF);
-  box-shadow: none;
+  border: 0;
+  background-color: var(--vs-slab-bg);
+  color: var(--mn-ink);
+  box-shadow: inset 0 0 0 1px var(--mn-ink), 0 0 0 4px var(--vs-slab-bg);
+  font-family: var(--vs-heading-font);
+  font-size: 0.78rem;
   font-weight: 500;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li::after {
   border-radius: 9999px;
 }
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li {
+  color: var(--mn-muted);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps > li > :is(strong, b):first-child {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+/* 縦並びの手順: 丸を小さくし、行間を広げて 1 本の細い線に吊るす */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps.is-vertical {
+  gap: var(--mn-s2);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-steps.is-vertical::before {
+  width: 1px;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-lead {
+  padding-left: var(--mn-s3);
+  max-width: var(--mn-measure);
+  font-weight: 400;
+}
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-lead::before {
-  width: 1.5px;
+  width: 1px;
   border-radius: 0;
   background: var(--mn-ink);
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab blockquote.vs-quote {
-  border-radius: 0;
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-lead::after {
+  display: none;
+}
+/* ステートメント: 中央の細い箱をやめ、本文段の左端から大きな細字の一文を置く。引用符・止め飾りは消し、出典の前に短い線 */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab blockquote.vs-quote,
+html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"]:not(.is-single-page) .exhibition-slab blockquote.vs-quote {
+  max-width: 30em;
+  margin: var(--mn-s3) 0 0 var(--mn-index);
+  padding: 0;
   border: 0;
-  border-top: 1px solid var(--mn-rule-strong);
-  border-bottom: 1px solid var(--mn-rule);
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
+  text-align: left;
+  font-family: var(--vs-heading-font);
+  font-size: 1.75rem;
+  font-weight: 300;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab blockquote.vs-quote::before,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab blockquote.vs-quote::after {
+  display: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-quote > .vs-quote-cite {
+  margin-top: var(--mn-s5);
+  font-size: 0.75rem;
   font-weight: 500;
+  letter-spacing: 0.12em;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab blockquote:not(.vs-quote) {
   border-radius: 0;
   border: 0;
-  border-left: 1.5px solid var(--mn-ink);
+  border-left: 1px solid var(--mn-ink);
   background: transparent;
 }
 
-/* ---------- 6. 共通文書ウィジェット（表・コード・用語集・リスト・アラート・図枠） ---------- */
+/* ---------- 6. 共通文書ウィジェット（表・コード・用語集・リスト・アラート・図枠。面と枠を外し、横の極細線だけ） ---------- */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .table-container {
+  width: auto;
   border-radius: 0;
   border: 0;
-  border-top: 1.5px solid var(--mn-rule-strong);
-  border-bottom: 1px solid var(--mn-rule);
+  border-top: 1px solid var(--mn-rule-strong);
   box-shadow: none;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] table thead th {
   background: transparent;
   border-bottom: 1px solid var(--mn-rule-strong);
+  font-size: 0.78em;
   font-weight: 600;
+  letter-spacing: 0.08em;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] table tbody td {
   border-bottom: 1px solid var(--mn-rule);
@@ -247,31 +628,42 @@
   border-radius: 0;
   border: 0 !important;
   border-top: 1px solid var(--mn-rule-strong) !important;
-  border-bottom: 1px solid var(--mn-rule) !important;
   box-shadow: none !important;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab pre.vs-code-block::before,
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab pre.vs-code-block > .vs-code-copy-btn {
   border-radius: 0;
 }
+/* 用語集: 語の列を小さな字の見出しにし、行の間は余白と 1px の線だけ */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] dl.vs-glossary .vs-gloss-row {
   border-radius: 0;
   border: 0;
-  border-bottom: 1px solid var(--mn-rule);
+  border-top: 1px solid var(--mn-rule);
   background: transparent;
+  box-shadow: none;
 }
-.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] dl.vs-glossary dt::before,
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] dl.vs-glossary dt {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] dl.vs-glossary dd {
+  color: var(--mn-muted);
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] dl.vs-glossary dt::before {
+  display: none;
+}
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ul:not(.vs-points):not(.vs-cover-agenda) > li::before {
   width: 8px;
-  height: 1.5px;
+  height: 1px;
   border-radius: 0;
   box-shadow: none;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol:not(.vs-steps):not(.vs-cover-agenda) > li::before {
   border-radius: 0;
   background: transparent;
-  border-bottom: 1px solid var(--mn-ink);
-  color: var(--mn-ink);
+  border: 0;
+  color: var(--mn-muted);
+  font-weight: 500;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .vs-list-card,
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab details {
@@ -280,11 +672,13 @@
   border-top: 1px solid var(--mn-rule);
   box-shadow: none;
 }
+/* 注意書き: 意味の色は左の 2px の線にだけ残し、面は開いた段と同じ最小の差にする */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .md-alert {
   border-radius: 0;
   border: 0;
   border-left: 2px solid var(--alert-c, var(--mn-ink));
-  background: var(--mn-open-col);
+  background: transparent;
+  padding-block: 0.25rem;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab hr {
   border: 0;
@@ -298,7 +692,6 @@
   border-radius: 0;
   border: 0;
   border-top: 1px solid var(--mn-rule-strong);
-  border-bottom: 1px solid var(--mn-rule);
   box-shadow: none;
 }
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-diagram-header {
@@ -310,4 +703,47 @@
   width: 6px;
   height: 6px;
   background-color: var(--mn-ink);
+}
+/* 解説＋図版: 解説の段の左線を消し、索引段と同じ 1 本の左端にそろえる */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab-split > .exhibition-slab-body {
+  column-gap: var(--mn-s5);
+}
+
+/* ---------- 7. 細部（字詰め・約物・小さな部品の仕上げ。高速モードの素の組版と、文字の扱いで見分けられるようにする） ---------- */
+/* 見出し・表紙の題・ステートメントは IBM Plex Sans JP（Web 版で遅延読込）でプロポーショナル詰め（palt）にし、
+   行頭の括弧の半角取りで左端を 1 本にそろえる。本文は読みやすさを優先して詰めない */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] :is(.exhibition-slab h2, .exhibition-slab h3, .vs-cover-title, blockquote.vs-quote, .vs-point-title) {
+  font-feature-settings: "palt" 1;
+  text-spacing-trim: trim-start;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab :is(p, li) {
+  text-spacing-trim: space-first;
+  hanging-punctuation: allow-end;
+}
+/* 要点の説明文は前置きより大きくならないよう一段小さくし、題 → 前置き → 説明の字の大小を逆転させない */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab .vs-points > li {
+  font-size: 0.94em;
+  line-height: 1.8;
+}
+/* 文中のコード: 枠を外し、ごく淡い面と等幅字だけで示す（色付きの小箱を並べない） */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab :not(pre) > code {
+  padding: 0.08em 0.32em;
+  border: 0;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--text-primary) 6%, transparent);
+  font-size: 0.84em;
+  color: var(--text-primary);
+}
+/* 縦並びの手順: 光の帯が手順の外（前置き段落）へ伸びて見えないよう、上下を手順の範囲で切る */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps.is-vertical {
+  clip-path: inset(-0.5rem -3rem);
+}
+/* 注目中の手順: 拡大と影をやめ、墨の丸を塗りつぶして外側に差し色の 2px の輪を添える */
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps.is-vertical > li:is(:hover, .is-spotlight)::before {
+  transform: none;
+}
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab ol.vs-steps > li.is-spotlight::before {
+  background-color: var(--mn-ink);
+  color: var(--vs-slab-bg);
+  box-shadow: 0 0 0 3px var(--vs-slab-bg), 0 0 0 5px var(--mn-accent);
 }

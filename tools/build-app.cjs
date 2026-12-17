@@ -62,6 +62,14 @@ const STYLE_FONT_SPECS = [
     cssFile: 'wght.css',
     family: 'Noto Serif JP',
     weightRange: null
+  },
+  // ミニマリズムの見出し・数字・ラベル（細字 300 と見出し 500 の 2 ウェイト。可変版がないためウェイトごとの CSS をつなぐ）
+  {
+    id: 'minimalism',
+    pkg: '@fontsource/ibm-plex-sans-jp',
+    cssFile: ['300.css', '500.css', '600.css'],
+    family: 'IBM Plex Sans JP',
+    weightRange: null
   }
 ];
 
@@ -303,7 +311,7 @@ function buildStyleFonts() {
   for (const spec of STYLE_FONT_SPECS) {
     const pkgDir = path.join(modulesDir, spec.pkg);
     const pkgJson = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
-    let css = fs.readFileSync(path.join(pkgDir, spec.cssFile), 'utf8');
+    let css = [].concat(spec.cssFile).map(file => fs.readFileSync(path.join(pkgDir, file), 'utf8')).join('\n');
     // woff2 のみ配信し、古い woff フォールバック参照を除く
     css = css.replace(/,\s*url\(\.\/files\/[^)]+\.woff\)\s*format\('woff'\)/g, '');
     css = css.replace(/font-family:\s*'[^']+';/g, `font-family: '${spec.family}';`);

@@ -45,6 +45,13 @@ const STYLE_FONT_SPECS: Record<string, StyleFontSpec> = {
     family: 'Noto Serif JP',
     weight: '600',
     htmlClass: 'has-style-font-wabisabi'
+  },
+  // ミニマリズムは見出し・章番号・ラベルを IBM Plex Sans JP（300 / 500）にし、素の文書の書体（Noto Sans JP）と声色を分ける
+  minimalism: {
+    cssHref: './vendor/style-fonts/minimalism.css',
+    family: 'IBM Plex Sans JP',
+    weight: '500',
+    htmlClass: 'has-style-font-minimalism'
   }
 };
 
