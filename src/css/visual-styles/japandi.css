@@ -1,106 +1,398 @@
 /* ==========================================================================
- * Visual Design Style Pack: japandi (ジャパンディ / Japandi)
- * 和の静謐さと北欧モダンの機能美を融合した既定デザインスタイル。
- * 障子・格子を思わせる細い縦桟、生成り・ウォームベージュ・ライトオーク・セージの
- * マットな自然素材感、水平・垂直の落ち着いた余白で構成する。
+ * Visual Design Style Pack: japandi (ジャパンディ / Japandi — 起動時既定)
+ * 北欧モダンの機能的な水平・垂直フレーミングと、和の組子・障子桟・自然素材の静謐さを融合。
+ * カラートーンをどれに切り替えても、左揃え建築ポートフォリオ扉・上端鴨居梁・縦木ルーバー・
+ * 長押（なげし）二段水平桟・内側ほぞ継ぎカードバー・木駒ステップとオーク×リネン JXL 質感で
+ * 一目でジャパンディの空間建築と分かる骨格を構成する（DTP-003, RGH-152, AST-148）。
  * ========================================================================== */
 
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] {
   --vs-style-pack-loaded: 1;
-  --jp-sage: var(--vs-c1);
-  --jp-oak: var(--vs-c2);
+  --jp-primary: var(--vs-c1);
+  --jp-timber: var(--vs-c2);
   --jp-charcoal: var(--vs-c3);
-  --jp-border: color-mix(in oklab, var(--jp-oak) 32%, var(--vs-card-border));
-  --jp-slat: repeating-linear-gradient(90deg, transparent 0 31px, color-mix(in oklab, var(--jp-oak) 9%, transparent) 31px 32px);
+  --jp-sand: var(--vs-c4);
+  --jp-frame: color-mix(in oklab, var(--jp-timber) 38%, var(--vs-card-border));
+  --jp-frame-strong: color-mix(in oklab, var(--jp-timber) 68%, var(--vs-tone));
+  --jp-hairline: color-mix(in oklab, var(--jp-timber) 26%, var(--vs-card-border));
+  --jp-wash: color-mix(in oklab, var(--jp-timber) 7%, var(--vs-card-bg));
+  --jp-louver: repeating-linear-gradient(
+    90deg,
+    transparent 0 46px,
+    color-mix(in oklab, var(--jp-timber) 11%, transparent) 46px 48px
+  );
+
+  /* JXL 質感素材（style-packs.ts がネイティブまたは @jsquash/jxl で URL 注入） */
+  --jp-jxl-backdrop: var(--vs-jxl-japandi-backdrop, none);
+  --jp-jxl-surface: var(--vs-jxl-japandi-surface, none);
+
+  /* Japandi 専用単色マスク SVG 7 種（public/assets/styles/japandi/*.svg と同一ベクター） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='2' stroke='black' stroke-width='1.8'/%3E%3Cpath d='M16 2.5V29.5M2.5 16H29.5' stroke='black' stroke-width='1.5'/%3E%3Cpath d='M2.5 2.5L16 16L29.5 2.5M2.5 29.5L16 16L29.5 29.5' stroke='black' stroke-width='1.15' stroke-opacity='0.72'/%3E%3Cpolygon points='16,9.5 22.5,16 16,22.5 9.5,16' stroke='black' stroke-width='1.35' fill='black' fill-opacity='0.18'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M12 6H58V52' stroke='black' stroke-width='1.8'/%3E%3Cpath d='M24 14H50V40' stroke='black' stroke-width='1.3' stroke-opacity='0.72'/%3E%3Cpath d='M38 6V30M48 6V42M58 16H34M58 26H26' stroke='black' stroke-width='1.05' stroke-opacity='0.5'/%3E%3Crect x='46' y='10' width='8' height='8' fill='black' fill-opacity='0.28'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M5 20C8 14 12 9 19 4' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Cellipse cx='10' cy='11' rx='3.5' ry='2' transform='rotate(-35 10 11)' fill='black' fill-opacity='0.82'/%3E%3Cellipse cx='15' cy='13.5' rx='3.2' ry='1.8' transform='rotate(20 15 13.5)' fill='black' fill-opacity='0.65'/%3E%3Cellipse cx='15.5' cy='6.8' rx='3' ry='1.7' transform='rotate(-25 15.5 6.8)' fill='black' fill-opacity='0.85'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Crect x='7' y='8' width='20' height='28' rx='1.5' stroke='black' stroke-width='1.7' fill='black' fill-opacity='0.1'/%3E%3Cpath d='M17 8V36M7 17H27M7 27H27' stroke='black' stroke-width='1.2' stroke-opacity='0.72'/%3E%3Crect x='37' y='8' width='20' height='28' rx='1.5' stroke='black' stroke-width='1.7' fill='black' fill-opacity='0.1'/%3E%3Cpath d='M47 8V36M37 17H57M37 27H57' stroke='black' stroke-width='1.2' stroke-opacity='0.72'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Cpath d='M2 7H23M41 7H62' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M10 4H21M43 10H54' stroke='black' stroke-width='1' stroke-opacity='0.55'/%3E%3Crect x='26' y='3' width='12' height='8' rx='1' stroke='black' stroke-width='1.4' fill='black' fill-opacity='0.18'/%3E%3Cpath d='M32 3V11M26 7H38' stroke='black' stroke-width='1.1'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4.5 3L10 8L4.5 13' stroke='black' stroke-width='1.8' stroke-linecap='square'/%3E%3Cpath d='M2 8H9.5' stroke='black' stroke-width='1.5'/%3E%3Crect x='11' y='6.2' width='2.8' height='3.6' fill='black'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M8 0V32M24 0V32' stroke='black' stroke-width='1.1' stroke-opacity='0.32'/%3E%3Cpath d='M16 0V32' stroke='black' stroke-width='0.75' stroke-opacity='0.2'/%3E%3Cpath d='M0 16H32' stroke='black' stroke-width='0.8' stroke-opacity='0.18'/%3E%3C/svg%3E");
 }
 
-/* ---------- 1. 表紙（障子の縦桟モチーフ＋マットな生成り面） ---------- */
+/* ---------- 1. 表紙（左揃え建築ポートフォリオ扉＋上端鴨居バー＋縦木ルーバー） ---------- */
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-hero.vs-cover {
-  border-radius: 14px;
-  border: 1px solid var(--jp-border);
-  border-top: 4px solid var(--jp-sage);
-  background:
-    var(--jp-slat),
-    var(--vs-slab-bg);
-  box-shadow: 0 8px 24px rgba(46, 45, 42, 0.05);
+  text-align: left;
+  align-items: flex-start;
+  border-radius: 10px;
+  border: 1px solid var(--jp-frame);
+  border-top: 5px solid var(--jp-timber);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--vs-slab-bg) 80%, white),
+    0 10px 28px -12px rgba(36, 33, 28, 0.1);
+  background-image:
+    linear-gradient(180deg, color-mix(in oklab, var(--vs-slab-bg) 76%, transparent), color-mix(in oklab, var(--vs-slab-bg) 82%, transparent)),
+    var(--jp-jxl-backdrop),
+    var(--jp-louver);
+  background-size: 100% 100%, 192px 192px, auto;
+  background-color: var(--vs-slab-bg);
 }
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-texture {
+  -webkit-mask-size: 32px 32px;
+  mask-size: 32px 32px;
+  opacity: 0.12;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  margin-inline: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--jp-hairline);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-hero-emblem {
+  width: 34px;
+  height: 34px;
+}
+/* 4色バー: 木片面取り角桟の4連継ぎ */
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .four-color-bar {
-  gap: 6px;
+  margin-inline: 0;
+  gap: 8px;
 }
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .four-color-bar span {
-  border-radius: 2px;
-  height: 4px;
+  width: 30px;
+  height: 5px;
+  border-radius: 1px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-eyebrow {
+  margin-inline: 0;
+  text-align: left;
+  letter-spacing: 0.16em;
+  padding-left: 0.65rem;
+  border-left: 2.5px solid var(--jp-primary);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-title {
+  margin-inline: 0;
+  text-align: left;
+  max-width: 92%;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-deck {
+  text-align: left;
+  margin-inline: 0;
+  padding-left: 0.85rem;
+  border-left: 1.5px solid var(--jp-frame);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-specs {
+  justify-content: flex-start;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-spec-pill {
+  border-radius: 4px;
+  border: 1px solid var(--jp-frame);
+  background: var(--jp-wash);
 }
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-agenda {
-  border-top: 1px solid var(--jp-border);
+  border-top: 1.5px solid var(--jp-frame);
+  padding-top: 1rem;
+  width: 100%;
 }
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-agenda-item {
-  border-radius: 8px;
-  background: var(--vs-card-bg);
-  border: 1px solid color-mix(in oklab, var(--jp-border) 65%, transparent);
+  border-radius: 4px;
+  background: var(--jp-wash);
+  border: 1px solid var(--jp-hairline);
+  border-left: 3px solid var(--jp-timber);
 }
-
-/* ---------- 2. 章スラブ（ツヤを抑えた和紙・リネン調マット仕上げ） ---------- */
-.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab {
-  border-radius: 14px;
-  border: 1px solid var(--jp-border);
-  border-left: 4px solid var(--jp-oak);
-  box-shadow: 0 6px 20px rgba(46, 45, 42, 0.045);
-  background-image: var(--paper-grain-light);
-}
-body[data-appearance="dark"] .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab {
-  background-image: var(--paper-grain-dark);
-}
-
-/* ---------- 3. 見出し（水平の落ち着き＋セージ色バッジ） ---------- */
-.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h2 {
-  border-bottom: 1px solid var(--jp-border);
-  padding-bottom: 0.9rem;
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-cover-agenda-no {
+  border-radius: 3px;
   font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+/* ---------- 2. 章スラブ（左縦木柱＋リネン和紙 JXL 面＋静かな建築透かし番号） ---------- */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"]:not(.is-single-page) > .exhibition-slab {
+  border-radius: 10px;
+  border: 1px solid var(--jp-frame);
+  border-left: 5px solid var(--jp-timber);
+  box-shadow: 0 8px 22px -12px rgba(36, 33, 28, 0.08);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] > .exhibition-slab {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--vs-slab-bg) 82%, transparent), color-mix(in oklab, var(--vs-slab-bg) 82%, transparent)),
+    var(--jp-jxl-surface),
+    var(--paper-grain-light);
+  background-size: 100% 100%, 128px 128px, 160px 160px;
+}
+body[data-appearance="dark"] .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] > .exhibition-slab {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--vs-slab-bg) 86%, transparent), color-mix(in oklab, var(--vs-slab-bg) 86%, transparent)),
+    var(--jp-jxl-surface),
+    var(--paper-grain-dark);
+  background-size: 100% 100%, 128px 128px, 160px 160px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  top: 0.7rem;
+  right: 1.35rem;
+  opacity: 0.055;
+}
+
+/* ---------- 3. 見出し体系（木札バッジ＋長押［なげし］二段水平桟＋右端一枝紋） ---------- */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h2 {
+  position: relative;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--jp-frame);
+  background-image: linear-gradient(90deg, var(--jp-timber) 0 112px, transparent 112px 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 2.5px;
+  background-position: 0 100%;
+  font-weight: 600;
+}
+@media (min-width: 768px) {
+  .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h2 {
+    padding-right: 2.2rem;
+  }
+  .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h2::after {
+    content: "";
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.75rem;
+    width: 18px;
+    height: 18px;
+    background-color: var(--jp-timber);
+    opacity: 0.7;
+    -webkit-mask: var(--motif-flow-spark) no-repeat center / contain;
+    mask: var(--motif-flow-spark) no-repeat center / contain;
+  }
 }
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h2 .exhibition-num-badge {
-  border-radius: 6px;
-  background: var(--jp-sage);
-  color: #FFFFFF;
-  box-shadow: none;
+  border-radius: 4px;
+  background-color: var(--jp-primary);
+  color: var(--vs-c1-ink, #FFFFFF);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab :is(h1, h3) {
+  border-left: 3px solid var(--jp-timber);
+  padding-left: 0.75rem;
   font-weight: 600;
 }
-.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h3 {
-  border-left: 3px solid var(--jp-oak);
-  padding-left: 0.75rem;
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h4 {
+  position: relative;
+  padding-left: 1rem;
+  font-weight: 600;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab h4::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.48em;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background-color: var(--jp-timber);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab :is(h5, h6) {
+  letter-spacing: 0.08em;
+  border-bottom: 1px solid var(--jp-hairline);
+  padding-bottom: 0.2rem;
 }
 
-/* ---------- 4. ポイントカード・ステップ ---------- */
+/* ---------- 4. 要点カード & 派生（内側ほぞ継ぎバー＋マット木枠カード） ---------- */
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-points > li {
-  border-radius: 10px;
-  border: 1px solid var(--jp-border);
-  background: var(--vs-card-bg);
-  box-shadow: none;
+  border-radius: 8px;
+  border: 1px solid var(--jp-frame);
+  background-color: var(--vs-card-bg);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--vs-card-bg) 84%, transparent), color-mix(in oklab, var(--vs-card-bg) 84%, transparent)),
+    var(--jp-jxl-surface);
+  background-size: 100% 100%, 128px 128px;
+  box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--vs-slab-bg) 55%, transparent);
+  padding-top: 1.35rem;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-points > li.vs-point-featured {
+  background-color: var(--vs-c);
+  background-image: none;
+  border-color: color-mix(in oklab, var(--vs-c) 75%, var(--vs-tone));
+  color: var(--vs-c-ink);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--vs-c-ink) 22%, transparent),
+    0 10px 24px -10px color-mix(in srgb, var(--vs-c) 42%, rgba(36, 33, 28, 0.24));
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-points > li.vs-point-featured .vs-point-title {
+  border-bottom-color: color-mix(in srgb, var(--vs-c-ink) 36%, transparent);
+}
+/* 上端帯を左右14px控えた「内側ほぞ継ぎ木桟」に造形（backgroundColor === --vs-c を維持） */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-points > li::after {
+  left: 14px;
+  right: 14px;
+  width: auto;
+  height: 4px;
+  border-radius: 0 0 2px 2px;
+  background-color: var(--vs-c, var(--vs-c1));
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-points > li.vs-point-featured::after {
+  background-color: color-mix(in srgb, var(--vs-c-ink) 45%, transparent);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-points > li > .vs-card-ornament {
+  width: 54px;
+  height: 54px;
+  opacity: 0.42;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-point-title {
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--jp-hairline);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-timeline-badge {
+  border-radius: 4px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-metric-value::after {
+  border-radius: 1px;
+  height: 2.5px;
+}
+
+/* ---------- 5. 手順・リード・引用（木駒スクエアバッジ＆光輪一致・組子引用パネル） ---------- */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-steps::before {
+  background-color: var(--jp-frame-strong);
 }
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-steps > li::before {
+  border-radius: 5px;
+  background-color: var(--vs-c, var(--jp-primary));
+  color: var(--vs-c-ink, #1E293B);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+  font-weight: 600;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-steps > li::after {
+  border-radius: 5px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-lead {
+  padding-left: 1.25rem;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab .vs-lead::before {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--jp-timber);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab blockquote.vs-quote {
   border-radius: 6px;
-  background: var(--jp-sage);
-  color: var(--vs-c1-ink, #FFFFFF);
+  border-top: 2px solid var(--jp-timber);
+  border-bottom: 2px solid var(--jp-timber);
+  border-left: 0;
+  border-right: 0;
+  background-color: var(--jp-wash);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--jp-wash) 84%, transparent), color-mix(in oklab, var(--jp-wash) 84%, transparent)),
+    var(--jp-jxl-surface);
+  background-size: 100% 100%, 128px 128px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab blockquote.vs-quote::after {
+  width: 64px;
+  height: 14px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab blockquote:not(.vs-quote) {
+  border-radius: 4px;
+  border-left: 3px solid var(--jp-timber);
+  background: var(--jp-wash);
 }
 
-/* ---------- 5. 引用・図カード・アラート・区切り線 ---------- */
-.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab blockquote.vs-quote {
-  border-radius: 10px;
-  border: 1px solid var(--jp-border);
-  border-left: 3px solid var(--jp-sage);
-  background: color-mix(in oklab, var(--jp-sage) 6%, var(--vs-card-bg));
+/* ---------- 6. 共通文書ウィジェット（表・コード・用語集・リスト・アラート・図枠） ---------- */
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .table-container {
+  border-radius: 6px;
+  border: 1px solid var(--jp-frame);
 }
-.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-diagram-card {
-  border-radius: 12px;
-  border: 1px solid var(--jp-border);
-  box-shadow: none;
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] table thead th {
+  background: var(--jp-wash);
+  border-bottom: 2px solid var(--jp-timber);
+  font-weight: 600;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] table tbody td {
+  border-bottom: 1px solid var(--jp-hairline);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-symbol-badge {
+  border-radius: 4px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab pre.vs-code-block {
+  border-radius: 6px;
+  border: 1px solid var(--jp-frame) !important;
+  border-left: 4px solid var(--jp-timber) !important;
+  box-shadow: none !important;
+}
+:is(body[data-appearance="dark"], html.is-stage-show body) .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab pre.vs-code-block {
+  background-color: color-mix(in oklab, var(--vs-slab-bg) 42%, #07080A 58%) !important;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab pre.vs-code-block::before,
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab pre.vs-code-block > .vs-code-copy-btn {
+  border-radius: 3px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] dl.vs-glossary .vs-gloss-row {
+  border-radius: 6px;
+  border: 1px solid var(--jp-hairline);
+  border-left: 3px solid var(--jp-timber);
+  background: var(--jp-wash);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] dl.vs-glossary dt::before {
+  width: 4px;
+  height: 12px;
+  border-radius: 1px;
+  background-color: var(--jp-primary);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab ul:not(.vs-points):not(.vs-cover-agenda) > li::before {
+  border-radius: 1.5px;
+  width: 6px;
+  height: 6px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab ol:not(.vs-steps):not(.vs-cover-agenda) > li::before {
+  border-radius: 3px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .vs-list-card,
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab details {
+  border-radius: 6px;
+  border: 1px solid var(--jp-frame);
 }
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .md-alert {
-  border-radius: 10px;
-  border: 1px solid var(--jp-border);
+  border-radius: 6px;
+  border: 1px solid var(--jp-frame);
+  border-left-width: 4px;
 }
 .exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab hr {
   border: 0;
-  height: 1px;
-  background: linear-gradient(90deg, var(--jp-oak), color-mix(in oklab, var(--jp-border) 50%, transparent), transparent);
+  height: 14px;
+  background-color: var(--jp-timber);
+  opacity: 0.72;
+  -webkit-mask: var(--motif-quote-flourish) no-repeat center / 96px 14px;
+  mask: var(--motif-quote-flourish) no-repeat center / 96px 14px;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-slab hr::after {
+  display: none;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-diagram-card {
+  border-radius: 8px;
+  border: 1px solid var(--jp-frame);
+  border-top: 3px solid var(--jp-timber);
+  box-shadow: none;
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-diagram-header {
+  border-bottom: 1px solid var(--jp-hairline);
+  background: var(--jp-wash);
+}
+.exhibition-wrap.vs-theme-japandi[data-style-pack="japandi"] .exhibition-diagram-header .rounded-full {
+  border-radius: 2px;
+  background-color: var(--jp-primary);
 }

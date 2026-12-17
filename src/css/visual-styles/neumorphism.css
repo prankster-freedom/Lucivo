@@ -1,106 +1,256 @@
 /* ==========================================================================
  * Visual Design Style Pack: neumorphism (ニューモーフィズム / Neumorphism)
- * 背景と同色の低彩度ベース面に対し、左上の明光と右下の暗影による
- * 明暗 2 方向のソフトシャドウで押し出し（浮き）と窪み（押し込み）を表現する。
+ * 輪郭線（border）を排し、サーフェス色（--vs-slab-bg）から OKLab 動的に導出した
+ * 明暗 2 方向ソフトシャドウにより全 210 カラートーンで破綻しない一体成形ガジェット筐体を構築。
+ * 「凹（Inset ウェル：見出し溝・引用窓・コード窓・図枠溝）」と「凸（Extruded キー：要点カード・
+ * 丸型タクタイルスイッチ手順・STAGEボタン）」の触覚対比で階層を示す（DTP-003, RGH-157, AST-153）。
  * ========================================================================== */
 
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] {
   --vs-style-pack-loaded: 1;
-  --nm-bg: #E0E5EC;
-  --nm-light: rgba(255, 255, 255, 0.85);
-  --nm-dark: rgba(163, 177, 198, 0.65);
-  --nm-raised: 10px 10px 22px var(--nm-dark), -10px -10px 22px var(--nm-light);
-  --nm-raised-sm: 6px 6px 14px var(--nm-dark), -6px -6px 14px var(--nm-light);
-  --nm-inset: inset 5px 5px 12px var(--nm-dark), inset -5px -5px 12px var(--nm-light);
+  --nm-accent: var(--vs-c1);
+  /* どんなカラートーンが当たっても同一材質の明暗陰影になる OKLab 動的ハイライト・シャドウ */
+  --nm-hi: color-mix(in oklab, var(--vs-slab-bg) 42%, #FFFFFF 58%);
+  --nm-lo: color-mix(in oklab, var(--vs-slab-bg) 74%, #0F172A 26%);
+  --nm-key-bg: color-mix(in oklab, var(--vs-card-bg) 88%, #FFFFFF 12%);
+  --nm-well-bg: color-mix(in oklab, var(--vs-slab-bg) 92%, #0F172A 8%);
+  --nm-extrude: 7px 7px 15px var(--nm-lo), -6px -6px 14px var(--nm-hi);
+  --nm-extrude-sm: 4px 4px 9px var(--nm-lo), -4px -4px 9px var(--nm-hi);
+  --nm-inset: inset 5px 5px 11px var(--nm-lo), inset -5px -5px 11px var(--nm-hi);
+  --nm-inset-sm: inset 3px 3px 6px var(--nm-lo), inset -3px -3px 6px var(--nm-hi);
+
+  --nm-jxl-backdrop: var(--vs-jxl-neumorphism-backdrop, none);
+  --nm-jxl-surface: var(--vs-jxl-neumorphism-surface, none);
+
+  /* Neumorphism 専用単色マスク SVG 7 種（public/assets/styles/neumorphism/*.svg と同一ベクター） */
+  --motif-hero-prism: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Ccircle cx='16' cy='16' r='12.5' stroke='black' stroke-width='1.8' fill='black' fill-opacity='0.14'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='black' fill-opacity='0.72'/%3E%3Cline x1='16' y1='8.5' x2='16' y2='13.5' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='2' r='1.2' fill='black'/%3E%3Ccircle cx='30' cy='16' r='1.2' fill='black'/%3E%3Ccircle cx='2' cy='16' r='1.2' fill='black'/%3E%3C/svg%3E");
+  --motif-card-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Ccircle cx='52' cy='12' r='3' fill='black' fill-opacity='0.65'/%3E%3Ccircle cx='40' cy='12' r='2.6' fill='black' fill-opacity='0.48'/%3E%3Ccircle cx='28' cy='12' r='2.2' fill='black' fill-opacity='0.32'/%3E%3Ccircle cx='52' cy='24' r='2.6' fill='black' fill-opacity='0.48'/%3E%3Ccircle cx='40' cy='24' r='2.2' fill='black' fill-opacity='0.32'/%3E%3Ccircle cx='52' cy='36' r='2.2' fill='black' fill-opacity='0.32'/%3E%3C/svg%3E");
+  --motif-flow-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='2' y='6.5' width='20' height='11' rx='5.5' stroke='black' stroke-width='1.7' fill='black' fill-opacity='0.16'/%3E%3Ccircle cx='16' cy='12' r='3.6' fill='black'/%3E%3C/svg%3E");
+  --motif-quote-watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44' fill='none'%3E%3Ccircle cx='20' cy='19' r='10' fill='black' fill-opacity='0.22' stroke='black' stroke-width='2'/%3E%3Ccircle cx='20' cy='19' r='4.5' fill='black'/%3E%3Ccircle cx='44' cy='19' r='10' fill='black' fill-opacity='0.22' stroke='black' stroke-width='2'/%3E%3Ccircle cx='44' cy='19' r='4.5' fill='black'/%3E%3C/svg%3E");
+  --motif-quote-flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 14' fill='none'%3E%3Crect x='4' y='5' width='56' height='4' rx='2' fill='black' fill-opacity='0.32'/%3E%3Ccircle cx='32' cy='7' r='5' fill='black'/%3E%3C/svg%3E");
+  --motif-step-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Ccircle cx='8' cy='8' r='6.5' stroke='black' stroke-width='1.5' fill='black' fill-opacity='0.15'/%3E%3Cpath d='M6.5 5.2L9.8 8L6.5 10.8' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --motif-dot-matrix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Ccircle cx='6' cy='6' r='1.6' fill='black' fill-opacity='0.28'/%3E%3Ccircle cx='18' cy='18' r='1.6' fill='black' fill-opacity='0.28'/%3E%3C/svg%3E");
 }
 
 body[data-appearance="dark"] .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] {
-  --nm-bg: #23272F;
-  --nm-light: rgba(255, 255, 255, 0.07);
-  --nm-dark: rgba(10, 12, 16, 0.72);
-  --nm-raised: 10px 10px 22px var(--nm-dark), -8px -8px 20px var(--nm-light);
-  --nm-raised-sm: 6px 6px 14px var(--nm-dark), -5px -5px 12px var(--nm-light);
-  --nm-inset: inset 5px 5px 12px var(--nm-dark), inset -4px -4px 10px var(--nm-light);
+  --nm-hi: color-mix(in oklab, var(--vs-slab-bg) 82%, #FFFFFF 18%);
+  --nm-lo: color-mix(in oklab, var(--vs-slab-bg) 52%, #000000 48%);
+  --nm-key-bg: color-mix(in oklab, var(--vs-card-bg) 90%, #FFFFFF 10%);
+  --nm-well-bg: color-mix(in oklab, var(--vs-slab-bg) 86%, #000000 14%);
 }
 
-/* ---------- 1. 表紙（シームレスな押し出し面） ---------- */
+/* ---------- 1. 表紙（一体成形ソフト筐体＋凹ウェルに埋まった4連LEDインジケータ） ---------- */
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-hero.vs-cover {
-  border-radius: 26px;
-  background: var(--nm-bg);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: var(--nm-raised);
+  border-radius: 28px;
+  border: 1px solid transparent;
+  background-color: var(--vs-slab-bg);
+  background-image: var(--nm-jxl-backdrop);
+  background-size: 160px 160px;
+  box-shadow: var(--nm-extrude);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-hero-emblem {
+  width: 36px;
+  height: 36px;
+}
+/* 4色バー: 凹んだスロット溝の奥で光る LED ピル */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .four-color-bar {
+  padding: 7px 12px;
+  border-radius: 9999px;
+  background: var(--nm-well-bg);
+  box-shadow: var(--nm-inset-sm);
+  gap: 8px;
 }
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .four-color-bar span {
-  border-radius: 999px;
-  height: 7px;
-  box-shadow: var(--nm-raised-sm);
+  width: 22px;
+  height: 6px;
+  border-radius: 9999px;
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .vs-cover-spec-pill {
+  border-radius: 9999px;
+  border: 0;
+  background: var(--nm-key-bg);
+  box-shadow: var(--nm-extrude-sm);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .vs-cover-agenda {
+  border-top: 0;
+  padding: 1rem;
+  border-radius: 20px;
+  background: var(--nm-well-bg);
+  box-shadow: var(--nm-inset);
 }
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .vs-cover-agenda-item {
   border-radius: 14px;
-  background: var(--nm-bg);
   border: 0;
-  box-shadow: var(--nm-raised-sm);
+  background: var(--nm-key-bg);
+  box-shadow: var(--nm-extrude-sm);
 }
 
-/* ---------- 2. 章スラブ（押し出しソフトプラスチック面） ---------- */
-.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab {
-  border-radius: 26px;
-  background: var(--nm-bg);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: var(--nm-raised);
+/* ---------- 2. 章スラブ（境界線ゼロ・凸成形ポリカーボネート筐体） ---------- */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"]:not(.is-single-page) > .exhibition-slab {
+  border-radius: 28px;
+  border: 1px solid transparent;
+  box-shadow: var(--nm-extrude);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] > .exhibition-slab {
+  background-image: var(--nm-jxl-backdrop);
+  background-size: 160px 160px;
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"]:not(.is-single-page) > .exhibition-slab[data-stage-no]::after {
+  text-shadow: 1px 1px 1px var(--nm-hi), -1px -1px 1px var(--nm-lo);
+  opacity: 0.08;
 }
 
-/* ---------- 3. 見出し（押し出しノブ型バッジ＋控えめな溝線） ---------- */
-.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab h2 {
-  border-bottom: 0;
-  padding-bottom: 1rem;
-  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.45), 0 1px 0 rgba(163, 177, 198, 0.35);
+/* ---------- 3. 見出し体系（凹 Inset 彫り込みウェル溝の中に浮かぶ凸 STAGE キー） ---------- */
+@media (min-width: 768px) {
+  .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab h2 {
+    border-bottom: 0;
+    padding: 0.7rem 1.1rem;
+    border-radius: 18px;
+    background: var(--nm-well-bg);
+    box-shadow: var(--nm-inset);
+  }
+}
+@media (max-width: 767px) {
+  .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab h2 {
+    border-bottom: 0;
+    padding-bottom: 0.85rem;
+  }
 }
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab h2 .exhibition-num-badge {
-  border-radius: 14px;
-  background: var(--vs-c1);
-  color: #FFFFFF;
-  box-shadow: var(--nm-raised-sm);
+  border-radius: 12px;
+  background-color: var(--nm-accent);
+  color: var(--vs-c1-ink, #FFFFFF);
+  box-shadow: var(--nm-extrude-sm);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab :is(h1, h3) {
+  padding: 0.35rem 0.95rem;
+  border-radius: 12px;
+  background: var(--nm-key-bg);
+  box-shadow: var(--nm-extrude-sm);
+  display: inline-block;
 }
 
-/* ---------- 4. ポイントカード（ソフトな押し出し） ---------- */
+/* ---------- 4. 要点カード & 派生（凸 Extruded 物理ソフトキー＋上部凹スリット内 LED バー） ---------- */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-points {
+  gap: 1.25rem;
+}
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-points > li {
-  border-radius: 20px;
-  background: var(--vs-card-bg);
-  border: 0;
-  box-shadow: var(--nm-raised-sm);
+  border-radius: 22px;
+  border: 1px solid transparent;
+  background-color: var(--nm-key-bg);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--nm-key-bg) 86%, transparent), color-mix(in oklab, var(--nm-key-bg) 86%, transparent)),
+    var(--nm-jxl-surface);
+  background-size: 100% 100%, 128px 128px;
+  box-shadow: var(--nm-extrude);
+  padding-top: 1.75rem;
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-points > li.vs-point-featured {
+  background-color: var(--vs-c);
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.12));
+  border-color: transparent;
+  color: var(--vs-c-ink);
+  box-shadow: var(--nm-extrude), inset 1px 1px 0 rgba(255, 255, 255, 0.32);
+}
+/* 上端帯を凹溝に埋まったピル型 LED スリットに変換（backgroundColor === --vs-c 維持） */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-points > li::after {
+  top: 12px;
+  left: 20px;
+  right: auto;
+  width: 46px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--vs-c, var(--vs-c1));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25), 0 0 8px color-mix(in oklab, var(--vs-c, var(--vs-c1)) 45%, transparent);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-points > li.vs-point-featured::after {
+  background-color: color-mix(in srgb, var(--vs-c-ink) 50%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-points > li > .vs-card-ornament {
+  width: 56px;
+  height: 56px;
+  opacity: 0.42;
+}
+
+/* ---------- 5. 手順・リード・引用（凹スライダー溝＋凸丸スイッチ、凹ディスプレイ引用窓） ---------- */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-steps::before {
+  background-color: var(--nm-lo);
 }
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-steps > li::before {
-  border-radius: 50%;
-  background: var(--vs-c1);
-  color: var(--vs-c1-ink, #FFFFFF);
-  box-shadow: var(--nm-raised-sm);
+  border-radius: 9999px;
+  background-color: var(--vs-c, var(--nm-accent));
+  color: var(--vs-c-ink, #FFFFFF);
+  box-shadow:
+    0 0 0 4px var(--vs-slab-bg),
+    5px 5px 11px var(--nm-lo),
+    -5px -5px 11px var(--nm-hi);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-steps > li::after {
+  border-radius: 9999px;
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab .vs-lead {
+  padding: 1rem 1.25rem 1rem 1.5rem;
+  border-radius: 18px;
+  background: var(--nm-well-bg);
+  box-shadow: var(--nm-inset);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab blockquote.vs-quote {
+  border-radius: 24px;
+  border: 0;
+  background-color: var(--nm-well-bg);
+  box-shadow: var(--nm-inset);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab blockquote:not(.vs-quote) {
+  border-radius: 16px;
+  border: 0;
+  background: var(--nm-well-bg);
+  box-shadow: var(--nm-inset-sm);
 }
 
-/* ---------- 5. 引用・図カード・アラート・区切り線（窪み表現との対比） ---------- */
-.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab blockquote.vs-quote {
-  border-radius: 18px;
-  background: var(--nm-bg);
-  border: 0;
-  border-left: 4px solid var(--vs-c1);
-  box-shadow: var(--nm-inset);
-}
+/* ---------- 6. 共通文書ウィジェット（凹ディスプレイ窓のコード/図枠 × 凸キーの用語集/表ヘッダー） ---------- */
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .table-container,
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-diagram-card {
   border-radius: 22px;
-  background: var(--nm-bg);
-  border: 0;
+  border: 1px solid transparent;
+  background-color: var(--nm-well-bg);
   box-shadow: var(--nm-inset);
 }
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab pre.vs-code-block {
+  border-radius: 22px;
+  border: 1px solid transparent !important;
+  box-shadow: var(--nm-inset) !important;
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] table thead th {
+  background: var(--nm-key-bg);
+  border-bottom: 0;
+  box-shadow: 0 2px 5px var(--nm-lo);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] dl.vs-glossary .vs-gloss-row,
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .vs-list-card,
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab details,
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .md-alert {
   border-radius: 18px;
-  background: var(--nm-bg);
-  border: 0;
-  box-shadow: var(--nm-inset);
+  border: 1px solid transparent;
+  background: var(--nm-key-bg);
+  box-shadow: var(--nm-extrude-sm);
 }
 .exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab hr {
   border: 0;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--nm-bg);
-  box-shadow: var(--nm-inset);
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--nm-well-bg);
+  box-shadow: var(--nm-inset-sm);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-slab hr::after {
+  display: none;
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-diagram-header {
+  background: var(--nm-key-bg);
+  border-bottom: 0;
+  box-shadow: 0 3px 8px var(--nm-lo);
+}
+.exhibition-wrap.vs-theme-neumorphism[data-style-pack="neumorphism"] .exhibition-diagram-header .rounded-full {
+  background-color: var(--nm-accent);
+  box-shadow: 0 0 6px var(--nm-accent);
 }

@@ -162,7 +162,7 @@ html.has-style-font-deco .vs-theme-deco {
   --vs-slab-bg: #FFFFFF;
   --vs-card-bg: #F5F5F7;
   --vs-card-border: #E5E7EB;
-  --vs-heading-font: 'Inter', 'Noto Sans JP', sans-serif;
+  --vs-heading-font: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
   --vs-heading-weight: 800;
   --vs-heading-tracking: -0.02em;
 }
@@ -175,6 +175,7 @@ html.has-style-font-deco .vs-theme-deco {
   --vs-slab-bg: #E0E5EC;
   --vs-card-bg: #E6EAF0;
   --vs-card-border: rgba(255, 255, 255, 0.55);
+  --vs-heading-font: 'Inter', 'Noto Sans JP', sans-serif;
   --vs-heading-weight: 700;
   --vs-heading-tracking: 0.01em;
 }
@@ -187,7 +188,7 @@ html.has-style-font-deco .vs-theme-deco {
   --vs-slab-bg: #F3FAFC;
   --vs-card-bg: #EAF6FA;
   --vs-card-border: #7DD3FC;
-  --vs-heading-font: 'JetBrains Mono', 'Inter', 'Noto Sans JP', sans-serif;
+  --vs-heading-font: 'Plus Jakarta Sans', 'JetBrains Mono', 'Noto Sans JP', sans-serif;
   --vs-heading-weight: 800;
   --vs-heading-tracking: 0.05em;
 }
@@ -200,8 +201,8 @@ html.has-style-font-deco .vs-theme-deco {
   --vs-slab-bg: #FFFDF7;
   --vs-card-bg: #FBF6EA;
   --vs-card-border: #DDD0B8;
-  --vs-heading-weight: 700;
-  --vs-heading-tracking: 0.03em;
+  --vs-heading-weight: 600;
+  --vs-heading-tracking: 0.035em;
 }
 html.has-style-font-cottagecore .vs-theme-cottagecore {
   --vs-heading-font: 'Noto Serif JP', Georgia, serif;
@@ -215,7 +216,7 @@ html.has-style-font-cottagecore .vs-theme-cottagecore {
   --vs-slab-bg: #FFFDF5;
   --vs-card-bg: #F7F4E8;
   --vs-card-border: #2B2B2B;
-  --vs-heading-font: 'JetBrains Mono', monospace;
+  --vs-heading-font: 'JetBrains Mono', 'Plus Jakarta Sans', 'Noto Sans JP', monospace;
   --vs-heading-weight: 800;
   --vs-heading-tracking: 0.04em;
 }
@@ -242,10 +243,7 @@ html.has-style-font-cottagecore .vs-theme-cottagecore {
   --vs-card-bg: #F5F1E8;
   --vs-card-border: #DDD5C7;
   --vs-heading-weight: 600;
-  --vs-heading-tracking: 0.05em;
-}
-html.has-style-font-japandi .vs-theme-japandi {
-  --vs-heading-font: 'Noto Serif JP', Georgia, serif;
+  --vs-heading-tracking: 0.03em;
 }
 .vs-theme-wabisabi {
   --vs-glow: #5E6B52;
@@ -257,7 +255,7 @@ html.has-style-font-japandi .vs-theme-japandi {
   --vs-card-bg: #F2ECE0;
   --vs-card-border: #CFC5B5;
   --vs-heading-weight: 600;
-  --vs-heading-tracking: 0.07em;
+  --vs-heading-tracking: 0.06em;
 }
 html.has-style-font-wabisabi .vs-theme-wabisabi {
   --vs-heading-font: 'Noto Serif JP', Georgia, serif;
@@ -1204,6 +1202,37 @@ body[data-appearance="dark"] :is(html.has-ambient-effects, .exhibition-wrap.has-
   opacity: 0.1;
   -webkit-mask: radial-gradient(70% 80% at 50% 0%, black, transparent 75%);
   mask: radial-gradient(70% 80% at 50% 0%, black, transparent 75%);
+}
+
+/* 新規 9 スタイルのアンビエント効果（DTP-003） */
+:is(html.has-ambient-effects :is(.vs-theme-japandi, .vs-theme-cottagecore), .exhibition-wrap:is(.vs-theme-japandi, .vs-theme-cottagecore).has-ambient-effects) .exhibition-slab::before {
+  background: linear-gradient(135deg, var(--vs-c2), var(--vs-c1));
+  opacity: 0.12;
+  -webkit-mask: var(--motif-ambient-sunlight) no-repeat center / cover;
+  mask: var(--motif-ambient-sunlight) no-repeat center / cover;
+}
+:is(html.has-ambient-effects .vs-theme-wabisabi, .exhibition-wrap.vs-theme-wabisabi.has-ambient-effects) .exhibition-slab::before {
+  background: linear-gradient(155deg, var(--vs-c2), var(--vs-c1));
+  opacity: 0.11;
+  -webkit-mask: var(--motif-ambient-water) no-repeat center / cover;
+  mask: var(--motif-ambient-water) no-repeat center / cover;
+}
+:is(html.has-ambient-effects .vs-theme-glassmorphism, .exhibition-wrap.vs-theme-glassmorphism.has-ambient-effects) .exhibition-slab::before {
+  background: linear-gradient(135deg, var(--vs-c1), var(--vs-c2), var(--vs-c3));
+  opacity: 0.18;
+  -webkit-mask: var(--motif-ambient-frost) no-repeat center / cover;
+  mask: var(--motif-ambient-frost) no-repeat center / cover;
+}
+:is(html.has-ambient-effects :is(.vs-theme-minimalism, .vs-theme-bento, .vs-theme-neumorphism, .vs-theme-pixel), .exhibition-wrap:is(.vs-theme-minimalism, .vs-theme-bento, .vs-theme-neumorphism, .vs-theme-pixel).has-ambient-effects) .exhibition-slab::before {
+  display: none;
+}
+:is(html.has-ambient-effects .vs-theme-cyberpunk, .exhibition-wrap.vs-theme-cyberpunk.has-ambient-effects) .exhibition-slab::before {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 11px, var(--vs-c1) 11px 12px),
+    repeating-linear-gradient(to right, transparent 0 47px, var(--vs-c2) 47px 48px);
+  opacity: 0.08;
+  -webkit-mask: linear-gradient(135deg, black 10%, transparent 65%, black 100%);
+  mask: linear-gradient(135deg, black 10%, transparent 65%, black 100%);
 }
 
 /* 3. ステートメント型（blockquote.vs-quote）: 静的な半透明風の塗りと光だまり（#252, AST-135, AST-140） */
