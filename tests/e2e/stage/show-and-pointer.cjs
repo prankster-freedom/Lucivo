@@ -454,7 +454,8 @@ async function testStageOverviewPointer(browser) {
   }
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(1000);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().overview, null, { timeout: 5000 });
+  await page.waitForTimeout(200);
   const entered = await page.evaluate(inspectShow);
   // 縮小図をクリックして入る。図のあるシーン（10: 解説＋図版型）では、光がまた流れる
   await page.keyboard.press('o');
