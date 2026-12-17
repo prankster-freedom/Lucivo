@@ -6,7 +6,7 @@ tags: ["Lucivo", "詳細設計", "MERMAID", "Mermaid"]
 
 # MERMAID（Mermaid 図の描画）の詳細設計
 
-要求: [mermaid.md](../../1.SRS/features/mermaid.md)（`FR-MERMAID-001`〜`008`）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.4（`ARC-MERMAID-001`〜`006`）／主なソース: `src/ts/diagram/{mermaid-config,scope,svg-postprocess,svg-visual-styles,svg-layout-fixes,scale-mode,pan-zoom}.ts`, `src/ts/ui/split-term-links.ts`
+要求: [mermaid.md](../../1.SRS/features/mermaid.md)（`FR-MERMAID-001`〜`011`）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.4（`ARC-MERMAID-001`〜`009`）／主なソース: `src/ts/diagram/{core/*,layout-core/*,mermaid/*,styles/*,mermaid-config.ts,scope.ts,svg-postprocess.ts,svg-visual-styles.ts,svg-layout-fixes.ts,scale-mode.ts,pan-zoom.ts}`, `src/ts/ui/split-term-links.ts`
 
 ## 設計の 5 要素
 
@@ -48,10 +48,11 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 
 | トピック                                                     | 内容               |
 | :----------------------------------------------------------- | :----------------- |
-| [mermaid/rendering.md](mermaid/rendering.md)                 | 描画先の後始末、SVG の後処理（id の一意化・図種ごとの装飾）、構文エラーの図の後片付け |
+| [mermaid/rendering.md](mermaid/rendering.md)                 | 描画先の後始末、SVG の後処理（id の一意化・図種ごとの装飾）、構文エラーの図の後片付け、Git グラフ独自描画 |
 | [mermaid/styles.md](mermaid/styles.md)                       | Visualモードの配色（図種別の変数、Dark / Light、円グラフ・ガントなど） |
 | [mermaid/scale-and-columns.md](mermaid/scale-and-columns.md) | 表示倍率、自動 2 段組み、ドラッグ移動と `Ctrl` + ホイール |
 | [mermaid/edge-style.md](mermaid/edge-style.md)               | 図ごとの矢印の形状 |
+| [mermaid/manual-layout.md](mermaid/manual-layout.md)         | 4 軸直交設計、4 図種手動レイアウト調整、二層ハイブリッド保存、スタイル枠同期 |
 
 描画の流れ（`renderApp()` から後処理まで）と描画先の管理は、描画パイプラインの設計として [workspace.md](workspace.md) にある。
 
@@ -102,6 +103,18 @@ Core（揮発性: 高）。根拠は [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md
 | `DD-MERMAID-085` | 選択の UI                              | [設計](mermaid/edge-style.md)                                                  |
 | `DD-MERMAID-086` | 選択の操作                             | [設計](mermaid/edge-style.md)                                                  |
 | `DD-MERMAID-087` | 廃止する UI                            | [設計](mermaid/edge-style.md)                                                  |
+| `DD-MERMAID-090` | Git グラフ振り分けと共通状態遷移エンジン | [Git グラフ独自描画](mermaid/rendering.md)                                   |
+| `DD-MERMAID-091` | Git グラフ固定トラック＋右側ポインタ SVG 描画 | [Git グラフ独自描画](mermaid/rendering.md)                              |
+| `DD-MERMAID-092` | `HEAD`・コミット ID の図ごと表示切替 UI | [Git グラフ独自描画](mermaid/rendering.md)                                    |
+| `DD-MERMAID-093` | Git コマンド列パーサーとスナップショット評価 | [Git グラフ独自描画](mermaid/rendering.md)                               |
+| `DD-MERMAID-094` | ステップ再生 UI とアニメーション描画   | [Git グラフ独自描画](mermaid/rendering.md)                                     |
+| `DD-MERMAID-100` | 共通 info-string 解析と図表レジストリ契約 | [手動レイアウトと 4 軸分離](mermaid/manual-layout.md)                       |
+| `DD-MERMAID-101` | SVG 論理 ID 刻印と 4 図種独立アダプタ契約 | [手動レイアウトと 4 軸分離](mermaid/manual-layout.md)                       |
+| `DD-MERMAID-102` | 汎用キャンバスドラッグ・ノード移動・クラスター一括移動 | [手動レイアウトと 4 軸分離](mermaid/manual-layout.md)          |
+| `DD-MERMAID-103` | 形状別外周クリップと矢印形状連動エッジ再配線 | [手動レイアウトと 4 軸分離](mermaid/manual-layout.md)                    |
+| `DD-MERMAID-104` | 二層ハイブリッド永続化スキーマと部分適用 | [手動レイアウトと 4 軸分離](mermaid/manual-layout.md)                        |
+| `DD-MERMAID-105` | 編集時限定操作バー・Expand 同期・VS Code `WorkspaceEdit` 反映 | [手動レイアウトと 4 軸分離](mermaid/manual-layout.md)   |
+| `DD-MERMAID-106` | スタイル・トーン層分離と `syncClusterDecorations` 契約 | [手動レイアウトと 4 軸分離](mermaid/manual-layout.md)          |
 
 ## 実装上の注意
 
