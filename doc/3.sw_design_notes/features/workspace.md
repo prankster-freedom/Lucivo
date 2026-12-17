@@ -159,6 +159,7 @@ flowchart TD
 | ID               | 項目                       | 設計 |
 | :--------------- | :------------------------- | :--- |
 | DD-WORKSPACE-070 | Visualモードのときだけ表示 | スタイルバー（`#style-bar`）は、初期値で `.is-hidden`（`display: none`）とする。`syncStageModeUi(isVisual)` が、モードの切替ボタンの `is-active` と、スタイルバーの `.is-hidden` をまとめて切り替える。`setStageMode()` と、キーボードの `1`〜`7` で高速モードから Visualモードに切り替える `selectInfographicStyle()` から呼ぶ |
+| DD-WORKSPACE-071 | スタイルごとの既定の外観（`FR-WORKSPACE-004`） | `themes.ts` の `getDefaultAppearance(style)` が、`glassmorphism`・`cyberpunk`・`synthwave`（ネオンホライズン）なら `'dark'`、それ以外なら `'light'` を返す。`selectInfographicStyle()` は、外観が既定と異なるときだけ `state.appearance` を更新して `syncAppearanceUi()` を呼び、続く `renderApp()` の 1 回で描き直す（二重描画しない）。スタイルを選ばない起動時は URL の `theme` を優先し、既定スタイル（`japandi`）は Light |
 
 - **背景（DD-WORKSPACE-070）**: スタイルは Visualモードの配色・装飾にしか効かない。以前は高速モードでも表示し、押すと Visualモードへ切り替えていたため、モードを変えるつもりのない操作で画面が変わった（要求仕様書 `FR-MARKDOWN-001`, `FR-MERMAID-002`）。表示の切り替えは、Tailwind の `flex` より詳細度の高い `.style-bar.is-hidden` で行う（`tailwind.css` は事前生成のため、新しいユーティリティを増やさない）。
 
