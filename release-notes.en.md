@@ -2,6 +2,12 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.10.0 (2026-12-18)
+
+- feat(visual): Redesigned the "Bento Grid" Visual Mode style with an asymmetric 12-column bento layout anchored by a prominent hero card in the top-left, unifying the cover, headings, steps, and glossary into cohesive cells
+- feat(visual): Redesigned the "Minimalism" Visual Mode style with a left-hanging index column, generous open whitespace, IBM Plex Sans JP headings and numerals (Web Edition), and a restrained single accent color
+- feat(visual): Applied each design style's optimal default appearance (Dark for Glassmorphism, Cyberpunk, and Neon Horizon; Light for all others) automatically when switching styles
+
 ## 1.9.0 (2026-12-17)
 
 - feat(visual): Added nine new Visual Mode design styles (Glassmorphism, Bento Grid, Neumorphism, Cyberpunk, Cottagecore, Pixel Art, Minimalism, Japandi, and Wabi-Sabi) to expand the selection to 16 styles, and set Japandi as the default style

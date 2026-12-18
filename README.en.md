@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "Structurizr DSL", "C4 model"]
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.9.0`
+- **Version**: `1.10.0`
 - **Language**: [日本語](README.md) | English
 
 Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diagrams, and C4 model diagrams written in Structurizr DSL. Simply open a local Markdown file to switch instantaneously between two viewing modes: a **lightweight specification layout for reading** and an **exhibition- and presentation-grade layout for showcasing**.
@@ -238,15 +238,14 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.10.0 (2026-12-18)
+
+- feat(visual): Redesigned the "Bento Grid" Visual Mode style with an asymmetric 12-column bento layout anchored by a prominent hero card in the top-left, unifying the cover, headings, steps, and glossary into cohesive cells
+- feat(visual): Redesigned the "Minimalism" Visual Mode style with a left-hanging index column, generous open whitespace, IBM Plex Sans JP headings and numerals (Web Edition), and a restrained single accent color
+- feat(visual): Applied each design style's optimal default appearance (Dark for Glassmorphism, Cyberpunk, and Neon Horizon; Light for all others) automatically when switching styles
+
 ### 1.9.0 (2026-12-17)
 
 - feat(visual): Added nine new Visual Mode design styles (Glassmorphism, Bento Grid, Neumorphism, Cyberpunk, Cottagecore, Pixel Art, Minimalism, Japandi, and Wabi-Sabi) to expand the selection to 16 styles, and set Japandi as the default style
 - feat(visual): Redesigned the seven style-derived color tones as independent scene- and philosophy-inspired palettes (Coral Shallows, Celadon Folio, Poppy Mobile, Parchment & Sage, Vermilion Press, Afterglow Neon, and Gilded Navy) so you can pair any tone with any style
 - feat(diagram): Added manual layout adjustment for Mermaid diagrams (flowchart, stateDiagram-v2, classDiagram, and erDiagram), including node/cluster dragging, manual edge waypoint routing, and per-Markdown layout saving and automatic restoration
-
-### 1.8.0 (2026-12-16)
-
-- feat(visual): Redesigned all 7 Visual Mode design styles (Pastel Shapes, Two-Tone Cards, Circles & Dots, Cream Chart, Swiss Grid, Neon Horizon, and Deco Gold) with dedicated visual motifs, refined headings, cards, steps, and diagram styling to give each style a distinct visual identity
-- feat(visual): Added the default color tones of all 7 design styles to the color tone menu so you can freely mix and match any style with any palette
-- feat(vscode): Added on-demand loading and caching for Visual Mode style packs to keep the extension lightweight, with cache management controls available in settings and commands
-- feat(ui): Added a direct link to the VS Code Extension on Visual Studio Marketplace alongside the download links on the start screen and README
