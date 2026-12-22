@@ -302,14 +302,25 @@ export function setupMermaid(isVisual = state.isVisualMode, curve = 'smooth', la
     } : {}),
     state: {
       curve: getMermaidCurve(curve),
-      padding: 8,
+      padding: 10,
       minNodeWidth: 0,
+      nodeSpacing: 44,
+      rankSpacing: 56,
       dividerMargin: 18,
       sizeUnit: 8,
       useMaxWidth: true
     },
     class: {
-      curve: getMermaidCurve(curve)
+      curve: getMermaidCurve(curve),
+      nodeSpacing: 48,
+      rankSpacing: 58
+    },
+    er: {
+      layoutDirection: 'TB',
+      minEntityWidth: 100,
+      minEntityHeight: 60,
+      entityPadding: 14,
+      useMaxWidth: true
     },
     themeVariables: {
       ...buildMermaidThemeVariables(spec, isVisual, isDark),

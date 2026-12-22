@@ -425,13 +425,523 @@ export function enhanceQuadrantChart(svg) {
   });
 }
 
+// 要素の属性から SVG 矩形を推定する（DOM 挿入前のオフスクリーン SVG でも動作。rect/path/polygon/circle/foreignObject 対応）
+function estimateElementRect(el) {
+  const tr = parseTranslate(el.getAttribute('transform')) || { x: 0, y: 0 };
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const include = (x1, y1, x2, y2) => {
+    if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) return;
+    if (x2 <= x1 || y2 <= y1) return;
+    minX = Math.min(minX, x1);
+    maxX = Math.max(maxX, x2);
+    minY = Math.min(minY, y1);
+    maxY = Math.max(maxY, y2);
+  };
+
+  el.querySelectorAll('rect').forEach(rect => {
+    const rw = parseFloat(rect.getAttribute('width') || '0');
+    const rh = parseFloat(rect.getAttribute('height') || '0');
+    if (rw > 0 && rh > 0) {
+      const rx = parseFloat(rect.getAttribute('x') || '0');
+      const ry = parseFloat(rect.getAttribute('y') || '0');
+      const rtr = parseTranslate(rect.getAttribute('transform')) || { x: 0, y: 0 };
+      include(tr.x + rtr.x + rx, tr.y + rtr.y + ry, tr.x + rtr.x + rx + rw, tr.y + rtr.y + ry + rh);
+    }
+  });
+
+  el.querySelectorAll('polygon').forEach(poly => {
+    const pts = (poly.getAttribute('points') || '').trim().split(/\s+/).map(p => {
+      const [px, py] = p.split(',').map(Number);
+      return { x: px, y: py };
+    }).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+    if (pts.length >= 3) {
+      const polyTr = parseTranslate(poly.getAttribute('transform')) || { x: 0, y: 0 };
+      const xs = pts.map(p => p.x);
+      const ys = pts.map(p => p.y);
+      include(
+        tr.x + polyTr.x + Math.min(...xs),
+        tr.y + polyTr.y + Math.min(...ys),
+        tr.x + polyTr.x + Math.max(...xs),
+        tr.y + polyTr.y + Math.max(...ys)
+      );
+    }
+  });
+
+  el.querySelectorAll('circle').forEach(circle => {
+    const r = parseFloat(circle.getAttribute('r') || '0');
+    if (r > 0) {
+      const ccx = parseFloat(circle.getAttribute('cx') || '0');
+      const ccy = parseFloat(circle.getAttribute('cy') || '0');
+      include(tr.x + ccx - r, tr.y + ccy - r, tr.x + ccx + r, tr.y + ccy + r);
+    }
+  });
+
+  el.querySelectorAll('path').forEach(p => {
+    const pr = getPathXRange(p.getAttribute('d'));
+    if (pr && pr.maxX > pr.minX && pr.maxY > pr.minY) {
+      const ptr = parseTranslate(p.getAttribute('transform')) || { x: 0, y: 0 };
+      include(tr.x + ptr.x + pr.minX, tr.y + ptr.y + pr.minY, tr.x + ptr.x + pr.maxX, tr.y + ptr.y + pr.maxY);
+    }
+  });
+
+  if (Number.isFinite(minX)) {
+    const w = maxX - minX;
+    const h = maxY - minY;
+    return { x: minX, y: minY, w, h, cx: minX + w / 2, cy: minY + h / 2, tr };
+  }
+
+  const fo = el.querySelector('foreignObject');
+  if (fo) {
+    const fw = parseFloat(fo.getAttribute('width') || '0');
+    const fh = parseFloat(fo.getAttribute('height') || '0');
+    if (fw > 0 && fh > 0) {
+      const fx = parseFloat(fo.getAttribute('x') || String(-fw / 2));
+      const fy = parseFloat(fo.getAttribute('y') || String(-fh / 2));
+      return { x: tr.x + fx, y: tr.y + fy, w: fw, h: fh, cx: tr.x + fx + fw / 2, cy: tr.y + fy + fh / 2, tr };
+    }
+  }
+  const text = (el.textContent || '').trim();
+  if (!text) return null;
+  const estW = Math.max(24, Array.from(text).reduce((s, ch) => s + (/[ -~]/.test(ch) ? 7.5 : 13), 0) + 12);
+  const estH = 22;
+  return { x: tr.x - estW / 2, y: tr.y - estH / 2, w: estW, h: estH, cx: tr.x, cy: tr.y, tr };
+}
+
+function expandViewBoxToInclude(svg, minX, minY, maxX, maxY, pad = 16) {
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  if (!vb || vb.width <= 0 || vb.height <= 0) return;
+  const newMinX = Math.min(vb.x, minX - pad);
+  const newMinY = Math.min(vb.y, minY - pad);
+  const newMaxX = Math.max(vb.x + vb.width, maxX + pad);
+  const newMaxY = Math.max(vb.y + vb.height, maxY + pad);
+  if (newMinX < vb.x || newMinY < vb.y || newMaxX > vb.x + vb.width || newMaxY > vb.y + vb.height) {
+    svg.setAttribute('viewBox', `${Math.floor(newMinX)} ${Math.floor(newMinY)} ${Math.ceil(newMaxX - newMinX)} ${Math.ceil(newMaxY - newMinY)}`);
+  }
+}
+
+// #623: 4 図種共通のエッジラベル衝突回避（ラベル同士およびラベル vs ノードの重なりを反復押し出しで解消）
+export function resolveMermaidEdgeLabelCollisions(svg) {
+  const labelEls = Array.from(svg.querySelectorAll('g.edgeLabel')).filter(l => (l.textContent || '').trim().length > 0);
+  if (labelEls.length === 0) return;
+
+  const labels = labelEls.map(el => {
+    const r = estimateElementRect(el);
+    if (!r || r.w < 2 || r.h < 2) return null;
+    const innerLabel = el.querySelector('g.label');
+    const innerTr = innerLabel ? (parseTranslate(innerLabel.getAttribute('transform')) || { x: 0, y: 0 }) : { x: 0, y: 0 };
+    const fo = el.querySelector('foreignObject');
+    let w = r.w;
+    let h = r.h;
+    if (fo) {
+      const fw = parseFloat(fo.getAttribute('width') || '0');
+      const fh = parseFloat(fo.getAttribute('height') || '0');
+      if (fw > 0 && fh > 0) {
+        w = fw + 6;
+        h = fh + 4;
+      }
+    }
+    const cx = r.tr.x + innerTr.x + w / 2 - (fo ? w / 2 : 0);
+    const cy = r.tr.y + innerTr.y + h / 2 - (fo ? h / 2 : 0);
+    return { el, cx: r.tr.x, cy: r.tr.y, origX: r.tr.x, origY: r.tr.y, w, h, _dbg: { cx, cy } };
+  }).filter(Boolean);
+
+  if (labels.length === 0) return;
+
+  const nodeEls = Array.from(svg.querySelectorAll('g.node, g.statediagram-state:not(.statediagram-cluster)'));
+  const nodes = nodeEls
+    .filter((n, idx, arr) => !arr.some((o, j) => j !== idx && o.contains(n)))
+    .map(n => estimateElementRect(n))
+    .filter(r => r && r.w > 4 && r.h > 4);
+
+  const gap = 6;
+  let anyMoved = false;
+  for (let iter = 0; iter < 12; iter++) {
+    let moved = false;
+    // 1. ラベル同士の衝突解消
+    for (let i = 0; i < labels.length; i++) {
+      for (let j = i + 1; j < labels.length; j++) {
+        const a = labels[i];
+        const b = labels[j];
+        const dx = b.cx - a.cx;
+        const dy = b.cy - a.cy;
+        const minDx = (a.w + b.w) / 2 + gap;
+        const minDy = (a.h + b.h) / 2 + gap;
+        if (Math.abs(dx) < minDx && Math.abs(dy) < minDy) {
+          const pushX = minDx - Math.abs(dx);
+          const pushY = minDy - Math.abs(dy);
+          if (pushY <= pushX * 1.25) {
+            const sign = dy === 0 ? 1 : (dy > 0 ? 1 : -1);
+            const delta = Math.ceil(pushY / 2);
+            a.cy -= sign * delta;
+            b.cy += sign * delta;
+          } else {
+            const sign = dx === 0 ? 1 : (dx > 0 ? 1 : -1);
+            const delta = Math.ceil(pushX / 2);
+            a.cx -= sign * delta;
+            b.cx += sign * delta;
+          }
+          moved = true;
+          anyMoved = true;
+        }
+      }
+    }
+    // 2. ラベルとノード本体の衝突解消
+    for (const a of labels) {
+      for (const n of nodes) {
+        const dx = a.cx - n.cx;
+        const dy = a.cy - n.cy;
+        const minDx = (a.w + n.w) / 2 + gap;
+        const minDy = (a.h + n.h) / 2 + gap;
+        if (Math.abs(dx) < minDx && Math.abs(dy) < minDy) {
+          const pushX = minDx - Math.abs(dx);
+          const pushY = minDy - Math.abs(dy);
+          if (pushY <= pushX) {
+            a.cy += (dy >= 0 ? 1 : -1) * Math.ceil(pushY);
+          } else {
+            a.cx += (dx >= 0 ? 1 : -1) * Math.ceil(pushX);
+          }
+          moved = true;
+          anyMoved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+
+  if (!anyMoved) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const l of labels) {
+    if (Math.abs(l.cx - l.origX) > 0.5 || Math.abs(l.cy - l.origY) > 0.5) {
+      l.el.setAttribute('transform', `translate(${Math.round(l.cx * 10) / 10}, ${Math.round(l.cy * 10) / 10})`);
+      minX = Math.min(minX, l.cx - l.w / 2);
+      minY = Math.min(minY, l.cy - l.h / 2);
+      maxX = Math.max(maxX, l.cx + l.w / 2);
+      maxY = Math.max(maxY, l.cy + l.h / 2);
+    }
+  }
+  if (Number.isFinite(minX)) {
+    expandViewBoxToInclude(svg, minX, minY, maxX, maxY, 16);
+  }
+}
+
+// #623: State 図のノート（g.statediagram-note / g.note）とノード・他ノートの重なりを解消する
+export function resolveStateNoteCollisions(svg) {
+  const noteEls = Array.from(svg.querySelectorAll('g.statediagram-note, g.note'));
+  if (noteEls.length === 0) return;
+
+  const notes = noteEls.map(el => {
+    const r = estimateElementRect(el);
+    return r ? { el, cx: r.cx, cy: r.cy, x: r.x, y: r.y, w: r.w, h: r.h, origTr: r.tr, dx: 0, dy: 0 } : null;
+  }).filter(Boolean);
+  if (notes.length === 0) return;
+
+  const nodeEls = Array.from(svg.querySelectorAll('g.node:not(.statediagram-note):not(.note), g.statediagram-state:not(.statediagram-cluster)'));
+  const obstacles = nodeEls
+    .filter((n, idx, arr) => !arr.some((o, j) => j !== idx && o.contains(n)))
+    .map(n => estimateElementRect(n))
+    .filter(Boolean);
+
+  const gap = 10;
+  let anyMoved = false;
+  for (let iter = 0; iter < 12; iter++) {
+    let moved = false;
+    for (let i = 0; i < notes.length; i++) {
+      for (let j = i + 1; j < notes.length; j++) {
+        const a = notes[i];
+        const b = notes[j];
+        const dx = (b.cx + b.dx) - (a.cx + a.dx);
+        const dy = (b.cy + b.dy) - (a.cy + a.dy);
+        const minDx = (a.w + b.w) / 2 + gap;
+        const minDy = (a.h + b.h) / 2 + gap;
+        if (Math.abs(dx) < minDx && Math.abs(dy) < minDy) {
+          const pushY = Math.ceil((minDy - Math.abs(dy)) / 2);
+          const sign = dy >= 0 ? 1 : -1;
+          a.dy -= sign * pushY;
+          b.dy += sign * pushY;
+          moved = true;
+          anyMoved = true;
+        }
+      }
+    }
+    for (const a of notes) {
+      for (const obs of obstacles) {
+        const dx = (a.cx + a.dx) - obs.cx;
+        const dy = (a.cy + a.dy) - obs.cy;
+        const minDx = (a.w + obs.w) / 2 + gap;
+        const minDy = (a.h + obs.h) / 2 + gap;
+        if (Math.abs(dx) < minDx && Math.abs(dy) < minDy) {
+          const pushX = minDx - Math.abs(dx);
+          const pushY = minDy - Math.abs(dy);
+          if (pushY <= pushX) {
+            a.dy += (dy >= 0 ? 1 : -1) * Math.ceil(pushY);
+          } else {
+            a.dx += (dx >= 0 ? 1 : -1) * Math.ceil(pushX);
+          }
+          moved = true;
+          anyMoved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+
+  if (!anyMoved) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const n of notes) {
+    if (Math.abs(n.dx) > 0.5 || Math.abs(n.dy) > 0.5) {
+      n.el.setAttribute('transform', `translate(${Math.round((n.origTr.x + n.dx) * 10) / 10}, ${Math.round((n.origTr.y + n.dy) * 10) / 10})`);
+      minX = Math.min(minX, n.x + n.dx);
+      minY = Math.min(minY, n.y + n.dy);
+      maxX = Math.max(maxX, n.x + n.dx + n.w);
+      maxY = Math.max(maxY, n.y + n.dy + n.h);
+    }
+  }
+  if (Number.isFinite(minX)) {
+    expandViewBoxToInclude(svg, minX, minY, maxX, maxY, 16);
+  }
+}
+
+// SVG path の絶対座標（M/L/C/S/Q/T/H/V）を (dx, dy) 平行移動する
+function shiftPathD(d, dx, dy) {
+  if (!d || (dx === 0 && dy === 0)) return d;
+  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?/g);
+  if (!tokens) return d;
+  const out = [];
+  let cmd = '';
+  let i = 0;
+  const fmt = v => String(Math.round(v * 100) / 100);
+  while (i < tokens.length) {
+    const tk = tokens[i];
+    if (/^[a-zA-Z]$/.test(tk)) {
+      cmd = tk;
+      out.push(tk);
+      i++;
+      continue;
+    }
+    const num = parseFloat(tk);
+    if (cmd === 'M' || cmd === 'L' || cmd === 'T') {
+      out.push(fmt(num + dx), fmt(parseFloat(tokens[i + 1]) + dy));
+      i += 2;
+    } else if (cmd === 'H') {
+      out.push(fmt(num + dx));
+      i += 1;
+    } else if (cmd === 'V') {
+      out.push(fmt(num + dy));
+      i += 1;
+    } else if (cmd === 'C') {
+      for (let k = 0; k < 6; k += 2) {
+        out.push(fmt(parseFloat(tokens[i + k]) + dx), fmt(parseFloat(tokens[i + k + 1]) + dy));
+      }
+      i += 6;
+    } else if (cmd === 'S' || cmd === 'Q') {
+      for (let k = 0; k < 4; k += 2) {
+        out.push(fmt(parseFloat(tokens[i + k]) + dx), fmt(parseFloat(tokens[i + k + 1]) + dy));
+      }
+      i += 4;
+    } else if (cmd === 'A') {
+      // rx ry x-axis-rotation large-arc-flag sweep-flag x y
+      out.push(tokens[i], tokens[i + 1], tokens[i + 2], tokens[i + 3], tokens[i + 4],
+        fmt(parseFloat(tokens[i + 5]) + dx), fmt(parseFloat(tokens[i + 6]) + dy));
+      i += 7;
+    } else {
+      // 相対コマンド（m/l/c/s/q/t/h/v/a）はそのまま
+      out.push(tk);
+      i += 1;
+    }
+  }
+  return out.join(' ');
+}
+
+function getPathXRange(d) {
+  if (!d) return null;
+  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?/g);
+  if (!tokens) return null;
+  let cmd = '';
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  let i = 0;
+  while (i < tokens.length) {
+    const tk = tokens[i];
+    if (/^[a-zA-Z]$/.test(tk)) {
+      cmd = tk;
+      i++;
+      continue;
+    }
+    if (cmd === 'M' || cmd === 'L' || cmd === 'T') {
+      const x = parseFloat(tokens[i]), y = parseFloat(tokens[i + 1]);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      }
+      i += 2;
+    } else if (cmd === 'C') {
+      for (let k = 0; k < 6; k += 2) {
+        const x = parseFloat(tokens[i + k]), y = parseFloat(tokens[i + k + 1]);
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        }
+      }
+      i += 6;
+    } else if (cmd === 'S' || cmd === 'Q') {
+      for (let k = 0; k < 4; k += 2) {
+        const x = parseFloat(tokens[i + k]), y = parseFloat(tokens[i + k + 1]);
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        }
+      }
+      i += 4;
+    } else {
+      i += 1;
+    }
+  }
+  return Number.isFinite(minX) ? { minX, maxX, minY, maxY } : null;
+}
+
+// #623: 非連結な小グラフや孤立ノードが横一列に伸びる現象（ar > 3.2）を複数段へ均等折り返しする
+export function packDisconnectedComponents(svg) {
+  if (svg.querySelector('g.cluster')) return;
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  if (!vb || vb.width <= 1100 || vb.height <= 0 || vb.width / vb.height <= 3.2) return;
+
+  const nodeEls = Array.from(svg.querySelectorAll('g.node'))
+    .filter((n, idx, arr) => !arr.some((o, j) => j !== idx && o.contains(n)));
+  if (nodeEls.length < 4) return;
+
+  const edgePathEls = Array.from(
+    svg.querySelectorAll('path.flowchart-link, path.relation, path.relationshipLine, path.edge-thickness-normal, g.edgePaths path, g.edgePath path, path[data-edge="true"]')
+  );
+  const uniqueEdges = Array.from(new Set(edgePathEls)).filter(p => !p.closest('g.node'));
+  const labelEls = Array.from(svg.querySelectorAll('g.edgeLabel'));
+
+  const items = [];
+  for (const el of nodeEls) {
+    const r = estimateElementRect(el);
+    if (!r) continue;
+    items.push({ kind: 'node', el, minX: r.x, maxX: r.x + r.w, minY: r.y, maxY: r.y + r.h, tr: r.tr });
+  }
+  for (const el of uniqueEdges) {
+    const r = getPathXRange(el.getAttribute('d'));
+    if (!r) continue;
+    items.push({ kind: 'edge', el, minX: r.minX, maxX: r.maxX, minY: r.minY, maxY: r.maxY });
+  }
+  for (const el of labelEls) {
+    const r = estimateElementRect(el);
+    if (!r) continue;
+    items.push({ kind: 'label', el, minX: r.x, maxX: r.x + r.w, minY: r.y, maxY: r.y + r.h, tr: r.tr });
+  }
+  if (items.length === 0) return;
+
+  // Union-Find で「2D 矩形が近接・交差するノード/エッジ/ラベル」を厳密に連結成分化する
+  const parent = items.map((_, i) => i);
+  const find = x => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  const unite = (a, b) => {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) parent[ra] = rb;
+  };
+  const tol = 18;
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i];
+    for (let j = i + 1; j < items.length; j++) {
+      const b = items[j];
+      if (a.minX - tol <= b.maxX && a.maxX + tol >= b.minX && a.minY - tol <= b.maxY && a.maxY + tol >= b.minY) {
+        unite(i, j);
+      }
+    }
+  }
+
+  const groupMap = new Map();
+  for (let i = 0; i < items.length; i++) {
+    const root = find(i);
+    let g = groupMap.get(root);
+    if (!g) {
+      g = { items: [], minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+      groupMap.set(root, g);
+    }
+    const it = items[i];
+    g.items.push(it);
+    g.minX = Math.min(g.minX, it.minX);
+    g.maxX = Math.max(g.maxX, it.maxX);
+    g.minY = Math.min(g.minY, it.minY);
+    g.maxY = Math.max(g.maxY, it.maxY);
+  }
+
+  const comps = Array.from(groupMap.values()).sort((a, b) => a.minX - b.minX);
+  if (comps.length < 3) return;
+
+  // 目標幅に合わせて複数行へ均等折り返し
+  const totalW = comps.reduce((s, c) => s + (c.maxX - c.minX), 0);
+  const avgH = comps.reduce((s, c) => s + (c.maxY - c.minY), 0) / comps.length;
+  const targetW = Math.max(820, Math.min(1180, Math.sqrt(totalW * Math.max(160, avgH) * 1.75)));
+  const gapX = 48;
+  const gapY = 52;
+
+  const rows = [];
+  let curRow = [];
+  let curW = 0;
+  for (const c of comps) {
+    const cw = c.maxX - c.minX;
+    if (curRow.length > 0 && curW + gapX + cw > targetW) {
+      rows.push(curRow);
+      curRow = [c];
+      curW = cw;
+    } else {
+      curRow.push(c);
+      curW += (curRow.length > 1 ? gapX : 0) + cw;
+    }
+  }
+  if (curRow.length > 0) rows.push(curRow);
+  if (rows.length <= 1) return;
+
+  const pad = 24;
+  let curY = pad;
+  let maxRowW = 0;
+  for (const row of rows) {
+    const rowH = Math.max(...row.map(c => c.maxY - c.minY));
+    let curX = pad;
+    for (const c of row) {
+      const cw = c.maxX - c.minX;
+      const ch = c.maxY - c.minY;
+      const dx = curX - c.minX;
+      const dy = (curY + Math.round((rowH - ch) / 2)) - c.minY;
+      for (const it of c.items) {
+        if (it.kind === 'edge') {
+          it.el.setAttribute('d', shiftPathD(it.el.getAttribute('d'), dx, dy));
+        } else {
+          const nx = Math.round((it.tr.x + dx) * 10) / 10;
+          const ny = Math.round((it.tr.y + dy) * 10) / 10;
+          it.el.setAttribute('transform', `translate(${nx}, ${ny})`);
+        }
+      }
+      curX += cw + gapX;
+    }
+    maxRowW = Math.max(maxRowW, curX - gapX);
+    curY += rowH + gapY;
+  }
+
+  const newW = Math.ceil(maxRowW + pad);
+  const newH = Math.ceil(curY - gapY + pad);
+  svg.setAttribute('viewBox', `0 0 ${newW} ${newH}`);
+  if (svg.style && svg.style.maxWidth) {
+    svg.style.maxWidth = `${newW}px`;
+  }
+}
+
 // 全図表共通のレイアウト・視認性補正エントリポイント
 export function applyDiagramLayoutFixes(svg, diagramType, isVisualMode) {
   const spec = getDiagramSpec(isVisualMode);
-  if (diagramType === 'flowchart-v2') {
+  if (diagramType === 'flowchart-v2' || diagramType === 'flowchart') {
     alignDecisionEdgeLabels(svg);
     avoidClusterHeaderOverlap(svg);
     polishClusterHeaders(svg, isVisualMode, spec);
+    resolveMermaidEdgeLabelCollisions(svg);
+    packDisconnectedComponents(svg);
+  } else if (diagramType === 'stateDiagram') {
+    resolveMermaidEdgeLabelCollisions(svg);
+    resolveStateNoteCollisions(svg);
+  } else if (diagramType === 'classDiagram' || diagramType === 'er') {
+    resolveMermaidEdgeLabelCollisions(svg);
+    packDisconnectedComponents(svg);
   } else if (diagramType === 'pie') {
     enhancePieChart(svg, isVisualMode, spec);
   } else if (diagramType === 'quadrantChart') {

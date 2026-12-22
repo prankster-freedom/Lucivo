@@ -55,6 +55,12 @@ Mermaid 12 は既定の見た目・レイアウト・余白が 10 系と異な�
 - 対応していないブラウザ（`auto-phrase` に対応していない Firefox・Safari）では、通常の折り返しになる。番号の置き換えと太さの統一は、どのブラウザでも効く。
 - 2 段カード（`cards`）では、上部の帯の分だけ文字を下へずらす（`capH / 2`）ため、`setupMermaid` 側で `flowchart.padding` を通常の `11` から `22` に広げ、2 行の文字やスタジアム形でも上下の余白を保てるようにしている（#187）。
 
+### DD-MERMAID-026 手動レイアウト対応 4 図種の自動レイアウト品質補正（`FR-MERMAID-003`, `FR-MERMAID-011`, #623）
+
+- **図種別スペーシング設定（`mermaid-config.ts`）**: `state`（`padding: 10`, `nodeSpacing: 44`, `rankSpacing: 56`）・`class`（`nodeSpacing: 48`, `rankSpacing: 58`）・`er`（`minEntityWidth: 100`, `minEntityHeight: 60`, `entityPadding: 14`）のレイアウト間隔を明示し、初期配置の密集を緩和する。
+- **4 図種共通のエッジラベル衝突回避（`svg-layout-fixes.ts` / `resolveMermaidEdgeLabelCollisions`）**: `flowchart-v2`・`stateDiagram`・`classDiagram`・`er` の初期 SVG 生成直後（手動レイアウト復元前）に、要素属性（`rect`/`polygon`/`circle`/`path`/`foreignObject`）から矩形を推定し、ラベル同士およびラベルとノード本体の重なりを反復押し出しで解消し `viewBox` を拡張する。`stateDiagram` では `resolveStateNoteCollisions()` によりノートとノード・他ノートの重なりも回避する。
+- **非連結コンポーネントの複数段折り返し（`packDisconnectedComponents`）**: `flowchart`・`classDiagram`・`er` でクラスターを含まず極端に横長（`width > 1100` かつ `width / height > 3.2`）となる場合、Union-Find により厳密な連結成分を抽出し、3 成分以上が横一列に並んでいるときに限り成分ごと複数段へ平行移動してアスペクト比を整える（成分内部の相対配置・手動レイアウト復元と完全非破壊）。
+
 ## 構文エラーの図の後片付け
 
 | ID             | 項目                             | 設計 |

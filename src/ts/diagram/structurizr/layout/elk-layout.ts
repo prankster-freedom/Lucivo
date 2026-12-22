@@ -232,6 +232,7 @@ function polylineMidpoint(points: Point[]): Point | undefined {
 
 function resolveEdgeLabelCollisions(
   view: ResolvedView,
+  nodeRects: Record<string, BoxRect>,
   edgeLayouts: Record<string, EdgeLayout>,
   bounds: { width: number; height: number }
 ): void {
@@ -262,11 +263,29 @@ function resolveEdgeLabelCollisions(
     });
   }
 
-  if (boxes.length < 2) return;
+  if (boxes.length === 0) return;
+
+  // リーフノード本体と境界ラベル帯を障害物として収集する
+  const obstacles: BoxRect[] = [];
+  for (const node of view.nodes) {
+    const r = nodeRects[node.element.id];
+    if (r) obstacles.push(r);
+  }
+  for (const b of view.boundaries) {
+    const r = nodeRects[b.id];
+    if (!r) continue;
+    const isBottom = b.kind === 'scope' || b.kind === 'deploymentNode';
+    obstacles.push(
+      isBottom
+        ? { x: r.x + 6, y: r.y + r.height - 38, width: Math.min(r.width - 12, 260), height: 34 }
+        : { x: r.x + 6, y: r.y + 4, width: Math.min(r.width - 12, 240), height: 26 }
+    );
+  }
 
   const gap = 6;
-  for (let iter = 0; iter < 8; iter += 1) {
+  for (let iter = 0; iter < 12; iter += 1) {
     let moved = false;
+    // 1. ラベル同士の重なり解消
     for (let i = 0; i < boxes.length; i += 1) {
       for (let j = i + 1; j < boxes.length; j += 1) {
         const a = boxes[i];
@@ -288,6 +307,27 @@ function resolveEdgeLabelCollisions(
             const delta = Math.ceil(pushX / 2);
             a.x -= sign * delta;
             b.x += sign * delta;
+          }
+          moved = true;
+        }
+      }
+    }
+    // 2. ラベルとノード本体・境界ラベル帯との重なり解消
+    for (const a of boxes) {
+      for (const obs of obstacles) {
+        const ocx = obs.x + obs.width / 2;
+        const ocy = obs.y + obs.height / 2;
+        const dx = a.x - ocx;
+        const dy = a.y - ocy;
+        const minDistX = (a.w + obs.width) / 2 + gap;
+        const minDistY = (a.h + obs.height) / 2 + gap;
+        if (Math.abs(dx) < minDistX && Math.abs(dy) < minDistY) {
+          const pushX = minDistX - Math.abs(dx);
+          const pushY = minDistY - Math.abs(dy);
+          if (pushY <= pushX) {
+            a.y += (dy >= 0 ? 1 : -1) * Math.ceil(pushY);
+          } else {
+            a.x += (dx >= 0 ? 1 : -1) * Math.ceil(pushX);
           }
           moved = true;
         }
@@ -316,8 +356,25 @@ export class ElkLayoutEngine implements LayoutEngine {
     const auto = view.spec.autoLayout ?? { direction: 'tb' };
     const direction = DIRECTION_MAP[auto.direction] || 'DOWN';
     // Structurizr の既定 rankSep(300)/nodeSep(300) を SVG のピクセル空間へ自然にスケーリングする
-    const rankSep = auto.rankSeparation ? Math.max(40, Math.min(220, Math.round(auto.rankSeparation * 0.3))) : 68;
-    const nodeSep = auto.nodeSeparation ? Math.max(28, Math.min(180, Math.round(auto.nodeSeparation * 0.25))) : 44;
+    let rankSep = auto.rankSeparation ? Math.max(40, Math.min(220, Math.round(auto.rankSeparation * 0.3))) : 72;
+    const nodeSep = auto.nodeSeparation ? Math.max(28, Math.min(180, Math.round(auto.nodeSeparation * 0.25))) : 48;
+
+    const edges: ElkEdgeInput[] = view.edges.map(rel => {
+      const measured = measureEdgeLabel(rel);
+      const labelText = [rel.stepOrder, rel.description || rel.technology || ''].filter(Boolean).join('. ');
+      if (measured && !auto.rankSeparation) {
+        const needed = direction === 'DOWN' || direction === 'UP'
+          ? Math.min(124, measured.height + 34)
+          : Math.min(96, Math.round(measured.width * 0.42) + 24);
+        if (needed > rankSep) rankSep = needed;
+      }
+      return {
+        id: rel.id,
+        sources: [rel.sourceId],
+        targets: [rel.destinationId],
+        labels: measured ? [{ text: labelText, width: measured.width, height: measured.height }] : undefined
+      };
+    });
 
     const children = buildCompoundTree(
       view.nodes,
@@ -327,16 +384,6 @@ export class ElkLayoutEngine implements LayoutEngine {
       nodeSep,
       view.spec.kind === 'dynamic'
     );
-    const edges: ElkEdgeInput[] = view.edges.map(rel => {
-      const measured = measureEdgeLabel(rel);
-      const labelText = [rel.stepOrder, rel.description || rel.technology || ''].filter(Boolean).join('. ');
-      return {
-        id: rel.id,
-        sources: [rel.sourceId],
-        targets: [rel.destinationId],
-        labels: measured ? [{ text: labelText, width: measured.width, height: measured.height }] : undefined
-      };
-    });
 
     const graph = {
       id: 'root',
@@ -345,13 +392,19 @@ export class ElkLayoutEngine implements LayoutEngine {
         'org.eclipse.elk.direction': direction,
         'org.eclipse.elk.hierarchyHandling': 'INCLUDE_CHILDREN',
         'org.eclipse.elk.edgeRouting': 'ORTHOGONAL',
+        'org.eclipse.elk.aspectRatio': '1.5',
         'org.eclipse.elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
         'org.eclipse.elk.layered.crossingMinimization.forceNodeModelOrder': 'false',
+        'org.eclipse.elk.layered.crossingMinimization.greedySwitch.type': 'TWO_SIDED',
+        'org.eclipse.elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+        'org.eclipse.elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED',
+        'org.eclipse.elk.layered.thoroughness': '10',
         'org.eclipse.elk.spacing.nodeNode': String(nodeSep),
-        'org.eclipse.elk.spacing.edgeNode': '26',
+        'org.eclipse.elk.spacing.edgeNode': '28',
         'org.eclipse.elk.spacing.edgeEdge': '22',
+        'org.eclipse.elk.spacing.edgeLabel': '10',
         'org.eclipse.elk.layered.spacing.nodeNodeBetweenLayers': String(rankSep),
-        'org.eclipse.elk.layered.spacing.edgeNodeBetweenLayers': '26',
+        'org.eclipse.elk.layered.spacing.edgeNodeBetweenLayers': '28',
         'org.eclipse.elk.layered.spacing.edgeEdgeBetweenLayers': '22',
         'org.eclipse.elk.padding': '[top=28,left=28,bottom=28,right=28]'
       },
@@ -371,7 +424,7 @@ export class ElkLayoutEngine implements LayoutEngine {
       width: Math.max(280, Math.ceil(result.width || 400)),
       height: Math.max(160, Math.ceil(result.height || 240))
     };
-    resolveEdgeLabelCollisions(view, edgeLayouts, bounds);
+    resolveEdgeLabelCollisions(view, nodeRects, edgeLayouts, bounds);
 
     return {
       source: 'auto',
