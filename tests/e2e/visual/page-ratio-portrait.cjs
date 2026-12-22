@@ -160,7 +160,7 @@ async function testPageRatioPortrait(browser) {
   const visualMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
 
   // TC-VISUAL-059 A4縦 冊子（1段）の版面（スマホ 390×844 と PC 1440×900 で同一の 760px 基準幅・上詰め）
-  const phone = await openStagePage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, url: APP_URL + '?mode=visual&layout=a4-portrait-1col' });
+  const phone = await openStagePage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, url: APP_URL + '?mode=visual&layout=a4-portrait-1col&style=japandi' });
   await openVisual(phone, visualMd);
   await phone.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
   await phone.waitForTimeout(800);
@@ -176,7 +176,7 @@ async function testPageRatioPortrait(browser) {
   const phoneErrors = phone.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND/.test(e));
   await phone.context().close();
 
-  let page = await openStagePage(browser, { viewport: { width: 1440, height: 900 }, url: APP_URL + '?mode=visual&layout=a4-portrait-1col' });
+  let page = await openStagePage(browser, { viewport: { width: 1440, height: 900 }, url: APP_URL + '?mode=visual&layout=a4-portrait-1col&style=japandi' });
   await openVisual(page, visualMd);
   await page.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
   await page.waitForTimeout(600);
@@ -255,16 +255,16 @@ async function testPageRatioPortrait(browser) {
   }));
   await page.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
   const badUrlAfterSync = await page.evaluate(() => location.search);
-  const expectedIds = 'slide,scroll,a4-portrait-1col,a4-portrait-2col,a4-landscape-2col';
-  const chooseOk = defaultInfo.noRatioBtn && defaultInfo.layout === 'slide' && defaultInfo.attr === '16:10'
+  const expectedIds = 'scroll,a4-portrait-1col,a4-portrait-2col,a4-landscape-2col,slide';
+  const chooseOk = defaultInfo.noRatioBtn && defaultInfo.layout === 'scroll' && defaultInfo.attr === null
     && !/[?&]layout=/.test(defaultInfo.search) && defaultInfo.iconShown
     && menu.length === 5 && menu.map(m => m.id).join(',') === expectedIds && menu.every(m => m.hasIcon) && menu[0].checked === 'true'
     && chosenP1.layout === 'a4-portrait-1col' && chosenP1.attr === '10:16' && /[?&]layout=a4-portrait-1col(&|$)/.test(chosenP1.search) && chosenP1.checked === 'true' && !chosenP1.menuOpen
     && chosenL2.layout === 'a4-landscape-2col' && chosenL2.attr === '16:10' && /[?&]layout=a4-landscape-2col(&|$)/.test(chosenL2Search)
     && chosenL2.pages.every(p => p.offsetWidth === 1152 && Math.abs(p.ratio - 1.6) < 0.016 && p.over <= 1)
-    && chosenScroll.layout === 'scroll' && chosenScroll.attr === null && /[?&]layout=scroll(&|$)/.test(chosenScroll.search) && chosenScroll.scaleHidden
+    && chosenScroll.layout === 'scroll' && chosenScroll.attr === null && !/[?&]layout=/.test(chosenScroll.search) && chosenScroll.scaleHidden
     && fromUrl.layout === 'a4-portrait-2col' && fromUrl.attr === '10:16' && fromUrl.choice === 'a4-portrait-2col'
-    && badUrlInitial.layout === 'slide' && badUrlInitial.attr === '16:10' && badUrlInitial.choice === 'slide' && !/[?&](ratio|layout)=/.test(badUrlAfterSync);
+    && badUrlInitial.layout === 'scroll' && badUrlInitial.attr === null && badUrlInitial.choice === 'scroll' && !/[?&](ratio|layout)=/.test(badUrlAfterSync);
   record('TC-VISUAL-060', chooseOk, JSON.stringify({
     defaultInfo, menu: menu.map(m => m.id), chosenP1, chosenL2Bad: chosenL2.pages.filter(p => p.over > 1).length, chosenScroll, fromUrl, badUrlInitial, badUrlAfterSync
   }));

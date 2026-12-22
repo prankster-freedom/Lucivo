@@ -61,7 +61,7 @@ async function testUrlLoading(browser) {
   p1.on('console', m => { if (m.type() === 'error') p1.consoleErrors.push(m.text().slice(0, 200)); });
   p1.on('pageerror', e => p1.consoleErrors.push('pageerror: ' + e.message));
   await p1.route('https://example.com/**', routeHandler);
-  await p1.goto(`${APP_URL}?url=${encodeURIComponent('https://example.com/docs/guide.md')}`);
+  await p1.goto(`${APP_URL}?mode=fast&url=${encodeURIComponent('https://example.com/docs/guide.md')}`);
   await p1.waitForFunction(() => document.getElementById('markdown-editor') && document.getElementById('markdown-editor').value.includes('# Remote Guide'), null, { timeout: 10000 });
   await waitRendered(p1);
   const queryRes = await p1.evaluate(() => ({
@@ -257,7 +257,7 @@ async function testUrlLoading(browser) {
     record('TC-WORKSPACE-030',
       restored.isVisualMode === true && restored.appearance === 'dark' && restored.style === 'cards'
       && restored.tone === 'matcha-wagashi' && restored.viewMode === 'editor'
-      && afterToggle.hasMode === false && afterToggle.hasTheme === false && afterToggle.hasView === false
+      && afterToggle.hasMode === true && afterToggle.hasTheme === false && afterToggle.hasView === false
       && afterToggle.style === 'cards' && afterToggle.tone === 'matcha-wagashi'
       && afterToggle.histLen === restored.histLen
       && hashState.isVisualMode === true && hashState.style === 'editorial' && hashState.appearance === 'light',
@@ -284,7 +284,7 @@ async function testUrlLoading(browser) {
     const p44 = await ctx44.newPage();
     await p44.route('https://raw.githubusercontent.com/**', ghRelRoute);
     const startBlob = 'https://github.com/prankster-freedom/Lucivo/blob/main/public/samples/notation_sample_extra1.md';
-    await p44.goto(`${server.url}?url=${encodeURIComponent(startBlob)}`);
+    await p44.goto(`${server.url}?mode=fast&url=${encodeURIComponent(startBlob)}`);
     await p44.waitForFunction(() => document.querySelector('#standard-doc-container img[src*="raw.githubusercontent.com"]')?.complete, null, { timeout: 10000 });
     const relImg = await p44.evaluate(() => {
       const img = document.querySelector('#standard-doc-container img[src*="raw.githubusercontent.com"]');
@@ -339,7 +339,7 @@ async function testUrlLoading(browser) {
       }
       return route.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, body: 'Not Found' });
     });
-    await p45.goto(`${server.url}?url=${encodeURIComponent(treeUrl)}`);
+    await p45.goto(`${server.url}?mode=fast&url=${encodeURIComponent(treeUrl)}`);
     await p45.waitForFunction(() => document.title === 'README.md - Lucivo', null, { timeout: 10000 });
     await p45.waitForFunction(() => document.querySelector('#standard-doc-container img')?.complete, null, { timeout: 10000 });
     const treeInit = await p45.evaluate(() => ({
@@ -442,7 +442,7 @@ async function testUrlLoading(browser) {
       p50UnexpectedFetch = true;
       return route.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, body: 'Not Found' });
     });
-    await p50.goto(server.url);
+    await p50.goto(`${server.url}?mode=fast`);
     await p50.waitForSelector('.empty-guide-url-form [data-empty-url-input]');
     const mobileLayout = await p50.evaluate(() => ({
       noOverflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -482,7 +482,7 @@ async function testUrlLoading(browser) {
     const sharedQuery = await p47.evaluate(() => window.location.search);
     await ctx47.close();
     record('TC-WORKSPACE-031',
-      sharedQuery.includes('view=canvas') && sharedQuery.includes('mode=visual')
+      sharedQuery.includes('view=canvas') && !sharedQuery.includes('mode=')
       && sharedQuery.includes('style=cards') && sharedQuery.includes('tone=cobalt-workshop'),
       JSON.stringify({ sharedQuery }));
 
@@ -568,7 +568,7 @@ async function testUrlLoading(browser) {
         && webCards.stageHref.includes('present=stage') && webCards.stageHref.includes('theme=dark')
         && webCards.museumHref.includes('present=museum-walk') && webCards.museumHref.includes('theme=dark')
         && !narrowOverflow
-        && visualOpened.isVisual && visualOpened.hasModeParam
+        && visualOpened.isVisual && !visualOpened.hasModeParam
         && webSampleUrl.endsWith('/public/samples/notation_sample.md')
         && JSON.stringify(distCards.ids) === JSON.stringify(['visual', 'stage', 'git-graph', 'mermaid', 'plantuml', 'math-plots', 'notation'])
         && distCards.thumbsOk

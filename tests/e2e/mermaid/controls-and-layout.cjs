@@ -1045,7 +1045,7 @@ async function testGitCommandGraphPlayer(browser) {
 // TC-MERMAID-075〜078: Mermaid 図の手動レイアウト調整・4図種対応・二層永続化・Visual/Expand/発表連携（FR-MERMAID-011）
 async function testMermaidManualLayout(browser) {
   const srv = await startWebServer();
-  const page = await openApp(browser, { url: srv.url, viewport: { width: 1440, height: 960 } });
+  const page = await openApp(browser, { url: srv.url, viewport: { width: 1440, height: 960 }, mode: 'fast' });
   try {
     const dragLocatorBy = async (locator, dx, dy) => {
       await locator.scrollIntoViewIfNeeded();

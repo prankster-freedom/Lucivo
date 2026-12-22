@@ -38,7 +38,7 @@ async function testOffline(browser) {
   page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) external.push(r.url()); });
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(APP_URL);
+  await page.goto(`${APP_URL}?mode=fast`);
   await page.waitForFunction(() => typeof renderApp === 'function');
   await page.setInputFiles('#file-input', SAMPLE);
   await page.waitForFunction(() => window.mermaid && window.katex

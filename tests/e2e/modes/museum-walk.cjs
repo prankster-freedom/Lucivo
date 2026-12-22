@@ -826,6 +826,7 @@ async function testMuseumWalkFeatures(browser) {
       '  R --> N4[要素四]',
       '```'
     ].join('\n'));
+    await setMode(standPage, { style: 'shapes', appearance: 'dark' });
     await start(standPage);
     const standInfo = await info(standPage);
     const standHalls = standInfo.sections.filter(s => s.name === 'hall');

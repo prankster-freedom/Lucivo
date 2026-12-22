@@ -60,7 +60,7 @@ function inspectLightPaint(flowIndex) {
 }
 
 async function testSignalLight(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast', layout: 'slide' });
   const showcaseMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
 
   // TC-STAGE-016 高速モードでは舞台演出を読み込まない

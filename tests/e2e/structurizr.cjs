@@ -105,7 +105,7 @@ async function testStructurizr(browser) {
   const srv = await startWebServer();
   try {
     // Web 版（/ja/）: TC-STRUCTURIZR-010〜014
-    const page = await openApp(browser, { url: srv.url, viewport: { width: 1440, height: 960 } });
+    const page = await openApp(browser, { url: srv.url, viewport: { width: 1440, height: 960 }, mode: 'fast' });
     try {
       // TC-STRUCTURIZR-010: 初期ビュー指定（view=Containers）、タブ切替、ドリルダウン＆パンくず、暗黙的関係、警告バッジ
       await setDocument(page, MULTI_VIEW_MD);
@@ -1262,7 +1262,7 @@ workspace "Deployment E2E" {
     }
 
     // TC-STRUCTURIZR-014: スタンドアロン版（dist/index.html, file://）フォールバック表示 & elkjs 非同梱確認
-    const standalonePage = await openApp(browser, { viewport: { width: 1280, height: 900 } });
+    const standalonePage = await openApp(browser, { viewport: { width: 1280, height: 900 }, mode: 'fast' });
     try {
       await setDocument(standalonePage, MULTI_VIEW_MD);
       const standaloneState = await standalonePage.evaluate(() => {

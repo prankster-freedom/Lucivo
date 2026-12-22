@@ -43,7 +43,8 @@ async function testPdf2Md(browser) {
   const server = await startWebServer();
   const webPage = await openApp(browser, {
     url: server.url,
-    viewport: { width: 1360, height: 900 }
+    viewport: { width: 1360, height: 900 },
+    mode: 'fast'
   });
   try {
     await waitRendered(webPage);

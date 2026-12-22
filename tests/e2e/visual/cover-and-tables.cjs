@@ -86,7 +86,7 @@ const TONE_CHECK_MD = [
 
 // TC-VISUAL-030, 031: Visualモードの表紙と誌面の表（FR-VISUAL-003, FR-VISUAL-005）
 async function testCoverAndTables(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { layout: 'slide' });
   await selectVisualStyle(page, 'shapes');
   await waitRendered(page);
 
@@ -1228,7 +1228,7 @@ async function testCoverAndTables(browser) {
 
 // TC-VISUAL-024, 045(トーン): 全トーン × Light / Dark の視認性と配色連動
 async function testVisualTones(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { layout: 'slide' });
 
   // TC-VISUAL-024 全トーン × Light / Dark の手順型視認性（#258）と Dark 背景・トーン調和（#260）
   await setMode(page, { style: 'shapes', appearance: 'light' });
@@ -1476,14 +1476,14 @@ async function testVisualLayoutAndFonts(browser) {
       await layoutServer.close();
     }
     record('TC-VISUAL-050',
-      beforeLayout.stateLayout === 'slide' && !beforeLayout.hasSingleClass && beforeLayout.btnLabel === 'スライド（16:10）'
+      beforeLayout.stateLayout === 'scroll' && beforeLayout.hasSingleClass && beforeLayout.btnLabel === '縦スクロール'
       && scrollLight.stateLayout === 'scroll' && scrollLight.layoutAttr === 'scroll' && scrollLight.hasSingleClass && scrollLight.btnLabel === '縦スクロール'
       && Math.abs(scrollLight.pcFontPx - 16) <= 0.5 && Math.abs(mobileScrollFontPx - 15) <= 0.5
       && (scrollLight.wrapGap === '0px' || scrollLight.wrapGap === 'normal')
       && scrollLight.slabRadius === '0px' && !scrollLight.localStorageHasLayout
       && printSingle.overflow === 'visible' && printSingle.radius === '0px'
       && urlLayoutCheck && urlLayoutCheck.isVisualMode && urlLayoutCheck.visualLayout === 'scroll'
-      && legacyIgnoredCheck && legacyIgnoredCheck.visualLayout === 'slide' && !legacyIgnoredCheck.isVisualMode
+      && legacyIgnoredCheck && legacyIgnoredCheck.visualLayout === 'scroll' && legacyIgnoredCheck.isVisualMode
       && page.consoleErrors.length === 0,
       JSON.stringify({ beforeLayout, scrollLight, mobileScrollFontPx, printSingle, urlLayoutCheck, legacyIgnoredCheck, errors: page.consoleErrors }));
   }
@@ -1526,7 +1526,7 @@ async function testVisualLayoutAndFonts(browser) {
     webPage.on('console', m => { if (m.type() === 'error') webErrors.push(m.text().slice(0, 200)); });
     webPage.on('pageerror', e => webErrors.push('pageerror: ' + e.message));
 
-    await webPage.goto(fontServer.url);
+    await webPage.goto(`${fontServer.url}?style=shapes`);
     await webPage.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
     const VOICE_MD = [
       '---',

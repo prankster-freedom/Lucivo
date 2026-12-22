@@ -551,7 +551,7 @@ function diffFingerprints(baseline, current) {
 }
 
 async function testVisualBaseline(browser) {
-  const page = await openStagePage(browser, { viewport: { width: 1400, height: 900 } });
+  const page = await openStagePage(browser, { viewport: { width: 1400, height: 900 }, layout: 'slide' });
   const visualSampleMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
   await setDocument(page, visualSampleMd);
 

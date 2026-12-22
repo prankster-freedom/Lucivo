@@ -521,7 +521,7 @@ async function testResponsiveAndWebUi(browser) {
   });
   await narrowPage.setViewportSize({ width: 390, height: 844 });
   await narrowPage.click('[data-mobile-sample="menu-sample-notation"]');
-  await narrowPage.waitForSelector('#standard-doc-container h1', { timeout: 10000 });
+  await narrowPage.waitForFunction(() => document.title === 'notation_sample.md - Lucivo', null, { timeout: 10000 });
   await narrowPage.click('#btn-mobile-view');
   await narrowPage.click('[data-mobile-view-mode="editor"]');
   const mobileEditorBtns = await narrowPage.evaluate(() => ({

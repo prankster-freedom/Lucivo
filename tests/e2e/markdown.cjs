@@ -300,7 +300,7 @@ async function testMathRendering(browser) {
   const offline = await ctx.newPage();
   const pageErrors = [];
   offline.on('pageerror', e => pageErrors.push(e.message));
-  await offline.goto(APP_URL);
+  await offline.goto(`${APP_URL}?mode=fast`);
   await offline.waitForFunction(() => typeof renderApp === 'function');
   await offline.setInputFiles('#file-input', SAMPLE);
   await offline.waitForFunction(() => document.getElementById('markdown-editor').value.length > 0);

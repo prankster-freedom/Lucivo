@@ -169,6 +169,7 @@ async function testI18n(browser) {
       await waitRendered(samplePage);
     }
     await samplePage.click('[data-view-mode="canvas"]');
+    await selectVisualStyle(samplePage, 'japandi');
     await waitRendered(samplePage);
     const styleCheck = await samplePage.evaluate(() => {
       const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
@@ -420,7 +421,7 @@ async function testLangPages(browser) {
         await page.waitForTimeout(300);
         // 図（Mermaid）は、図を含む記法サンプルで確かめる（追補版には図がない）
         const diagramSample = lang === 'en' ? 'notation_sample.en.md' : 'notation_sample.md';
-        await page.goto(`${root}${lang}/?url=${encodeURIComponent(RAW_SAMPLES + diagramSample)}`);
+        await page.goto(`${root}${lang}/?mode=fast&url=${encodeURIComponent(RAW_SAMPLES + diagramSample)}`);
         await page.waitForFunction(name => document.title === `${name} - Lucivo`, diagramSample, { timeout: 15000 });
         await waitRendered(page);
         loaded.mermaid = await page.waitForFunction(() => window.mermaid && document.querySelector('#standard-doc-container svg[id^="mermaid"], #standard-doc-container .mermaid svg, #standard-doc-container svg'), null, { timeout: 20000 }).then(() => true).catch(() => false);

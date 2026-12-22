@@ -271,7 +271,7 @@ async function testPerfOptimizations(browser) {
   await p12.close();
 
   // TC-PERFORMANCE-013 (#251): Visualモードの章単位差分組み直し（DOM 保持・全体描画との完全一致）と content-visibility
-  const p13 = await openApp(browser);
+  const p13 = await openApp(browser, { layout: 'slide' });
   await p13.setViewportSize({ width: 1280, height: 800 });
   await selectVisualStyle(p13, 'shapes');
   const visualSampleMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
@@ -626,7 +626,7 @@ async function testPerfOptimizations(browser) {
 
   // TC-PERFORMANCE-017 (#329): 脚注を含む文書での差分再描画（高速モード・Visualモード）と、
   // H2 見出し編集時の表紙 DOM 保持（目次タイトルその場更新）、および追従時の [data-src-line] 全文 DOM 再走査 0 回
-  const p17 = await openApp(browser);
+  const p17 = await openApp(browser, { mode: 'fast' });
   await p17.setViewportSize({ width: 1280, height: 800 });
 
   const fnDocInitial = [
@@ -900,7 +900,7 @@ async function testPerfOptimizations(browser) {
     scaleAndHeaderCheck.pageCount >= 4 &&
     modeRoundTrip.hiddenVisChildren === 0 &&
     modeRoundTrip.sameSlabs &&
-    enterSanitizeCount === 1 &&
+    enterSanitizeCount === 0 &&
     exitCheck.exitSanitizeCount === 1 &&
     !exitCheck.isVisual &&
     exitCheck.appearance === 'light' &&

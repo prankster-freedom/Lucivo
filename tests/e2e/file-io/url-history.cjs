@@ -32,7 +32,7 @@ const waitH1 = (page, text) => page.waitForFunction(t => (document.querySelector
 
 async function testUrlHistory(browser) {
   const page = await openMockedPage(browser);
-  await page.goto(`${APP_URL}?url=${encodeURIComponent(BASE + 'a.md')}`);
+  await page.goto(`${APP_URL}?mode=fast&url=${encodeURIComponent(BASE + 'a.md')}`);
   await waitH1(page, 'Doc A');
   const startLen = await historyLength(page);
   const startUrl = await urlParam(page);
@@ -71,7 +71,7 @@ async function testUrlHistory(browser) {
 
   // 起動画面から URL のフォームで開いて「戻る」: 起動画面に戻る
   const guide = await openMockedPage(browser);
-  await guide.goto(APP_URL);
+  await guide.goto(`${APP_URL}?mode=fast`);
   await guide.waitForSelector('[data-empty-url-form]');
   const guideLen = await historyLength(guide);
   await guide.fill('[data-empty-url-input]', BASE + 'a.md');

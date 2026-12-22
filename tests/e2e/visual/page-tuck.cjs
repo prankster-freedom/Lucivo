@@ -76,7 +76,7 @@ async function selectLayout(page, layout) {
 }
 
 async function testPageTuck(browser) {
-  const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 }, style: 'shapes' });
   await setDocument(page, buildFixture());
   if (!(await page.evaluate(() => state.isVisualMode))) {
     await page.click('#btn-visual-mode');
