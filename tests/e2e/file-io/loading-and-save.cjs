@@ -33,7 +33,7 @@ const {
 
 
 async function testFileLoading(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
 
   // TC-FILEIO-010 起動直後の初期表示とブランドロゴ（Light / Dark 連動）
@@ -680,7 +680,7 @@ const ENCODING_CASES = [
 ];
 
 async function testEncoding(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   // 文字コードの判定だけを確かめるため、読み込み時の整形（FR-FILEIO-006）は止める。整形は testFormatter で確かめる
   await page.evaluate(() => localStorage.setItem('lucivo.formatOnLoad', '0'));
   const expected = fs.readFileSync(path.join(ENCODING_FIXTURE, 'source.md'), 'utf8');
@@ -743,7 +743,7 @@ async function testEncoding(browser) {
 
 // TC-FILEIO-038: ローカルファイルの外部更新の自動反映（FR-FILEIO-014, DD-FILEIO-090, #282）
 async function testAutoReload(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await page.setViewportSize({ width: 1400, height: 900 });
   await waitRendered(page);
 

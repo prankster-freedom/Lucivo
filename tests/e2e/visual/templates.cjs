@@ -217,7 +217,7 @@ const VTPL_COLORS = {
 };
 
 async function testVisualTemplates(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   await loadSample(page);
   // 読み込み後もファイルメニューが開いたままで、スタイルバーのクリックを遮るため閉じる

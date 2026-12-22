@@ -107,7 +107,7 @@ html.is-stage-show body:not([data-appearance="dark"]) .exhibition-wrap {
   --vs-slab-bg: #EDF0F5;
 }
 html.is-stage-show .exhibition-wrap > :not(.is-scene) {
-  display: none;
+  display: none !important;
 }
 html.is-stage-show .exhibition-wrap > .is-scene {
   background: transparent;

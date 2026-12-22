@@ -53,7 +53,6 @@ const stageHost: StageHost = {
       applyBatchDisplayState({
         isVisualMode: true,
         viewMode: 'canvas',
-        appearance: 'dark',
         skipUrlSync: true
       });
     });
@@ -61,7 +60,7 @@ const stageHost: StageHost = {
   restoreShowView(target: StageRestoreTarget) {
     runWithoutFeatureTracking(() => {
       applyBatchDisplayState({
-        visualLayout: target.visualLayout || 'slide',
+        visualLayout: target.visualLayout || 'scroll',
         isVisualMode: target.isVisualMode,
         viewMode: target.viewMode,
         appearance: target.appearance

@@ -57,7 +57,7 @@ async function folderState(page) {
 // Playwright は、日本語の名前のフォルダ・ファイルを入力欄に渡せない（止まる、または中身を読めない）ため、
 // 入力欄の方式は英字の名前の tests/fixtures/folder で、日本語の名前は File System Access API を模したハンドルで確かめる
 async function testFolder(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
 
   // TC-FILEIO-019: 「開く」と「保存」のメニュー。片方を開くと、もう片方は閉じる
   await page.click('#btn-file-menu');
@@ -328,7 +328,7 @@ async function testFolder(browser) {
 
 // 同梱サンプルの画像と、サンプルの間のリンク（TC-FILEIO-046）
 async function testSampleLinks(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   await page.click('[data-empty-sample="notation_sample_extra1.md"]');
   await page.waitForFunction(() => document.title.startsWith('notation_sample_extra1.md'));
   await waitRendered(page);

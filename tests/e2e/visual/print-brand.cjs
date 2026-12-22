@@ -9,7 +9,7 @@ const countPdfPages = raw => (raw.match(/\/Type\s*\/Page[^s]/g) || []).length;
 const countBrandLinks = raw => (raw.match(/\/URI\s*\(https:\/\/prankster-freedom\.github\.io\/Lucivo\/\)/g) || []).length;
 
 async function testPrintBrandLink(browser) {
-  const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 }, mode: 'fast' });
   const md = fs.readFileSync(path.join(APP_DIR, 'samples', 'print-sample.md'), 'utf8');
   await setDocument(page, md);
   // 高速モードの PDF: ロゴのリンクは入らない
@@ -19,6 +19,7 @@ async function testPrintBrandLink(browser) {
 
   await page.click('#btn-visual-mode');
   await waitRendered(page);
+  await page.evaluate(() => document.querySelector('#layout-menu [data-layout-id="slide"]')?.click());
   await page.waitForTimeout(800);
   await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   const screen = await page.evaluate(() => {

@@ -144,7 +144,7 @@ function inspectMarkdown(isVisual) {
 }
 
 async function testMarkdownTypography(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   await loadSample(page);
   const checks = { heading: 'TC-MARKDOWN-010', list: 'TC-MARKDOWN-011', link: 'TC-MARKDOWN-012', code: 'TC-MARKDOWN-013', blockquote: 'TC-MARKDOWN-014', table: 'TC-MARKDOWN-015', hr: 'TC-MARKDOWN-016', html: 'TC-MARKDOWN-017', task: 'TC-MARKDOWN-022' };
@@ -250,7 +250,7 @@ function inspectMath(isVisual) {
 }
 
 async function testMathRendering(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   await loadSample(page);
   const rows = { 'TC-MARKDOWN-040': [], 'TC-MARKDOWN-041': [] };
@@ -351,7 +351,7 @@ function inspectFrontMatter(isVisual) {
 }
 
 async function testFrontMatter(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   await loadSample(page);
   const sampleYaml = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(SAMPLE, 'utf8'))[1].replace(/\r/g, '');
@@ -487,7 +487,7 @@ async function testTree(browser) {
 
 
 async function testFootnotes(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   const md = [
     '# 脚注', '',
     '## 1. 章 A', '',
@@ -537,7 +537,7 @@ async function testFootnotes(browser) {
 
 // TC-MARKDOWN-028 絵文字ショートコード（FR-MARKDOWN-009）。表は、ショートコードを含む文書を描くときだけ読み込む
 async function testEmojiShortcodes(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   const emojiScriptLoaded = () => page.evaluate(() => Array.from(document.scripts).some(s => /js\/emoji\.js/.test(s.src)));
   await setDocument(page, ['# 絵文字なし', '', '## 章', '', '時刻は 10:30:15 です。', ''].join('\n'));
   const beforeLoaded = await emojiScriptLoaded();
@@ -575,7 +575,7 @@ async function testEmojiShortcodes(browser) {
 
 // ローカルの画像（TC-MARKDOWN-030〜032）
 async function testLocalImages(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   const logo = path.join(APP_DIR, 'assets', 'logos', 'light', 'favicon.svg').replace(/\\/g, '/');
   const fileUrl = 'file://' + (logo.startsWith('/') ? '' : '/') + logo;
   const md = [

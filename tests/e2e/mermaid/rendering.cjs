@@ -32,7 +32,7 @@ const {
 } = require('../helpers.cjs');
 
 async function testDiagramRendering(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await loadSample(page);
   const expected = await page.evaluate(() => document.querySelectorAll('#standard-doc-container [data-stage-index]').length);
 
@@ -249,7 +249,7 @@ async function testDiagramRendering(browser) {
 // Markdown 要素の計算後のスタイルを、本文モード（通常 / Visual Stage × Light / Dark）ごとに調べる
 
 async function testSyntaxErrorCleanup(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   const ok = '# 図\n\n```mermaid\nflowchart TD\n  A --> B\n```\n';
   const bad = '# 図\n\n```mermaid\nflowchart TD\n  A -->\n```\n';
   const inspect = () => page.evaluate(() => ({
@@ -281,7 +281,7 @@ async function testSyntaxErrorCleanup(browser) {
 
 // TC-MERMAID-018 長いラベルを持つノードの文字切れ防止（Issue #56）
 async function testDiagramLongLabel(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   const doc = `# Mermaid 長いラベルテスト
 
 \`\`\`mermaid
@@ -406,7 +406,7 @@ async function testNodeLabelWrap(browser) {
 
 // TC-MERMAID-019 ユーザー指定のスタイル（style / classDef / linkStyle）の保持（Issue #55）
 async function testDiagramUserStyles(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   const doc = `# Mermaid ユーザースタイル保持テスト
 
 \`\`\`mermaid

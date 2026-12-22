@@ -93,7 +93,7 @@ export function parseDisplayStateParams(
   const layout = getMergedParam(searchParams, hashParams, 'layout')?.toLowerCase();
   if (layout && (VALID_VISUAL_LAYOUTS as readonly string[]).includes(layout)) {
     result.visualLayout = layout as VisualLayoutParam;
-    if (layout !== 'slide' && result.isVisualMode === undefined) result.isVisualMode = true;
+    if (layout !== 'scroll' && result.isVisualMode === undefined) result.isVisualMode = true;
   }
 
   const lang = getMergedParam(searchParams, hashParams, 'lang')?.toLowerCase();
@@ -379,13 +379,13 @@ export function buildAppUrlWithState(
   if (remoteUrl) next.searchParams.set('url', remoteUrl);
   else next.searchParams.delete('url');
 
-  if (displayState.isVisualMode) next.searchParams.set('mode', 'visual');
-  else next.searchParams.delete('mode');
+  if (displayState.isVisualMode) next.searchParams.delete('mode');
+  else next.searchParams.set('mode', 'fast');
 
   if (displayState.appearance === 'dark') next.searchParams.set('theme', 'dark');
   else next.searchParams.delete('theme');
 
-  if (displayState.infographicStyle && displayState.infographicStyle !== 'japandi') {
+  if (displayState.infographicStyle && displayState.infographicStyle !== 'minimalism') {
     next.searchParams.set('style', displayState.infographicStyle);
   } else {
     next.searchParams.delete('style');
@@ -406,7 +406,7 @@ export function buildAppUrlWithState(
   if (
     displayState.visualLayout
     && (VALID_VISUAL_LAYOUTS as readonly string[]).includes(displayState.visualLayout)
-    && displayState.visualLayout !== 'slide'
+    && displayState.visualLayout !== 'scroll'
   ) {
     next.searchParams.set('layout', displayState.visualLayout);
   } else {

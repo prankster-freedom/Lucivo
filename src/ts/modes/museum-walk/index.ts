@@ -26,14 +26,6 @@ const APPEARANCE_KEY = 'lucivo-museum-walk-appearance';
 // 大きさの分からない作品（読み込めなかった画像）の、仮の大きさ（3:2 の横長）
 const WORK_FALLBACK = { width: 1200, height: 800 };
 
-function loadAppearance(): 'dark' | 'light' {
-  try {
-    return localStorage.getItem(APPEARANCE_KEY) === 'light' ? 'light' : 'dark';
-  } catch {
-    return 'dark';
-  }
-}
-
 function saveAppearance(appearance: 'dark' | 'light'): void {
   try {
     localStorage.setItem(APPEARANCE_KEY, appearance);
@@ -329,8 +321,8 @@ async function enter(host: ModeHost, opts: { appearance?: 'dark' | 'light' } = {
   };
   document.addEventListener('keydown', onStartingKey, true);
   try {
-    // URL で外観を指定されたとき（?theme=…&present=…）は、覚えている外観より優先する。覚えている値は上書きしない（FR-STAGE-009）
-    const appearance = opts.appearance ?? loadAppearance();
+    // URL で外観を指定されたとき（?theme=…&present=…）はそれを優先し、通常起動時は現在のプレビューの Light / Dark に合わせる
+    const appearance = opts.appearance ?? host.appearance();
     // 今の表示を覚えて Visualモードの Canvas 表示と目的の外観に一度で切り替える（図の二重描画を防ぐ）。戻すのは host.restoreView()
     const source = await host.showVisualCanvas({ appearance });
     if (aborted) {

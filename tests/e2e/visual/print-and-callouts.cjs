@@ -42,7 +42,7 @@ function inspectPdf(buffer) {
 
 // TC-MARKDOWN-021 コールアウト、TC-VISUAL-035 定義リスト型、TC-VISUAL-064 印刷・PDF の配布資料（FR-MARKDOWN-005、FR-VISUAL-011、FR-VISUAL-016）
 async function testCalloutsGlossaryPrint(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   const extraMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'notation_sample_extra1.md'), 'utf8');
   // 同梱サンプルとして開いた扱いにする（11 章の画像を samples フォルダから読む。DD-FILEIO-053）
   await page.evaluate(() => { currentSampleFile = 'notation_sample_extra1.md'; });

@@ -630,7 +630,7 @@ async function testUrlLoading(browser) {
 
 // Markdown の整形（TC-FILEIO-033〜037、FR-FILEIO-006）。messy.md を開くと messy.expected.md になる
 async function testFormatter(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   const dialogs = [];
   page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
   const expected = fs.readFileSync(path.join(FORMAT_FIXTURE, 'messy.expected.md'), 'utf8');

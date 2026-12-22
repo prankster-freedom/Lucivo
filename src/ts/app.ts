@@ -97,7 +97,7 @@ import {
 import { setupEditorHighlight } from './ui/editor-highlight';
 import { setupEditorColorPicker } from './ui/editor-color-picker';
 import {
-  renderSwatchDotsHtml,
+  renderToneSampleHtml,
   syncToneUi,
   setToneMenuOpen,
   selectTone,
@@ -259,11 +259,8 @@ function setupEventListeners() {
   const toneMenu = document.getElementById('tone-menu');
   if (toneMenu) {
     toneMenu.innerHTML = COLOR_TONES.map(t => {
-      const cols = t.id === 'default'
-        ? getEffectiveVisualPalette(state.infographicStyle, state.appearance)
-        : [t.light.c1, t.light.c2, t.light.c3, t.light.c4];
       return `<button type="button" role="menuitemradio" aria-checked="false" data-tone-id="${t.id}" class="tone-menu-item">`
-        + `<span class="tone-swatches" aria-hidden="true">${renderSwatchDotsHtml(cols)}</span>`
+        + `<span class="tone-swatches" aria-hidden="true">${renderToneSampleHtml(t.id, false)}</span>`
         + `<span class="tone-menu-label">${escapeHtml(t.label)}</span>`
         + `</button>`;
     }).join('');

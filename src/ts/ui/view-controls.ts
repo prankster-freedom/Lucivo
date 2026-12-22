@@ -1,6 +1,6 @@
 // @ts-nocheck
 // ビュー制御・モード／スタイル／トーン／レイアウト切替・Split リサイザー・URL 状態同期（FR-WORKSPACE-001, FR-MERMAID-002, FR-WORKSPACE-004, FR-WORKSPACE-002, FR-WORKSPACE-007）
-import { hexToRgba, mixHex, pickContrastInk } from '../utils/color';
+import { contrastRatio, hexToRgba, mixHex, pickContrastInk } from '../utils/color';
 import { showToast } from './toast';
 import { trackFeatureSelect, trackWebEvent } from './analytics';
 import { parseDisplayStateParams, syncBrowserUrl } from './url-loader';
@@ -22,10 +22,13 @@ import {
 } from './page-fit';
 import {
   VISUAL_STYLE_KEYS,
+  VISUAL_THEMES,
+  VISUAL_THEMES_DARK,
   COLOR_TONES,
   VISUAL_LAYOUT_IDS,
   getDefaultAppearance,
   normalizeVisualLayout,
+  resolveVisualPalette,
   type VisualLayoutId,
   getToneEntry,
   getToneLabel,
@@ -93,8 +96,54 @@ export function applyToneToVisualStage(visContainer: Element | null) {
   }
 }
 
-export function renderSwatchDotsHtml(colors: string[]) {
-  return colors.slice(0, 4).map(c => `<span class="tone-swatch-dot" style="background:${c};"></span>`).join('');
+function resolveTonePreviewSpec(
+  toneId = 'default',
+  appearance: string = state.appearance,
+  style: string = state.infographicStyle
+) {
+  if (toneId && toneId !== 'default') {
+    const entry = getToneEntry(toneId);
+    return appearance === 'dark' ? entry.dark : entry.light;
+  }
+  const isDark = appearance === 'dark';
+  const palette = resolveVisualPalette(style, appearance, 'default');
+  const baseTheme = isDark ? VISUAL_THEMES_DARK[style] : VISUAL_THEMES[style];
+  return {
+    c1: palette[0] || '#2563EB',
+    c2: palette[1] || '#0EA5E9',
+    c3: palette[2] || '#10B981',
+    c4: palette[3] || '#F59E0B',
+    canvasBg: baseTheme?.canvasBg || (isDark ? '#0B101B' : '#FFFFFF'),
+    cardBg: baseTheme?.clusterBg || (isDark ? '#161F30' : '#F8FAFC'),
+    edge: isDark ? '#94A3B8' : '#475569',
+    text: isDark ? '#F8FAFC' : '#0F172A',
+    glow: palette[1] || palette[0] || '#38BDF8'
+  };
+}
+
+function pickToneChipInk(bg: string, preferred: string): string {
+  if (contrastRatio(bg, preferred) >= 4.5) return preferred;
+  return pickContrastInk(bg, '#1E293B', '#F8FAFC');
+}
+
+export function renderToneSampleHtml(toneId = 'default', compact = false): string {
+  const spec = resolveTonePreviewSpec(toneId);
+  const items: Array<[string, string]> = compact
+    ? [['A', spec.c1], ['B', spec.c2], ['C', spec.c3], ['D', spec.c4]]
+    : [
+        ['A', spec.c1],
+        ['B', spec.c2],
+        ['C', spec.c3],
+        ['D', spec.c4],
+        ['G', spec.canvasBg],
+        ['H', spec.cardBg],
+        ['I', spec.glow]
+      ];
+  const chips = items.map(([label, bg]) => {
+    const fg = pickToneChipInk(bg, spec.text);
+    return `<span class="tone-swatch-chip" style="background:${bg};color:${fg};border-color:${spec.edge};">${label}</span>`;
+  }).join('');
+  return `<span class="tone-swatch-strip${compact ? ' is-compact' : ''}" data-appearance="${state.appearance}" style="background:${spec.canvasBg};border-color:${hexToRgba(spec.edge, 0.55)};">${chips}</span>`;
 }
 
 export function syncToneUi() {
@@ -104,14 +153,15 @@ export function syncToneUi() {
   document.getElementById('btn-tone-menu')?.setAttribute('aria-label', `${t('styleBar.toneTitle')}: ${toneLabel}`);
   const swatchEl = document.getElementById('active-tone-swatches');
   if (swatchEl) {
-    const colors = getEffectiveVisualPalette(state.infographicStyle, state.appearance);
-    swatchEl.innerHTML = renderSwatchDotsHtml(colors);
+    swatchEl.innerHTML = renderToneSampleHtml(state.tone, true);
   }
   document.querySelectorAll('#tone-menu .tone-menu-item').forEach(btn => {
     const toneId = btn.getAttribute('data-tone-id') || 'default';
     const active = toneId === state.tone;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    const sw = btn.querySelector('.tone-swatches');
+    if (sw) sw.innerHTML = renderToneSampleHtml(toneId, false);
     const lbl = btn.querySelector('.tone-menu-label');
     if (lbl) lbl.textContent = getToneLabel(toneId);
   });
@@ -128,8 +178,9 @@ export function setToneMenuOpen(open: boolean) {
     setViewMenuOpen(false);
     const rect = btn.getBoundingClientRect();
     const top = Math.round(rect.bottom + 6);
+    const menuWidth = Math.min(368, Math.max(240, window.innerWidth - 16));
     menu.style.top = `${top}px`;
-    menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - 260)))}px`;
+    menu.style.left = `${Math.max(8, Math.round(Math.min(rect.left, window.innerWidth - menuWidth - 8)))}px`;
     menu.style.maxHeight = `${Math.max(160, Math.min(440, Math.round(window.innerHeight - top - 16)))}px`;
   }
   menu.classList.toggle('hidden', !open);
@@ -598,11 +649,13 @@ export function applyBatchDisplayState(target: {
     runtime.renderApp();
   } else if (state.isVisualMode) {
     const visContainer = document.getElementById('visual-stage-container');
-    if (layoutChanged) {
+    const isStageShow = document.documentElement.classList.contains('is-stage-show');
+    const effectiveChanged = (isStageShow && state.visualLayout === 'scroll') || (!isStageShow && document.documentElement.dataset.visualLayout !== normalizeVisualLayout(state.visualLayout));
+    if (layoutChanged || effectiveChanged) {
       applyToneToVisualStage(visContainer);
       requestPageFit('all');
     } else if (viewChanged && state.viewMode !== 'editor') {
-      if (!isPageBoxActive() && !document.documentElement.classList.contains('is-stage-show')) {
+      if (!isPageBoxActive() && !isStageShow) {
         updateAllSlabSplits(visContainer);
       }
       resumePageFit();
@@ -839,7 +892,7 @@ export function applyInitialDisplayStateFromUrl() {
   }
   if (typeof params.isVisualMode === 'boolean') {
     state.isVisualMode = params.isVisualMode;
-  } else if (isVscode) {
+  } else {
     state.isVisualMode = true;
   }
   syncStageModeUi(state.isVisualMode);
@@ -850,7 +903,7 @@ export function applyInitialDisplayStateFromUrl() {
   if (params.tone) {
     state.tone = params.tone;
   }
-  state.visualLayout = params.visualLayout || (isVscode ? 'scroll' : 'slide');
+  state.visualLayout = params.visualLayout || 'scroll';
   syncLayoutUi();
   if (params.appearance || params.infographicStyle || params.tone) {
     syncToneUi();

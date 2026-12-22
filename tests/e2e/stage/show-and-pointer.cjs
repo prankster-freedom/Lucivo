@@ -69,11 +69,11 @@ async function pressUntil(page, predicate, limit = 80) {
 }
 
 async function testStageShow(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   const showcaseMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
   await setDocument(page, showcaseMd);
 
-  // TC-STAGE-030 高速モード・Light・Split から 1 回の操作で発表を始める
+  // TC-STAGE-030 高速モード・Light・Split から 1 回の操作で発表を始める（外観は現在のプレビューに合わせる）
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.showState().active);
   await waitRendered(page);
@@ -85,7 +85,7 @@ async function testStageShow(browser) {
   const countText = n => `${String(n).padStart(2, '0')} / ${String(SCENES).padStart(2, '0')}`;
   record('TC-STAGE-030', entered.htmlClass && entered.covers && Math.abs(entered.wrapRatio - 1.6) <= 0.02 && entered.topElement
     && entered.scenes === entered.pages && entered.scenes >= SHOWCASE_SCENES && entered.shown === 1
-    && /exhibition-hero/.test(entered.tpl) && entered.appearance === 'dark' && entered.viewMode === 'canvas' && entered.isVisual && entered.count === countText(1), JSON.stringify(entered));
+    && /exhibition-hero/.test(entered.tpl) && entered.appearance === 'light' && entered.viewMode === 'canvas' && entered.isVisual && entered.count === countText(1), JSON.stringify(entered));
 
   // TC-STAGE-031 ページ送り（→ / Space / ← / End / Home）
   await page.keyboard.press('ArrowRight');
@@ -280,7 +280,7 @@ async function testStageShow(browser) {
   await page.keyboard.press('t');
   await waitRendered(page);
   await page.waitForTimeout(500);
-  record('TC-STAGE-036', beforeToggle.index === afterToggle.index && afterToggle.appearance === 'light' && afterToggle.shown === 1 && afterToggle.scenes === SCENES, JSON.stringify({ before: beforeToggle.appearance, after: afterToggle.appearance, index: afterToggle.index }));
+  record('TC-STAGE-036', beforeToggle.index === afterToggle.index && afterToggle.appearance === 'dark' && afterToggle.shown === 1 && afterToggle.scenes === SCENES, JSON.stringify({ before: beforeToggle.appearance, after: afterToggle.appearance, index: afterToggle.index }));
 
   // TC-STAGE-035 自動進行（項目ごとの送りと、最後の章から先頭への巡回）
   await page.keyboard.press('Home');

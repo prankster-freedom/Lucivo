@@ -71,6 +71,17 @@ async function gotoWithCrashRetry(context, createPageFn, targetUrl) {
   throw lastErr;
 }
 
+function buildTestUrl(baseUrl, opts = {}) {
+  const { mode, layout, style, theme } = opts;
+  if (!mode && !layout && !style && !theme) return baseUrl;
+  const u = new URL(baseUrl);
+  if (mode) u.searchParams.set('mode', mode);
+  if (layout) u.searchParams.set('layout', layout);
+  if (style) u.searchParams.set('style', style);
+  if (theme) u.searchParams.set('theme', theme);
+  return u.toString();
+}
+
 async function openApp(browser, opts = {}) {
   const context = await browser.newContext({
     viewport: opts.viewport || { width: 1300, height: isWebKit ? 1200 : 16000 },
@@ -83,7 +94,7 @@ async function openApp(browser, opts = {}) {
     p.on('pageerror', e => p.consoleErrors.push('pageerror: ' + e.message));
     return p;
   };
-  const page = await gotoWithCrashRetry(context, makePage, opts.url || APP_URL);
+  const page = await gotoWithCrashRetry(context, makePage, buildTestUrl(opts.url || APP_URL, opts));
   const origClose = page.close.bind(page);
   page.close = async () => {
     await origClose().catch(() => {});
@@ -157,7 +168,7 @@ async function setMode(page, { style, appearance }) {
 }
 
 async function openStagePage(browser, opts = {}) {
-  const { url, ...contextOptions } = opts;
+  const { url, mode, layout, style, theme, ...contextOptions } = opts;
   const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...contextOptions });
   const makePage = async () => {
     const p = await context.newPage();
@@ -166,7 +177,7 @@ async function openStagePage(browser, opts = {}) {
     p.on('pageerror', e => p.consoleErrors.push('pageerror: ' + e.message));
     return p;
   };
-  return gotoWithCrashRetry(context, makePage, url || APP_URL);
+  return gotoWithCrashRetry(context, makePage, buildTestUrl(url || APP_URL, { mode, layout, style, theme }));
 }
 
 async function setDocument(page, md) {

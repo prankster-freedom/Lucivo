@@ -81,10 +81,10 @@ const inspectPages = () => {
 };
 
 async function testPageRatio(browser) {
-  const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 } });
+  const page = await openStagePage(browser, { viewport: { width: 1600, height: 900 }, layout: 'slide' });
   const visualMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
 
-  // TC-VISUAL-051 誌面用途と比率を当てる条件（画面の縦横比によらず既定は slide = 16:10）
+  // TC-VISUAL-051 誌面用途と比率を当てる条件（slide = 16:10 / scroll / a4-portrait-1col）
   await openVisual(page, visualMd);
   const onPage = await page.evaluate(inspectPages);
   await setLayout(page, 'scroll');
@@ -108,7 +108,7 @@ async function testPageRatio(browser) {
   await setLayout(page, 'a4-portrait-1col');
   const onBooklet = await page.evaluate(inspectPages);
   await setLayout(page, 'slide');
-  const mobileSlide = await openStagePage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const mobileSlide = await openStagePage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, layout: 'slide' });
   await openVisual(mobileSlide, visualMd);
   const onMobileSlideAll = await mobileSlide.evaluate(inspectPages);
   const onMobileSlide = {
@@ -329,7 +329,7 @@ async function testPageRatio(browser) {
       }).filter(x => x.over > 1)
     };
   };
-  const phone = await openStagePage(browser, { viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const phone = await openStagePage(browser, { viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, layout: 'slide' });
   await openVisual(phone, visualMd);
   await phone.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
   await phone.waitForTimeout(800);

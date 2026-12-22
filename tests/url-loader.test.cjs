@@ -180,35 +180,40 @@ async function run() {
   assert.ok(!syncedUrl.includes('present='), 'buildAppUrlWithState がクエリおよびハッシュから present を取り除くこと');
 
   // 言語別のページ（FR-I18N-001, ARC-DELIVERY-009）: 言語をパスの言語のディレクトリで表し、lang を付けない。クエリと # は保つ
-  const baseState = { isVisualMode: true, appearance: 'light', infographicStyle: 'japandi', tone: 'default', viewMode: 'split' };
+  const baseState = { isVisualMode: true, appearance: 'light', infographicStyle: 'minimalism', tone: 'default', viewMode: 'split', visualLayout: 'scroll' };
   assert.strictEqual(
     buildAppUrlWithState('https://example.com/Lucivo/preview/ja/?mode=visual#memo', { ...baseState, lang: 'en', pageLang: 'ja' }, null, 'split'),
-    'https://example.com/Lucivo/preview/en/?mode=visual#memo',
-    '言語別のページでは /ja/ を /en/ に書き換えること'
+    'https://example.com/Lucivo/preview/en/#memo',
+    '言語別のページでは /ja/ を /en/ に書き換え、既定の Visual モードでは mode を省くこと'
   );
   assert.strictEqual(
     buildAppUrlWithState('https://example.com/Lucivo/en/?lang=en&mode=visual', { ...baseState, lang: 'ja', pageLang: 'en' }, null, 'split'),
-    'https://example.com/Lucivo/ja/?mode=visual',
+    'https://example.com/Lucivo/ja/',
     '言語別のページでは lang を消すこと'
   );
   assert.strictEqual(
+    buildAppUrlWithState('https://example.com/Lucivo/ja/', { ...baseState, isVisualMode: false, lang: 'ja', pageLang: 'ja' }, null, 'split'),
+    'https://example.com/Lucivo/ja/?mode=fast',
+    '高速モードのときは mode=fast を書くこと'
+  );
+  assert.strictEqual(
     buildAppUrlWithState('file:///C:/Lucivo/public/ja/index.html', { ...baseState, lang: 'en', pageLang: 'ja' }, null, 'split'),
-    'file:///C:/Lucivo/public/en/index.html?mode=visual',
+    'file:///C:/Lucivo/public/en/index.html',
     'file: の言語別のページでは index.html を残すこと'
   );
   assert.strictEqual(
     buildAppUrlWithState('file:///C:/Lucivo/dist/index.html', { ...baseState, lang: 'en', pageLang: null }, null, 'split'),
-    'file:///C:/Lucivo/dist/index.html?mode=visual&lang=en',
+    'file:///C:/Lucivo/dist/index.html?lang=en',
     'スタンドアロン版は従来どおり lang=en を書くこと'
   );
 
   // 誌面用途（FR-VISUAL-014, FR-VISUAL-015, FR-WORKSPACE-007）:
   // layout=slide / scroll / a4-portrait-1col / a4-portrait-2col / a4-landscape-2col を受け付け、
-  // 旧 layout=single / page および ratio パラメータは無視・除去する。既定 slide は URL に書かない
+  // 旧 layout=single / page および ratio パラメータは無視・除去する。既定 scroll は URL に書かない
   assert.deepStrictEqual(
-    parseDisplayStateParams('?layout=scroll', '', ['shapes'], ['default']),
-    { visualLayout: 'scroll', isVisualMode: true },
-    'layout=scroll を読み、mode 未指定時は isVisualMode=true にすること'
+    parseDisplayStateParams('?layout=slide', '', ['shapes'], ['default']),
+    { visualLayout: 'slide', isVisualMode: true },
+    'layout=slide を読み、mode 未指定時は isVisualMode=true にすること'
   );
   assert.deepStrictEqual(
     parseDisplayStateParams('?layout=A4-PORTRAIT-2COL', '', ['shapes'], ['default']),
@@ -226,9 +231,9 @@ async function run() {
     'ハッシュの layout も読むこと'
   );
   assert.deepStrictEqual(
-    parseDisplayStateParams('?layout=slide', '', ['shapes'], ['default']),
-    { visualLayout: 'slide' },
-    '既定の layout=slide 指定時は mode 未指定なら isVisualMode を強制しないこと'
+    parseDisplayStateParams('?layout=scroll', '', ['shapes'], ['default']),
+    { visualLayout: 'scroll' },
+    '既定の layout=scroll 指定時は mode 未指定なら isVisualMode を強制しないこと'
   );
   assert.deepStrictEqual(
     parseDisplayStateParams('?layout=single&ratio=10:16', '#layout=page&ratio=16:10', ['shapes'], ['default']),
@@ -236,14 +241,14 @@ async function run() {
     '廃止された layout=single / page および ratio パラメータは無視すること'
   );
   assert.strictEqual(
-    buildAppUrlWithState('https://example.com/ja/?mode=visual', { ...baseState, visualLayout: 'a4-portrait-2col', lang: 'ja', pageLang: 'ja' }, null, 'split'),
-    'https://example.com/ja/?mode=visual&layout=a4-portrait-2col',
-    'slide 以外の誌面用途は layout パラメータとして書くこと'
+    buildAppUrlWithState('https://example.com/ja/', { ...baseState, visualLayout: 'a4-portrait-2col', lang: 'ja', pageLang: 'ja' }, null, 'split'),
+    'https://example.com/ja/?layout=a4-portrait-2col',
+    'scroll 以外の誌面用途は layout パラメータとして書くこと'
   );
   assert.strictEqual(
-    buildAppUrlWithState('https://example.com/ja/?mode=visual&layout=scroll&ratio=10:16#ratio=16:10', { ...baseState, visualLayout: 'slide', lang: 'ja', pageLang: 'ja' }, null, 'split'),
-    'https://example.com/ja/?mode=visual',
-    '既定の slide のときは layout を消し、クエリとハッシュから旧 ratio も取り除くこと'
+    buildAppUrlWithState('https://example.com/ja/?mode=visual&layout=slide&ratio=10:16#ratio=16:10', { ...baseState, visualLayout: 'scroll', lang: 'ja', pageLang: 'ja' }, null, 'split'),
+    'https://example.com/ja/',
+    '既定の scroll のときは layout を消し、クエリとハッシュから旧 ratio も取り除くこと'
   );
 
   // fetchMarkdownFromUrl: credentials: 'omit' 明示とプロトコル再検証（#528）

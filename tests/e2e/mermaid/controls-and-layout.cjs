@@ -73,7 +73,7 @@ function inspectClassEdgeEnds(isVisual) {
 }
 
 async function testEdgeStyle(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   await loadSample(page);
   const byIdx = (list, idx) => list.find(c => c.idx === String(idx));
@@ -148,7 +148,7 @@ async function testEdgeStyle(browser) {
 
 
 async function testDiagramPanZoom(browser) {
-  const page = await openStagePage(browser);
+  const page = await openStagePage(browser, { mode: 'fast' });
   // 0: 横に長く、Fit でもスクロール表示になる図。1: 小さな図
   const chain = Array.from({ length: 28 }, (_, i) => `  N${i}[工程 ${i}] --> N${i + 1}[工程 ${i + 1}]`).join('\n');
   const md = `# 図\n\n\`\`\`mermaid\nflowchart LR\n${chain}\n\`\`\`\n\n## 小さな図\n\n\`\`\`mermaid\nflowchart TD\n  A --> B\n\`\`\`\n`;
@@ -317,7 +317,7 @@ function luminance(c) {
 
 // TC-MERMAID-016, 017, 023, 024: 安全性、Visual Stage の細部と Dark
 async function testVisualStageQuality(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
 
   // TC-MERMAID-016 Mermaid の図の中の HTML とクリック時のスクリプト呼び出しが無効
@@ -837,7 +837,7 @@ async function testDiagramScaleModes(browser) {
 
 // TC-MERMAID-071: Mermaid gitGraph の独自 SVG レンダリングと HEAD / ID 表示切替（#561）
 async function testGitGraphRendering(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   const md = [
     '# Git Graph Test',
@@ -936,7 +936,7 @@ async function testGitGraphRendering(browser) {
 
 // TC-MERMAID-073: Git コマンド列（sh git-graph）による Git グラフ描画・ステップ再生・孤立コミット切替（#562）
 async function testGitCommandGraphPlayer(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   const md = [
     '# Git Command Graph Test',

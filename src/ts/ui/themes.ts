@@ -131,7 +131,7 @@ export interface VisualThemeSpec {
 }
 
 // 起動時の既定デザインスタイル（メニュー先頭の新スタイル群より「ジャパンディ」）
-export const DEFAULT_VISUAL_STYLE = 'japandi';
+export const DEFAULT_VISUAL_STYLE = 'minimalism';
 
 // Visual Stage のカード背景はどのスタイルも明るい色のため、Light / Dark によらずこの配色で描画する
 export const VISUAL_THEMES: Record<string, VisualThemeSpec> = {
@@ -442,7 +442,12 @@ export const VISUAL_DARK_ACCENTS: Record<string, Partial<VisualThemeSpec>> = {
 export const VISUAL_THEMES_DARK: Record<string, VisualThemeSpec> = Object.fromEntries(
   Object.entries(VISUAL_THEMES).map(([style, spec]) => [style, { ...spec, ...VISUAL_DARK_BASE, ...(VISUAL_DARK_ACCENTS[style] || {}) }])
 );
-export const VISUAL_STYLE_KEYS = Object.keys(VISUAL_THEMES);
+export const VISUAL_STYLE_KEYS = [
+  'minimalism', 'neumorphism', 'cards', 'cyberpunk',
+  'deco', 'shapes', 'glassmorphism', 'synthwave',
+  'bento', 'swiss', 'cottagecore', 'editorial',
+  'japandi', 'pixel', 'wabisabi', 'circles'
+];
 
 // スタイルを選んだときに適用する既定の外観。発光・ネオンが主役のスタイルは Dark、それ以外は Light
 const DARK_DEFAULT_STYLES: readonly string[] = ['glassmorphism', 'cyberpunk', 'synthwave'];
@@ -514,7 +519,7 @@ export const COLOR_TONES: ColorToneSpec[] = [
     light: { c1: '#2563EB', c2: '#0EA5E9', c3: '#10B981', c4: '#F59E0B', canvasBg: '#FFFFFF', cardBg: '#F8FAFC', edge: '#475569', text: '#0F172A', glow: '#38BDF8' },
     dark: { c1: '#38BDF8', c2: '#818CF8', c3: '#34D399', c4: '#FBBF24', canvasBg: '#0B101B', cardBg: '#161F30', edge: '#94A3B8', text: '#F8FAFC', glow: '#7DD3FC' }
   },
-  // 0. デザインスタイル着想（7 種、#604）
+  // 0. 人気上位（GA4 集計 6 回・3 回）
   {
     id: 'coral-shallows',
     analyticsId: '204-coral-shallows',
@@ -522,6 +527,99 @@ export const COLOR_TONES: ColorToneSpec[] = [
     light: { c1: '#E29578', c2: '#EBB453', c3: '#6CC4C9', c4: '#9CCB86', canvasBg: '#E6F2F0', cardBg: '#FFFFFF', edge: '#64748B', text: '#1E293B', glow: '#0EA5B7' },
     dark: { c1: '#FF8C6B', c2: '#FFC44D', c3: '#4ADCEB', c4: '#7FE07E', canvasBg: '#10262A', cardBg: '#16302F', edge: '#7C9DA1', text: '#E6F4F3', glow: '#4FD8E8' }
   },
+  {
+    id: 'cotton-candy',
+    analyticsId: '171-cotton-candy',
+    label: '綿菓子',
+    light: { c1: '#BDB5DA', c2: '#FCDBC3', c3: '#CEEAF5', c4: '#FDF0F7', canvasBg: '#FDF0F7', cardBg: '#F8EBF5', edge: '#878299', text: '#855070', glow: '#FCDBC3' },
+    dark: { c1: '#B6A9E3', c2: '#F5C9A8', c3: '#C5EDFD', c4: '#EBD1DF', canvasBg: '#3D3948', cardBg: '#534E62', edge: '#ACA6BE', text: '#DACFF7', glow: '#F1CCB1' }
+  },
+  {
+    id: 'morning-window',
+    analyticsId: '001-morning-window',
+    label: '朝の窓辺',
+    light: { c1: '#F3A7B0', c2: '#F6E08E', c3: '#A8DBB0', c4: '#A9C4EC', canvasBg: '#EEF5FB', cardBg: '#F9FCFE', edge: '#997E81', text: '#25577B', glow: '#7DD3FC' },
+    dark: { c1: '#F5B7BF', c2: '#F8E7A6', c3: '#B8E3BF', c4: '#B9CFF0', canvasBg: '#263345', cardBg: '#3C4D64', edge: '#9BB0CC', text: '#BCD4F5', glow: '#BAE6FD' }
+  },
+  {
+    id: 'spring-mist',
+    analyticsId: '002-spring-mist',
+    label: '春霞のさくら',
+    light: { c1: '#F2D7DA', c2: '#F4ECD2', c3: '#D9EADC', c4: '#D8E2F0', canvasBg: '#FBF0F2', cardBg: '#FFF8F9', edge: '#997E81', text: '#8B4F5D', glow: '#F4B8C4' },
+    dark: { c1: '#E8BCC2', c2: '#E6DBB5', c3: '#BCE0C3', c4: '#BCCCE6', canvasBg: '#42363D', cardBg: '#5D4D56', edge: '#93787B', text: '#EFC7DE', glow: '#F9D5DC' }
+  },
+  // 1. 新規追加（ビジネス・シック系 5 種 + フェミニン・ボタニカル系 5 種）
+  {
+    id: 'charcoal-study',
+    analyticsId: '008-charcoal-study',
+    label: '炭とインクの書斎',
+    light: { c1: '#4F3C3F', c2: '#524B39', c3: '#3A4A40', c4: '#3A4150', canvasBg: '#EAE9E6', cardBg: '#F5F4F2', edge: '#917E81', text: '#352D12', glow: '#64748B' },
+    dark: { c1: '#9E8185', c2: '#918871', c3: '#748E7E', c4: '#7C89A2', canvasBg: '#16181D', cardBg: '#32353D', edge: '#8E7B7D', text: '#CFD7EC', glow: '#94A3B8' }
+  },
+  {
+    id: 'oxford-shirt',
+    analyticsId: '102-oxford-shirt',
+    label: '青いシャツとスレート',
+    light: { c1: '#8598B7', c2: '#586174', c3: '#C4DBF2', c4: '#F0F0F1', canvasBg: '#F0F0F1', cardBg: '#E7E9EC', edge: '#7E8795', text: '#35435C', glow: '#8598B7' },
+    dark: { c1: '#9CB7E2', c2: '#8492B0', c3: '#B4DAFF', c4: '#E8E8F2', canvasBg: '#0F131A', cardBg: '#2B313C', edge: '#78818F', text: '#B8C5DA', glow: '#96ACD0' }
+  },
+  {
+    id: 'navy-mustard',
+    analyticsId: '198-navy-mustard',
+    label: 'ネイビーとマスタード',
+    light: { c1: '#FBC96C', c2: '#E6D46F', c3: '#435272', c4: '#F9E9D1', canvasBg: '#FEFCF8', cardBg: '#FDF7EF', edge: '#91846F', text: '#543E01', glow: '#FBC96C' },
+    dark: { c1: '#FFCA65', c2: '#EAD55B', c3: '#8B9DC4', c4: '#F0DABB', canvasBg: '#110A01', cardBg: '#352B18', edge: '#8B7F6A', text: '#D7C3A1', glow: '#FFCB6B' }
+  },
+  {
+    id: 'retro-travel',
+    analyticsId: '199-retro-travel',
+    label: 'レトロな旅',
+    light: { c1: '#1396BE', c2: '#E0B37A', c3: '#5F707E', c4: '#E5DFD8', canvasBg: '#FBFAF9', cardBg: '#F6F4F1', edge: '#788991', text: '#2F5261', glow: '#1396BE' },
+    dark: { c1: '#52C0E9', c2: '#F4BF7C', c3: '#97AABA', c4: '#E3D7C9', canvasBg: '#0B1418', cardBg: '#263339', edge: '#72848B', text: '#A9C4D0', glow: '#43BAE4' }
+  },
+  {
+    id: 'foggy-harbor',
+    analyticsId: '006-foggy-harbor',
+    label: '霧の港町',
+    light: { c1: '#8E7376', c2: '#948A70', c3: '#71857A', c4: '#6F7A8C', canvasBg: '#E7ECF1', cardBg: '#F2F5F8', edge: '#948183', text: '#3E566E', glow: '#7EA6BF' },
+    dark: { c1: '#AF9396', c2: '#B3A98F', c3: '#91A69A', c4: '#919DB0', canvasBg: '#232B36', cardBg: '#394453', edge: '#8E7B7D', text: '#C0D0E5', glow: '#A5C7DC' }
+  },
+  {
+    id: 'spring-ribbon',
+    analyticsId: '158-spring-ribbon',
+    label: '春のリボン',
+    light: { c1: '#ADD1EF', c2: '#FDEFF4', c3: '#E7F3EA', c4: '#E9EBF7', canvasBg: '#FDEFF4', cardBg: '#F7EDF4', edge: '#75899A', text: '#7D465E', glow: '#ADD1EF' },
+    dark: { c1: '#A2D1F7', c2: '#ECD0DA', c3: '#C7DFCD', c4: '#D1D4ED', canvasBg: '#313E48', cardBg: '#435562', edge: '#6F8393', text: '#BEE2FE', glow: '#B0DAFD' }
+  },
+  {
+    id: 'morning-lilac',
+    analyticsId: '170-morning-lilac',
+    label: '朝のライラック',
+    light: { c1: '#CDB4D7', c2: '#C4DBF2', c3: '#EEF8FE', c4: '#FEF4EE', canvasBg: '#EEF8FE', cardBg: '#EBF3FB', edge: '#8E8094', text: '#205F7F', glow: '#C4DBF2' },
+    dark: { c1: '#CAA3D9', c2: '#B2D3F4', c3: '#D8EDFA', c4: '#ECD5C7', canvasBg: '#413845', cardBg: '#594D5E', edge: '#887A8E', text: '#ECD3F6', glow: '#BDD8F2' }
+  },
+  {
+    id: 'wisteria-dusk',
+    analyticsId: '174-wisteria-dusk',
+    label: '藤の夕べ',
+    light: { c1: '#624F8F', c2: '#A788BE', c3: '#B9C3E4', c4: '#FDEAE3', canvasBg: '#FDEAE3', cardBg: '#F1DEDC', edge: '#888299', text: '#75402C', glow: '#A788BE' },
+    dark: { c1: '#987FD5', c2: '#CCA3EA', c3: '#D4DEFF', c4: '#F4D8CD', canvasBg: '#1D1A25', cardBg: '#393444', edge: '#827C93', text: '#C7BDE2', glow: '#BE99D9' }
+  },
+  {
+    id: 'coral-lilac',
+    analyticsId: '111-coral-lilac',
+    label: 'コーラルとライラック',
+    light: { c1: '#C4047F', c2: '#EC6779', c3: '#CDB4D7', c4: '#FDEADF', canvasBg: '#FDEADF', cardBg: '#F8D8D7', edge: '#9A7F7C', text: '#633617', glow: '#EC6779' },
+    dark: { c1: '#FF6AB7', c2: '#FF919C', c3: '#DCBFE8', c4: '#F4D9C9', canvasBg: '#1A0F14', cardBg: '#3C2C33', edge: '#917883', text: '#E1B9CA', glow: '#FF7B8B' }
+  },
+  {
+    id: 'pressed-flowers',
+    analyticsId: '103-pressed-flowers',
+    label: '押し花',
+    light: { c1: '#7B3341', c2: '#A9667D', c3: '#F6CFDD', c4: '#FEF4EE', canvasBg: '#FEF4EE', cardBg: '#F4E5E0', edge: '#997E81', text: '#7B4B2A', glow: '#F6CFDD' },
+    dark: { c1: '#CC6779', c2: '#E88EAD', c3: '#FFE0EB', c4: '#F0DED3', canvasBg: '#251819', cardBg: '#443233', edge: '#93787B', text: '#E2B4B7', glow: '#F3C6D6' }
+  },
+  // 2. 既存のその他トーン（デザインスタイル着想・パステル・ビジネス・ナチュラル・クール・シック）
   {
     id: 'celadon-folio',
     analyticsId: '205-celadon-folio',
@@ -563,21 +661,6 @@ export const COLOR_TONES: ColorToneSpec[] = [
     label: '金箔と紺青',
     light: { c1: '#1B2A4A', c2: '#B08D3C', c3: '#1F5C4A', c4: '#8A2F3E', canvasBg: '#EFE8D8', cardBg: '#FFFDF7', edge: '#8F7B4E', text: '#1B2A4A', glow: '#B08D3C' },
     dark: { c1: '#8FA8E0', c2: '#E3C06B', c3: '#5FC4A0', c4: '#E07A8A', canvasBg: '#0C0F15', cardBg: '#141922', edge: '#A89057', text: '#F5EFE0', glow: '#E3C06B' }
-  },
-  // 1. パステル・フェミニン・ニュアンス（綿菓子＋新選定 3 種）
-  {
-    id: 'cotton-candy',
-    analyticsId: '171-cotton-candy',
-    label: '綿菓子',
-    light: { c1: '#BDB5DA', c2: '#FCDBC3', c3: '#CEEAF5', c4: '#FDF0F7', canvasBg: '#FDF0F7', cardBg: '#F8EBF5', edge: '#878299', text: '#855070', glow: '#FCDBC3' },
-    dark: { c1: '#B6A9E3', c2: '#F5C9A8', c3: '#C5EDFD', c4: '#EBD1DF', canvasBg: '#3D3948', cardBg: '#534E62', edge: '#ACA6BE', text: '#DACFF7', glow: '#F1CCB1' }
-  },
-  {
-    id: 'spring-mist',
-    analyticsId: '002-spring-mist',
-    label: '春霞のさくら',
-    light: { c1: '#F2D7DA', c2: '#F4ECD2', c3: '#D9EADC', c4: '#D8E2F0', canvasBg: '#FBF0F2', cardBg: '#FFF8F9', edge: '#997E81', text: '#8B4F5D', glow: '#F4B8C4' },
-    dark: { c1: '#E8BCC2', c2: '#E6DBB5', c3: '#BCE0C3', c4: '#BCCCE6', canvasBg: '#42363D', cardBg: '#5D4D56', edge: '#93787B', text: '#EFC7DE', glow: '#F9D5DC' }
   },
   {
     id: 'lavender-apricot',
@@ -621,7 +704,6 @@ export const COLOR_TONES: ColorToneSpec[] = [
     light: { c1: '#ECDDEE', c2: '#FFFAFB', c3: '#ECDDEE', c4: '#FFFAFB', canvasBg: '#FFFAFB', cardBg: '#FDF8FA', edge: '#908093', text: '#905463', glow: '#ECDDEE' },
     dark: { c1: '#E2C9E5', c2: '#E9D5D9', c3: '#E2C9E5', c4: '#E9D5D9', canvasBg: '#423844', cardBg: '#5A4D5D', edge: '#8A7A8C', text: '#E8CCED', glow: '#DFCEE1' }
   },
-  // 2. 明快・ビジネス・ポップ
   {
     id: 'cobalt-workshop',
     analyticsId: '010-cobalt-workshop',
@@ -629,14 +711,6 @@ export const COLOR_TONES: ColorToneSpec[] = [
     light: { c1: '#D42A44', c2: '#E0B414', c3: '#22A046', c4: '#2266CC', canvasBg: '#ECF3FB', cardBg: '#F7FAFE', edge: '#9A7E7E', text: '#173B5F', glow: '#38BDF8' },
     dark: { c1: '#EB576D', c2: '#ECC63E', c3: '#45BD68', c4: '#4D8AE6', canvasBg: '#101B30', cardBg: '#2A3854', edge: '#877B8F', text: '#C3D6F7', glow: '#7DD3FC' }
   },
-  {
-    id: 'morning-window',
-    analyticsId: '001-morning-window',
-    label: '朝の窓辺',
-    light: { c1: '#F3A7B0', c2: '#F6E08E', c3: '#A8DBB0', c4: '#A9C4EC', canvasBg: '#EEF5FB', cardBg: '#F9FCFE', edge: '#997E81', text: '#25577B', glow: '#7DD3FC' },
-    dark: { c1: '#F5B7BF', c2: '#F8E7A6', c3: '#B8E3BF', c4: '#B9CFF0', canvasBg: '#263345', cardBg: '#3C4D64', edge: '#9BB0CC', text: '#BCD4F5', glow: '#BAE6FD' }
-  },
-  // 3. ペール・淡色
   {
     id: 'blush-chambray',
     analyticsId: '023-blush-chambray',
@@ -651,7 +725,6 @@ export const COLOR_TONES: ColorToneSpec[] = [
     light: { c1: '#94376B', c2: '#642430', c3: '#FDD59C', c4: '#F2BCD7', canvasBg: '#FFF9F0', cardBg: '#FEF0DC', edge: '#977E89', text: '#62440D', glow: '#FDD59C' },
     dark: { c1: '#E478B1', c2: '#CF717E', c3: '#FDCF8D', c4: '#FBBCDC', canvasBg: '#1A0F14', cardBg: '#3C2C33', edge: '#917883', text: '#E0B7C9', glow: '#FACC8A' }
   },
-  // 4. ナチュラル・和・アース・ミニマル
   {
     id: 'matcha-wagashi',
     analyticsId: '017-matcha-wagashi',
@@ -666,7 +739,6 @@ export const COLOR_TONES: ColorToneSpec[] = [
     light: { c1: '#D46A52', c2: '#D69F4E', c3: '#839760', c4: '#B89F8D', canvasBg: '#F5ECE2', cardBg: '#FCF7F1', edge: '#94817D', text: '#705A3F', glow: '#EA6A47' },
     dark: { c1: '#E48670', c2: '#E6B56A', c3: '#9EB37B', c4: '#CBB5A6', canvasBg: '#271E19', cardBg: '#463932', edge: '#8E7B77', text: '#D1B7A9', glow: '#FF9D80' }
   },
-  // 5. クール・マリン・レトロ・夕暮れ
   {
     id: 'nordic-frost',
     analyticsId: '018-nordic-frost',
@@ -688,7 +760,6 @@ export const COLOR_TONES: ColorToneSpec[] = [
     light: { c1: '#E89B3C', c2: '#E06A5A', c3: '#B84D6F', c4: '#6D597A', canvasBg: '#F9EFE4', cardBg: '#FFF8F1', edge: '#908477', text: '#735B41', glow: '#F59E0B' },
     dark: { c1: '#F2AF5C', c2: '#EB8678', c3: '#D16F8E', c4: '#9983A9', canvasBg: '#231921', cardBg: '#433540', edge: '#8A7E71', text: '#C9B1C4', glow: '#FCD34D' }
   },
-  // 6. 重厚・シック・サイバー
   {
     id: 'midnight-library',
     analyticsId: '007-midnight-library',
@@ -741,9 +812,9 @@ export function resolveVisualPalette(style: string, appearance = 'light', toneId
     return [mode.c1, mode.c2, mode.c3, mode.c4];
   }
   if (appearance === 'dark') {
-    return VISUAL_STYLE_PALETTES_DARK[style] || VISUAL_STYLE_PALETTES_DARK.japandi;
+    return VISUAL_STYLE_PALETTES_DARK[style] || VISUAL_STYLE_PALETTES_DARK.minimalism;
   }
-  return VISUAL_STYLE_PALETTES[style] || VISUAL_STYLE_PALETTES.japandi;
+  return VISUAL_STYLE_PALETTES[style] || VISUAL_STYLE_PALETTES.minimalism;
 }
 
 export function buildDarkSectionScale(toneId = 'default'): Record<string, string> {
@@ -825,11 +896,11 @@ export function resolveToneLabel(toneId = 'default'): string {
   return findToneEntry(toneId).label;
 }
 
-export const VISUAL_LAYOUT_IDS = ['slide', 'scroll', 'a4-portrait-1col', 'a4-portrait-2col', 'a4-landscape-2col'] as const;
+export const VISUAL_LAYOUT_IDS = ['scroll', 'a4-portrait-1col', 'a4-portrait-2col', 'a4-landscape-2col', 'slide'] as const;
 export type VisualLayoutId = typeof VISUAL_LAYOUT_IDS[number];
 
 export function normalizeVisualLayout(value: unknown): VisualLayoutId {
-  return (VISUAL_LAYOUT_IDS as readonly unknown[]).includes(value) ? value as VisualLayoutId : 'slide';
+  return (VISUAL_LAYOUT_IDS as readonly unknown[]).includes(value) ? value as VisualLayoutId : 'scroll';
 }
 
 export function resolveLayoutLabel(layoutId = 'slide'): string {

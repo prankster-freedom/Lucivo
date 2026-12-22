@@ -33,7 +33,7 @@ const {
 
 // TC-WORKSPACE-013, 014 Split 表示の編集位置への追従（FR-WORKSPACE-003）。スクロールを即座に終えるため、動きを減らす設定で開く
 async function testEditFollow(browser) {
-  const page = await openStagePage(browser, { reducedMotion: 'reduce' });
+  const page = await openStagePage(browser, { reducedMotion: 'reduce', mode: 'fast' });
   const md = fs.readFileSync(SAMPLE, 'utf8');
   await setDocument(page, md);
   // カーソルを置いてキー操作のイベントを送り、追従の後のプレビューの状態を返す
@@ -155,10 +155,7 @@ async function testStyleBar(browser) {
       workspaceTop: Math.round(workspace.getBoundingClientRect().top)
     };
   });
-  const fastStart = await barState();
-  await page.click('#btn-visual-mode');
-  await waitRendered(page);
-  const visual = await barState();
+  const initialVisual = await barState();
   // Visualモードでスタイルを押しても、モードは Visualモードのまま
   await selectVisualStyle(page, 'cards');
   await waitRendered(page);
@@ -166,7 +163,7 @@ async function testStyleBar(browser) {
   await page.click('#btn-mode-fast');
   await waitRendered(page);
   const backToFast = await barState();
-  // 高速モードからキーボードの 3 でスタイルを選ぶと、Visualモードに切り替わり、スタイルバーが現れる
+  // 高速モードからキーボードの 3 でスタイルを選ぶと、Visualモードに切り替わり、スタイルバーが現れる（ランキング 3 位: cards）
   await page.locator('#btn-mode-fast').focus();
   await page.keyboard.press('3');
   await waitRendered(page);
@@ -204,11 +201,10 @@ async function testStyleBar(browser) {
   await page.setViewportSize({ width: 768, height: 1024 });
   const mob768 = await inspectMobileBar();
   await page.setViewportSize({ width: 1440, height: 900 });
-  record('TC-WORKSPACE-020', !fastStart.visual && !fastStart.barShown
-    && visual.visual && visual.style === 'japandi' && visual.barShown && visual.workspaceTop > fastStart.workspaceTop
+  record('TC-WORKSPACE-020', initialVisual.visual && initialVisual.style === 'minimalism' && initialVisual.barShown
     && styled.visual && styled.style === 'cards' && styled.barShown
-    && !backToFast.visual && !backToFast.barShown && backToFast.workspaceTop === fastStart.workspaceTop
-    && byKey.visual && byKey.style === 'neumorphism' && byKey.barShown
+    && !backToFast.visual && !backToFast.barShown && initialVisual.workspaceTop > backToFast.workspaceTop
+    && byKey.visual && byKey.style === 'cards' && byKey.barShown
     && mob360.barScroll <= mob360.barClient && mob360.pillsHidden && mob360.mobileStyleShown
     && mob360.toneNameHidden && mob360.layoutNameHidden && mob360.layoutIconShown
     && styleMenuOpened && styleMenuEscaped
@@ -216,17 +212,22 @@ async function testStyleBar(browser) {
     && mob412.barScroll <= mob412.barClient
     && mob768.barScroll <= mob768.barClient
     && page.consoleErrors.length === 0,
-  JSON.stringify({ fastStart, visual, styled, backToFast, byKey, mob360, styleMenuOpened, styleMenuEscaped, mobStyled, mob412, mob768, errors: page.consoleErrors }));
+  JSON.stringify({ initialVisual, styled, backToFast, byKey, mob360, styleMenuOpened, styleMenuEscaped, mobStyled, mob412, mob768, errors: page.consoleErrors }));
 
-  // TC-WORKSPACE-021 トーン刷新とその他メニュー化（#221）
+  // TC-WORKSPACE-021 トーン刷新とその他メニュー化（#221）＋案 B 見本の Light / Dark 連動
   await page.click('#btn-tone-menu');
   const toneMenuInfo = await page.evaluate(() => {
     const menu = document.getElementById('tone-menu');
     const items = menu ? Array.from(menu.querySelectorAll('.tone-menu-item')) : [];
+    const coralStrip = menu?.querySelector('.tone-menu-item[data-tone-id="coral-shallows"] .tone-swatch-strip');
+    const coralChips = coralStrip ? Array.from(coralStrip.querySelectorAll('.tone-swatch-chip')).map(el => el.textContent?.trim()) : [];
     return {
       opened: !!menu && !menu.classList.contains('hidden'),
       itemCount: items.length,
-      swatchCount: document.querySelectorAll('#active-tone-swatches .tone-swatch-dot').length
+      firstFiveIds: items.slice(0, 5).map(el => el.getAttribute('data-tone-id')),
+      swatchCount: document.querySelectorAll('#active-tone-swatches .tone-swatch-chip').length,
+      coralChips,
+      lightBg: coralStrip ? getComputedStyle(coralStrip).backgroundColor : ''
     };
   });
   await page.click('.tone-menu-item[data-tone-id="matcha-wagashi"]');
@@ -240,14 +241,26 @@ async function testStyleBar(browser) {
     const hasFormatToggle = !!document.getElementById('setting-format-on-load');
     return { c1, toneName, settingsBtnText, oldPaletteCount, hasFormatToggle };
   });
+  // Dark モード切替時にメニュー見本の背景色も Dark 用へ連動すること
+  await page.click('#btn-theme-toggle');
+  await waitRendered(page);
+  const darkMenuBg = await page.evaluate(() => {
+    const coralStrip = document.querySelector('#tone-menu .tone-menu-item[data-tone-id="coral-shallows"] .tone-swatch-strip');
+    return coralStrip ? getComputedStyle(coralStrip).backgroundColor : '';
+  });
+  await page.click('#btn-theme-toggle');
+  await waitRendered(page);
   // 既定のスタイル準拠に戻す
   await page.click('#btn-tone-menu');
   await page.click('.tone-menu-item[data-tone-id="default"]');
   await waitRendered(page);
-  const diag41Ok = toneMenuInfo.opened && toneMenuInfo.itemCount === 28 && toneMenuInfo.swatchCount === 4
+  const diag41Ok = toneMenuInfo.opened && toneMenuInfo.itemCount === 38 && toneMenuInfo.swatchCount === 4
+    && JSON.stringify(toneMenuInfo.firstFiveIds) === JSON.stringify(['default', 'coral-shallows', 'cotton-candy', 'morning-window', 'spring-mist'])
+    && JSON.stringify(toneMenuInfo.coralChips) === JSON.stringify(['A', 'B', 'C', 'D', 'G', 'H', 'I'])
+    && toneMenuInfo.lightBg !== darkMenuBg && Boolean(darkMenuBg)
     && afterTone.c1 === '#7d9763' && afterTone.toneName === '抹茶と和三盆'
     && afterTone.settingsBtnText === 'その他' && afterTone.oldPaletteCount === 0 && afterTone.hasFormatToggle;
-  record('TC-WORKSPACE-021', diag41Ok, JSON.stringify({ toneMenuInfo, afterTone }));
+  record('TC-WORKSPACE-021', diag41Ok, JSON.stringify({ toneMenuInfo, darkMenuBg, afterTone }));
   await page.context().close();
 }
 
@@ -746,7 +759,7 @@ async function testResponsiveAndWebUi(browser) {
 // TC-WORKSPACE-024 操作系のディテール（#200, DTP-006）。キーボードの輪郭・メニューの開き方・押下・選択色・スクロールバー
 
 async function testInteractionDetails(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   await loadSample(page);
   // 1. outline を消したまま代わりの輪郭を持たない :focus-visible の定義がない（境目のつまみは ::after のアクセントの線で示すため除く）
@@ -823,7 +836,7 @@ async function testInteractionDetails(browser) {
 }
 
 async function testEditorHighlightAndColorPicker(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   await setMode(page, { style: 'std', appearance: 'light' });
 

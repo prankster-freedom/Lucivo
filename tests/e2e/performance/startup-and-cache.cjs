@@ -31,7 +31,7 @@ const {
 
 
 async function testStartupAndCache(browser) {
-  const page = await openApp(browser);
+  const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
   const libs = () => page.evaluate(() => ({
     mermaid: !!window.mermaid,

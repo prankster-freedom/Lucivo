@@ -66,7 +66,7 @@ const TUCKED = 'is-pf-tucked';
 const tuckDirty = new Set<HTMLElement>();
 
 function activeLayoutAttr(): string {
-  return document.documentElement.dataset.visualLayout || 'slide';
+  return document.documentElement.dataset.visualLayout || 'scroll';
 }
 
 function stepZoom(step: number): number {

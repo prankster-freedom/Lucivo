@@ -231,7 +231,7 @@ export const VISUAL_NODE_LABEL_WEIGHT: Record<string, number> = {
 // そろえないと、太くした文字が測った幅に収まらずに折り返し、形の高さ（1 行分）からはみ出す
 function nodeLabelThemeCss(isVisual: boolean): string {
   if (!isVisual) return '';
-  const weight = VISUAL_NODE_LABEL_WEIGHT[state.infographicStyle] || VISUAL_NODE_LABEL_WEIGHT.japandi;
+  const weight = VISUAL_NODE_LABEL_WEIGHT[state.infographicStyle] || VISUAL_NODE_LABEL_WEIGHT.minimalism;
   return `.nodeLabel, .nodeLabel *, .stateLabel, .stateLabel * { font-weight: ${weight} !important; }`;
 }
 

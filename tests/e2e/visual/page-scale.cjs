@@ -61,7 +61,7 @@ const measureVisual = page => page.evaluate(() => {
 
 async function testPageScale(browser) {
   // 横長の画面（2000 x 900）
-  const page = await openStagePage(browser, { viewport: { width: 2000, height: 900 } });
+  const page = await openStagePage(browser, { viewport: { width: 2000, height: 900 }, layout: 'slide' });
   await openVisual(page);
 
   // TC-VISUAL-069 ボタンの並びと出る条件
@@ -183,7 +183,7 @@ async function testPageScale(browser) {
 
 // TC-MARKDOWN-061 高速モード・TC-MARKDOWN-062 Visualモードの縦スクロール（scroll）は、常に Canvas エリアの横幅に合わせる
 async function testFitWidthAlways(browser) {
-  const page = await openStagePage(browser, { viewport: { width: 2000, height: 900 } });
+  const page = await openStagePage(browser, { viewport: { width: 2000, height: 900 }, mode: 'fast' });
   await setDocument(page, MD);
   await page.click('[data-view-mode="canvas"]');
   await waitRendered(page);

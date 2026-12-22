@@ -525,7 +525,7 @@ async function testPerfOptimizations(browser) {
   // TC-PERFORMANCE-015 (#287): 表の包みとコールアウトを、Marked のレンダラーが最初から出力する。
   // DOM の形（従来の DOM の書き換えと同じ）、マーカーでない引用の保持、直接書いた HTML の表のフォールバック、
   // Visualモードの出力を確かめる
-  const p15 = await openApp(browser);
+  const p15 = await openApp(browser, { mode: 'fast' });
   await p15.setViewportSize({ width: 1280, height: 900 });
   const render15 = async text => {
     await p15.evaluate(t => {

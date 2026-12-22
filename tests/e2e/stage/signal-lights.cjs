@@ -274,8 +274,7 @@ async function testSignalLight(browser) {
   await page.context().close();
 
   // TC-STAGE-017 動きを減らす設定では光を出さない
-  const calm = await openStagePage(browser, { reducedMotion: 'reduce' });
-  await calm.click('#btn-visual-mode');
+  const calm = await openStagePage(browser, { reducedMotion: 'reduce', mode: 'visual' });
   await setDocument(calm, showcaseMd);
   await calm.waitForFunction(() => typeof LucivoStage !== 'undefined');
   await calm.waitForTimeout(400);

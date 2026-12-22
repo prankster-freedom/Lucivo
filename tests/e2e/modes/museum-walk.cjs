@@ -231,23 +231,26 @@ async function testMuseumWalk(browser) {
     await walkTo(page, readingZ(body, 512));
     const toggled = await page.evaluate(id => ({ appearance: window.LucivoModes.get(id).info().appearance, cls: document.getElementById('museum-walk').classList.contains('is-light') }), MODE);
     await shot(page, toggled.appearance === 'light' ? 'wall-light' : 'wall-dark');
-    // T で切り替えた外観（light）を覚えていること、終了時に本体外観（light）へ戻ることを確かめる（#264）
+    // 現在のプレビュー外観（light）に合わせて開始し、T で dark に切替、終了時に本体外観（light）を維持し、
+    // 本体を dark にして再起動すると dark で始まることを確かめる
     await page.keyboard.press('Escape');
     await page.waitForFunction(id => !window.LucivoModes.get(id).info().active, MODE, { timeout: 5000 });
     const hostAfterExit = await page.evaluate(() => state.appearance);
+    await page.click('#btn-theme-toggle');
+    await waitRendered(page);
     await start(page);
     const reopenedAppearance = (await info(page)).appearance;
-    await page.keyboard.press('t');
-    await page.waitForFunction(wantLight => {
-      const frame = document.querySelector('#museum-walk .mw-fig-frame');
-      return !!frame && frame.classList.contains('is-light') === wantLight;
-    }, first === 'light', { timeout: 30000 });
     await page.keyboard.press('r');
     await page.waitForTimeout(200);
     const atEntrance = await info(page);
-    record('TC-PRESENTMODE-103', first === 'dark' && toggled.appearance === 'light' && toggled.cls === true
-      && hostAfterExit === 'light' && reopenedAppearance === 'light'
-      && standBefore.frameLight === false && standAfter.frameLight === true
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(id => !window.LucivoModes.get(id).info().active, MODE, { timeout: 5000 });
+    await page.click('#btn-theme-toggle');
+    await waitRendered(page);
+    await start(page);
+    record('TC-PRESENTMODE-103', first === 'light' && toggled.appearance === 'dark' && toggled.cls === false
+      && hostAfterExit === 'light' && reopenedAppearance === 'dark'
+      && standBefore.frameLight === true && standAfter.frameLight === false
       && standAfter.imgSrc !== standBefore.imgSrc && allAsidesFit && zoneStyle.bg !== 'rgba(0, 0, 0, 0)' && zoneStyle.radius !== '0px'
       && atEntrance.z === atEntrance.start,
     JSON.stringify({ first, toggled, hostAfterExit, reopenedAppearance, standBefore, standAfter, asideChecks, allAsidesFit, zoneStyle, z: atEntrance.z, start: atEntrance.start }));
