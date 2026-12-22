@@ -12,6 +12,7 @@ export interface DiagramMetadata {
   initialViewKey?: string;
   layoutPath?: string;
   diagramId?: string;
+  plantUmlKind?: 'usecase' | 'package';
   gitGraphMode?: 'mermaid' | 'commands';
   gitGraphMainBranch?: string;
 }

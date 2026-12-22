@@ -6,7 +6,7 @@
 import type { DetectedDiagram, DiagramDetector } from './contracts';
 import { parseMermaidInfoString } from './info-string';
 import { parseStructurizrInfoString } from '../structurizr/info-string';
-import { isPlantUmlInfoString, isPlantUmlUseCaseDiagram } from '../plantuml/detector';
+import { detectPlantUmlDiagramKind, parsePlantUmlInfoString } from '../plantuml/detector';
 import { isMermaidGitGraph } from '../gitgraph/mermaid-parser';
 import { parseGitCommandInfoString } from '../gitgraph/info-string';
 
@@ -77,16 +77,25 @@ const builtinDetectors: DiagramDetector[] = [
     }
   },
   {
-    id: 'plantuml-usecase',
+    id: 'plantuml',
     detect(rawLang, rawCode) {
-      if (!isPlantUmlInfoString(rawLang)) return null;
+      const info = parsePlantUmlInfoString(rawLang);
+      if (!info) return null;
       const code = rawCode.trim();
-      if (!isPlantUmlUseCaseDiagram(code)) return null;
+      const plantUmlKind = detectPlantUmlDiagramKind(code);
+      if (!plantUmlKind) return null;
+      const hashSeed = (info.layoutPath || info.diagramId)
+        ? `${plantUmlKind}\0${code}\0${info.layoutPath || ''}\0${info.diagramId || ''}`
+        : `${plantUmlKind}\0${code}`;
       return {
         kind: 'plantuml',
         code,
-        hashSeed: code,
-        meta: {}
+        hashSeed,
+        meta: {
+          plantUmlKind,
+          ...(info.layoutPath ? { layoutPath: info.layoutPath } : {}),
+          ...(info.diagramId ? { diagramId: info.diagramId } : {})
+        }
       };
     }
   }

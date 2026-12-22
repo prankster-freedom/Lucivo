@@ -1,10 +1,19 @@
 /* ==========================================================================
-   PlantUML ユースケース図の軽量判定器（DD-PLANTUML-010, ARC-PLANTUML-001）
-   app.js に同梱されるため依存ゼロ・高速に動作させ、ユースケース図と判定された
+   PlantUML ユースケース図・パッケージ図の軽量判定器（DD-PLANTUML-010, ARC-PLANTUML-001）
+   app.js に同梱されるため依存ゼロ・高速に動作させ、対応図種と判定された
    ブロックのみ js/plantuml.js による描画対象とする。
    ========================================================================== */
+import { parseFenceInfoString } from '../core/info-string';
 
 const PLANTUML_LANG_RE = /^(?:plantuml|puml)$/i;
+
+export type PlantUmlDiagramKind = 'usecase' | 'package';
+
+export interface PlantUmlInfoString {
+  lang: 'plantuml' | 'puml';
+  layoutPath?: string;
+  diagramId?: string;
+}
 
 /**
  * コードフェンスの言語識別子が PlantUML（plantuml / puml）かを判定する。
@@ -13,6 +22,22 @@ export function isPlantUmlInfoString(lang: string | undefined | null): boolean {
   if (!lang) return false;
   const first = String(lang).trim().split(/\s+/)[0];
   return PLANTUML_LANG_RE.test(first);
+}
+
+/**
+ * PlantUML コードフェンスの info string を解析し、layout= / id= 属性を抽出する（DD-PLANTUML-010）。
+ */
+export function parsePlantUmlInfoString(rawLang: string | undefined | null): PlantUmlInfoString | null {
+  const parsed = parseFenceInfoString(rawLang);
+  if (!parsed || !PLANTUML_LANG_RE.test(parsed.lang)) return null;
+  const lang = parsed.lang === 'puml' ? 'puml' : 'plantuml';
+  const layoutPath = parsed.attrs.layout;
+  const diagramId = parsed.attrs.id;
+  return {
+    lang,
+    ...(layoutPath ? { layoutPath } : {}),
+    ...(diagramId ? { diagramId } : {})
+  };
 }
 
 /**
@@ -29,19 +54,24 @@ function stripPlantUmlComments(code: string): string {
 // @startuml 以外の明確な非 UML 宣言
 const NON_UML_START_RE = /^\s*@start(?:gantt|mindmap|wbs|json|yaml|ditaa|salt|math|latex|ebnf|regex|chronology|nwdiag|board|hcl|chen)\b/im;
 
-// シーケンス図・クラス図・状態図・アクティビティ図など非ユースケース図の強いシグナル
-const NON_USECASE_PATTERNS: RegExp[] = [
-  /^\s*(?:participant|boundary|control|entity|collections|queue)\s+(?:"[^"]*"|[A-Za-z0-9_]+)(?:\s+as\s+\S+)?\s*$/im,
+// シーケンス図・状態図・アクティビティ図などユースケース図・パッケージ図共通の非対応シグナル
+const COMMON_NON_TARGET_PATTERNS: RegExp[] = [
+  /^\s*(?:participant|control|entity|collections|queue)\s+(?:"[^"]*"|[A-Za-z0-9_]+)(?:\s+as\s+\S+)?\s*$/im,
   /^\s*participant\b/im,
   /^\s*(?:autonumber|activate|deactivate|destroy|ref\s+over)\b/im,
   /^\s*(?:alt|else|opt|loop|par|break|critical|group)\s+\S/im,
   /^\s*==.+==\s*$/m,
-  /^\s*(?:abstract\s+)?(?:class|interface|enum|annotation|struct|protocol|metaclass|stereotype)\s+\S/im,
   /^\s*state\s+(?:"[^"]*"|\S+)/im,
   /\[\*\]\s*-+>/m,
   /-+>\s*\[\*\]/m,
   /^\s*(?:start|stop|detach|endif|endwhile|repeat\s+while)\s*$/im,
-  /^\s*:[^:\n]+;\s*$/m,
+  /^\s*:[^:\n]+;\s*$/m
+];
+
+// ユースケース図特有の除外シグナル（クラス図・コンポーネント図・シーケンス boundary）
+const NON_USECASE_ONLY_PATTERNS: RegExp[] = [
+  /^\s*boundary\s+(?:"[^"]*"|[A-Za-z0-9_]+)(?:\s+as\s+\S+)?\s*$/im,
+  /^\s*(?:abstract\s+)?(?:class|interface|enum|annotation|struct|protocol|metaclass|stereotype)\s+\S/im,
   /^\s*(?:component|interface)\s+\[[^\]]+\]/im,
   /^\s*\[[^\]\n]+\]\s*(?:[-.]+>?|<[-.]+)\s*\[[^\]\n]+\]/m
 ];
@@ -56,9 +86,14 @@ const SHORT_USECASE_REL_REV_RE = /[A-Za-z_][\w]*\s*(?:<\|)?[-.]+(?:\[[^\]]*\])?(
 const CONTAINER_BLOCK_RE = /^\s*(?:rectangle|package|boundary|node|cloud|database)\b[^\n]*\{/im;
 const ASSOC_LINE_RE = /^\s*(?::[^:\n]+:|"[^"]*"|[A-Za-z_][\w]*)\s*(?:<\|--|--\|>|--|\.\.>|<\.\.)\s*(?:\([^()\n]+\)|"[^"]*"|[A-Za-z_][\w]*)/m;
 
+// パッケージ図の強いシグナル
+const PACKAGE_PRIMARY_DECL_RE = /^\s*(?:package|namespace|folder|frame)\s+(?:"[^"]+"|[^\s{]+)/im;
+// クラス詳細図のメンバ定義本体（`class Foo { ... 非空行 ... }`）
+const CLASS_BODY_MEMBER_RE = /^\s*(?:abstract\s+)?(?:class|interface|enum|struct|protocol|annotation)\s+[^\n{]*\{\s*\n[\s\S]*?[+\-#~]\s*\S/im;
+
 /**
  * PlantUML コードが「ユースケース図」であるかを判定する。
- * シーケンス図・クラス図・状態図・アクティビティ図等は false を返す。
+ * シーケンス図・クラス図・状態図・アクティビティ図・パッケージ図等は false を返す。
  */
 export function isPlantUmlUseCaseDiagram(code: string): boolean {
   if (!code || !code.trim()) return false;
@@ -66,9 +101,10 @@ export function isPlantUmlUseCaseDiagram(code: string): boolean {
 
   if (NON_UML_START_RE.test(cleaned)) return false;
 
-  // `boundary` はユースケース図では `boundary "名称" {` のように波括弧付きコンテナで使われるため、
-  // 波括弧を持たないシーケンス図の `boundary Foo` のみを除外する（NON_USECASE_PATTERNS[0] で対応済み）
-  for (const re of NON_USECASE_PATTERNS) {
+  for (const re of COMMON_NON_TARGET_PATTERNS) {
+    if (re.test(cleaned)) return false;
+  }
+  for (const re of NON_USECASE_ONLY_PATTERNS) {
     if (re.test(cleaned)) return false;
   }
 
@@ -91,4 +127,32 @@ export function isPlantUmlUseCaseDiagram(code: string): boolean {
   }
 
   return false;
+}
+
+/**
+ * PlantUML コードが「パッケージ図」であるかを判定する（DD-PLANTUML-010）。
+ */
+export function isPlantUmlPackageDiagram(code: string): boolean {
+  if (!code || !code.trim()) return false;
+  const cleaned = stripPlantUmlComments(code);
+
+  if (NON_UML_START_RE.test(cleaned)) return false;
+  for (const re of COMMON_NON_TARGET_PATTERNS) {
+    if (re.test(cleaned)) return false;
+  }
+  // ユースケース図はユースケース図エンジンへ委譲
+  if (isPlantUmlUseCaseDiagram(code)) return false;
+  // メンバ定義本体を持つ純粋なクラス詳細図は対象外
+  if (CLASS_BODY_MEMBER_RE.test(cleaned)) return false;
+
+  return PACKAGE_PRIMARY_DECL_RE.test(cleaned);
+}
+
+/**
+ * PlantUML コードの対応図種を判定する（'usecase' | 'package' | null）。
+ */
+export function detectPlantUmlDiagramKind(code: string): PlantUmlDiagramKind | null {
+  if (isPlantUmlUseCaseDiagram(code)) return 'usecase';
+  if (isPlantUmlPackageDiagram(code)) return 'package';
+  return null;
 }

@@ -267,6 +267,180 @@ async function testPlantUml(browser) {
         await page.close();
       }
     }
+
+    // TC-PLANTUML-013: PlantUML パッケージ図描画・多段ネスト・実色エクスポート（Web 版）
+    const PACKAGE_DEMO_MD = `# PlantUML Package Diagram Demo
+
+\`\`\`plantuml id=pkg-arch
+@startuml
+title モジュール構成図
+package "Presentation" as UI {
+  class ViewController
+  component [PreviewPane] as Preview
+}
+package "Domain" as Domain {
+  namespace "Core" as Core {
+    interface LayoutEngine
+    class PackageLayout
+  }
+  package "EmptyPkg" as EmptyPkg
+}
+UI ..> Domain : <<import>>
+ViewController --> LayoutEngine
+PackageLayout ..|> LayoutEngine
+note right of Domain : 依存ゼロ描画
+@enduml
+\`\`\`
+`;
+
+    {
+      const page = await openApp(browser, { url: webServer.url });
+      try {
+        await setDocument(page, PACKAGE_DEMO_MD);
+        await page.waitForSelector('svg[aria-roledescription="plantuml-package"]', { timeout: 10000 });
+
+        const pkgState = await page.evaluate(() => {
+          const svg = document.querySelector('svg[aria-roledescription="plantuml-package"]');
+          if (!svg) return { hasSvg: false };
+          const clusters = svg.querySelectorAll('g.puml-pkg-cluster[data-lucivo-cluster-id]').length;
+          const nodes = svg.querySelectorAll('g.puml-pkg-node[data-lucivo-node-id]').length;
+          const edges = svg.querySelectorAll('g.puml-pkg-edge[data-lucivo-edge-key]').length;
+          const tabs = svg.querySelectorAll('.puml-pkg-tab').length;
+          const notes = svg.querySelectorAll('.puml-note').length;
+          const exported = window.LucivoPlantUml ? window.LucivoPlantUml.serializeExportSvg(svg) : '';
+          return {
+            hasSvg: true,
+            clusters,
+            nodes,
+            edges,
+            tabs,
+            notes,
+            exportClean: exported.includes('<svg') && !exported.includes('var(--puml-') && !exported.includes('lucivo-edge-hits')
+          };
+        });
+
+        const ok = pkgState.hasSvg
+          && pkgState.clusters === 4
+          && pkgState.nodes === 4
+          && pkgState.edges === 3
+          && pkgState.tabs >= 3
+          && pkgState.notes === 1
+          && pkgState.exportClean
+          && page.consoleErrors.length === 0;
+
+        record(
+          'TC-PLANTUML-013',
+          'PlantUML パッケージ図の描画・多段ネスト・実色エクスポート（Web 版）',
+          ok,
+          JSON.stringify({ ...pkgState, errors: page.consoleErrors })
+        );
+      } finally {
+        await page.close();
+      }
+    }
+
+    // TC-PLANTUML-014: PlantUML パッケージ図の手動レイアウト調整・インライン保存/復元・Expand 同期・リセット
+    {
+      const page = await openApp(browser, { url: webServer.url });
+      try {
+        await setDocument(page, PACKAGE_DEMO_MD);
+        await page.waitForSelector('svg[aria-roledescription="plantuml-package"]', { timeout: 10000 });
+
+        // 初期状態では操作バー非表示
+        const barInitiallyHidden = await page.evaluate(() => {
+          const bar = document.querySelector('.lucivo-plantuml-card .lucivo-mermaid-layout-bar');
+          return Boolean(bar && bar.classList.contains('hidden'));
+        });
+
+        // 1. 要素ノード（ViewController）をドラッグ移動
+        const beforeNode = await page.evaluate(() => {
+          const el = document.querySelector('g.puml-pkg-node[data-lucivo-node-id="ViewController"]');
+          const rect = el.getBoundingClientRect();
+          return {
+            transform: el.getAttribute('transform'),
+            cx: rect.left + rect.width / 2,
+            cy: rect.top + rect.height / 2
+          };
+        });
+
+        await page.mouse.move(beforeNode.cx, beforeNode.cy);
+        await page.mouse.down();
+        await page.mouse.move(beforeNode.cx + 60, beforeNode.cy + 30, { steps: 6 });
+        await page.mouse.up();
+
+        const afterNode = await page.evaluate(() => {
+          const el = document.querySelector('g.puml-pkg-node[data-lucivo-node-id="ViewController"]');
+          const bar = document.querySelector('.lucivo-plantuml-card .lucivo-mermaid-layout-bar');
+          return {
+            transform: el ? el.getAttribute('transform') : '',
+            barVisible: Boolean(bar && !bar.classList.contains('hidden'))
+          };
+        });
+
+        // 2. 「Markdown に反映」を押して `' lucivo-layout:` が書き戻されることを確認
+        await page.evaluate(() => {
+          const ed = document.getElementById('markdown-editor');
+          if (ed) ed.readOnly = false;
+        });
+        await page.click('.lucivo-plantuml-card .mermaid-layout-apply-btn');
+        await page.waitForFunction(() => {
+          const ed = document.getElementById('markdown-editor');
+          return ed && ed.value.includes("' lucivo-layout:");
+        }, { timeout: 10000 });
+
+        const savedMd = await page.evaluate(() => document.getElementById('markdown-editor').value);
+        const hasInlineComment = savedMd.includes("' lucivo-layout:") && savedMd.includes('"plantuml-package"');
+
+        // 3. セッション編集をクリアして再描画してもインラインコメントから位置が復元されること
+        await page.evaluate(() => {
+          window.LucivoPlantUml?.clearSessionEdits?.();
+        });
+        await setDocument(page, savedMd);
+        await page.waitForSelector('svg[aria-roledescription="plantuml-package"]', { timeout: 10000 });
+        const restoredTransform = await page.evaluate(() => {
+          const el = document.querySelector('g.puml-pkg-node[data-lucivo-node-id="ViewController"]');
+          return el ? el.getAttribute('transform') : '';
+        });
+
+        // 4. リセットボタンで初期配置に戻ること
+        await page.click('.lucivo-plantuml-card .mermaid-layout-reset-btn');
+        const afterReset = await page.evaluate(() => {
+          const el = document.querySelector('g.puml-pkg-node[data-lucivo-node-id="ViewController"]');
+          const bar = document.querySelector('.lucivo-plantuml-card .lucivo-mermaid-layout-bar');
+          return {
+            transform: el ? el.getAttribute('transform') : '',
+            barHidden: Boolean(bar && bar.classList.contains('hidden'))
+          };
+        });
+
+        const ok = barInitiallyHidden
+          && afterNode.transform !== beforeNode.transform
+          && afterNode.barVisible
+          && hasInlineComment
+          && restoredTransform === afterNode.transform
+          && afterReset.transform === beforeNode.transform
+          && afterReset.barHidden
+          && page.consoleErrors.length === 0;
+
+        record(
+          'TC-PLANTUML-014',
+          'PlantUML パッケージ図の手動レイアウト調整・インライン保存/復元・Expand 同期・リセット（Web 版）',
+          ok,
+          JSON.stringify({
+            barInitiallyHidden,
+            beforeTransform: beforeNode.transform,
+            afterTransform: afterNode.transform,
+            barVisible: afterNode.barVisible,
+            hasInlineComment,
+            restoredTransform,
+            afterReset,
+            errors: page.consoleErrors
+          })
+        );
+      } finally {
+        await page.close();
+      }
+    }
   } finally {
     await webServer.close();
   }

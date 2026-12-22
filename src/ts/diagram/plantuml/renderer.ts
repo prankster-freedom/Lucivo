@@ -315,6 +315,7 @@ const PUML_CSS_VAR_RE = /var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,\s*([^)]+))?\)/g;
 export function serializePlantUmlExportSvg(svgEl: SVGSVGElement): string {
   const computed = getComputedStyle(svgEl);
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
+  clone.querySelectorAll('g.lucivo-edge-hits, g.lucivo-edge-handles').forEach(el => el.remove());
   const resolveVars = (val: string): string =>
     val.replace(PUML_CSS_VAR_RE, (_m, varName: string, fallback?: string) => {
       const resolved = computed.getPropertyValue(varName).trim();

@@ -106,6 +106,7 @@ export function applyLoadedMarkdown(
   state.curveByIndex.clear();
   state.gitGraphOptsByIndex.clear();
   window.LucivoMermaidLayout?.clearSessionEdits?.();
+  window.LucivoPlantUml?.clearSessionEdits?.();
   state.gitGraphStepByIndex.clear();
   setEditorReadOnly(true);
   clearTimeout(runtime.renderDebounceTimer);
@@ -254,6 +255,7 @@ export function resetToEmptyGuide() {
   state.curveByIndex.clear();
   state.gitGraphOptsByIndex.clear();
   window.LucivoMermaidLayout?.clearSessionEdits?.();
+  window.LucivoPlantUml?.clearSessionEdits?.();
   state.gitGraphStepByIndex.clear();
   if (state.isVisualMode) (document.getElementById('btn-mode-fast') as HTMLElement | null)?.click();
   runtime.renderApp();

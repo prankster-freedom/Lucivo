@@ -28,10 +28,26 @@ function loadTsModule(relPath) {
   return mod.exports;
 }
 
-const { isPlantUmlInfoString, isPlantUmlUseCaseDiagram } = loadTsModule('src/ts/diagram/plantuml/detector.ts');
+const {
+  isPlantUmlInfoString,
+  parsePlantUmlInfoString,
+  isPlantUmlUseCaseDiagram,
+  isPlantUmlPackageDiagram,
+  detectPlantUmlDiagramKind
+} = loadTsModule('src/ts/diagram/plantuml/detector.ts');
 const { parsePlantUmlUseCase } = loadTsModule('src/ts/diagram/plantuml/parser.ts');
 const { layoutPlantUmlUseCase } = loadTsModule('src/ts/diagram/plantuml/layout.ts');
 const { renderPlantUmlUseCaseSvg, sanitizeCssColor } = loadTsModule('src/ts/diagram/plantuml/renderer.ts');
+const { parsePlantUmlPackage } = loadTsModule('src/ts/diagram/plantuml/package-parser.ts');
+const { layoutPlantUmlPackage } = loadTsModule('src/ts/diagram/plantuml/package-layout.ts');
+const { renderPlantUmlPackageSvg } = loadTsModule('src/ts/diagram/plantuml/package-renderer.ts');
+const {
+  parsePlantUmlInlineLayoutComment,
+  upsertPlantUmlInlineLayoutComment,
+  replacePlantUmlBlockInMarkdown,
+  parseExternalLayoutJson,
+  serializeExternalLayoutBundle
+} = loadTsModule('src/ts/diagram/layout-core/persistence.ts');
 const { isPlantUmlSequenceDiagram, convertPlantUmlSequenceToMermaid } = loadTsModule('src/ts/diagram/plantuml/sequence-converter.ts');
 
 function runTests() {
@@ -274,6 +290,134 @@ A -> DB: query
   assert.strictEqual(convNg.convertible, false);
   assert.strictEqual(convNg.mermaidCode, null);
   assert.strictEqual(convNg.unsupported.length, 2);
+
+  // TC-PLANTUML-020 拡張: info-string 解析（layout= / id=）とパッケージ図判別
+  const pumlInfo = parsePlantUmlInfoString('plantuml layout=arch.lucivo-layout.json id=pkg1');
+  assert.deepStrictEqual(pumlInfo, {
+    lang: 'plantuml',
+    layoutPath: 'arch.lucivo-layout.json',
+    diagramId: 'pkg1'
+  });
+  assert.strictEqual(parsePlantUmlInfoString('puml').lang, 'puml');
+  assert.strictEqual(parsePlantUmlInfoString('mermaid'), null);
+
+  const samplePkgUml = `
+@startuml
+title アーキテクチャ パッケージ構成
+skinparam packageStyle folder
+
+package "Presentation" as UI <<layer>> {
+  class MarkdownView
+  component [PreviewPane] as Preview
+}
+
+package "Domain" as Domain {
+  namespace "Diagram" as Diag {
+    interface Renderer
+    class PackageLayout #E0F2FE
+  }
+  package "EmptySub" as EmptySub
+}
+
+UI ..> Domain : <<import>>
+MarkdownView --> Renderer : uses
+PackageLayout ..|> Renderer
+note right of Domain : 依存ゼロ設計
+@enduml
+`;
+
+  assert.strictEqual(isPlantUmlPackageDiagram(samplePkgUml), true);
+  assert.strictEqual(detectPlantUmlDiagramKind(samplePkgUml), 'package');
+  assert.strictEqual(detectPlantUmlDiagramKind(sampleUml), 'usecase');
+  assert.strictEqual(detectPlantUmlDiagramKind(seqSrc), null);
+  assert.strictEqual(
+    detectPlantUmlDiagramKind(`@startuml\npackage domain {\n  class User {\n    +id: string\n  }\n}\n@enduml`),
+    null,
+    'class diagram with member body should not be misclassified as package diagram'
+  );
+
+  // TC-PLANTUML-025: パッケージ図パーサー
+  const pkgModel = parsePlantUmlPackage(samplePkgUml);
+  assert.strictEqual(pkgModel.title, 'アーキテクチャ パッケージ構成');
+  assert.strictEqual(pkgModel.direction, 'TB');
+  assert.strictEqual(pkgModel.containers.length, 4);
+  const diagCont = pkgModel.containers.find(c => c.id === 'Diag');
+  assert.ok(diagCont && diagCont.parentId === 'Domain' && diagCont.kind === 'namespace');
+  assert.strictEqual(pkgModel.elements.length, 4);
+  assert.strictEqual(pkgModel.relations.length, 3);
+  assert.strictEqual(pkgModel.notes.length, 1);
+  assert.strictEqual(pkgModel.warnings.length, 1);
+
+  assert.throws(() => parsePlantUmlPackage('@startuml\npackage "A" {\n  class X\n@enduml'), err => err.line === 4);
+  assert.throws(() => parsePlantUmlPackage('@startuml\n}\n@enduml'), err => err.line === 2);
+
+  // TC-PLANTUML-026: パッケージ図自動レイアウト（TB / LR・多段ネスト内包・空パッケージ）
+  const pkgLayoutTb = layoutPlantUmlPackage(pkgModel);
+  assert.ok(pkgLayoutTb.width > 200 && pkgLayoutTb.height > 200);
+  const domainBox = pkgLayoutTb.containers.find(c => c.container.id === 'Domain');
+  const diagBox = pkgLayoutTb.containers.find(c => c.container.id === 'Diag');
+  const emptyBox = pkgLayoutTb.containers.find(c => c.container.id === 'EmptySub');
+  const rendererEl = pkgLayoutTb.elements.find(e => e.element.id === 'Renderer');
+  assert.ok(domainBox && diagBox && emptyBox && rendererEl);
+  assert.strictEqual(emptyBox.isEmpty, true);
+  assert.ok(
+    diagBox.x >= domainBox.x && diagBox.y >= domainBox.y
+    && diagBox.x + diagBox.width <= domainBox.x + domainBox.width
+    && diagBox.y + diagBox.height <= domainBox.y + domainBox.height,
+    'Domain container must enclose nested Diag namespace'
+  );
+  assert.ok(
+    rendererEl.x >= diagBox.x && rendererEl.y >= diagBox.y
+    && rendererEl.x + rendererEl.width <= diagBox.x + diagBox.width
+    && rendererEl.y + rendererEl.height <= diagBox.y + diagBox.height,
+    'Diag namespace must enclose Renderer element'
+  );
+
+  const pkgModelLr = parsePlantUmlPackage(`@startuml\nleft to right direction\npackage A { class X }\npackage B { class Y }\nA ..> B\n@enduml`);
+  const pkgLayoutLr = layoutPlantUmlPackage(pkgModelLr);
+  const aBox = pkgLayoutLr.containers.find(c => c.container.id === 'A');
+  const bBox = pkgLayoutLr.containers.find(c => c.container.id === 'B');
+  assert.ok(aBox && bBox && aBox.x < bBox.x, 'LR layout should place A left of B');
+
+  // TC-PLANTUML-027: パッケージ図 SVG レンダラーと論理 ID・XSS 防止
+  const pkgSvg = renderPlantUmlPackageSvg(pkgModel, pkgLayoutTb, 'pkgtest');
+  assert.ok(pkgSvg.includes('aria-roledescription="plantuml-package"'));
+  assert.ok(pkgSvg.includes('data-lucivo-cluster-id="Domain"'));
+  assert.ok(pkgSvg.includes('data-lucivo-cluster-drag="Domain"'));
+  assert.ok(pkgSvg.includes('data-lucivo-node-id="MarkdownView"'));
+  assert.ok(pkgSvg.includes('data-lucivo-edge-key="UI-&gt;Domain#0"') || pkgSvg.includes('data-lucivo-edge-key="UI->Domain#0"'));
+  assert.ok(pkgSvg.includes('class="puml-pkg-tab"'));
+  assert.ok(pkgSvg.includes('var(--puml-boundary-stroke'));
+
+  const xssPkgModel = parsePlantUmlPackage('@startuml\npackage "<script>alert(1)</script>" as P {\n  class "<b>X</b>" as X #red;background:url(evil)\n}\n@enduml');
+  const xssPkgSvg = renderPlantUmlPackageSvg(xssPkgModel, layoutPlantUmlPackage(xssPkgModel), 'xsspkg');
+  assert.ok(!xssPkgSvg.includes('<script>'));
+  assert.ok(!xssPkgSvg.includes('url(evil)'));
+
+  // TC-PLANTUML-028: PlantUML 手動レイアウト二層永続化（' lucivo-layout: / JSON / フェンス置換）
+  const layoutPayload = {
+    v: 1,
+    diagram: 'plantuml-package',
+    nodes: { MarkdownView: { x: 180.5, y: 140.2 } },
+    edges: { 'UI->Domain#0': { waypoints: [{ x: 250, y: 210 }] } }
+  };
+  const updatedPuml = upsertPlantUmlInlineLayoutComment(samplePkgUml, layoutPayload);
+  assert.ok(updatedPuml.includes("' lucivo-layout: "));
+  assert.ok(updatedPuml.indexOf("' lucivo-layout:") < updatedPuml.indexOf('@enduml'), 'inline comment should be placed before @enduml');
+  const parsedBack = parsePlantUmlInlineLayoutComment(updatedPuml);
+  assert.deepStrictEqual(parsedBack, layoutPayload);
+
+  const clearedPuml = upsertPlantUmlInlineLayoutComment(updatedPuml, null);
+  assert.strictEqual(parsePlantUmlInlineLayoutComment(clearedPuml), null);
+
+  const sampleMd = `# Doc\n\n\`\`\`plantuml id=pkg1\n${samplePkgUml.trim()}\n\`\`\`\n`;
+  const replacedMd = replacePlantUmlBlockInMarkdown(sampleMd, samplePkgUml.trim(), updatedPuml);
+  assert.strictEqual(replacedMd.replaced, true);
+  assert.ok(replacedMd.nextMarkdown.includes("' lucivo-layout:"));
+
+  const bundleJson = serializeExternalLayoutBundle({ pkg1: layoutPayload });
+  const parsedFromBundle = parseExternalLayoutJson(bundleJson, 'pkg1');
+  assert.deepStrictEqual(parsedFromBundle, layoutPayload);
 
   console.log('plantuml-core.test.cjs: ALL PASS');
 }

@@ -1,14 +1,21 @@
 /* ==========================================================================
-   PlantUML ユースケース図 DOM コントローラ（DD-PLANTUML-014）
+   PlantUML ユースケース図・パッケージ図 DOM コントローラ（DD-PLANTUML-014, 023）
+   ・図種ディスパッチ（ユースケース図 / パッケージ図）
    ・構文解析 → レイアウト → SVG 描画 → viewport 挿入
+   ・パッケージ図の手動レイアウト調整・二層保存コントローラ接続
    ・未対応構文の控えめな警告バッジ＋展開パネル
    ・致命的構文エラー時の行番号付きエラーパネル
    ========================================================================== */
 import { escapeHtml } from '../../utils/escape';
 import { fnv1aHash } from '../../utils/hash';
+import { detectPlantUmlDiagramKind, type PlantUmlDiagramKind } from './detector';
 import { parsePlantUmlUseCase } from './parser';
 import { layoutPlantUmlUseCase } from './layout';
 import { renderPlantUmlUseCaseSvg } from './renderer';
+import { parsePlantUmlPackage } from './package-parser';
+import { layoutPlantUmlPackage } from './package-layout';
+import { renderPlantUmlPackageSvg } from './package-renderer';
+import { mountPlantUmlPackageManualLayout } from './manual-layout';
 import { PlantUmlSyntaxError, type ParseWarning } from './types';
 
 export interface MountPlantUmlOptions {
@@ -16,6 +23,16 @@ export interface MountPlantUmlOptions {
   viewportEl: HTMLElement;
   code: string;
   isVisual: boolean;
+  diagramKind?: PlantUmlDiagramKind;
+  sessionKey?: string;
+  diagramIndex?: number;
+  documentFileName?: string;
+  diagramId?: string;
+  layoutPath?: string;
+  externalLayoutJson?: string;
+  isVscode?: boolean;
+  onApplyInlineMarkdown?: (originalCode: string, nextCode: string) => Promise<boolean> | boolean;
+  onSvgMutated?: (svgEl: SVGSVGElement, isManual: boolean) => void;
   onRendered?: (svgEl: SVGSVGElement) => void;
 }
 
@@ -65,18 +82,51 @@ export function mountPlantUmlBlock(options: MountPlantUmlOptions): void {
   const { frameEl, viewportEl, code, onRendered } = options;
   frameEl.classList.add('lucivo-plantuml-card');
 
-  try {
-    const model = parsePlantUmlUseCase(code);
-    const layout = layoutPlantUmlUseCase(model);
-    const scopeSeed = fnv1aHash(code).slice(0, 8);
-    const svgHtml = renderPlantUmlUseCaseSvg(model, layout, scopeSeed);
+  const resolvedKind = options.diagramKind || detectPlantUmlDiagramKind(code) || 'usecase';
 
-    renderWarningBar(frameEl, viewportEl, model.warnings);
+  try {
+    const scopeSeed = fnv1aHash(code).slice(0, 8);
+    let warnings: ParseWarning[] = [];
+    let svgHtml = '';
+
+    if (resolvedKind === 'package') {
+      const model = parsePlantUmlPackage(code);
+      const layout = layoutPlantUmlPackage(model);
+      svgHtml = renderPlantUmlPackageSvg(model, layout, scopeSeed);
+      warnings = model.warnings;
+    } else {
+      const model = parsePlantUmlUseCase(code);
+      const layout = layoutPlantUmlUseCase(model);
+      svgHtml = renderPlantUmlUseCaseSvg(model, layout, scopeSeed);
+      warnings = model.warnings;
+    }
+
+    renderWarningBar(frameEl, viewportEl, warnings);
     viewportEl.innerHTML = svgHtml;
 
     const svgEl = viewportEl.querySelector(':scope > svg') as SVGSVGElement | null;
-    if (svgEl && onRendered) {
-      onRendered(svgEl);
+    if (svgEl) {
+      if (resolvedKind === 'package') {
+        const sessionKey = options.sessionKey || `${options.diagramIndex ?? 0}:${fnv1aHash(code)}`;
+        mountPlantUmlPackageManualLayout({
+          frameEl,
+          viewportEl,
+          svgEl,
+          code,
+          sessionKey,
+          diagramIndex: options.diagramIndex,
+          documentFileName: options.documentFileName,
+          diagramId: options.diagramId,
+          layoutPath: options.layoutPath,
+          externalLayoutJson: options.externalLayoutJson,
+          isVscode: options.isVscode,
+          onApplyInlineMarkdown: options.onApplyInlineMarkdown,
+          onSvgMutated: options.onSvgMutated
+        });
+      }
+      if (onRendered) {
+        onRendered(svgEl);
+      }
     }
   } catch (err) {
     const existing = frameEl.querySelector(':scope > .lucivo-puml-warnings-wrap');
@@ -84,7 +134,9 @@ export function mountPlantUmlBlock(options: MountPlantUmlOptions): void {
 
     const line = err instanceof PlantUmlSyntaxError ? err.line : null;
     const msg = err instanceof Error ? err.message : String(err);
-    const title = uiText('PlantUML ユースケース図の構文エラー', 'PlantUML Use Case Syntax Error');
+    const title = resolvedKind === 'package'
+      ? uiText('PlantUML パッケージ図の構文エラー', 'PlantUML Package Syntax Error')
+      : uiText('PlantUML ユースケース図の構文エラー', 'PlantUML Use Case Syntax Error');
     const linePrefix = line !== null ? `Line ${line}: ` : '';
     viewportEl.innerHTML = `<div class="puml-error-panel" role="alert"><div class="puml-error-title">${escapeHtml(title)}</div><div class="puml-error-message">${escapeHtml(linePrefix + msg)}</div></div>`;
   }

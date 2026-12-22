@@ -217,13 +217,31 @@ function parseMarkdownAndMermaidSlots(rawMarkdown: string, body: string) {
     if (token.type === 'lucivoDiagram' && token.__plantuml) {
       const idx = token.index;
       const code = token.code;
+      const plantUmlKind = token.plantUmlKind || token.__plantuml.plantUmlKind;
+      const layoutPath = token.layoutPath || token.__plantuml.layoutPath;
+      const diagramId = token.diagramId || token.__plantuml.diagramId;
       const hash = fnv1aHash(
-        `${code}\0${state.appearance}\0${state.palette}\0${state.tone}\0${state.infographicStyle}\0${state.isVisualMode ? 'vis' : 'std'}`
+        `${plantUmlKind || 'usecase'}\0${code}\0${layoutPath || ''}\0${diagramId || ''}\0${state.appearance}\0${state.palette}\0${state.tone}\0${state.infographicStyle}\0${state.isVisualMode ? 'vis' : 'std'}`
       );
-      mermaidBlocks[idx] = { index: idx, kind: 'plantuml', code, hash };
+      mermaidBlocks[idx] = {
+        index: idx,
+        kind: 'plantuml',
+        code,
+        hash,
+        ...(plantUmlKind ? { plantUmlKind } : {}),
+        ...(layoutPath ? { layoutPath } : {}),
+        ...(diagramId ? { diagramId } : {})
+      };
       return {
         ...token,
-        __plantuml: { index: idx, hash, contentHash: token.contentHash }
+        __plantuml: {
+          index: idx,
+          hash,
+          contentHash: token.contentHash,
+          ...(plantUmlKind ? { plantUmlKind } : {}),
+          ...(layoutPath ? { layoutPath } : {}),
+          ...(diagramId ? { diagramId } : {})
+        }
       };
     }
     if (token.type === 'lucivoDiagram' && token.__gitgraph) {
@@ -1211,6 +1229,39 @@ async function applyMermaidInlineLayoutToEditor(originalCode: string, nextCode: 
   return false;
 }
 
+async function applyPlantUmlInlineLayoutToEditor(originalCode: string, nextCode: string): Promise<boolean> {
+  const isVscode = typeof __LUCIVO_CHANNEL__ !== 'undefined' && __LUCIVO_CHANNEL__ === 'vscode';
+  if (isVscode) {
+    const res = await requestVscodeApplyDiagramLayout(originalCode, nextCode);
+    if (res && res.ok) {
+      showToast(t('render.mermaidLayoutAppliedToast'));
+      return true;
+    }
+    showToast(t('render.mermaidLayoutApplyFailedToast'));
+    return false;
+  }
+
+  const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement | null;
+  const api = window.LucivoPlantUml;
+  if (!editor || !api || typeof api.replacePlantUmlBlockInMarkdown !== 'function') return false;
+
+  if (editor.readOnly) {
+    const ok = window.confirm(t('render.mermaidLayoutConfirmEdit'));
+    if (!ok) return false;
+    setEditorReadOnly(false);
+  }
+
+  const res = api.replacePlantUmlBlockInMarkdown(editor.value, originalCode, nextCode);
+  if (res && res.replaced && res.nextMarkdown !== editor.value) {
+    editor.value = res.nextMarkdown;
+    renderApp();
+    showToast(t('render.mermaidLayoutAppliedToast'));
+    return true;
+  }
+  showToast(t('render.mermaidLayoutApplyFailedToast'));
+  return false;
+}
+
 function mountMermaidLayoutForBlock(
   stageViewport: HTMLElement,
   block: any,
@@ -1431,11 +1482,46 @@ async function processDirtyBlocks(dirtyBlocks, target) {
       if (block.kind === 'plantuml') {
         const frameEl = stageViewport ? stageViewport.closest(`#diagram-frame-${block.index}`) : null;
         if (stageViewport && frameEl && window.LucivoPlantUml) {
+          let externalLayoutJson: string | undefined;
+          if (runtime.openedFolder && block.plantUmlKind === 'package') {
+            const defaultLayoutFile = window.LucivoPlantUml.deriveLucivoLayoutFileName?.(runtime.currentFileName)
+              || 'untitled.lucivo-layout.json';
+            const layoutCacheKey = block.layoutPath ? `explicit:${block.layoutPath}` : `default:${defaultLayoutFile}`;
+            if (!mermaidLayoutJsonMemo.has(layoutCacheKey)) {
+              mermaidLayoutJsonMemo.set(
+                layoutCacheKey,
+                loadFolderMermaidLayoutJson(block.layoutPath, defaultLayoutFile)
+              );
+            }
+            externalLayoutJson = await mermaidLayoutJsonMemo.get(layoutCacheKey);
+            if (isStale()) return;
+          }
+          const isVscode = typeof __LUCIVO_CHANNEL__ !== 'undefined' && __LUCIVO_CHANNEL__ === 'vscode';
+          const sessionKey = `puml:${block.index}:${fnv1aHash(block.code)}`;
           window.LucivoPlantUml.mountBlock({
             frameEl,
             viewportEl: stageViewport,
             code: block.code,
             isVisual: target.isVisual,
+            diagramKind: block.plantUmlKind,
+            sessionKey,
+            diagramIndex: block.index,
+            documentFileName: runtime.currentFileName,
+            diagramId: block.diagramId,
+            layoutPath: block.layoutPath,
+            externalLayoutJson,
+            isVscode,
+            onApplyInlineMarkdown: applyPlantUmlInlineLayoutToEditor,
+            onSvgMutated: (updatedSvg: SVGSVGElement) => {
+              applyReadableFit(updatedSvg, null);
+              if (target.isVisual) {
+                unmountStageLights(stageViewport);
+                mountStage(stageViewport);
+                linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+                requestPageFit(stageViewport);
+              }
+              updatePannable(stageViewport);
+            },
             onRendered: svgEl => {
               if (isStale()) return;
               applyReadableFit(svgEl, block.cacheKey);
@@ -1715,12 +1801,16 @@ export function bindViewportInteractions(scope, rootContainer = scope) {
       const mermaidCtrl = (frame && window.LucivoMermaidLayout && typeof window.LucivoMermaidLayout.getControllerForFrame === 'function')
         ? window.LucivoMermaidLayout.getControllerForFrame(frame)
         : null;
-      if (mermaidCtrl && zoomC4Bar) {
+      const plantUmlCtrl = (!mermaidCtrl && frame && window.LucivoPlantUml && typeof window.LucivoPlantUml.getControllerForFrame === 'function')
+        ? window.LucivoPlantUml.getControllerForFrame(frame)
+        : null;
+      const manualCtrl = mermaidCtrl || plantUmlCtrl;
+      if (manualCtrl && zoomC4Bar) {
         setModalOpen('zoom-modal', true);
         const zoomViewport = document.getElementById('zoom-viewport');
         zoomViewport.scrollTop = 0;
         zoomViewport.scrollLeft = 0;
-        mermaidCtrl.mountExpandModal(zoomC4Bar, zoomCanvas, (zoomSvg: SVGSVGElement) => {
+        manualCtrl.mountExpandModal(zoomC4Bar, zoomCanvas, (zoomSvg: SVGSVGElement) => {
           applyZoomModalSvgMetrics(zoomSvg, zoomCanvas);
         });
         mountStageLights(zoomCanvas);

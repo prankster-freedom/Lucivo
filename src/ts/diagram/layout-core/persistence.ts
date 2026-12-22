@@ -4,11 +4,15 @@
    ・外部サイドカー JSON: 単一図形式 / 複数図コンテナ形式の両対応
    ・Markdown 内対象コードフェンスの安全置換（Web/Standalone・VS Code 共通）
    ========================================================================== */
-import type { LucivoDiagramLayoutBundleV1, LucivoDiagramLayoutV1, LucivoEdgeLayoutV1, Point } from './types';
-import type { MermaidEditableKind } from '../mermaid/stamp';
+import type { DiagramLayoutKind, LucivoDiagramLayoutBundleV1, LucivoDiagramLayoutV1, LucivoEdgeLayoutV1, Point } from './types';
 
 export const INLINE_LAYOUT_PREFIX = '%% lucivo-layout:';
 const INLINE_LAYOUT_LINE_RE = /^[ \t]*%%[ \t]*lucivo-layout:[ \t]*(.+?)[ \t]*$/;
+
+export const PLANTUML_INLINE_LAYOUT_PREFIX = "' lucivo-layout:";
+const PLANTUML_INLINE_LAYOUT_LINE_RE = /^[ \t]*'[ \t]*lucivo-layout:[ \t]*(.+?)[ \t]*$/;
+
+const ALLOWED_DIAGRAM_KINDS = new Set<string>(['flowchart', 'state', 'class', 'er', 'plantuml-package']);
 
 function round1(v: number): number {
   return Math.round(v * 10) / 10;
@@ -60,8 +64,8 @@ function normalizeSingleLayout(raw: unknown): LucivoDiagramLayoutV1 | null {
   const hasNodes = Object.keys(nodes).length > 0;
   const hasEdges = Object.keys(edges).length > 0;
   if (!hasNodes && !hasEdges) return null;
-  const diagram = typeof obj.diagram === 'string' && ['flowchart', 'state', 'class', 'er'].includes(obj.diagram)
-    ? (obj.diagram as MermaidEditableKind)
+  const diagram = typeof obj.diagram === 'string' && ALLOWED_DIAGRAM_KINDS.has(obj.diagram)
+    ? (obj.diagram as DiagramLayoutKind)
     : undefined;
   return {
     v: 1,
@@ -111,6 +115,53 @@ export function upsertInlineLayoutComment(code: string, layout: LucivoDiagramLay
     filtered.pop();
   }
   filtered.push(commentLine);
+  return filtered.join(eol);
+}
+
+/**
+ * PlantUML コード内から `' lucivo-layout: {...}` 行コメントを読み取る（DD-PLANTUML-024）。
+ */
+export function parsePlantUmlInlineLayoutComment(code: string): LucivoDiagramLayoutV1 | null {
+  if (!code) return null;
+  const lines = code.split(/\r?\n/);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const m = PLANTUML_INLINE_LAYOUT_LINE_RE.exec(lines[i]);
+    if (!m) continue;
+    try {
+      const parsed = JSON.parse(m[1]);
+      const normalized = normalizeSingleLayout(parsed);
+      if (normalized) return normalized;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * PlantUML コード内の `' lucivo-layout:` 行を挿入・更新または削除する（DD-PLANTUML-024）。
+ * `@enduml` がある場合はその直前へ配置し、標準 PlantUML 互換性を保つ。
+ */
+export function upsertPlantUmlInlineLayoutComment(code: string, layout: LucivoDiagramLayoutV1 | null): string {
+  const eol = code.includes('\r\n') ? '\r\n' : '\n';
+  const lines = code.split(/\r?\n/);
+  const filtered = lines.filter(line => !PLANTUML_INLINE_LAYOUT_LINE_RE.test(line));
+
+  const normalized = layout ? normalizeSingleLayout(layout) : null;
+  if (!normalized) {
+    return filtered.join(eol).trimEnd();
+  }
+
+  const commentLine = `${PLANTUML_INLINE_LAYOUT_PREFIX} ${JSON.stringify(normalized)}`;
+  while (filtered.length > 0 && filtered[filtered.length - 1].trim() === '') {
+    filtered.pop();
+  }
+  const endIdx = filtered.findIndex(line => /^\s*@enduml\b/i.test(line));
+  if (endIdx >= 0) {
+    filtered.splice(endIdx, 0, commentLine);
+  } else {
+    filtered.push(commentLine);
+  }
   return filtered.join(eol);
 }
 
@@ -239,6 +290,46 @@ export function replaceMermaidBlockInMarkdown(
 ): MarkdownFenceReplacement {
   const targetNormalized = originalCode.replace(/\r\n?/g, '\n').trim();
   const fenceRe = /(^[ \t]{0,3})(`{3,}|~{3,})([ \t]*mermaid(?:[ \t][^\r\n]*)?)\r?\n([\s\S]*?)^[ \t]{0,3}\2[ \t]*\r?$/gim;
+  const matches: Array<{ fullStart: number; bodyStart: number; bodyEnd: number; eol: string }> = [];
+  let m: RegExpExecArray | null;
+  while ((m = fenceRe.exec(markdown)) !== null) {
+    const body = m[4];
+    if (body.replace(/\r\n?/g, '\n').trim() !== targetNormalized) continue;
+    const headerLen = m[1].length + m[2].length + m[3].length;
+    const afterHeader = markdown.slice(m.index + headerLen);
+    const eol = afterHeader.startsWith('\r\n') ? '\r\n' : '\n';
+    const bodyStart = m.index + headerLen + eol.length;
+    const bodyEnd = bodyStart + body.length;
+    matches.push({ fullStart: m.index, bodyStart, bodyEnd, eol });
+  }
+
+  if (matches.length === 0) {
+    return { nextMarkdown: markdown, replaced: false, startOffset: -1, endOffset: -1, replacementBody: '' };
+  }
+  const chosen = matches[Math.min(preferredOccurrence, matches.length - 1)];
+  const normalizedNext = nextCode.replace(/\r?\n/g, chosen.eol).trimEnd() + chosen.eol;
+  const nextMarkdown = markdown.slice(0, chosen.bodyStart) + normalizedNext + markdown.slice(chosen.bodyEnd);
+  return {
+    nextMarkdown,
+    replaced: nextMarkdown !== markdown,
+    startOffset: chosen.bodyStart,
+    endOffset: chosen.bodyEnd,
+    replacementBody: normalizedNext
+  };
+}
+
+/**
+ * Markdown 文字列中の対象 PlantUML コードブロック（originalCode と本文が一致するブロック）の
+ * 中身を nextCode へ安全に置換する（Web/Standalone エディタ・VS Code WorkspaceEdit 共通、DD-PLANTUML-024）。
+ */
+export function replacePlantUmlBlockInMarkdown(
+  markdown: string,
+  originalCode: string,
+  nextCode: string,
+  preferredOccurrence = 0
+): MarkdownFenceReplacement {
+  const targetNormalized = originalCode.replace(/\r\n?/g, '\n').trim();
+  const fenceRe = /(^[ \t]{0,3})(`{3,}|~{3,})([ \t]*(?:plantuml|puml)(?:[ \t][^\r\n]*)?)\r?\n([\s\S]*?)^[ \t]{0,3}\2[ \t]*\r?$/gim;
   const matches: Array<{ fullStart: number; bodyStart: number; bodyEnd: number; eol: string }> = [];
   let m: RegExpExecArray | null;
   while ((m = fenceRe.exec(markdown)) !== null) {

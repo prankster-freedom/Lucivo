@@ -8,7 +8,7 @@
 function findMermaidBlockReplacement(markdown, originalCode, nextCode) {
   const targetNormalized = String(originalCode || '').replace(/\r\n?/g, '\n').trim();
   if (!targetNormalized) return null;
-  const fenceRe = /(^[ \t]{0,3})(`{3,}|~{3,})([ \t]*mermaid(?:[ \t][^\r\n]*)?)\r?\n([\s\S]*?)^[ \t]{0,3}\2[ \t]*\r?$/gim;
+  const fenceRe = /(^[ \t]{0,3})(`{3,}|~{3,})([ \t]*(?:mermaid|plantuml|puml)(?:[ \t][^\r\n]*)?)\r?\n([\s\S]*?)^[ \t]{0,3}\2[ \t]*\r?$/gim;
   let m;
   while ((m = fenceRe.exec(markdown)) !== null) {
     const body = m[4];

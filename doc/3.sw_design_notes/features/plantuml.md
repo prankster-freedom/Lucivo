@@ -28,21 +28,27 @@ tags: ["Lucivo", "詳細設計", "PLANTUML", "ユースケース図"]
 
 | ID                | モジュール / ファイル                           | 設計内容                                                                                                                                | 対応する要求 / ARC                           |
 | :---------------- | :---------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
-| `DD-PLANTUML-010` | `src/ts/diagram/plantuml/detector.ts`           | `plantuml` / `puml` 言語識別子の判定と、コメント除去後の軽量ヒューリスティックによるユースケース図／非ユースケース図の判別              | `FR-PLANTUML-001`, `002`, `ARC-PLANTUML-001` |
+| `DD-PLANTUML-010` | `src/ts/diagram/plantuml/detector.ts`           | `plantuml` / `puml` 言語識別子・info-string（`layout=` / `id=`）の解析と、ユースケース図／パッケージ図／非対応図種の判別              | `FR-PLANTUML-001`, `002`, `005`, `ARC-PLANTUML-001` |
 | `DD-PLANTUML-011` | `src/ts/diagram/plantuml/parser.ts`             | PlantUML ユースケース図の行指向・ブロック対応パーサー（アクター・ユースケース・ネスト境界・関係線・ノート・未対応構文警告・構文エラー） | `FR-PLANTUML-001`, `ARC-PLANTUML-002`        |
 | `DD-PLANTUML-012` | `src/ts/diagram/plantuml/layout.ts`             | 依存ゼロのユースケース図特化レイアウト計算（LR/TB 方向、アクター外側配置、ネスト境界内ユースケース整列、関係線接続点・ラベル・ノート配置） | `FR-PLANTUML-001`, `ARC-PLANTUML-002`, `003` |
 | `DD-PLANTUML-013` | `src/ts/diagram/plantuml/renderer.ts`           | UML 標準シェイプ（スティックフィギュア・楕円・角丸境界・付箋ノート・関係矢印）の SVG 描画、`--puml-*` 配色連動、SVG 実色インライン展開  | `FR-PLANTUML-001`, `003`, `ARC-PLANTUML-003` |
-| `DD-PLANTUML-014` | `controller.ts`, `index.ts`, パイプライン統合   | `js/plantuml.js` 遅延ロード、図カード・倍率・パン/ズーム・Expand・印刷・ステージ連携、非ユースケース図の案内付きコードブロック出力      | `FR-PLANTUML-001`〜`003`, `ARC-PLANTUML-001`〜`003` |
+| `DD-PLANTUML-014` | `controller.ts`, `index.ts`, パイプライン統合   | `js/plantuml.js` 遅延ロード、図種ディスパッチ、図カード・倍率・パン/ズーム・Expand・印刷・ステージ連携、非対応図の案内付きコードブロック出力 | `FR-PLANTUML-001`〜`006`, `ARC-PLANTUML-001`〜`005` |
 | `DD-PLANTUML-015` | `src/ts/diagram/plantuml/sequence-converter.ts` | PlantUML シーケンス図の Mermaid 変換器、未対応文法検出警告、読み取り専用時の編集モード切替確認とコードフェンス置換                      | `FR-PLANTUML-004`, `ARC-PLANTUML-004`        |
+| `DD-PLANTUML-020` | `src/ts/diagram/plantuml/package-parser.ts`     | PlantUML パッケージ図の行指向・多段ネスト対応パーサー（パッケージ／コンテナ・内包要素・各種関係線・ノート・未対応構文警告・構文エラー） | `FR-PLANTUML-005`, `ARC-PLANTUML-002`        |
+| `DD-PLANTUML-021` | `src/ts/diagram/plantuml/package-layout.ts`     | 依存ゼロのパッケージ図特化自動レイアウト（TB/LR 方向、階層ネストのボトムアップ寸法計算、トポロジカル層配置、パッケージ間・要素間エッジ接続） | `FR-PLANTUML-005`, `ARC-PLANTUML-002`, `003` |
+| `DD-PLANTUML-022` | `src/ts/diagram/plantuml/package-renderer.ts`   | タブ付きフォルダ形状・コンテナ種別・内包要素・各種矢印マーカーの SVG 描画と、手動レイアウト用論理 ID 属性の直接出力                      | `FR-PLANTUML-005`, `006`, `ARC-PLANTUML-003`, `005` |
+| `DD-PLANTUML-023` | `src/ts/diagram/plantuml/manual-layout.ts`      | `layout-core`（`canvas-drag.ts`・`geometry.ts`）を用いた要素ドラッグ・パッケージ一括移動・親パッケージ枠追従伸縮・エッジ経由点編集・Expand 同期 | `FR-PLANTUML-006`, `ARC-PLANTUML-005`        |
+| `DD-PLANTUML-024` | `layout-core/persistence.ts`, `diagram-layout-host.cjs` | PlantUML 行コメント `' lucivo-layout: {...}` の読み書き、外部サイドカー JSON 二層保存、Web/Standalone・VS Code `WorkspaceEdit` 書き戻し | `FR-PLANTUML-006`, `ARC-PLANTUML-005`        |
 
-### DD-PLANTUML-010: ユースケース図判定アルゴリズム（`detector.ts`）
+### DD-PLANTUML-010: 図種判定・info-string 解析（`detector.ts`）
 
-- **言語識別子判定**: `parsePlantUmlInfoString(lang)` はコードフェンス先頭トークンが `plantuml` または `puml`（大文字小文字不問）であるかを判定する。
-- **図種別判別（`isPlantUmlUseCaseDiagram(code)`）**:
+- **言語識別子・info-string 判定**: `parsePlantUmlInfoString(lang)` は共通 `parseFenceInfoString()` を用いて先頭トークンが `plantuml` または `puml`（大文字小文字不問）かを判定し、`layout=<相対パス>`・`id=<図ID>` 属性を抽出する。
+- **図種別判別（`detectPlantUmlDiagramKind(code)` → `'usecase' | 'package' | null`）**:
   1. 行コメント（`' ...`）とブロックコメント（`/' ... '/`）を除去する。
-  2. `@startgantt`, `@startmindmap`, `@startwbs`, `@startjson`, `@startyaml`, `@startditaa`, `@startsalt` など `@startuml` 以外の宣言は即座に `false` を返す。
-  3. 明確な非ユースケース図キーワード（シーケンス図: `participant`, `autonumber`, `activate`, `deactivate`, `alt`, `loop`, `opt`, `par`, `== ... ==`／クラス図: `class`, `interface`, `abstract class`, `enum`／状態図: `[*]`／アクティビティ図: `start`・`stop`・`:...;`）を検出した場合は `false` を返す。
-  4. ユースケース図の明示宣言（`usecase`, `actor`、または短縮記法 `:Actor:` / `(UseCase)` を含む宣言・関係行）が 1 件以上含まれる場合のみ `true` を返す（`actor` のみで `participant` 等のシーケンス専用構文がなく、ユースケース宣言または関連線 `--` / `-->` がある場合も含む。ただし `->` のみで `usecase`・`(UC)`・`rectangle`/`package` が一切ないシーケンス図風記述は誤判定しないよう、`usecase` / `(UC)` / `:Actor:` のいずれか、または `actor` + `rectangle`/`package` 等のユースケース構造を要求する）。
+  2. `@startgantt`, `@startmindmap`, `@startwbs`, `@startjson`, `@startyaml`, `@startditaa`, `@startsalt` など `@startuml` 以外の宣言は即座に `null` を返す。
+  3. 明確な非対応図種（シーケンス図: `participant`, `autonumber`, `activate`, `deactivate`, `alt`, `loop`, `opt`, `par`, `== ... ==`／状態図: `[*]`・`state`／アクティビティ図: `start`・`stop`・`:...;`）を検出した場合は `null` を返す。
+  4. ユースケース図の明示宣言・短縮記法がある場合は `'usecase'` を返す（既存判定を完全維持）。
+  5. `package` / `namespace` / `folder` / `frame` 宣言（単体または `{ ... }` ブロック）が含まれる場合、クラスメンバ定義本体（`class Foo { ... }` のフィールド／メソッド本体）を伴う純粋なクラス詳細図でなければ `'package'` を返す。また、パッケージ図として `node` / `cloud` / `database` / `rectangle` コンテナ群と関係線のみで構成される場合（ユースケース要素・クラス本体なし）も `'package'` として判定する。
 
 ### DD-PLANTUML-011: ユースケース図パーサー（`parser.ts`）
 
@@ -83,14 +89,59 @@ tags: ["Lucivo", "詳細設計", "PLANTUML", "ユースケース図"]
 
 ### DD-PLANTUML-014: DOM コントローラとパイプライン統合
 
-- `tools/build-app.cjs` の `LAZY_ENTRIES` に `src/ts/diagram/plantuml/index.ts` → `js/plantuml.js` を追加する（Web 版・スタンドアロン版の**両方**でビルド）。
-- `src/ts/ui/library-loader.ts` の `LIBRARIES` に `plantuml: { script: './js/plantuml.js', global: 'LucivoPlantUml' }` を追加し、ユースケース図を含む文書でのみ遅延読み込みする。
-- `src/ts/markdown/document-model.ts` で `parsePlantUmlInfoString(rawToken.lang)` が真かつ `isPlantUmlUseCaseDiagram(code)` が真のブロックのみ `lucivoDiagram (kind: 'plantuml')` とする。偽（非ユースケース図）は `code` トークンに `plantUmlFallback: true` を付与し、`src/ts/markdown/block-renderers.ts` で控えめな案内バー付きの通常コードブロックとして描画する。
-- `src/ts/ui/render-pipeline.ts` で `kind === 'plantuml'` の描画・キャッシュ・Expand モーダル・SVG/PNG エクスポート（`serializePlantUmlExportSvg`）を統合する。
+- `tools/build-app.cjs` の `LAZY_ENTRIES` に `src/ts/diagram/plantuml/index.ts` → `js/plantuml.js` を追加する（Web 版・スタンドアロン版・VS Code 拡張版の全チャネルでビルド）。
+- `src/ts/ui/library-loader.ts` の `LIBRARIES` に `plantuml: { script: './js/plantuml.js', global: 'LucivoPlantUml' }` を追加し、対応図を含む文書でのみ遅延読み込みする。
+- `src/ts/diagram/core/registry.ts` / `src/ts/markdown/document-model.ts` で `parsePlantUmlInfoString(rawToken.lang)` が真かつ `detectPlantUmlDiagramKind(code)` が非 null のブロックのみ `lucivoDiagram (kind: 'plantuml')` とする（`layoutPath`・`diagramId`・`plantUmlKind` を保持）。非対応図種は `code` トークンに `plantUmlFallback: true` を付与し、`src/ts/markdown/block-renderers.ts` で控えめな案内バー付きの通常コードブロックとして描画する。
+- `src/ts/ui/render-pipeline.ts` で `kind === 'plantuml'` の描画・キャッシュ・外部 JSON 読込・Expand モーダル双方向同期・SVG/PNG エクスポート（`serializePlantUmlExportSvg`）を統合する。
 
 ### DD-PLANTUML-015: PlantUML シーケンス図→Mermaid 変換と読み取り専用確認（`sequence-converter.ts`）
 
-- `isPlantUmlSequenceDiagram(code)` でユースケース図以外の PlantUML ブロックからシーケンス図を検出し、`convertPlantUmlSequenceToMermaid(code)` で 1 行ずつ変換可否を検査する。
+- `isPlantUmlSequenceDiagram(code)` で非対応 PlantUML ブロックからシーケンス図を検出し、`convertPlantUmlSequenceToMermaid(code)` で 1 行ずつ変換可否を検査する。
 - 未対応文法（`skinparam`, `group`, `ref over`, `database`/`boundary` 等の専用参加者種別、色付き矢印、`...`/`|||` 等）が 1 件でもあれば `convertible: false` と行番号・理由一覧を返し、`block-renderers.ts` で折りたたみ警告バーのみを表示する。
 - 未対応文法がない場合（`== セクション ==` → `Note over 先頭,末尾:`、`title` → YAML フロントマターは代替変換）は「Mermaid に変換」ボタンを表示する。
 - ボタン押下時（`bindViewportInteractions`）、`editor.readOnly === true` の場合は `window.confirm` で編集モード切替を確認し、承認されたときのみ `setEditorReadOnly(false)` を実行してから、FNV-1a ハッシュ一致する ```` ```plantuml ```` / ```` ```puml ```` ブロックを ```` ```mermaid ```` へ置換して再描画する。
+
+---
+
+## 2. パッケージ図解析・レイアウト・SVG 描画・手動レイアウト（`ARC-PLANTUML-005`、#622）
+
+### DD-PLANTUML-020: パッケージ図パーサー（`package-parser.ts`）
+
+- 入力を正規化（CRLF → LF）し、行コメント（`' ...`）およびブロックコメント（`/' ... '/`）を除去しつつ行番号を保持する。
+- 対応構文:
+  - パッケージ／コンテナ: `package` / `namespace` / `folder` / `frame` / `node` / `cloud` / `database` / `rectangle`（単体宣言および `{ ... }` 多段ネスト宣言、引用符ラベル、`as Alias`、`<<stereotype>>`、`#color`）。
+  - 内包要素: `class` / `interface` / `abstract class` / `enum` / `component` / `artifact` / `file` / `entity` / `object` / `control` / `boundary` / `card` / `collections` / `[Component]` 短縮記法。
+  - 関係線: 依存（`..>`, `.>`, `<..`, `<.`）、関連・有向関連（`--`, `-`, `-->`, `->`, `<--`, `<-`）、継承・実現（`<|--`, `--|>`, `<|..`, `..|>`）、集約・コンポジション（`o--`, `--o`, `*--`, `--*`）、方向ヒント（`-left-`, `-right-`, `-up-`, `-down-` 等）、ラベル（`: テキスト`）。未宣言識別子の関係線出現時は自動的に要素またはパッケージとして補完登録する。
+  - ノート: `note left|right|top|bottom of <Alias> : <text>`、複数行 `note ... end note`、`note "text" as <alias>`。
+- 未対応ディレクティブ（`skinparam`, `!include`, `!theme`, `hide`, `show`, `scale`, `together`, `header`, `footer`, `legend` 等）は安全スキップ＋`warnings` 記録。波括弧不一致は `PlantUmlSyntaxError` を送出する。
+
+### DD-PLANTUML-021: 依存ゼロ・パッケージ図特化自動レイアウト（`package-layout.ts`）
+
+- 既定方向は `TB`（`top to bottom direction`）、`left to right direction` 指定時は `LR` で配置する。
+- 多段ネストされたパッケージをボトムアップにレイアウトする。各パッケージはタブ見出し領域（`tabHeight`）＋本体内余白（`padding`）を持ち、子要素・子パッケージ間の関係線に基づくトポロジカル層分け（層内は記述順で整列）により重なりなく配置する。
+- 空パッケージ（子を持たない単体パッケージ）は固定の最小寸法を持つ単独ノード／コンテナとして配置する。
+- 関係線は端点（要素またはパッケージ外接枠）との外周交点へクリップし、多重エッジの重なりを抑えるオフセットとラベル配置座標を算出する。
+
+### DD-PLANTUML-022: パッケージ図 SVG レンダラーと論理 ID 出力（`package-renderer.ts`）
+
+- SVG ルートへ `class="lucivo-puml-svg lucivo-puml-package-svg lucivo-mermaid-editable"`・`aria-roledescription="plantuml-package"` を付与する。
+- パッケージはタブ付きフォルダ（`package` / `folder` / `namespace`）、左上角切欠きフレーム（`frame`）、3D 擬似ノード（`node`）、雲（`cloud`）、シリンダー（`database`）、角丸矩形（`rectangle`）を描画し、`--puml-*` CSS 変数に連動させる。
+- 手動レイアウト連携のため、描画時に以下属性を直接付与する:
+  - 要素グループ: `g.puml-pkg-node[data-lucivo-node-id="<id>"]`（`transform="translate(x, y)"` で配置）
+  - パッケージグループ: `g.puml-pkg-cluster[data-lucivo-cluster-id="<id>"]`、見出し・タブへ `data-lucivo-cluster-drag="<id>"`
+  - 関係線グループ: `g.puml-pkg-edge[data-lucivo-edge-key="<key>"][data-lucivo-edge-src="<from>"][data-lucivo-edge-dst="<to>"]`
+
+### DD-PLANTUML-023: パッケージ図手動レイアウトコントローラ（`manual-layout.ts`）
+
+- `bindGenericCanvasDrag()`（`layout-core/canvas-drag.ts`）を用いて要素ドラッグ・パッケージ見出しドラッグ・エッジドラッグ／経由点ハンドルドラッグを捕捉する。
+- 要素ドラッグ時は対象要素の座標を更新し、祖先パッケージの外接枠（本体矩形＋タブ位置＋見出しテキスト）をボトムアップで自動追従伸縮する。
+- パッケージ見出しドラッグ時は、対象パッケージに属する全子孫要素・空パッケージ・内部エッジ経由点を一括平行移動し、自身の枠と祖先パッケージ枠を再計算する。
+- エッジは `layout-core/geometry.ts` の外周クリップ・経由点経路生成（`computeEdgePointsWithWaypoints` / `serializeEdgePath` / `pointAlongPath`）でリアルタイム再配線する。ダブルクリックで経由点追加・ハンドルダブルクリックで経由点削除を行う。
+- 編集時限定操作バー（`.lucivo-mermaid-layout-bar` 共通スタイル）と Expand モーダル双方向同期（`mountExpandModal`）を提供し、編集・リセット時に背面カード・Expand モーダル・`applyReadableFit`・ステージ演出を同期更新する。
+
+### DD-PLANTUML-024: PlantUML 二層ハイブリッド永続化と書き戻し
+
+- `src/ts/diagram/layout-core/persistence.ts` に PlantUML 行コメント形式 `' lucivo-layout: {...}` の読み書き関数（`parsePlantUmlInlineLayoutComment` / `upsertPlantUmlInlineLayoutComment` / `replacePlantUmlBlockInMarkdown`）を追加し、`diagram` 種別に `'plantuml-package'` を許可する。
+- 外部サイドカー JSON（`layout=` / `id=` および `<base>.lucivo-layout.json`）は Mermaid と同一の `LucivoDiagramLayoutBundleV1` 形式でマージ保存・読込する。
+- VS Code 拡張の `vscode-extension/src/diagram-layout-host.cjs` は `mermaid` に加え `plantuml` / `puml` フェンスも置換対象として受け付け、`WorkspaceEdit` で安全に書き戻す。
+

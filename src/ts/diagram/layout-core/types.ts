@@ -23,9 +23,11 @@ export interface LucivoEdgeLayoutV1 {
   waypoints: Point[];
 }
 
+export type DiagramLayoutKind = MermaidEditableKind | 'plantuml-package';
+
 export interface LucivoDiagramLayoutV1 {
   v: 1;
-  diagram?: MermaidEditableKind;
+  diagram?: DiagramLayoutKind;
   nodes: Record<string, Point>;
   edges?: Record<string, LucivoEdgeLayoutV1>;
 }

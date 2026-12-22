@@ -23,6 +23,7 @@ export interface DiagramSpec {
   initialViewKey?: string;
   layoutPath?: string;
   diagramId?: string;
+  plantUmlKind?: 'usecase' | 'package';
   gitGraphMode?: 'mermaid' | 'commands';
   gitGraphMainBranch?: string;
 }
@@ -203,7 +204,15 @@ function buildBlocksFromLexed(
           }
         };
       } else if (kind === 'plantuml') {
-        diagram = { index: diagIdx, kind: 'plantuml', code, contentHash };
+        diagram = {
+          index: diagIdx,
+          kind: 'plantuml',
+          code,
+          contentHash,
+          ...(meta.plantUmlKind ? { plantUmlKind: meta.plantUmlKind } : {}),
+          ...(meta.layoutPath ? { layoutPath: meta.layoutPath } : {}),
+          ...(meta.diagramId ? { diagramId: meta.diagramId } : {})
+        };
         diagrams.push(diagram);
         outToken = {
           type: 'lucivoDiagram',
@@ -212,7 +221,16 @@ function buildBlocksFromLexed(
           index: diagIdx,
           code,
           contentHash,
-          __plantuml: { index: diagIdx, contentHash }
+          ...(meta.plantUmlKind ? { plantUmlKind: meta.plantUmlKind } : {}),
+          ...(meta.layoutPath ? { layoutPath: meta.layoutPath } : {}),
+          ...(meta.diagramId ? { diagramId: meta.diagramId } : {}),
+          __plantuml: {
+            index: diagIdx,
+            contentHash,
+            ...(meta.plantUmlKind ? { plantUmlKind: meta.plantUmlKind } : {}),
+            ...(meta.layoutPath ? { layoutPath: meta.layoutPath } : {}),
+            ...(meta.diagramId ? { diagramId: meta.diagramId } : {})
+          }
         };
       }
       diagIdx++;
@@ -299,11 +317,25 @@ function shiftBlock(
         }
       };
     } else if (diagram.kind === 'plantuml') {
-      diagram = { index: idx, kind: 'plantuml', code: diagram.code, contentHash: diagram.contentHash };
+      diagram = {
+        index: idx,
+        kind: 'plantuml',
+        code: diagram.code,
+        contentHash: diagram.contentHash,
+        ...(diagram.plantUmlKind ? { plantUmlKind: diagram.plantUmlKind } : {}),
+        ...(diagram.layoutPath ? { layoutPath: diagram.layoutPath } : {}),
+        ...(diagram.diagramId ? { diagramId: diagram.diagramId } : {})
+      };
       token = {
         ...token,
         index: idx,
-        __plantuml: { index: idx, contentHash: diagram.contentHash }
+        __plantuml: {
+          index: idx,
+          contentHash: diagram.contentHash,
+          ...(diagram.plantUmlKind ? { plantUmlKind: diagram.plantUmlKind } : {}),
+          ...(diagram.layoutPath ? { layoutPath: diagram.layoutPath } : {}),
+          ...(diagram.diagramId ? { diagramId: diagram.diagramId } : {})
+        }
       };
     } else if (diagram.kind === 'gitgraph') {
       diagram = {
