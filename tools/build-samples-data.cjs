@@ -31,7 +31,8 @@ const BASE_FILES = [
   'sample-Structurizr.md',
   'stage-demo-sample.md',
   'mermaid-diagrams-sample.md',
-  'plantuml-usecase-sample.md'
+  'plantuml-usecase-sample.md',
+  'plantuml-package-sample.md'
 ];
 const FILES = BASE_FILES.flatMap(name => {
   const enName = name.replace(/\.md$/i, '.en.md');

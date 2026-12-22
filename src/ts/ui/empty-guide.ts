@@ -31,7 +31,16 @@ const SAMPLE_CARDS: SampleCard[] = [
   { id: 'color-museum', thumbAlt: 'sample.colorMuseum', desc: 'empty.sampleColorMuseumDesc', mode: 'visual', links: [{ file: 'color-museum-sample.md', label: 'sample.colorMuseum' }], presentMode: 'museum-walk' },
   { id: 'git-graph', thumbAlt: 'sample.gitGraph', desc: 'empty.sampleGitGraphDesc', mode: 'visual', links: [{ file: 'notation-extra-17-git-graph.md', label: 'sample.gitGraph' }] },
   { id: 'mermaid', thumbAlt: 'sample.mermaidDiagrams', desc: 'empty.sampleMermaidDesc', mode: 'visual', links: [{ file: 'mermaid-diagrams-sample.md', label: 'sample.mermaidDiagrams' }] },
-  { id: 'plantuml', thumbAlt: 'sample.plantumlUseCase', desc: 'empty.samplePlantumlDesc', mode: 'visual', links: [{ file: 'plantuml-usecase-sample.md', label: 'sample.plantumlUseCase' }] },
+  {
+    id: 'plantuml',
+    thumbAlt: 'sample.plantumlUseCase',
+    desc: 'empty.samplePlantumlDesc',
+    mode: 'visual',
+    links: [
+      { file: 'plantuml-usecase-sample.md', label: 'sample.plantumlUseCase' },
+      { file: 'plantuml-package-sample.md', label: 'sample.plantumlPackage' }
+    ]
+  },
   { id: 'structurizr', thumbAlt: 'sample.structurizr', desc: 'empty.sampleStructurizrDesc', links: [{ file: 'sample-Structurizr.md', label: 'sample.structurizr' }], webOnly: true },
   { id: 'math-plots', thumbAlt: 'sample.mathPlots', desc: 'empty.sampleMathPlotsDesc', mode: 'visual', links: [{ file: 'notation-extra-16-math-plots.md', label: 'sample.mathPlots' }] },
   {
