@@ -568,6 +568,41 @@ export function layoutPlantUmlPackage(model: PlantUmlPackageModel): PackageLayou
     }
   }
 
+  const positionedContainerById = new Map<string, PositionedPackageContainer>(
+    positionedContainers.map(pc => [pc.container.id, pc])
+  );
+  const isTabbedKind = (kind: string): boolean =>
+    kind === 'package' || kind === 'folder' || kind === 'namespace';
+
+  const getBodyBox = (id: string): BoxRect | undefined => {
+    const pc = positionedContainerById.get(id);
+    if (pc) {
+      if (isTabbedKind(pc.container.kind)) {
+        return {
+          x: pc.x,
+          y: pc.y + pc.tabHeight,
+          width: pc.width,
+          height: Math.max(20, pc.height - pc.tabHeight)
+        };
+      }
+      return { x: pc.x, y: pc.y, width: pc.width, height: pc.height };
+    }
+    return entityBoxMap.get(id);
+  };
+
+  const clipEntityPoint = (id: string, targetX: number, targetY: number): { x: number; y: number } => {
+    const body = getBodyBox(id)!;
+    const clipped = clipRectPoint(body, targetX, targetY);
+    const pc = positionedContainerById.get(id);
+    if (pc && isTabbedKind(pc.container.kind)) {
+      const tabW = Math.min(pc.width - 12, pc.tabWidth);
+      if (Math.abs(clipped.y - body.y) < 0.6 && clipped.x <= pc.x + tabW) {
+        return clipRectPoint({ x: pc.x, y: pc.y, width: pc.width, height: pc.height }, targetX, targetY);
+      }
+    }
+    return clipped;
+  };
+
   // 関係線レイアウト
   const pairCount = new Map<string, number>();
   const pairSeen = new Map<string, number>();
@@ -578,8 +613,8 @@ export function layoutPlantUmlPackage(model: PlantUmlPackageModel): PackageLayou
 
   const positionedRelations: PositionedPackageRelation[] = [];
   for (const rel of model.relations) {
-    const fromBox = entityBoxMap.get(rel.from);
-    const toBox = entityBoxMap.get(rel.to);
+    const fromBox = getBodyBox(rel.from);
+    const toBox = getBodyBox(rel.to);
     if (!fromBox || !toBox) continue;
 
     const fromCx = fromBox.x + fromBox.width / 2;
@@ -587,8 +622,8 @@ export function layoutPlantUmlPackage(model: PlantUmlPackageModel): PackageLayou
     const toCx = toBox.x + toBox.width / 2;
     const toCy = toBox.y + toBox.height / 2;
 
-    const p1 = clipRectPoint(fromBox, toCx, toCy);
-    const p2 = clipRectPoint(toBox, fromCx, fromCy);
+    const p1 = clipEntityPoint(rel.from, toCx, toCy);
+    const p2 = clipEntityPoint(rel.to, fromCx, fromCy);
 
     const k = [rel.from, rel.to].sort().join('::');
     const totalForPair = pairCount.get(k) || 1;

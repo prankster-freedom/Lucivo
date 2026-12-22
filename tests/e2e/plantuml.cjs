@@ -377,6 +377,33 @@ note right of Domain : 依存ゼロ描画
           };
         });
 
+        // 1b. ノート（note_1）もドラッグ移動でき、アンカー破線が追従すること
+        const beforeNote = await page.evaluate(() => {
+          const el = document.querySelector('g.puml-note[data-lucivo-note-id="note_1"]');
+          const link = document.querySelector('line.puml-note-link[data-note-link="note_1"]');
+          const rect = el.getBoundingClientRect();
+          return {
+            transform: el.getAttribute('transform'),
+            linkX2: link ? link.getAttribute('x2') : '',
+            cx: rect.left + rect.width / 2,
+            cy: rect.top + rect.height / 2
+          };
+        });
+
+        await page.mouse.move(beforeNote.cx, beforeNote.cy);
+        await page.mouse.down();
+        await page.mouse.move(beforeNote.cx + 45, beforeNote.cy - 25, { steps: 6 });
+        await page.mouse.up();
+
+        const afterNote = await page.evaluate(() => {
+          const el = document.querySelector('g.puml-note[data-lucivo-note-id="note_1"]');
+          const link = document.querySelector('line.puml-note-link[data-note-link="note_1"]');
+          return {
+            transform: el ? el.getAttribute('transform') : '',
+            linkX2: link ? link.getAttribute('x2') : ''
+          };
+        });
+
         // 2. 「Markdown に反映」を押して `' lucivo-layout:` が書き戻されることを確認
         await page.evaluate(() => {
           const ed = document.getElementById('markdown-editor');
@@ -389,7 +416,7 @@ note right of Domain : 依存ゼロ描画
         }, { timeout: 10000 });
 
         const savedMd = await page.evaluate(() => document.getElementById('markdown-editor').value);
-        const hasInlineComment = savedMd.includes("' lucivo-layout:") && savedMd.includes('"plantuml-package"');
+        const hasInlineComment = savedMd.includes("' lucivo-layout:") && savedMd.includes('"plantuml-package"') && savedMd.includes('"note_1"');
 
         // 3. セッション編集をクリアして再描画してもインラインコメントから位置が復元されること
         await page.evaluate(() => {
@@ -397,18 +424,24 @@ note right of Domain : 依存ゼロ描画
         });
         await setDocument(page, savedMd);
         await page.waitForSelector('svg[aria-roledescription="plantuml-package"]', { timeout: 10000 });
-        const restoredTransform = await page.evaluate(() => {
+        const restored = await page.evaluate(() => {
           const el = document.querySelector('g.puml-pkg-node[data-lucivo-node-id="ViewController"]');
-          return el ? el.getAttribute('transform') : '';
+          const noteEl = document.querySelector('g.puml-note[data-lucivo-note-id="note_1"]');
+          return {
+            nodeTransform: el ? el.getAttribute('transform') : '',
+            noteTransform: noteEl ? noteEl.getAttribute('transform') : ''
+          };
         });
 
         // 4. リセットボタンで初期配置に戻ること
         await page.click('.lucivo-plantuml-card .mermaid-layout-reset-btn');
         const afterReset = await page.evaluate(() => {
           const el = document.querySelector('g.puml-pkg-node[data-lucivo-node-id="ViewController"]');
+          const noteEl = document.querySelector('g.puml-note[data-lucivo-note-id="note_1"]');
           const bar = document.querySelector('.lucivo-plantuml-card .lucivo-mermaid-layout-bar');
           return {
             transform: el ? el.getAttribute('transform') : '',
+            noteTransform: noteEl ? noteEl.getAttribute('transform') : '',
             barHidden: Boolean(bar && bar.classList.contains('hidden'))
           };
         });
@@ -416,9 +449,13 @@ note right of Domain : 依存ゼロ描画
         const ok = barInitiallyHidden
           && afterNode.transform !== beforeNode.transform
           && afterNode.barVisible
+          && afterNote.transform !== beforeNote.transform
+          && afterNote.linkX2 !== beforeNote.linkX2
           && hasInlineComment
-          && restoredTransform === afterNode.transform
+          && restored.nodeTransform === afterNode.transform
+          && restored.noteTransform === afterNote.transform
           && afterReset.transform === beforeNode.transform
+          && afterReset.noteTransform === beforeNote.transform
           && afterReset.barHidden
           && page.consoleErrors.length === 0;
 
@@ -430,9 +467,11 @@ note right of Domain : 依存ゼロ描画
             barInitiallyHidden,
             beforeTransform: beforeNode.transform,
             afterTransform: afterNode.transform,
+            beforeNote,
+            afterNote,
             barVisible: afterNode.barVisible,
             hasInlineComment,
-            restoredTransform,
+            restored,
             afterReset,
             errors: page.consoleErrors
           })

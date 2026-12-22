@@ -379,12 +379,22 @@ note right of Domain : 依存ゼロ設計
   const bBox = pkgLayoutLr.containers.find(c => c.container.id === 'B');
   assert.ok(aBox && bBox && aBox.x < bBox.x, 'LR layout should place A left of B');
 
+  // タブ右側に刺さるパッケージ間矢印がタブ上端ではなく本体上辺へピタッと着地すること
+  const uiToDomain = pkgLayoutTb.relations.find(r => r.relation.from === 'UI' && r.relation.to === 'Domain');
+  assert.ok(uiToDomain, 'UI -> Domain relation should exist');
+  assert.ok(
+    Math.abs(uiToDomain.y2 - (domainBox.y + domainBox.tabHeight)) < 1,
+    `UI -> Domain arrow should land on Domain body top (${domainBox.y + domainBox.tabHeight}), got ${uiToDomain.y2}`
+  );
+
   // TC-PLANTUML-027: パッケージ図 SVG レンダラーと論理 ID・XSS 防止
   const pkgSvg = renderPlantUmlPackageSvg(pkgModel, pkgLayoutTb, 'pkgtest');
   assert.ok(pkgSvg.includes('aria-roledescription="plantuml-package"'));
   assert.ok(pkgSvg.includes('data-lucivo-cluster-id="Domain"'));
   assert.ok(pkgSvg.includes('data-lucivo-cluster-drag="Domain"'));
   assert.ok(pkgSvg.includes('data-lucivo-node-id="MarkdownView"'));
+  assert.ok(pkgSvg.includes('data-lucivo-note-id="note_1"'));
+  assert.ok(pkgSvg.includes('class="puml-note-link"'));
   assert.ok(pkgSvg.includes('data-lucivo-edge-key="UI-&gt;Domain#0"') || pkgSvg.includes('data-lucivo-edge-key="UI->Domain#0"'));
   assert.ok(pkgSvg.includes('class="puml-pkg-tab"'));
   assert.ok(pkgSvg.includes('var(--puml-boundary-stroke'));

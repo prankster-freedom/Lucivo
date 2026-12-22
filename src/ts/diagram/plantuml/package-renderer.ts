@@ -262,32 +262,38 @@ function renderPackageNote(pn: PositionedPackageNote): string {
   const stroke = 'var(--puml-note-stroke, #CA8A04)';
   const textColor = 'var(--puml-note-text, #422006)';
   const fold = 10;
+  const idAttr = escapeHtml(pn.note.id);
+  const targetAttr = escapeHtml(pn.note.targetId || '');
+  const w = pn.width;
+  const h = pn.height;
 
   const parts: string[] = [];
-  parts.push(`<g class="puml-note" data-note-id="${escapeHtml(pn.note.id)}">`);
   if (pn.anchorX !== undefined && pn.anchorY !== undefined) {
-    const ncx = pn.x + pn.width / 2;
-    const ncy = pn.y + pn.height / 2;
+    const ncx = Math.round((pn.x + w / 2) * 10) / 10;
+    const ncy = Math.round((pn.y + h / 2) * 10) / 10;
     parts.push(
-      `<line x1="${pn.anchorX}" y1="${pn.anchorY}" x2="${ncx}" y2="${ncy}" stroke="${stroke}" stroke-width="1.3" stroke-dasharray="4,3"/>`
+      `<line class="puml-note-link" data-note-link="${idAttr}" x1="${pn.anchorX}" y1="${pn.anchorY}" x2="${ncx}" y2="${ncy}" stroke="${stroke}" stroke-width="1.3" stroke-dasharray="4,3"/>`
     );
   }
+  parts.push(
+    `<g class="puml-note" data-note-id="${idAttr}" data-lucivo-note-id="${idAttr}" data-note-target="${targetAttr}" data-width="${w}" data-height="${h}" transform="translate(${pn.x}, ${pn.y})">`
+  );
   const path = [
-    `M ${pn.x} ${pn.y}`,
-    `L ${pn.x + pn.width - fold} ${pn.y}`,
-    `L ${pn.x + pn.width} ${pn.y + fold}`,
-    `L ${pn.x + pn.width} ${pn.y + pn.height}`,
-    `L ${pn.x} ${pn.y + pn.height} Z`
+    `M 0 0`,
+    `L ${w - fold} 0`,
+    `L ${w} ${fold}`,
+    `L ${w} ${h}`,
+    `L 0 ${h} Z`
   ].join(' ');
   parts.push(`<path d="${path}" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`);
   parts.push(
-    `<path d="M ${pn.x + pn.width - fold} ${pn.y} L ${pn.x + pn.width - fold} ${pn.y + fold} L ${pn.x + pn.width} ${pn.y + fold}" fill="none" stroke="${stroke}" stroke-width="1.2"/>`
+    `<path d="M ${w - fold} 0 L ${w - fold} ${fold} L ${w} ${fold}" fill="none" stroke="${stroke}" stroke-width="1.2"/>`
   );
   parts.push(
     renderMultilineText(
       pn.lines,
-      pn.x + 12,
-      pn.y + 19,
+      12,
+      19,
       17,
       `text-anchor="start" fill="${textColor}" font-size="12"`
     )

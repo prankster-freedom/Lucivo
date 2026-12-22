@@ -315,20 +315,24 @@ body[data-appearance="dark"] {
 }
 
 svg.lucivo-mermaid-editable g.node[data-lucivo-node-id],
+svg.lucivo-mermaid-editable g.puml-note[data-lucivo-note-id],
 svg.lucivo-mermaid-editable [data-lucivo-cluster-drag] {
   cursor: grab;
 }
 
 svg.lucivo-mermaid-editable.is-lucivo-dragging,
 svg.lucivo-mermaid-editable.is-lucivo-dragging g.node[data-lucivo-node-id],
+svg.lucivo-mermaid-editable.is-lucivo-dragging g.puml-note[data-lucivo-note-id],
 svg.lucivo-mermaid-editable.is-lucivo-dragging [data-lucivo-cluster-drag] {
   cursor: grabbing;
   user-select: none;
 }
 
 html.is-stage-show svg.lucivo-mermaid-editable g.node[data-lucivo-node-id],
+html.is-stage-show svg.lucivo-mermaid-editable g.puml-note[data-lucivo-note-id],
 html.is-stage-show svg.lucivo-mermaid-editable [data-lucivo-cluster-drag],
 body.stage-active svg.lucivo-mermaid-editable g.node[data-lucivo-node-id],
+body.stage-active svg.lucivo-mermaid-editable g.puml-note[data-lucivo-note-id],
 body.stage-active svg.lucivo-mermaid-editable [data-lucivo-cluster-drag] {
   cursor: default;
 }

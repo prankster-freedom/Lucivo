@@ -10,6 +10,7 @@ import { downloadBlob } from '../../utils/download';
 import { escapeHtml } from '../../utils/escape';
 import type { BoxRect, LucivoDiagramLayoutV1, LucivoEdgeLayoutV1, Point } from '../layout-core/types';
 import {
+  clipPointToNodeBoundary,
   computeEdgePointsWithWaypoints,
   parseSvgTranslate,
   pointAlongPath,
@@ -67,6 +68,20 @@ interface PkgNodeState {
   moved: boolean;
 }
 
+interface PkgNoteState {
+  id: string;
+  el: SVGGElement;
+  linkEl: SVGLineElement | null;
+  targetId: string | null;
+  cx: number;
+  cy: number;
+  initialCx: number;
+  initialCy: number;
+  width: number;
+  height: number;
+  moved: boolean;
+}
+
 interface PkgClusterState {
   id: string;
   kind: string;
@@ -97,6 +112,7 @@ interface PkgSceneGraph {
   svgEl: SVGSVGElement;
   initialViewBox: ParsedViewBox;
   nodes: Map<string, PkgNodeState>;
+  notes: Map<string, PkgNoteState>;
   clusters: Map<string, PkgClusterState>;
   edges: PkgEdgeState[];
 }
@@ -201,6 +217,7 @@ function applyClusterRectToDom(cluster: PkgClusterState): void {
 function buildPkgSceneGraph(svgEl: SVGSVGElement): PkgSceneGraph {
   const initialViewBox = parseViewBox(svgEl);
   const nodes = new Map<string, PkgNodeState>();
+  const notes = new Map<string, PkgNoteState>();
   const clusters = new Map<string, PkgClusterState>();
   const edges: PkgEdgeState[] = [];
 
@@ -223,6 +240,31 @@ function buildPkgSceneGraph(svgEl: SVGSVGElement): PkgSceneGraph {
       width,
       height,
       containerId: containerId || null,
+      moved: false
+    });
+  });
+
+  svgEl.querySelectorAll<SVGGElement>('g.puml-note[data-lucivo-note-id]').forEach(el => {
+    const id = el.getAttribute('data-lucivo-note-id') || '';
+    if (!id) return;
+    const tr = parseSvgTranslate(el.getAttribute('transform'));
+    const width = parseFloat(el.getAttribute('data-width') || '120');
+    const height = parseFloat(el.getAttribute('data-height') || '40');
+    const cx = tr.x + width / 2;
+    const cy = tr.y + height / 2;
+    const targetId = el.getAttribute('data-note-target') || null;
+    const linkEl = svgEl.querySelector<SVGLineElement>(`line.puml-note-link[data-note-link="${CSS.escape(id)}"]`);
+    notes.set(id, {
+      id,
+      el,
+      linkEl,
+      targetId: targetId || null,
+      cx,
+      cy,
+      initialCx: cx,
+      initialCy: cy,
+      width,
+      height,
       moved: false
     });
   });
@@ -286,7 +328,7 @@ function buildPkgSceneGraph(svgEl: SVGSVGElement): PkgSceneGraph {
     });
   });
 
-  return { svgEl, initialViewBox, nodes, clusters, edges };
+  return { svgEl, initialViewBox, nodes, notes, clusters, edges };
 }
 
 function collectDescendantIds(
@@ -368,9 +410,36 @@ function getEntityBox(scene: PkgSceneGraph, id: string): { rect: BoxRect; moved:
       || Math.abs(c.rect.y - c.initialRect.y) > 0.5
       || Math.abs(c.rect.width - c.initialRect.width) > 0.5
       || Math.abs(c.rect.height - c.initialRect.height) > 0.5;
-    return { rect: c.rect, moved };
+    const isTabbed = c.kind === 'package' || c.kind === 'folder' || c.kind === 'namespace';
+    const rect: BoxRect = isTabbed
+      ? {
+          x: c.rect.x,
+          y: c.rect.y + c.tabHeight,
+          width: c.rect.width,
+          height: Math.max(20, c.rect.height - c.tabHeight)
+        }
+      : c.rect;
+    return { rect, moved };
   }
   return null;
+}
+
+function updateNoteLinks(scene: PkgSceneGraph): void {
+  for (const note of scene.notes.values()) {
+    if (!note.linkEl || !note.targetId) continue;
+    const target = getEntityBox(scene, note.targetId);
+    if (!target) continue;
+    const noteRect = rectFromCenter(note.cx, note.cy, note.width, note.height);
+    const p1 = clipPointToNodeBoundary(target.rect, 'rect', { x: note.cx, y: note.cy });
+    const p2 = clipPointToNodeBoundary(noteRect, 'rect', {
+      x: target.rect.x + target.rect.width / 2,
+      y: target.rect.y + target.rect.height / 2
+    });
+    note.linkEl.setAttribute('x1', String(round1(p1.x)));
+    note.linkEl.setAttribute('y1', String(round1(p1.y)));
+    note.linkEl.setAttribute('x2', String(round1(p2.x)));
+    note.linkEl.setAttribute('y2', String(round1(p2.y)));
+  }
 }
 
 function expandViewBoxToFit(scene: PkgSceneGraph): void {
@@ -382,6 +451,13 @@ function expandViewBoxToFit(scene: PkgSceneGraph): void {
 
   for (const n of scene.nodes.values()) {
     const r = rectFromCenter(n.cx, n.cy, n.width, n.height);
+    minX = Math.min(minX, r.x - 28);
+    minY = Math.min(minY, r.y - 28);
+    maxX = Math.max(maxX, r.x + r.width + 28);
+    maxY = Math.max(maxY, r.y + r.height + 28);
+  }
+  for (const note of scene.notes.values()) {
+    const r = rectFromCenter(note.cx, note.cy, note.width, note.height);
     minX = Math.min(minX, r.x - 28);
     minY = Math.min(minY, r.y - 28);
     maxX = Math.max(maxX, r.x + r.width + 28);
@@ -525,6 +601,14 @@ export class PlantUmlPackageLayoutController {
         node.el.setAttribute('transform', `translate(${round1(node.cx - node.width / 2)}, ${round1(node.cy - node.height / 2)})`);
         continue;
       }
+      const note = scene.notes.get(id);
+      if (note) {
+        note.cx = pt.x;
+        note.cy = pt.y;
+        note.moved = true;
+        note.el.setAttribute('transform', `translate(${round1(note.cx - note.width / 2)}, ${round1(note.cy - note.height / 2)})`);
+        continue;
+      }
       const cluster = scene.clusters.get(id);
       if (cluster && cluster.isEmpty) {
         cluster.rect = {
@@ -548,6 +632,7 @@ export class PlantUmlPackageLayoutController {
 
     recomputeClustersBottomUp(scene);
     updateSceneEdgesAndHandles(scene, this.waypointsByEdge, null);
+    updateNoteLinks(scene);
     expandViewBoxToFit(scene);
   }
 
@@ -556,6 +641,11 @@ export class PlantUmlPackageLayoutController {
     for (const n of this.primaryScene.nodes.values()) {
       if (n.moved) {
         nodes[n.id] = { x: round1(n.cx), y: round1(n.cy) };
+      }
+    }
+    for (const note of this.primaryScene.notes.values()) {
+      if (note.moved) {
+        nodes[note.id] = { x: round1(note.cx), y: round1(note.cy) };
       }
     }
     for (const c of this.primaryScene.clusters.values()) {
@@ -600,6 +690,12 @@ export class PlantUmlPackageLayoutController {
       n.moved = false;
       n.el.setAttribute('transform', `translate(${round1(n.cx - n.width / 2)}, ${round1(n.cy - n.height / 2)})`);
     }
+    for (const note of scene.notes.values()) {
+      note.cx = note.initialCx;
+      note.cy = note.initialCy;
+      note.moved = false;
+      note.el.setAttribute('transform', `translate(${round1(note.cx - note.width / 2)}, ${round1(note.cy - note.height / 2)})`);
+    }
     for (const c of scene.clusters.values()) {
       c.rect = { ...c.initialRect };
       c.moved = false;
@@ -612,6 +708,7 @@ export class PlantUmlPackageLayoutController {
     scene.svgEl.setAttribute('width', String(scene.initialViewBox.width));
     scene.svgEl.setAttribute('height', String(scene.initialViewBox.height));
     updateSceneEdgesAndHandles(scene, this.waypointsByEdge, null);
+    updateNoteLinks(scene);
   }
 
   private bindSceneInteractions(scene: PkgSceneGraph, isExpand: boolean): void {
@@ -632,6 +729,15 @@ export class PlantUmlPackageLayoutController {
           pn.el.setAttribute('transform', `translate(${round1(pn.cx - pn.width / 2)}, ${round1(pn.cy - pn.height / 2)})`);
         }
       }
+      for (const [id, note] of scene.notes.entries()) {
+        const pnote = this.primaryScene.notes.get(id);
+        if (pnote) {
+          pnote.cx = note.cx;
+          pnote.cy = note.cy;
+          pnote.moved = note.moved;
+          pnote.el.setAttribute('transform', `translate(${round1(pnote.cx - pnote.width / 2)}, ${round1(pnote.cy - pnote.height / 2)})`);
+        }
+      }
       for (const [id, c] of scene.clusters.entries()) {
         const pc = this.primaryScene.clusters.get(id);
         if (pc && pc.isEmpty) {
@@ -641,6 +747,7 @@ export class PlantUmlPackageLayoutController {
       }
       recomputeClustersBottomUp(this.primaryScene);
       updateSceneEdgesAndHandles(this.primaryScene, this.waypointsByEdge, null);
+      updateNoteLinks(this.primaryScene);
       expandViewBoxToFit(this.primaryScene);
     };
 
@@ -656,6 +763,11 @@ export class PlantUmlPackageLayoutController {
         if (edgeHit) {
           const key = edgeHit.getAttribute('data-lucivo-edge-hit') || '';
           if (key) return { kind: 'edge', id: key };
+        }
+        const noteEl = rawTarget.closest('g.puml-note[data-lucivo-note-id]');
+        if (noteEl) {
+          const id = noteEl.getAttribute('data-lucivo-note-id') || '';
+          if (id) return { kind: 'node', id };
         }
         const nodeEl = rawTarget.closest('g.puml-pkg-node[data-lucivo-node-id]');
         if (nodeEl) {
@@ -679,7 +791,12 @@ export class PlantUmlPackageLayoutController {
 
         if (target.kind === 'node') {
           const n = scene.nodes.get(target.id);
-          if (n) dragSnapshotNodes.set(n.id, { x: n.cx, y: n.cy });
+          if (n) {
+            dragSnapshotNodes.set(n.id, { x: n.cx, y: n.cy });
+          } else {
+            const note = scene.notes.get(target.id);
+            if (note) dragSnapshotNodes.set(note.id, { x: note.cx, y: note.cy });
+          }
         } else if (target.kind === 'cluster') {
           const desc = collectDescendantIds(scene, target.id);
           for (const nid of desc.nodeIds) {
@@ -718,13 +835,24 @@ export class PlantUmlPackageLayoutController {
         if (target.kind === 'node') {
           const n = scene.nodes.get(target.id);
           const orig = dragSnapshotNodes.get(target.id);
-          if (!n || !orig) return;
-          n.cx = round1(orig.x + deltaSvg.x);
-          n.cy = round1(orig.y + deltaSvg.y);
-          n.moved = true;
-          n.el.setAttribute('transform', `translate(${round1(n.cx - n.width / 2)}, ${round1(n.cy - n.height / 2)})`);
-          recomputeClustersBottomUp(scene);
-          updateSceneEdgesAndHandles(scene, this.waypointsByEdge, null);
+          if (n && orig) {
+            n.cx = round1(orig.x + deltaSvg.x);
+            n.cy = round1(orig.y + deltaSvg.y);
+            n.moved = true;
+            n.el.setAttribute('transform', `translate(${round1(n.cx - n.width / 2)}, ${round1(n.cy - n.height / 2)})`);
+            recomputeClustersBottomUp(scene);
+            updateSceneEdgesAndHandles(scene, this.waypointsByEdge, null);
+            updateNoteLinks(scene);
+            return;
+          }
+          const note = scene.notes.get(target.id);
+          if (note && orig) {
+            note.cx = round1(orig.x + deltaSvg.x);
+            note.cy = round1(orig.y + deltaSvg.y);
+            note.moved = true;
+            note.el.setAttribute('transform', `translate(${round1(note.cx - note.width / 2)}, ${round1(note.cy - note.height / 2)})`);
+            updateNoteLinks(scene);
+          }
         } else if (target.kind === 'cluster') {
           for (const [nid, orig] of dragSnapshotNodes.entries()) {
             const n = scene.nodes.get(nid);
@@ -753,6 +881,7 @@ export class PlantUmlPackageLayoutController {
           }
           recomputeClustersBottomUp(scene);
           updateSceneEdgesAndHandles(scene, this.waypointsByEdge, null);
+          updateNoteLinks(scene);
         } else if ((target.kind === 'edge' || target.kind === 'edge-handle') && activeEdgeKey && activeWpIndex >= 0) {
           const origWps = dragSnapshotWaypoints.get(activeEdgeKey);
           if (!origWps || !origWps[activeWpIndex]) return;
@@ -926,6 +1055,14 @@ export class PlantUmlPackageLayoutController {
         en.initialCx = pn.initialCx;
         en.initialCy = pn.initialCy;
         en.moved = pn.moved;
+      }
+    }
+    for (const [id, pnote] of this.primaryScene.notes.entries()) {
+      const enote = expandScene.notes.get(id);
+      if (enote) {
+        enote.initialCx = pnote.initialCx;
+        enote.initialCy = pnote.initialCy;
+        enote.moved = pnote.moved;
       }
     }
     for (const [id, pc] of this.primaryScene.clusters.entries()) {
