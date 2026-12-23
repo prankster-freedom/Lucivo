@@ -101,7 +101,7 @@ Web 版は GitHub 上のサンプルを直接読み込み、ダウンロード�
 | :-------------------------------------------------------------------- | :--- |
 | [visual-sample.md](public/samples/visual-sample.md)                   | Visualモードの表紙・各種誌面雛形・表・光の流動演出・ステージ発表 |
 | [notation_sample.md](public/samples/notation_sample.md)               | Markdown と Mermaid の記法一覧（全図種・数式・コールアウト・脚注・絵文字など） |
-| [notation_sample_extra1.md](public/samples/notation_sample_extra1.md) | 発展的記法（CommonMark・GFM）、画像・文書間リンク、フォルダ構成ツリー、数式補足グラフ |
+| [notation_sample_extra1.md](public/samples/notation_sample_extra1.md) | 発展的記法（CommonMark・GFM）、画像・文書間リンク、フォルダ構成ツリー、数式補足グラフ、Git コマンド列グラフ（`git-graph`） |
 | [sample-Structurizr.md](public/samples/sample-Structurizr.md)         | Structurizr DSL による C4 モデル図（多ビュー切替・階層ズームイン・公式チュートリアル／未対応構文スキップ例。Web 版のみ描画） |
 | [color-museum-sample.md](public/samples/color-museum-sample.md)       | 配色ミュージアム（ポスター・窓・風景・色面・図で、色が人の心を動かす瞬間を巡る展示。Dark ミュージアム・ウォーク向け） |
 
@@ -119,11 +119,31 @@ Web 版は GitHub 上のサンプルを直接読み込み、ダウンロード�
 
 - **標準 Markdown / GFM**: 見出し・表・リスト・コードブロック・引用に加え、タスクリスト、**GFM 脚注（`[^1]`）**、**絵文字ショートコード（`:rocket:` など）** に対応しています。
 - **多彩な Mermaid 図表**: ```` ```mermaid ```` で記述したフローチャート、シーケンス図、状態遷移図、クラス図、ガントチャート、マインドマップ、タイムライン、円グラフ、ユーザージャーニー、4 象限チャートなどを高品位にレンダリングします。
+- **Git コマンド列による Git グラフとアニメーション（`git-graph`）**: シェルコードブロック（例: ```` ```sh git-graph ````）に実際の `git` コマンド列を書くと、コミット DAG・可動ブランチポインタ・`HEAD` の遷移を 1 コマンド＝1 ステップでアニメーション再生できます（空行区切りで A4 冊子・印刷時の複数静止画へ自動展開。詳細は [notation-extra-17-git-graph.md](public/samples/notation-extra-17-git-graph.md) を参照）。
 - **Structurizr DSL による C4 モデル図（Web 版）**: C4 モデルの考案者 Simon Brown 氏が "models as code" のために策定した [Structurizr DSL](https://docs.structurizr.com/)（```` ```structurizr ```` / ```` ```structurizr-dsl ````）をサーバー通信なしで解析・描画します。1 つの Workspace から System Landscape・System Context・Container・Component の各ビュー（Code 図は対象外）を切り替え、下位要素の関係から上位ビューの関係を導出する Implied relationships、要素からのズームイン（階層ドリルダウン）とパンくず戻り、ステージ発表中の `[` / `]` ビュー切替、印刷時の全ビュー出力に対応します（`deploymentEnvironment`・`dynamic`・`filtered`・外部 `theme` などの未対応構文は安全にスキップし、警告バッジで一覧表示します）。
 - **TeX 数式**: インライン `$…$` とブロック `$$…$$` の KaTeX 数式に対応しています。フローチャートやシーケンス図のラベル内数式も描画できます。
 - **数式の補足グラフ（数式プロット）**: 本文中の $y = f(x)$ 形式の陽関数から、数式の横へプロット計算した補足グラフ（PNG ラスター画像）を自動生成して並記します。複数式の重ね描きや定義域の明示指定にも対応します。
 - **GitHub 準拠のコールアウト**: `> [!NOTE]`、`[!TIP]`、`[!IMPORTANT]`、`[!WARNING]`、`[!CAUTION]` を記述すると、種別に応じた専用アイコンと配色のアラートボックスとして表示されます。
 - **YAML フロントマター**: 文書先頭の `---` で囲んだメタデータ（`title`、`description`、`tags`、`author`、`date` など）は、Visualモードの表紙スペックバッジやタイトルへ美しく組み込まれます。
+
+#### `git-graph` の対応コマンド一覧（コミット DAG・ブランチポインタ・HEAD の遷移）
+
+| コマンド | 対応状況 | グラフ上の挙動・制限 |
+| :--- | :--- | :--- |
+| `git commit` | 対応 | 現在の `HEAD` 上に新コミットを作成しポインタを前進（`--amend` は未対応で通常コミット扱い） |
+| `git branch` | 一部対応 | ブランチ作成、`-d` / `-D` / `--delete` による削除に対応（`-m` / `-M` リネーム・`-f` 強制移動は未対応） |
+| `git switch` | 対応 | ブランチ切替、`-c` / `-C` / `--create`、`-d` / `--detach`（detached HEAD）、`HEAD~N` / `HEAD^` に対応 |
+| `git checkout` | 対応 | ブランチ／コミット ID 切替（detached HEAD 含む）、`-b` / `-B`、`HEAD~N` / `HEAD^` に対応 |
+| `git merge` | 一部対応 | Fast-forward・3-way マージ、`--ff` / `--no-ff` / `--ff-only`（分岐時の拒否表示含む）に対応（`--squash` 等は未対応） |
+| `git rebase` | 一部対応 | `git rebase <branch>` でコミットを再適用し元コミットを孤立保持（`-i` / `--interactive`・`--onto` は未対応） |
+| `git reset` | 対応 | `HEAD` / `HEAD~N` / `HEAD^` / ブランチ名 / コミット ID へポインタ移動（`--soft` / `--mixed` / `--hard` は同一扱い） |
+| `git cherry-pick` | 一部対応 | 先頭 1 件のコミットを現在位置へ複製（`<id>*`）し元コミットから点線接続（複数指定・範囲指定は未対応） |
+| `git tag` | 一部対応 | `git tag <name> [commit-id]`、`-a` / `-f` / `-m` に対応（`-d` 削除は未対応） |
+| `git init` | 補助対応 | ステップとしてはスキップし、`-b` / `--initial-branch` のみ初期ブランチ名へ反映 |
+| `git revert` | 未対応 | 打ち消しコミットの作成は未対応（警告を出してスキップ） |
+| `git fetch` / `pull` / `push` | 未対応 | リモート追跡ブランチの同期・更新は未対応（警告を出してスキップ） |
+| `git add` / `status` / `log` / `diff` / `show` | 対象外（スキップ） | DAG・ポインタを変えない補助コマンドとして警告なしでスキップ |
+| `git restore` / `stash` | 対象外（未対応） | ワーキングツリー／ステージング操作のため表現対象外（現在は警告を出してスキップ） |
 
 ### 図の操作・倍率制御
 
