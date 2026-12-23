@@ -2,7 +2,7 @@
 // 共通の品質（始められる・エラーがない・スマホの幅ではみ出さない・Esc で戻る）は present-modes.cjs の関門で確かめる。ここでは体験の核心だけを確かめる。
 // 確かめた場面のスクリーンショット（ゲラ）を SHOT_DIR に mw-*.png で残す（dtp の校正で使う）。
 const path = require('path');
-const { record, SHOT_DIR, startWebServer, openWebPageWithSample, openStagePage, setDocument, waitRendered, isWebKit, setMode } = require('../helpers.cjs');
+const { record, SHOT_DIR, startWebServer, openWebPageWithSample, openStagePage, setDocument, waitRendered, isWebKit } = require('../helpers.cjs');
 
 const MODE = 'museum-walk';
 
@@ -826,7 +826,11 @@ async function testMuseumWalkFeatures(browser) {
       '  R --> N4[要素四]',
       '```'
     ].join('\n'));
-    await setMode(standPage, { style: 'shapes', appearance: 'dark' });
+    await standPage.keyboard.press('Escape');
+    await standPage.evaluate(() => {
+      if (state.appearance !== 'dark') document.getElementById('btn-theme-toggle')?.click();
+    });
+    await waitRendered(standPage);
     await start(standPage);
     const standInfo = await info(standPage);
     const standHalls = standInfo.sections.filter(s => s.name === 'hall');
