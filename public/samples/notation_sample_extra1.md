@@ -683,7 +683,7 @@ git tag v1.2.0
 
 ### 17.3 Canary / Official 2 段階リリース戦略（共有スキル `branch-strategy`）の例
 
-`feature/*` を短期ブランチ `canary` へ入れてブラッシュアップし、検証が固まったら試行錯誤コミットを履歴整理（再構成）して `main` へ Fast-forward 統合し、`release/v*` で正式リリースする完全直線履歴ワークフローです。ヘッダーの **「孤立」** トグルを切り替えると、整理前の試行錯誤コミットの表示／非表示を比較できます。
+`feature/*` を短期ブランチ `canary` へ統合して検証・ブラッシュアップし、検証が完了したら `main` へ Fast-forward 統合して、`release/v*` で正式リリースする完全直線履歴ワークフローです。
 
 ```sh git-graph
 # feature を canary へ統合し、検証しながらブラッシュアップ
@@ -695,13 +695,8 @@ git switch canary
 git merge feature/search
 git branch -d feature/search
 git commit -m "fix: tweak UI on canary"
-git commit -m "wip: experimental tweak"
 
-# 検証完了後、試行錯誤を整理して論理単位の 1 コミットに再構成
-git reset --soft main
-git commit -m "feat: search (cleaned history)"
-
-# 整理済み canary を main へ --ff-only 統合し、release ブランチで正式リリース
+# 検証済み canary を main へ --ff-only 統合し、release ブランチで正式リリース
 git switch main
 git merge --ff-only canary
 git branch -d canary

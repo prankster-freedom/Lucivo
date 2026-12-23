@@ -683,7 +683,7 @@ git tag v1.2.0
 
 ### 17.3 Canary / Official Two-Stage Release Strategy (Shared Skill `branch-strategy`)
 
-Integrate `feature/*` into a disposable `canary` branch for live preview and iteration, clean up trial-and-error commits once finalized, Fast-forward integrate into `main` to preserve a strictly linear history, and release via `release/v*`. Toggle **Orphan** in the card header to compare the cleaned history with the discarded canary iterations.
+Integrate `feature/*` into a disposable `canary` branch for live preview and iteration, then Fast-forward integrate into `main` to preserve a strictly linear history and publish via `release/v*`.
 
 ```sh git-graph
 # Integrate feature into canary and iterate during preview
@@ -695,13 +695,8 @@ git switch canary
 git merge feature/search
 git branch -d feature/search
 git commit -m "fix: tweak UI on canary"
-git commit -m "wip: experimental tweak"
 
-# After canary verification, squash iterations into clean logical commits
-git reset --soft main
-git commit -m "feat: search (cleaned history)"
-
-# Fast-forward integrate into main and publish via release branch
+# Fast-forward integrate verified canary into main and publish via release branch
 git switch main
 git merge --ff-only canary
 git branch -d canary
