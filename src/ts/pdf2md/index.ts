@@ -4,6 +4,7 @@ export * from './types';
 export * from './evaluator';
 export * from './markdown-builder';
 export * from './zip-writer';
+export * from './page-range';
 export * from './orchestrator';
 export * from './adapters/svg-extractor';
 export * from './adapters/software-rasterizer';

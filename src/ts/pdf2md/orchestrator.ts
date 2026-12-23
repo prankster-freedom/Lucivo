@@ -2,6 +2,7 @@
 
 import { evaluatePage } from './evaluator';
 import { buildMarkdownAndMetadata } from './markdown-builder';
+import { resolveTargetPages } from './page-range';
 import type {
   ConvertOptions,
   ConvertResult,
@@ -65,16 +66,19 @@ export class Pdf2MdOrchestrator {
     const session = await this.parser.open(pdfData);
     try {
       const totalDocPages = session.pageCount;
-      const startPage = Math.max(1, options.pageRange?.start ?? 1);
-      const endPage = Math.min(totalDocPages, options.pageRange?.end ?? totalDocPages);
-      const targetTotal = Math.max(0, endPage - startPage + 1);
+      const targetPages = resolveTargetPages(totalDocPages, options);
+      if (Array.isArray(options.pages) && options.pages.length > 0 && targetPages.length === 0) {
+        throw new RangeError(`No valid pages in range for document with ${totalDocPages} page(s).`);
+      }
+      const targetTotal = targetPages.length;
 
       const resolvedPages: PageIr[] = [];
       const assetFiles: VirtualFile[] = [];
 
-      for (let pageNum = startPage; pageNum <= endPage; pageNum += 1) {
+      for (let i = 0; i < targetPages.length; i += 1) {
+        const pageNum = targetPages[i];
         throwIfAborted(options.signal);
-        const progressIndex = pageNum - startPage + 1;
+        const progressIndex = i + 1;
         options.onProgress?.({
           phase: 'parsing',
           currentPage: progressIndex,

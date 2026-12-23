@@ -129,11 +129,13 @@ export async function convertPdfBufferInNode(
         }
       });
 
-      const { pdfPath, sourceName, defaultImageFormat, assetDir } = wt.workerData as {
+      const { pdfPath, sourceName, defaultImageFormat, assetDir, pages, pageRange } = wt.workerData as {
         pdfPath: string;
         sourceName: string;
         defaultImageFormat?: RasterImageFormat;
         assetDir?: string;
+        pages?: number[];
+        pageRange?: { start?: number; end?: number };
       };
 
       void (async () => {
@@ -145,6 +147,8 @@ export async function convertPdfBufferInNode(
             sourceName,
             defaultImageFormat: defaultImageFormat || 'jxl',
             assetDir,
+            pages,
+            pageRange,
             signal: controller.signal,
             onProgress: progress => {
               parentPort.postMessage({ type: 'progress', progress });

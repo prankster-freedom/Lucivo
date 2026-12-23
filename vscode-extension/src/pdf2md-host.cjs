@@ -38,6 +38,43 @@ function chooseUniqueOutputDir(parentDir, baseName) {
   return path.join(parentDir, `${baseName}_md_${Date.now()}`);
 }
 
+function parsePageRangeInput(input) {
+  const normalized = String(input || '')
+    .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/[，、]/g, ',')
+    .replace(/[－–—〜~]/g, '-')
+    .trim();
+  if (!normalized) {
+    return { ok: true, pages: null };
+  }
+  const pageSet = new Set();
+  for (const rawToken of normalized.split(',')) {
+    const token = rawToken.trim();
+    if (!token) return { ok: false, error: 'invalid_syntax' };
+    const rangeMatch = /^(\d+)\s*-\s*(\d+)$/.exec(token);
+    if (rangeMatch) {
+      const start = Number(rangeMatch[1]);
+      const end = Number(rangeMatch[2]);
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < 1) {
+        return { ok: false, error: 'invalid_syntax' };
+      }
+      if (start > end) return { ok: false, error: 'reversed_range' };
+      for (let p = start; p <= end; p += 1) pageSet.add(p);
+      continue;
+    }
+    const singleMatch = /^(\d+)$/.exec(token);
+    if (singleMatch) {
+      const page = Number(singleMatch[1]);
+      if (!Number.isSafeInteger(page) || page < 1) return { ok: false, error: 'invalid_syntax' };
+      pageSet.add(page);
+      continue;
+    }
+    return { ok: false, error: 'invalid_syntax' };
+  }
+  const pages = Array.from(pageSet).sort((a, b) => a - b);
+  return pages.length > 0 ? { ok: true, pages } : { ok: false, error: 'out_of_range' };
+}
+
 /**
  * PDF ファイルを worker_threads で変換し、出力フォルダへ Markdown・metadata.json・assets/* を書き出す。
  */
@@ -48,6 +85,8 @@ async function convertPdfFileToDirectory(pdfFilePath, options = {}) {
   const baseName = sanitizeDirBaseName(pdfFilePath);
   const outputDir = options.outputDir || chooseUniqueOutputDir(path.dirname(pdfFilePath), baseName);
   const defaultImageFormat = options.defaultImageFormat === 'webp' ? 'webp' : 'jxl';
+  const pages = Array.isArray(options.pages) ? options.pages : undefined;
+  const pageRange = options.pageRange && typeof options.pageRange === 'object' ? options.pageRange : undefined;
 
   const result = await new Promise((resolve, reject) => {
     const worker = new Worker(workerScript, {
@@ -56,7 +95,9 @@ async function convertPdfFileToDirectory(pdfFilePath, options = {}) {
         pdfPath: pdfFilePath,
         sourceName,
         defaultImageFormat,
-        assetDir
+        assetDir,
+        pages,
+        pageRange
       }
     });
 
@@ -150,5 +191,6 @@ module.exports = {
   convertPdfFileToDirectory,
   writeVirtualFilesToDirectory,
   sanitizeDirBaseName,
-  chooseUniqueOutputDir
+  chooseUniqueOutputDir,
+  parsePageRangeInput
 };

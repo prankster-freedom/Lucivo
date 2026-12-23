@@ -516,6 +516,39 @@ function activate(context) {
       targetUri = picked[0];
     }
 
+    const { parsePageRangeInput } = require('./pdf2md-host.cjs');
+    let pages = Array.isArray(options?.pages) ? options.pages : undefined;
+    let pageRange = options?.pageRange && typeof options.pageRange === 'object' ? options.pageRange : undefined;
+
+    if (!pages && typeof options?.pageRange === 'string') {
+      const parsed = parsePageRangeInput(options.pageRange);
+      if (!parsed.ok) {
+        vscode.window.showErrorMessage(
+          vscode.l10n.t('Lucivo: Invalid page range format (e.g. 1-3, 5).')
+        );
+        return null;
+      }
+      pages = parsed.pages ?? undefined;
+    } else if (!pages && !pageRange && options?.skipPagePrompt !== true) {
+      const input = await vscode.window.showInputBox({
+        prompt: vscode.l10n.t('Pages to convert (leave empty for all pages, e.g. 1-3, 5)'),
+        placeHolder: vscode.l10n.t('All pages (e.g. 1-3, 5)'),
+        validateInput: value => {
+          const parsed = parsePageRangeInput(value);
+          if (parsed.ok) return null;
+          if (parsed.error === 'reversed_range') {
+            return vscode.l10n.t('Page range start must be less than or equal to end (e.g. 1-3).');
+          }
+          return vscode.l10n.t('Invalid page range format (e.g. 1-3, 5).');
+        }
+      });
+      if (input === undefined) return null;
+      const parsed = parsePageRangeInput(input);
+      if (parsed.ok && parsed.pages) {
+        pages = parsed.pages;
+      }
+    }
+
     try {
       const converted = await vscode.window.withProgress(
         {
@@ -528,6 +561,8 @@ function activate(context) {
           return convertPdfViaWebview(vscode, context, targetUri.fsPath, {
             outputDir: options && options.outputDir,
             defaultImageFormat: options && options.defaultImageFormat,
+            pages,
+            pageRange,
             cancellationToken: token,
             onProgress: p => {
               if (p && p.totalPages > 0 && p.currentPage >= lastPage) {

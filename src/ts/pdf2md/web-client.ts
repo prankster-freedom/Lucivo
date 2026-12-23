@@ -2,6 +2,7 @@
 
 import { assetUrl } from '../ui/asset-url';
 import { sanitizeBaseName } from './orchestrator';
+import { parsePageRangeInput } from './page-range';
 import type { ConvertProgress, ConvertResult, RasterImageFormat, VirtualFile } from './types';
 import type { WorkerOutboundMessage } from './web-worker';
 import { buildZipArchive } from './zip-writer';
@@ -138,11 +139,32 @@ function updateProgressModal(
   if (barEl) barEl.style.width = `${Math.round(ratio * 100)}%`;
 }
 
+export interface ConvertPdfWebOptions {
+  pages?: number[];
+  pageRange?: { start?: number; end?: number };
+  pageRangeInput?: string;
+}
+
 export async function convertPdfFileInWeb(
   file: File,
   format: RasterImageFormat,
-  host: Pdf2MdHostCallbacks
+  host: Pdf2MdHostCallbacks,
+  options?: ConvertPdfWebOptions
 ): Promise<boolean> {
+  let targetPages: number[] | undefined = options?.pages;
+  if (!targetPages && typeof options?.pageRangeInput === 'string') {
+    const parsed = parsePageRangeInput(options.pageRangeInput);
+    if (!parsed.ok) {
+      const msgKey =
+        'error' in parsed && parsed.error === 'reversed_range'
+          ? 'pdf2md.pageRangeReversedToast'
+          : 'pdf2md.pageRangeInvalidToast';
+      host.showToast(host.t(msgKey), 4000);
+      return false;
+    }
+    targetPages = parsed.pages ?? undefined;
+  }
+
   const requestId = ++activeRequestId;
   const baseName = sanitizeBaseName(file.name);
 
@@ -225,6 +247,8 @@ export async function convertPdfFileInWeb(
           wasmBaseUrl,
           cMapUrl,
           standardFontDataUrl,
+          pages: targetPages,
+          pageRange: options?.pageRange,
         },
         [pdfBytes.buffer]
       );
@@ -255,6 +279,10 @@ export async function convertPdfFileInWeb(
   } catch (err: any) {
     if (cancelledByUser || err?.name === 'AbortError') {
       host.showToast(host.t('pdf2md.cancelledToast'));
+      return false;
+    }
+    if (err?.name === 'RangeError') {
+      host.showToast(host.t('pdf2md.pageRangeOutOfRangeToast', { name: file.name }), 4500);
       return false;
     }
     console.error('PDF conversion failed:', err);
@@ -298,6 +326,7 @@ export const LucivoPdf2Md = {
   saveVirtualPdfFolderZip,
   cancelActivePdfConversion,
   createVirtualOpenedFolder,
+  parsePageRangeInput,
 };
 
 if (typeof window !== 'undefined') {

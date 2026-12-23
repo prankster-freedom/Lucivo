@@ -512,7 +512,12 @@ export const ja = {
   'pdf2md.failedToast': '「{name}」の PDF 変換に失敗しました',
   'pdf2md.loadFailedToast': 'PDF 変換エンジンを読み込めませんでした',
   'pdf2md.savedZipToast': '変換結果一式「{name}」を保存しました',
-  'pdf2md.formatSwitchedToast': 'PDF 切り出し画像形式: {format}'
+  'pdf2md.formatSwitchedToast': 'PDF 切り出し画像形式: {format}',
+  'menu.pdfPagesLabel': 'PDF 変換ページ範囲',
+  'menu.pdfPagesPlaceholder': '全ページ（例: 1-3, 5）',
+  'pdf2md.pageRangeInvalidToast': 'ページ範囲の形式が正しくありません（例: 1-3, 5）',
+  'pdf2md.pageRangeReversedToast': 'ページ範囲の開始が終了より大きくなっています（例: 1-3）',
+  'pdf2md.pageRangeOutOfRangeToast': '「{name}」のページ数に対して指定されたページ範囲が対象外です'
 } as const;
 
 export type I18nKey = keyof typeof ja;

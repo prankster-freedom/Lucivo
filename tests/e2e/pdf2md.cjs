@@ -54,10 +54,12 @@ async function testPdf2Md(browser) {
     const openMenuState = await webPage.evaluate(() => {
       const openPdfBtn = document.getElementById('menu-open-pdf');
       const formatRow = document.getElementById('pdf2md-format-row');
+      const pagesRow = document.getElementById('pdf2md-pages-row');
       const activePill = document.querySelector('#pdf2md-format-row [data-pdf2md-format].is-active');
       return {
         openPdfVisible: Boolean(openPdfBtn && !openPdfBtn.classList.contains('hidden')),
         formatRowVisible: Boolean(formatRow && !formatRow.classList.contains('hidden')),
+        pagesRowVisible: Boolean(pagesRow && !pagesRow.classList.contains('hidden')),
         defaultFormat: activePill ? activePill.getAttribute('data-pdf2md-format') : null
       };
     });
@@ -154,6 +156,7 @@ async function testPdf2Md(browser) {
       'TC-PDF2MD-020',
       openMenuState.openPdfVisible &&
         openMenuState.formatRowVisible &&
+        openMenuState.pagesRowVisible &&
         openMenuState.defaultFormat === 'jxl' &&
         tc020State.hasH1 &&
         tc020State.hasBody &&
@@ -271,6 +274,51 @@ async function testPdf2Md(browser) {
         consoleErrors: webPage.consoleErrors
       })
     );
+
+    // TC-PDF2MD-023: ページ範囲指定（例: "2"）で指定ページのみ変換され、元のページ番号が維持されること
+    await webPage.click('#btn-file-menu');
+    await webPage.fill('#pdf2md-pages-input', '2');
+    await webPage.click('#btn-file-menu');
+
+    await webPage.evaluate(bytes => {
+      const dt = new DataTransfer();
+      const file = new File([new Uint8Array(bytes)], 'page2-only.pdf', { type: 'application/pdf' });
+      dt.items.add(file);
+      window.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    }, pdfBytesArray);
+
+    await webPage.waitForFunction(() => {
+      const editor = document.getElementById('markdown-editor');
+      const modal = document.getElementById('pdf2md-modal');
+      return (
+        editor &&
+        editor.value.includes('## Section 2 Architecture Diagram') &&
+        !editor.value.includes('# Chapter 1 Overview') &&
+        modal &&
+        modal.classList.contains('hidden')
+      );
+    }, null, { timeout: 45000 });
+
+    const tc023State = await webPage.evaluate(() => {
+      const editorVal = document.getElementById('markdown-editor').value;
+      return {
+        hasPage1: editorVal.includes('# Chapter 1 Overview'),
+        hasPage2: editorVal.includes('## Section 2 Architecture Diagram'),
+        hasDataPage2: editorVal.includes('data-page="2"'),
+        hasAssetP002: editorVal.includes('./assets/p002_')
+      };
+    });
+
+    record(
+      'TC-PDF2MD-023',
+      !tc023State.hasPage1 &&
+        tc023State.hasPage2 &&
+        tc023State.hasDataPage2 &&
+        tc023State.hasAssetP002 &&
+        server.notFound.length === 0 &&
+        webPage.consoleErrors.length === 0,
+      JSON.stringify({ tc023State, notFound: server.notFound, consoleErrors: webPage.consoleErrors })
+    );
   } finally {
     await webPage.close();
     await server.close();
@@ -284,6 +332,7 @@ async function testPdf2Md(browser) {
     const standaloneCheck = await standalonePage.evaluate(async bytes => {
       const openPdfHidden = document.getElementById('menu-open-pdf')?.classList.contains('hidden') ?? true;
       const formatRowHidden = document.getElementById('pdf2md-format-row')?.classList.contains('hidden') ?? true;
+      const pagesRowHidden = document.getElementById('pdf2md-pages-row')?.classList.contains('hidden') ?? true;
       const saveZipHidden = document.getElementById('btn-save-pdf2md-zip')?.classList.contains('hidden') ?? true;
       const globalUndef = typeof window.LucivoPdf2Md === 'undefined';
 
@@ -299,6 +348,7 @@ async function testPdf2Md(browser) {
       return {
         openPdfHidden,
         formatRowHidden,
+        pagesRowHidden,
         saveZipHidden,
         globalUndef,
         toastShown,
@@ -311,6 +361,7 @@ async function testPdf2Md(browser) {
       'TC-PDF2MD-022',
       standaloneCheck.openPdfHidden &&
         standaloneCheck.formatRowHidden &&
+        standaloneCheck.pagesRowHidden &&
         standaloneCheck.saveZipHidden &&
         standaloneCheck.globalUndef &&
         standaloneCheck.toastShown &&

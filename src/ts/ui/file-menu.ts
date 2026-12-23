@@ -75,14 +75,39 @@ function setSelectedPdf2MdFormat(format: 'webp' | 'jxl', notifyToast = false): v
   }
 }
 
+let selectedPdf2MdPageRange = '';
+
+function getSelectedPdf2MdPageRangeInput(): string {
+  return selectedPdf2MdPageRange.trim();
+}
+
+function setSelectedPdf2MdPageRangeInput(value: string): void {
+  selectedPdf2MdPageRange = value;
+  document.querySelectorAll<HTMLInputElement>('[data-pdf2md-pages]').forEach(el => {
+    if (el.value !== value) el.value = value;
+  });
+}
+
 export async function convertAndOpenPdfFile(file: File): Promise<void> {
   if (!isWebPdf2MdEnabled()) return;
-  if (!confirmDiscardEdits(file.name)) return;
+  const pageRangeInput = getSelectedPdf2MdPageRangeInput();
   const loaded = await loadLibrary('pdf2md');
   if (!loaded || !window.LucivoPdf2Md) {
     showToast(t('pdf2md.loadFailedToast'));
     return;
   }
+  if (pageRangeInput && typeof window.LucivoPdf2Md.parsePageRangeInput === 'function') {
+    const parsed = window.LucivoPdf2Md.parsePageRangeInput(pageRangeInput);
+    if (!parsed.ok) {
+      const msgKey =
+        parsed.error === 'reversed_range'
+          ? 'pdf2md.pageRangeReversedToast'
+          : 'pdf2md.pageRangeInvalidToast';
+      showToast(t(msgKey), 4000);
+      return;
+    }
+  }
+  if (!confirmDiscardEdits(file.name)) return;
   const format = getSelectedPdf2MdFormat();
   trackFeatureSelect('pdf2md_convert', format);
   await window.LucivoPdf2Md.convertPdfFileInWeb(file, format, {
@@ -93,7 +118,7 @@ export async function convertAndOpenPdfFile(file: File): Promise<void> {
     applyLoadedMarkdown,
     getCurrentMarkdown: () => (document.getElementById('markdown-editor') as HTMLTextAreaElement)?.value || '',
     downloadBlob
-  });
+  }, { pageRangeInput });
   syncPdf2MdSaveMenuVisibility();
 }
 
@@ -240,6 +265,8 @@ export function setupFileMenu() {
     document.getElementById('mobile-menu-open-pdf')?.classList.remove('hidden');
     document.getElementById('pdf2md-format-row')?.classList.remove('hidden');
     document.getElementById('mobile-pdf2md-format-row')?.classList.remove('hidden');
+    document.getElementById('pdf2md-pages-row')?.classList.remove('hidden');
+    document.getElementById('mobile-pdf2md-pages-row')?.classList.remove('hidden');
     const dropNote = document.querySelector('#drop-overlay .drop-overlay-note');
     if (dropNote) {
       dropNote.setAttribute('data-i18n', 'drop.noteWeb');
@@ -283,6 +310,20 @@ export function setupFileMenu() {
       const fmt = btn.getAttribute('data-pdf2md-format') === 'jxl' ? 'jxl' : 'webp';
       setSelectedPdf2MdFormat(fmt, true);
     };
+  });
+  document.querySelectorAll<HTMLInputElement>('[data-pdf2md-pages]').forEach(el => {
+    el.addEventListener('click', event => event.stopPropagation());
+    el.addEventListener('keydown', event => {
+      event.stopPropagation();
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        closeHeaderMenus();
+        if (pdfInput) pdfInput.click();
+      }
+    });
+    el.addEventListener('input', () => {
+      setSelectedPdf2MdPageRangeInput(el.value);
+    });
   });
   fileMenu.querySelectorAll('[data-sample-file]').forEach((btn: any) => {
     btn.onclick = () => {

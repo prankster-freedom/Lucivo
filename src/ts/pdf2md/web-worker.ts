@@ -14,6 +14,8 @@ export interface WorkerConvertRequest {
   wasmBaseUrl: string;
   cMapUrl: string;
   standardFontDataUrl: string;
+  pages?: number[];
+  pageRange?: { start?: number; end?: number };
 }
 
 export interface WorkerCancelRequest {
@@ -85,6 +87,8 @@ workerScope.onmessage = async (event: MessageEvent<WorkerInboundMessage>) => {
       const result = await orchestrator.convert(pdfBytes, {
         sourceName: msg.sourceName,
         defaultImageFormat: msg.defaultImageFormat,
+        pages: msg.pages,
+        pageRange: msg.pageRange,
         signal: controller.signal,
         onProgress: progress => {
           workerScope.postMessage({

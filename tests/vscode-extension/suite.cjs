@@ -55,7 +55,7 @@ async function run() {
   try {
     const pdfPath = path.join(pdfTmpDir, 'vscode-demo.pdf');
     fs.writeFileSync(pdfPath, createSamplePdfBuffer());
-    await vscode.commands.executeCommand('lucivo.convertPdfToMarkdown', vscode.Uri.file(pdfPath));
+    await vscode.commands.executeCommand('lucivo.convertPdfToMarkdown', vscode.Uri.file(pdfPath), { skipPagePrompt: true });
 
     const outDir = path.join(pdfTmpDir, 'vscode-demo_md');
     const mdFile = path.join(outDir, 'vscode-demo.md');

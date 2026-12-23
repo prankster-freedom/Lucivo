@@ -394,6 +394,39 @@ function loadPdf2MdNodeModule() {
         }),
       err => err && err.name === 'AbortError'
     );
+
+    // ページ範囲パース（空欄・単一・範囲・カンマ区切り・全角正規化・異常入力）
+    assert.deepStrictEqual(pdf2md.parsePageRangeInput(''), { ok: true, pages: null });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInput('  '), { ok: true, pages: null });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInput('2'), { ok: true, pages: [2] });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInput('3, 1-2, 2, 5'), { ok: true, pages: [1, 2, 3, 5] });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInput('１〜２、４', 3), { ok: true, pages: [1, 2] });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInput('5-3'), { ok: false, error: 'reversed_range' });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInput('abc'), { ok: false, error: 'invalid_syntax' });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInput('0-2'), { ok: false, error: 'invalid_syntax' });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInput('10-12', 5), { ok: false, error: 'out_of_range' });
+
+    // ページ指定変換（2ページ目のみ）
+    const page2Only = await pdf2md.convertPdfBufferInNode(samplePdf, {
+      sourceName: 'sample-report.pdf',
+      pages: [2]
+    });
+    assert.strictEqual(page2Only.metadata.total_pages, 1);
+    assert.strictEqual(page2Only.metadata.pages[0].page, 2);
+    assert.ok(!page2Only.markdown.includes('# Chapter 1 Overview'), '1ページ目は含めない');
+    assert.ok(page2Only.markdown.includes('## Section 2 Architecture Diagram'), '2ページ目のみ抽出');
+    assert.ok(page2Only.markdown.includes('data-page="2"'), '元のページ番号 data-page=2 を維持');
+    assert.ok(page2Only.files.some(f => f.path.startsWith('assets/p002_') && f.path.endsWith('.svg')));
+
+    // 範囲外ページのみ指定した場合は RangeError
+    await assert.rejects(
+      () =>
+        pdf2md.convertPdfBufferInNode(samplePdf, {
+          sourceName: 'sample-report.pdf',
+          pages: [99]
+        }),
+      err => err && err.name === 'RangeError'
+    );
   }
 
   // TC-PDF2MD-014: 提供チャネル境界・常駐 app.js 非混入・第三者ライセンス定義の確認

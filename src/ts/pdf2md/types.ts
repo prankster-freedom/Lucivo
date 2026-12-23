@@ -149,6 +149,8 @@ export interface ConvertOptions {
   renderDpi?: number;
   includeMetadata?: boolean;
   pageRange?: { start?: number; end?: number };
+  /** 変換対象の 1 始まりページ番号配列（重複排除・昇順ソートして処理。未指定なら pageRange または全ページ） */
+  pages?: number[];
   signal?: AbortSignal;
   onProgress?: (progress: ConvertProgress) => void;
 }

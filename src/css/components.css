@@ -637,6 +637,24 @@ html.is-stage-show.is-stage-ambient .is-scene .vs-cover-title {
   color: var(--text-primary);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
 }
+.pdf2md-pages-input {
+  width: 100%;
+  padding: 0.28rem 0.48rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--panel-sub);
+  color: var(--text-primary);
+  font-size: 0.7rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  outline: none;
+}
+.pdf2md-pages-input::placeholder {
+  color: var(--text-muted);
+}
+.pdf2md-pages-input:focus {
+  border-color: var(--accent, #2563eb);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
 
 .pdf2md-modal-card {
   width: min(100%, 24rem);

@@ -514,5 +514,10 @@ export const en: I18nDict = {
   'pdf2md.failedToast': 'Failed to convert PDF "{name}"',
   'pdf2md.loadFailedToast': 'Failed to load PDF conversion engine',
   'pdf2md.savedZipToast': 'Saved converted package "{name}"',
-  'pdf2md.formatSwitchedToast': 'PDF fallback image format: {format}'
+  'pdf2md.formatSwitchedToast': 'PDF fallback image format: {format}',
+  'menu.pdfPagesLabel': 'PDF page range',
+  'menu.pdfPagesPlaceholder': 'All pages (e.g. 1-3, 5)',
+  'pdf2md.pageRangeInvalidToast': 'Invalid page range format (e.g. 1-3, 5)',
+  'pdf2md.pageRangeReversedToast': 'Page range start must be less than or equal to end (e.g. 1-3)',
+  'pdf2md.pageRangeOutOfRangeToast': 'The specified page range is out of bounds for "{name}"'
 };

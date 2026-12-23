@@ -114,7 +114,9 @@ async function convertPdfViaWebview(vscode, context, pdfFilePath, options = {}) 
             defaultImageFormat,
             wasmBaseUrl: assetBaseUrl,
             cMapUrl: `${assetBaseUrl}cmaps/`,
-            standardFontDataUrl: `${assetBaseUrl}standard_fonts/`
+            standardFontDataUrl: `${assetBaseUrl}standard_fonts/`,
+            pages: Array.isArray(options.pages) ? options.pages : undefined,
+            pageRange: options.pageRange && typeof options.pageRange === 'object' ? options.pageRange : undefined
           });
           return;
         }

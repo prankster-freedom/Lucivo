@@ -19,6 +19,8 @@ interface ConvertRequestMessage {
   wasmBaseUrl: string;
   cMapUrl: string;
   standardFontDataUrl: string;
+  pages?: number[];
+  pageRange?: { start?: number; end?: number };
 }
 
 declare const acquireVsCodeApi: () => VsCodeApi;
@@ -84,6 +86,8 @@ window.addEventListener('message', async event => {
     const result = await orchestrator.convert(pdfBytes, {
       sourceName: msg.sourceName,
       defaultImageFormat: msg.defaultImageFormat === 'webp' ? 'webp' : 'jxl',
+      pages: msg.pages,
+      pageRange: msg.pageRange,
       signal: controller.signal,
       onProgress: (progress: ConvertProgress) => {
         if (progress.totalPages > 0) {
