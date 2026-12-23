@@ -97,6 +97,14 @@ async function testI18n(browser) {
     await waitRendered(page);
 
     const startupLeaks = await collectUiJapaneseLeaks(page);
+    await page.evaluate(() => {
+      document.querySelectorAll('.empty-guide-sample-thumb img').forEach(img => img.scrollIntoView({ block: 'center' }));
+    });
+    await page.waitForFunction(
+      () => Array.from(document.querySelectorAll('.empty-guide-sample-thumb img')).every(img => img.complete && img.naturalWidth > 0),
+      null,
+      { timeout: 10000 }
+    ).catch(() => {});
     const startupThumbsEn = await page.evaluate(() => Array.from(document.querySelectorAll('.empty-guide-sample-thumb img')).map(img => ({
       src: img.getAttribute('src') || '',
       loaded: img.complete && img.naturalWidth > 0

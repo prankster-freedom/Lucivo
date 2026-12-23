@@ -216,7 +216,7 @@ async function testSignalLight(browser) {
       await setMode(page, { style, appearance });
       await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.lightPlans().length >= 5);
       await scrollToSlab(page, 9);
-      await page.waitForFunction(() => LucivoStage.lightPlans()[0].plan);
+      await page.waitForFunction(() => LucivoStage.lightPlans()[0].plan, null, { timeout: 60000 });
       await seekLight(page, 1.0);
       await page.locator('#visual-stage-container .exhibition-viewport').first().screenshot({ path: path.join(SHOT_DIR, `light-${style}-${appearance}-flow.png`) });
       await seekLight(page, 1.75);

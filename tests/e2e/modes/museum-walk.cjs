@@ -2,7 +2,7 @@
 // 共通の品質（始められる・エラーがない・スマホの幅ではみ出さない・Esc で戻る）は present-modes.cjs の関門で確かめる。ここでは体験の核心だけを確かめる。
 // 確かめた場面のスクリーンショット（ゲラ）を SHOT_DIR に mw-*.png で残す（dtp の校正で使う）。
 const path = require('path');
-const { record, SHOT_DIR, startWebServer, openWebPageWithSample, openStagePage, setDocument, waitRendered, isWebKit } = require('../helpers.cjs');
+const { record, SHOT_DIR, startWebServer, openWebPageWithSample, openStagePage, setDocument, waitRendered, isWebKit, setMode } = require('../helpers.cjs');
 
 const MODE = 'museum-walk';
 
@@ -47,10 +47,10 @@ async function waitMuseumSettled(page, timeout = 15000) {
 async function settle(page, maxMs = 15000) {
   let last = (await info(page)).z;
   let still = 0;
-  for (let t = 0; t < maxMs && still < 3; t += 250) {
+  for (let t = 0; t < maxMs && still < 4; t += 250) {
     await page.waitForTimeout(250);
     const z = (await info(page)).z;
-    still = Math.abs(z - last) < 0.5 ? still + 1 : 0;
+    still = Math.abs(z - last) < 0.2 ? still + 1 : 0;
     last = z;
   }
   return last;

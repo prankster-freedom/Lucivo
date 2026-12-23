@@ -492,6 +492,9 @@ async function testUrlLoading(browser) {
     await mockWebSamples(p51);
     await p51.goto(server.url);
     await p51.waitForFunction(() => document.querySelectorAll('.empty-guide-sample-card').length === 9, null, { timeout: 10000 });
+    await p51.evaluate(() => {
+      document.querySelectorAll('.empty-guide-sample-thumb img').forEach(img => img.scrollIntoView({ block: 'center' }));
+    });
     await p51.waitForFunction(
       () => Array.from(document.querySelectorAll('.empty-guide-sample-thumb img')).every(img => img.complete && img.naturalWidth > 0),
       null,
@@ -542,6 +545,9 @@ async function testUrlLoading(browser) {
     await ctx51Mobile.close();
 
     const p51Dist = await openApp(browser, { viewport: { width: 1280, height: 900 }, locale: 'ja-JP' });
+    await p51Dist.evaluate(() => {
+      document.querySelectorAll('.empty-guide-sample-thumb img').forEach(img => img.scrollIntoView({ block: 'center' }));
+    });
     await p51Dist.waitForFunction(
       () => Array.from(document.querySelectorAll('.empty-guide-sample-thumb img')).every(img => img.complete && img.naturalWidth > 0),
       null,
