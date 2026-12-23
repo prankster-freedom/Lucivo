@@ -2,6 +2,10 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.12.0 (2026-12-23)
+
+- feat(pdf2md): You can now specify which pages to convert in PDF to Markdown conversion on both the Web Edition and VS Code Extension. After selecting or dropping a PDF, enter a single page, range (`1-3`), or comma-separated selection (`1, 3-5`) in the prompt—or leave it empty to convert all pages—while preserving original page numbers
+
 ## 1.11.0 (2026-12-23)
 
 - feat(diagram): Added support for rendering PlantUML package diagrams with manual layout adjustment (dragging elements and notes, editing edge waypoints, and saving layouts), along with a new sample document
