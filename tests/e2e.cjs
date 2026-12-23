@@ -118,7 +118,7 @@ const SUITES = [
   ...GATE_SUITES,
   { name: 'testFolder', tcPrefix: ['TC-FILEIO-019', 'TC-FILEIO-040', 'TC-FILEIO-041', 'TC-FILEIO-042', 'TC-FILEIO-043', 'TC-FILEIO-045', 'TC-FILEIO-047'], fn: testFolder },
   // 16 モード × 全図のスクリーンショット（TC-MERMAID-012）を撮るため、並列実行では CI で約 310 秒以上かかる。CI の揺らぎを見込んで既定より長くする
-  { name: 'testDiagramRendering', tcPrefix: ['TC-MERMAID-010', 'TC-MERMAID-011', 'TC-MERMAID-012', 'TC-MERMAID-013', 'TC-MERMAID-014', 'TC-MERMAID-020', 'TC-MERMAID-021', 'TC-MERMAID-022', 'TC-MERMAID-032', 'TC-MERMAID-033', 'TC-MERMAID-040', 'TC-MERMAID-041', 'TC-MERMAID-042', 'TC-WORKSPACE-010', 'TC-WORKSPACE-011', 'TC-WORKSPACE-012'], fn: testDiagramRendering, timeoutMs: 900000 },
+  { name: 'testDiagramRendering', tcPrefix: ['TC-MERMAID-010', 'TC-MERMAID-011', 'TC-MERMAID-012', 'TC-MERMAID-013', 'TC-MERMAID-014', 'TC-MERMAID-020', 'TC-MERMAID-021', 'TC-MERMAID-022', 'TC-MERMAID-032', 'TC-MERMAID-033', 'TC-MERMAID-040', 'TC-MERMAID-041', 'TC-MERMAID-042', 'TC-WORKSPACE-010', 'TC-WORKSPACE-011', 'TC-WORKSPACE-012'], fn: testDiagramRendering, timeoutMs: 1200000 },
   { name: 'testMarkdownTypography', tcPrefix: ['TC-MARKDOWN-010', 'TC-MARKDOWN-011', 'TC-MARKDOWN-012', 'TC-MARKDOWN-013', 'TC-MARKDOWN-014', 'TC-MARKDOWN-015', 'TC-MARKDOWN-016', 'TC-MARKDOWN-017', 'TC-MARKDOWN-018', 'TC-MARKDOWN-019', 'TC-MARKDOWN-020', 'TC-MARKDOWN-022', 'TC-MARKDOWN-023'], fn: testMarkdownTypography, timeoutMs: 150000 },
   { name: 'testLocalImages', tcPrefix: ['TC-MARKDOWN-030', 'TC-MARKDOWN-031', 'TC-MARKDOWN-032'], fn: testLocalImages },
   { name: 'testTree', tcPrefix: ['TC-MARKDOWN-024', 'TC-MARKDOWN-025', 'TC-MARKDOWN-026'], fn: testTree },

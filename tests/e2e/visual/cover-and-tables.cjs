@@ -114,7 +114,14 @@ async function testCoverAndTables(browser) {
   });
   // 目次の 3 番目を押すと 3 章の先頭までスクロールする
   await page.click('#visual-stage-container .vs-cover-agenda-item[data-stage-target="03"]');
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => {
+    const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="03"]');
+    const scroller = document.getElementById('preview-scroll');
+    if (!slab || !scroller) return false;
+    const offset = Math.round(slab.getBoundingClientRect().top - scroller.getBoundingClientRect().top);
+    const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+    return scroller.scrollTop > 0 && (Math.abs(offset) <= 40 || atBottom);
+  }, null, { timeout: 10000 }).catch(() => {});
   const jump = await page.evaluate(() => {
     const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="03"]');
     const scroller = document.getElementById('preview-scroll');
