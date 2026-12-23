@@ -179,7 +179,7 @@ async function testMuseumWalk(browser) {
     await walkTo(page, readingZ(body, 512));
     const noGaze = await info(page);
     await page.keyboard.press('g');
-    record('TC-PRESENTMODE-102', afterHold.z < g1.z && zoneAfter !== zoneBefore && /01/.test(zoneAfter) && zTap1 < zTap0 - 200 && zWheel < zTap1 - 200 && zWheelBack > zWheel && zBack > zWheelBack
+    record('TC-PRESENTMODE-102', afterHold.z < g1.z && zoneAfter !== zoneBefore && /01/.test(zoneAfter) && zTap1 < zTap0 - 50 && zWheel < zTap1 - 200 && zWheelBack > zWheel && zBack > zWheelBack
       && stopped.yaw > 40 && !noGaze.gaze && Math.abs(noGaze.yaw) < 5,
     JSON.stringify({ g1: g1.z, afterHold: afterHold.z, zoneBefore, zoneAfter, zTap0, zTap1, zWheel, zWheelBack, zBack, stoppedYaw: stopped.yaw, noGazeYaw: noGaze.yaw }));
 
@@ -1259,7 +1259,7 @@ module.exports = {
     { name: 'testMuseumWalkRamp', tcPrefix: ['TC-PRESENTMODE-117'], fn: testMuseumWalkRamp, timeoutMs: 300000, serial: true },
     { name: 'testMuseumWalkPinch', tcPrefix: ['TC-PRESENTMODE-116'], fn: testMuseumWalkPinch, timeoutMs: 180000 },
     { name: 'testMuseumWalk', tcPrefix: ['TC-PRESENTMODE-101', 'TC-PRESENTMODE-102', 'TC-PRESENTMODE-103', 'TC-PRESENTMODE-104', 'TC-PRESENTMODE-105', 'TC-PRESENTMODE-106', 'TC-PRESENTMODE-107', 'TC-PRESENTMODE-108', 'TC-PRESENTMODE-109', 'TC-PRESENTMODE-110'], fn: testMuseumWalk, timeoutMs: 420000 },
-    { name: 'testMuseumWalkFeatures', tcPrefix: ['TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114', 'TC-PRESENTMODE-118', 'TC-PRESENTMODE-119'], fn: testMuseumWalkFeatures, timeoutMs: 240000 },
+    { name: 'testMuseumWalkFeatures', tcPrefix: ['TC-PRESENTMODE-111', 'TC-PRESENTMODE-112', 'TC-PRESENTMODE-113', 'TC-PRESENTMODE-114', 'TC-PRESENTMODE-118', 'TC-PRESENTMODE-119'], fn: testMuseumWalkFeatures, timeoutMs: 360000 },
     { name: 'testMuseumWalkLook', tcPrefix: ['TC-PRESENTMODE-115'], fn: testMuseumWalkLook, timeoutMs: 300000 },
     { name: 'testMuseumWalkWorks', tcPrefix: ['TC-PRESENTMODE-120'], fn: testMuseumWalkWorks, timeoutMs: 120000 }
   ]

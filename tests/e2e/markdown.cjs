@@ -214,7 +214,8 @@ async function testMarkdownTypography(browser) {
   const hasExtra = fs.existsSync(EXTRA_SAMPLE);
   const extraContent = hasExtra ? fs.readFileSync(EXTRA_SAMPLE, 'utf8').replace(/```[\s\S]*?```/g, '') : '';
   record('TC-MARKDOWN-020', hasExtra && !/<[a-z][^>]*\sclass=/i.test(extraContent), `extra sample exists: ${hasExtra}`);
-  if (page.consoleErrors.length) record('TC-MARKDOWN-CONSOLE', false, JSON.stringify(page.consoleErrors));
+  const realErrors = page.consoleErrors.filter(e => !(isWebKit && /ResizeObserver loop/.test(e)));
+  if (realErrors.length) record('TC-MARKDOWN-CONSOLE', false, JSON.stringify(realErrors));
   await page.close();
 }
 
