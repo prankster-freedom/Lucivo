@@ -238,12 +238,14 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.11.0 (2026-12-23)
+
+- feat(diagram): Added support for rendering PlantUML package diagrams with manual layout adjustment (dragging elements and notes, editing edge waypoints, and saving layouts), along with a new sample document
+- feat(diagram): Improved automatic layout quality across manually adjustable diagrams (4 Mermaid diagram types, Structurizr C4, and PlantUML package diagrams) to reduce overlaps, crossings, and awkward wrapping
+- feat(ui): Redesigned color tone swatches with labeled color chips, added 10 new color tones (38 total), and reordered tones and design styles by usage
+- feat(ui): Updated the default view to Visual Mode, vertical scroll layout, and the "Minimalism" style, and synced Stage Presentation and Museum Walk startup appearance (Light / Dark) with the current preview
+- fix(ui): Fixed an issue where the cover page was hidden during Stage Presentation in "Minimalism" and where switching from vertical scroll to slide layout skipped re-pagination
+
 ### 1.10.1 (2026-12-18)
 
 - ci: Builds and tests now always use the latest Node.js 26.x (26.15.1 or later), which fixes the vulnerability CVE-2026-143945
-
-### 1.10.0 (2026-12-18)
-
-- feat(visual): Redesigned the "Bento Grid" Visual Mode style with an asymmetric 12-column bento layout anchored by a prominent hero card in the top-left, unifying the cover, headings, steps, and glossary into cohesive cells
-- feat(visual): Redesigned the "Minimalism" Visual Mode style with a left-hanging index column, generous open whitespace, IBM Plex Sans JP headings and numerals (Web Edition), and a restrained single accent color
-- feat(visual): Applied each design style's optimal default appearance (Dark for Glassmorphism, Cyberpunk, and Neon Horizon; Light for all others) automatically when switching styles

@@ -2,6 +2,14 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.11.0 (2026-12-23)
+
+- feat(diagram): Added support for rendering PlantUML package diagrams with manual layout adjustment (dragging elements and notes, editing edge waypoints, and saving layouts), along with a new sample document
+- feat(diagram): Improved automatic layout quality across manually adjustable diagrams (4 Mermaid diagram types, Structurizr C4, and PlantUML package diagrams) to reduce overlaps, crossings, and awkward wrapping
+- feat(ui): Redesigned color tone swatches with labeled color chips, added 10 new color tones (38 total), and reordered tones and design styles by usage
+- feat(ui): Updated the default view to Visual Mode, vertical scroll layout, and the "Minimalism" style, and synced Stage Presentation and Museum Walk startup appearance (Light / Dark) with the current preview
+- fix(ui): Fixed an issue where the cover page was hidden during Stage Presentation in "Minimalism" and where switching from vertical scroll to slide layout skipped re-pagination
+
 ## 1.10.1 (2026-12-18)
 
 - ci: Builds and tests now always use the latest Node.js 26.x (26.15.1 or later), which fixes the vulnerability CVE-2026-143945
