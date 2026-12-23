@@ -101,7 +101,7 @@ The Web Edition loads these samples directly from GitHub, while the Standalone E
 | :-------------------------------------------------------------------- | :---------- |
 | [visual-sample.en.md](public/samples/visual-sample.en.md)             | Visual Mode cover page, editorial templates, tables, Luminous Flow effects, and Stage Presentation |
 | [notation_sample.en.md](public/samples/notation_sample.en.md)         | Comprehensive Markdown & Mermaid reference (all diagram types, math, callouts, footnotes, emoji, etc.) |
-| [notation_sample_extra1.en.md](public/samples/notation_sample_extra1.en.md) | Extended syntax (CommonMark & GFM), images, cross-document links, directory trees, and supplementary math plots |
+| [notation_sample_extra1.en.md](public/samples/notation_sample_extra1.en.md) | Extended syntax (CommonMark & GFM), images, cross-document links, directory trees, supplementary math plots, and Git command graphs (`git-graph`) |
 | [sample-Structurizr.en.md](public/samples/sample-Structurizr.en.md)   | C4 model diagrams in Structurizr DSL (multi-view switching, hierarchical zoom-in, official tutorial & unsupported-syntax safe-skip examples; Web Edition only) |
 | [color-museum-sample.en.md](public/samples/color-museum-sample.en.md) | Color Museum (a gallery of the moments color moves us: posters, windows, landscapes, color fields, and diagrams; made for Dark Museum Walk) |
 
@@ -119,11 +119,31 @@ The Web Edition loads these samples directly from GitHub, while the Standalone E
 
 - **Standard Markdown & GFM**: Supports headings, tables, lists, code blocks, and blockquotes alongside task lists, **GFM footnotes (`[^1]`)**, and **emoji shortcodes (`:rocket:`, etc.)**.
 - **Rich Mermaid Diagrams**: High-precision rendering for flowcharts, sequence diagrams, state diagrams, class diagrams, Gantt charts, mindmaps, timelines, pie charts, user journeys, quadrant charts, and more inside ```` ```mermaid ```` blocks.
+- **Git Command Graph & Step Animation (`git-graph`)**: Adding `git-graph` to a shell code block (e.g. ```` ```sh git-graph ````) renders commit DAGs, movable branch pointers, and `HEAD` transitions with step-by-step playback animation (blank lines split phases into multi-panel static storyboards for A4 layouts and print; see [notation-extra-17-git-graph.en.md](public/samples/notation-extra-17-git-graph.en.md)).
 - **C4 Model Diagrams in Structurizr DSL (Web Edition)**: Parses and renders [Structurizr DSL](https://docs.structurizr.com/) (```` ```structurizr ```` / ```` ```structurizr-dsl ````)—the "models as code" notation created by C4 model author Simon Brown—entirely in the browser. Supports switching between System Landscape, System Context, Container, and Component views (Code diagrams are out of scope) from a single Workspace, automatic Implied relationships aggregation, hierarchical zoom-in with breadcrumb navigation, `[` / `]` view switching in Stage Show, and printing all views together (unsupported constructs such as `deploymentEnvironment`, `dynamic`, `filtered`, and external `theme` are safely skipped and listed in a warning badge).
 - **TeX Math Equations**: Renders inline `$…$` and block `$$…$$` math via KaTeX, including equations embedded inside flowchart and sequence diagram labels.
 - **Supplementary Math Plots**: Automatically plots explicit single-variable functions ($y = f(x)$) in body text as crisp PNG raster graphs displayed alongside the equation. Supports overlaying multiple curves and explicit domain bounds.
 - **GitHub-Flavored Callouts**: Blockquotes starting with `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, or `[!CAUTION]` render as color-coded alert boxes with dedicated icons.
 - **YAML Front Matter**: Metadata enclosed in `---` at the top of a document (`title`, `description`, `tags`, `author`, `date`, etc.) is woven seamlessly into Visual Mode's cover title and spec badges.
+
+#### Supported `git-graph` Commands (Commit DAG, Branch Pointers & HEAD)
+
+| Command | Status | Graph Behavior & Limitations |
+| :--- | :--- | :--- |
+| `git commit` | Supported | Creates a new commit on the current `HEAD` and advances the pointer (`--amend` is not supported and treated as a normal commit) |
+| `git branch` | Partial | Supports creating branches and deleting with `-d` / `-D` / `--delete` (`-m` / `-M` rename and `-f` force-move are unsupported) |
+| `git switch` | Supported | Supports switching branches, `-c` / `-C` / `--create`, `-d` / `--detach` (detached HEAD), and `HEAD~N` / `HEAD^` |
+| `git checkout` | Supported | Supports switching branches/commits (including detached HEAD), `-b` / `-B`, and `HEAD~N` / `HEAD^` |
+| `git merge` | Partial | Supports fast-forward and 3-way merges, `--ff` / `--no-ff` / `--ff-only` (including rejection feedback); `--squash` etc. are unsupported |
+| `git rebase` | Partial | Replays commits onto `<branch>` and keeps originals as orphans (`-i` / `--interactive` and `--onto` are unsupported) |
+| `git reset` | Supported | Moves the current pointer to `HEAD` / `HEAD~N` / `HEAD^` / branch / commit ID (`--soft` / `--mixed` / `--hard` behave identically on the graph) |
+| `git cherry-pick` | Partial | Copies the first specified commit (`<id>*`) onto `HEAD` with a dashed link from the source (multiple commits / ranges are unsupported) |
+| `git tag` | Partial | Supports `git tag <name> [commit-id]` and `-a` / `-f` / `-m` (`-d` deletion is unsupported) |
+| `git init` | Auxiliary | Skipped as a step; `-b` / `--initial-branch` sets the initial main branch name |
+| `git revert` | Unsupported | Creating a revert commit is not supported (skipped with a warning) |
+| `git fetch` / `pull` / `push` | Unsupported | Remote-tracking branch updates are not supported (skipped with a warning) |
+| `git add` / `status` / `log` / `diff` / `show` | Out of scope (skipped) | Silently skipped as auxiliary commands that do not alter the DAG or pointers |
+| `git restore` / `stash` | Out of scope (unsupported) | Working-tree / staging operations are outside DAG visualization (currently skipped with a warning) |
 
 ### Diagram Controls & Zoom
 
