@@ -43,18 +43,18 @@ Lucivo is a standalone browser-based viewer for Markdown documents, Mermaid diag
 - **Speed for Reading, Polish for Presenting in One Tool**: Switch between **Fast Mode** for everyday specification review and **Visual Mode** for live audiences with a single click—using the exact same document.
 - **Multi-View C4 Model Diagrams via Structurizr DSL (Web Edition)**: Supports Structurizr DSL—designed by C4 model creator Simon Brown for expressing software architecture as "models as code." Switch between System Landscape, System Context, Container, and Component views from a single Workspace, zoom in to child views, and step through views during Stage Show.
 - **Zero-Rebuild Stage Presentations**: No proprietary syntax required. Deliver full-screen, one-chapter-per-scene presentations (with auto-advance, bird's-eye overview, and an optical pointer) directly from standard Markdown and Mermaid.
-- **Two Distribution Formats—Web & Standalone (Offline)**: Choose between the full-featured Web Edition and a zero-network Standalone Edition (ZIP) that runs safely offline directly via `file://`.
+- **Three Distribution Formats—Web, Standalone (ZIP), & VS Code Extension**: Choose between the full-featured Web Edition, a zero-network Standalone Edition (ZIP) that runs safely offline directly via `file://`, and a VS Code Extension for side-by-side previewing while you edit.
 
 ## Getting Started
 
 Choose the edition that best fits your workflow:
 
-| Edition                              | Best For                                | Link                                                                                               |
-| :----------------------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| Official Release (Web Edition)       | Instant use with zero installation      | [prankster-freedom.github.io/Lucivo/en](https://prankster-freedom.github.io/Lucivo/en/)            |
-| Official Release (Downloadable)      | Safe, completely offline environments   | [Latest GitHub Release](https://github.com/prankster-freedom/Lucivo/releases/latest)               |
+| Edition                         | Best For                              | Link |
+| :------------------------------ | :------------------------------------ | :--- |
+| Official Release (Web Edition)  | Instant use with zero installation    | [prankster-freedom.github.io/Lucivo/en](https://prankster-freedom.github.io/Lucivo/en/) |
+| Official Release (Downloadable) | Safe, completely offline environments | [Latest GitHub Release](https://github.com/prankster-freedom/Lucivo/releases/latest) |
 | Official Release (VS Code Extension) | Preview Markdown directly inside VS Code | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=miyabitones.lucivo) |
-| Preview Edition (Web Edition)        | Trying upcoming pre-release features    | [prankster-freedom.github.io/Lucivo/preview](https://prankster-freedom.github.io/Lucivo/preview/)  |
+| Preview Edition (Web Edition)   | Trying upcoming pre-release features  | [prankster-freedom.github.io/Lucivo/preview](https://prankster-freedom.github.io/Lucivo/preview/) |
 
 - **Web Edition**: Open the official Web Edition link directly in your browser—no installation needed.
 - **Standalone Edition (ZIP)**: Download `Lucivo-v<version>.zip` from the latest GitHub Release, extract it, and open `index.html` in your browser.
@@ -68,13 +68,14 @@ Choose the edition that best fits your workflow:
 
 ### Feature Comparison by Edition
 
-| Feature                                                           | Web Edition | Standalone Edition (ZIP)       |
-| :---------------------------------------------------------------- | :---------: | :----------------------------: |
-| Fast Mode & Visual Mode                                           | Yes         | Yes                            |
-| Style-specific heading typefaces (Rounded Gothic / Mincho)        | Yes         | — (Uses shared fallback fonts) |
-| C4 model diagram rendering (Structurizr DSL)                      | Yes         | — (Code block + notice)        |
-| Stage Presentation (Full-screen, Auto-advance, Overview, Pointer) | Yes         | Yes                            |
-| Museum Walk                                                       | Yes         | —                              |
+| Feature                                                | Web Edition | Standalone Edition (ZIP) | VS Code Extension |
+| :----------------------------------------------------- | :---------: | :----------------------: | :---------------: |
+| Fast Mode & Visual Mode                                | Yes         | Yes                      | Yes               |
+| Style-specific heading typefaces (Rounded Gothic / Mincho) | Yes     | — (Uses shared fallback fonts) | — (Uses shared fallback fonts) |
+| C4 model diagram rendering (Structurizr DSL)           | Yes         | — (Code block + notice)  | — (Code block + notice) |
+| PDF to Markdown conversion (with page range selection) | Yes (Instant preview & ZIP) | —        | Yes (Local folder & auto-preview) |
+| Stage Presentation (Full-screen, Auto-advance, Overview, Pointer) | Yes | Yes                   | Yes               |
+| Museum Walk                                            | Yes         | —                        | —                 |
 
 ### How to Use
 
