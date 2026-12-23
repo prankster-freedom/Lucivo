@@ -220,37 +220,113 @@ function decodeDrawOpsPath(
 }
 
 function clusterVectorPaths(paths: VectorPathSpec[]): RawVisualRegion[] {
-  const clusters: Array<{ bbox: BBox; paths: VectorPathSpec[] }> = [];
-  for (const spec of paths) {
-    let mergedIntoExisting = false;
-    for (const cluster of clusters) {
-      if (bboxesOverlap(cluster.bbox, spec.bbox, 24)) {
-        cluster.paths.push(spec);
-        cluster.bbox = mergeBBoxes(cluster.bbox, spec.bbox);
-        mergedIntoExisting = true;
-        break;
-      }
+  const n = paths.length;
+  if (n === 0) return [];
+  if (n === 1) {
+    return [{ kind: 'vector', bbox: [...paths[0].bbox], vectorPaths: [paths[0]] }];
+  }
+
+  // Union-Find で近接パスを高速統合（X 座標ソート＋早期打ち切りで O(N^2) 最悪ケースを抑制）
+  const parent = new Int32Array(n);
+  for (let i = 0; i < n; i += 1) parent[i] = i;
+  const find = (x: number): number => {
+    let r = x;
+    while (parent[r] !== r) r = parent[r];
+    let cur = x;
+    while (parent[cur] !== r) {
+      const next = parent[cur];
+      parent[cur] = r;
+      cur = next;
     }
-    if (!mergedIntoExisting) {
-      clusters.push({ bbox: [...spec.bbox], paths: [spec] });
+    return r;
+  };
+  const unite = (a: number, b: number): void => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+
+  const order = Array.from({ length: n }, (_, i) => i);
+  order.sort((a, b) => paths[a].bbox[0] - paths[b].bbox[0]);
+  const pass1Margin = 24;
+  for (let oi = 0; oi < n; oi += 1) {
+    const idxA = order[oi];
+    const boxA = paths[idxA].bbox;
+    const limitX = boxA[2] + pass1Margin;
+    for (let oj = oi + 1; oj < n; oj += 1) {
+      const idxB = order[oj];
+      const boxB = paths[idxB].bbox;
+      if (boxB[0] > limitX) break;
+      if (bboxesOverlap(boxA, boxB, pass1Margin)) {
+        unite(idxA, idxB);
+      }
     }
   }
 
-  // 2パス目で近接クラスタ同士を再統合
-  let changed = true;
+  const clusterMap = new Map<number, { bbox: BBox; paths: VectorPathSpec[] }>();
+  for (let i = 0; i < n; i += 1) {
+    const root = find(i);
+    const spec = paths[i];
+    const existing = clusterMap.get(root);
+    if (existing) {
+      existing.paths.push(spec);
+      existing.bbox = mergeBBoxes(existing.bbox, spec.bbox);
+    } else {
+      clusterMap.set(root, { bbox: [...spec.bbox], paths: [spec] });
+    }
+  }
+
+  let clusters = Array.from(clusterMap.values());
+
+  // 2パス目で近接クラスタ同士を再統合（X ソートスイープ）
+  const pass2Margin = 20;
+  let changed = clusters.length > 1;
   while (changed) {
     changed = false;
-    for (let i = 0; i < clusters.length; i += 1) {
-      for (let j = i + 1; j < clusters.length; j += 1) {
-        if (bboxesOverlap(clusters[i].bbox, clusters[j].bbox, 20)) {
-          clusters[i].bbox = mergeBBoxes(clusters[i].bbox, clusters[j].bbox);
-          clusters[i].paths.push(...clusters[j].paths);
-          clusters.splice(j, 1);
-          changed = true;
-          break;
+    clusters.sort((a, b) => a.bbox[0] - b.bbox[0]);
+    const cCount = clusters.length;
+    const cParent = new Int32Array(cCount);
+    for (let i = 0; i < cCount; i += 1) cParent[i] = i;
+    const cFind = (x: number): number => {
+      let r = x;
+      while (cParent[r] !== r) r = cParent[r];
+      let cur = x;
+      while (cParent[cur] !== r) {
+        const next = cParent[cur];
+        cParent[cur] = r;
+        cur = next;
+      }
+      return r;
+    };
+    for (let i = 0; i < cCount; i += 1) {
+      const boxA = clusters[i].bbox;
+      const limitX = boxA[2] + pass2Margin;
+      for (let j = i + 1; j < cCount; j += 1) {
+        if (clusters[j].bbox[0] > limitX) break;
+        if (bboxesOverlap(boxA, clusters[j].bbox, pass2Margin)) {
+          const ri = cFind(i);
+          const rj = cFind(j);
+          if (ri !== rj) {
+            cParent[rj] = ri;
+            changed = true;
+          }
         }
       }
-      if (changed) break;
+    }
+    if (changed) {
+      const merged = new Map<number, { bbox: BBox; paths: VectorPathSpec[] }>();
+      for (let i = 0; i < cCount; i += 1) {
+        const root = cFind(i);
+        const existing = merged.get(root);
+        if (existing) {
+          existing.bbox = mergeBBoxes(existing.bbox, clusters[i].bbox);
+          existing.paths.push(...clusters[i].paths);
+        } else {
+          merged.set(root, clusters[i]);
+        }
+      }
+      clusters = Array.from(merged.values());
+      if (clusters.length <= 1) break;
     }
   }
 
@@ -259,6 +335,13 @@ function clusterVectorPaths(paths: VectorPathSpec[]): RawVisualRegion[] {
     bbox: c.bbox,
     vectorPaths: c.paths,
   }));
+}
+
+function canUseBrowserCanvas2D(): boolean {
+  return (
+    typeof OffscreenCanvas !== 'undefined' ||
+    (typeof document !== 'undefined' && typeof document.createElement === 'function')
+  );
 }
 
 function createBrowserCanvas2D(width: number, height: number): { canvas: any; ctx: any } | null {
@@ -280,6 +363,7 @@ function createBrowserCanvas2D(width: number, height: number): { canvas: any; ct
 class PdfJsDocumentSession implements IPdfDocumentSession {
   private readonly doc: any;
   private readonly forceSoftwareRasterizer: boolean;
+  private readonly pageCache = new Map<number, any>();
 
   constructor(doc: any, forceSoftwareRasterizer: boolean) {
     this.doc = doc;
@@ -290,8 +374,17 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
     return this.doc.numPages || 0;
   }
 
+  private async getPageProxy(pageNumber: number): Promise<any> {
+    let page = this.pageCache.get(pageNumber);
+    if (!page) {
+      page = await this.doc.getPage(pageNumber);
+      this.pageCache.set(pageNumber, page);
+    }
+    return page;
+  }
+
   async parsePage(pageNumber: number): Promise<RawPageData> {
-    const page = await this.doc.getPage(pageNumber);
+    const page = await this.getPageProxy(pageNumber);
     const viewport = page.getViewport({ scale: 1.0 });
     const pageW = viewport.width || 595;
     const pageH = viewport.height || 842;
@@ -506,13 +599,16 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
         const maxY = Math.max(p0[1], p1[1], p2[1], p3[1]);
         const bbox = normalizeBBox([minX, minY, maxX, maxY], pageW, pageH);
 
-        let imgObj: any = null;
-        if (fn === OPS.paintInlineImageXObject) {
-          imgObj = args[0];
-        } else if (typeof args[0] === 'string') {
-          imgObj = getLoadedPdfObject(page, args[0]);
+        let rasterImage: RgbaBitmap | undefined;
+        if (this.forceSoftwareRasterizer || !canUseBrowserCanvas2D()) {
+          let imgObj: any = null;
+          if (fn === OPS.paintInlineImageXObject) {
+            imgObj = args[0];
+          } else if (typeof args[0] === 'string') {
+            imgObj = getLoadedPdfObject(page, args[0]);
+          }
+          rasterImage = convertPdfJsImageToRgba(imgObj);
         }
-        const rasterImage = convertPdfJsImageToRgba(imgObj);
         rasterRegions.push({
           kind: 'raster',
           bbox,
@@ -569,7 +665,7 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
     dpi: number,
     rawPage?: RawPageData
   ): Promise<RgbaBitmap> {
-    const page = await this.doc.getPage(pageNumber);
+    const page = await this.getPageProxy(pageNumber);
     const baseViewport = page.getViewport({ scale: 1.0 });
     const pageW = baseViewport.width || 595;
     const pageH = baseViewport.height || 842;
@@ -607,7 +703,7 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
           return {
             width: imgData.width,
             height: imgData.height,
-            data: new Uint8ClampedArray(imgData.data),
+            data: imgData.data,
           };
         } catch {
           // OffscreenCanvas 2D 描画に制約がある環境ではソフトウェアラスタライザへ安全にフォールバックする
@@ -619,11 +715,118 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
     return rasterizeRegionInSoftware(bbox, dpi, fallbackRaw);
   }
 
+  async renderRegions(
+    pageNumber: number,
+    bboxes: BBox[],
+    dpi: number,
+    rawPage?: RawPageData
+  ): Promise<RgbaBitmap[]> {
+    if (bboxes.length === 0) return [];
+    if (bboxes.length === 1 || this.forceSoftwareRasterizer || !canUseBrowserCanvas2D()) {
+      const results: RgbaBitmap[] = [];
+      for (const bbox of bboxes) {
+        results.push(await this.renderRegion(pageNumber, bbox, dpi, rawPage));
+      }
+      return results;
+    }
+
+    const page = await this.getPageProxy(pageNumber);
+    const baseViewport = page.getViewport({ scale: 1.0 });
+    const pageW = baseViewport.width || 595;
+    const pageH = baseViewport.height || 842;
+
+    const padPt = 6;
+    const requestedScale = Math.max(1, dpi / 72);
+    const maxDim = 4096;
+
+    // 各ブロックのパディング込み矩形と和集合を計算
+    let uMinX = Infinity;
+    let uMinY = Infinity;
+    let uMaxX = -Infinity;
+    let uMaxY = -Infinity;
+    const rects = bboxes.map(bbox => {
+      const ox = Math.max(0, bbox[0] - padPt);
+      const oy = Math.max(0, bbox[1] - padPt);
+      const pw = Math.max(4, Math.min(pageW - ox, bbox[2] - bbox[0] + padPt * 2));
+      const ph = Math.max(4, Math.min(pageH - oy, bbox[3] - bbox[1] + padPt * 2));
+      if (ox < uMinX) uMinX = ox;
+      if (oy < uMinY) uMinY = oy;
+      if (ox + pw > uMaxX) uMaxX = ox + pw;
+      if (oy + ph > uMaxY) uMaxY = oy + ph;
+      return { ox, oy, pw, ph };
+    });
+
+    const unionW = Math.max(4, uMaxX - uMinX);
+    const unionH = Math.max(4, uMaxY - uMinY);
+    const unionPxW = Math.max(8, Math.round(unionW * requestedScale));
+    const unionPxH = Math.max(8, Math.round(unionH * requestedScale));
+
+    // 和集合が maxDim 以内に収まるなら 1 回の page.render() で全ブロックを切り出す
+    if (unionPxW <= maxDim && unionPxH <= maxDim) {
+      const surface = createBrowserCanvas2D(unionPxW, unionPxH);
+      if (surface) {
+        try {
+          const { canvas, ctx } = surface;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, unionPxW, unionPxH);
+          const clippedViewport = page.getViewport({
+            scale: requestedScale,
+            offsetX: -uMinX * requestedScale,
+            offsetY: -uMinY * requestedScale,
+          });
+          await page.render({
+            canvasContext: ctx,
+            canvas,
+            viewport: clippedViewport,
+          }).promise;
+
+          return rects.map(r => {
+            const sx = Math.max(0, Math.min(unionPxW - 1, Math.round((r.ox - uMinX) * requestedScale)));
+            const sy = Math.max(0, Math.min(unionPxH - 1, Math.round((r.oy - uMinY) * requestedScale)));
+            const sw = Math.max(8, Math.min(unionPxW - sx, Math.round(r.pw * requestedScale)));
+            const sh = Math.max(8, Math.min(unionPxH - sy, Math.round(r.ph * requestedScale)));
+            const imgData = ctx.getImageData(sx, sy, sw, sh);
+            return {
+              width: imgData.width,
+              height: imgData.height,
+              data: imgData.data,
+            };
+          });
+        } catch {
+          // 失敗時は個別描画にフォールバック
+        }
+      }
+    }
+
+    const fallbackResults: RgbaBitmap[] = [];
+    for (const bbox of bboxes) {
+      fallbackResults.push(await this.renderRegion(pageNumber, bbox, dpi, rawPage));
+    }
+    return fallbackResults;
+  }
+
   extractSvg(_pageNumber: number, bbox: BBox, rawPage: RawPageData): string | null {
     return extractVectorRegionSvg(bbox, rawPage);
   }
 
+  cleanupPage(pageNumber: number): void {
+    const page = this.pageCache.get(pageNumber);
+    if (page) {
+      this.pageCache.delete(pageNumber);
+      try {
+        if (typeof page.cleanup === 'function') {
+          page.cleanup();
+        }
+      } catch {
+        // 解放エラーは無視
+      }
+    }
+  }
+
   async close(): Promise<void> {
+    for (const pageNum of Array.from(this.pageCache.keys())) {
+      this.cleanupPage(pageNum);
+    }
     if (typeof this.doc.destroy === 'function') {
       await this.doc.destroy();
     }

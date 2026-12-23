@@ -151,17 +151,30 @@ async function buildExtension() {
     })
   ]);
   buildPdf2MdNodeAssets(outDir);
-  await esbuild.build({
-    entryPoints: [path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'vscode-webview-entry.ts')],
-    outfile: path.join(outDir, 'pdf2md', 'pdf2md-webview.js'),
-    bundle: true,
-    platform: 'browser',
-    format: 'iife',
-    target: ['es2022'],
-    minify: true,
-    charset: 'utf8',
-    legalComments: 'inline'
-  });
+  await Promise.all([
+    esbuild.build({
+      entryPoints: [path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'vscode-webview-entry.ts')],
+      outfile: path.join(outDir, 'pdf2md', 'pdf2md-webview.js'),
+      bundle: true,
+      platform: 'browser',
+      format: 'iife',
+      target: ['es2022'],
+      minify: true,
+      charset: 'utf8',
+      legalComments: 'inline'
+    }),
+    esbuild.build({
+      entryPoints: [path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'encoder-worker.ts')],
+      outfile: path.join(outDir, 'pdf2md', 'pdf2md-encoder-worker.js'),
+      bundle: true,
+      platform: 'browser',
+      format: 'iife',
+      target: ['es2022'],
+      minify: true,
+      charset: 'utf8',
+      legalComments: 'inline'
+    })
+  ]);
 }
 
 function stage(ver, opts) {

@@ -41,6 +41,14 @@ export class WasmImageEncoder implements IImageEncoder {
     return this.jxlInstancePromise;
   }
 
+  async warmup(format: RasterImageFormat): Promise<void> {
+    if (format === 'webp') {
+      await this.getWebpModule();
+    } else {
+      await this.getJxlModule();
+    }
+  }
+
   async encode(
     bitmap: RgbaBitmap,
     format: RasterImageFormat,
@@ -52,7 +60,8 @@ export class WasmImageEncoder implements IImageEncoder {
       const webpOpts = {
         ...webpDefaults,
         lossless: lossless ? 1 : 0,
-        quality: options.quality ?? (lossless ? 100 : 85),
+        quality: options.quality ?? (lossless ? 50 : 85),
+        method: options.method ?? (lossless ? 2 : 4),
         exact: lossless ? 1 : 0,
       };
       const result = mod.encode(bitmap.data, bitmap.width, bitmap.height, webpOpts);
@@ -65,7 +74,7 @@ export class WasmImageEncoder implements IImageEncoder {
     const mod = await this.getJxlModule();
     const jxlOpts = {
       ...jxlDefaults,
-      effort: 5,
+      effort: options.effort ?? 2,
       lossless,
       quality: lossless ? 100 : (options.quality ?? 85),
       lossyModular: false,

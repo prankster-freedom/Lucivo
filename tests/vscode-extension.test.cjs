@@ -265,6 +265,7 @@ const template = readTemplate();
     const runnerCsp = (runnerHtml.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
     assert.ok(runnerCsp.includes("default-src 'none'"), '変換専用 Webview の CSP は既定拒否');
     assert.ok(runnerCsp.includes(`script-src ${runnerCspSource} 'wasm-unsafe-eval'`), 'WASM 実行のみ許可');
+    assert.ok(runnerCsp.includes(`worker-src ${runnerCspSource} blob:`), '並列エンコード Worker を許可');
     assert.ok(!runnerCsp.includes("'unsafe-eval'"), 'unsafe-eval は許可しない');
 
     const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'lucivo-pdf2md-out-'));

@@ -63,7 +63,12 @@ export class Pdf2MdOrchestrator {
     throwIfAborted(options.signal);
     options.onProgress?.({ phase: 'opening', currentPage: 0, totalPages: 0 });
 
+    // PDF 読み込みと並行して WASM エンコーダを先読み・コンパイルする
+    void this.encoder.warmup?.(defaultImageFormat).catch(() => {});
+
     const session = await this.parser.open(pdfData);
+    const pendingEncodes: Array<Promise<void>> = [];
+    const inFlight = new Set<Promise<void>>();
     try {
       const totalDocPages = session.pageCount;
       const targetPages = resolveTargetPages(totalDocPages, options);
@@ -73,9 +78,24 @@ export class Pdf2MdOrchestrator {
       const targetTotal = targetPages.length;
 
       const resolvedPages: PageIr[] = [];
-      const assetFiles: VirtualFile[] = [];
+      const assetSlots: Array<VirtualFile | null> = [];
+      const maxInFlight = Math.max(1, (this.encoder.concurrency ?? 1) + 1);
+      let firstEncodeError: unknown = null;
+
+      const scheduleEncode = (task: () => Promise<void>): Promise<void> => {
+        const p = task().catch(err => {
+          if (firstEncodeError === null) firstEncodeError = err;
+        });
+        pendingEncodes.push(p);
+        inFlight.add(p);
+        void p.finally(() => {
+          inFlight.delete(p);
+        });
+        return p;
+      };
 
       for (let i = 0; i < targetPages.length; i += 1) {
+        if (firstEncodeError !== null) throw firstEncodeError;
         const pageNum = targetPages[i];
         throwIfAborted(options.signal);
         const progressIndex = i + 1;
@@ -100,6 +120,12 @@ export class Pdf2MdOrchestrator {
           totalPages: targetTotal,
         });
 
+        const rasterTargets: Array<{
+          block: (typeof pageIr.blocks)[number];
+          format: RasterImageFormat;
+          slotIndex: number;
+        }> = [];
+
         for (const block of pageIr.blocks) {
           if (block.evaluation.extraction_mode !== 'image') continue;
           throwIfAborted(options.signal);
@@ -117,7 +143,7 @@ export class Pdf2MdOrchestrator {
                 width: ptW,
                 height: ptH,
               };
-              assetFiles.push({
+              assetSlots.push({
                 path: cleanPath,
                 data: svgText,
                 mimeType: 'image/svg+xml',
@@ -126,36 +152,75 @@ export class Pdf2MdOrchestrator {
             }
           }
 
-          // ラスタ切り出し（JPEG XL または可逆 WebP）
           const rasterFormat: RasterImageFormat =
             block.evaluation.preferred_format === 'webp'
               ? 'webp'
               : block.evaluation.preferred_format === 'jxl'
                 ? 'jxl'
                 : defaultImageFormat;
-          const bitmap = await session.renderRegion(pageNum, block.bbox, renderDpi, rawPage);
-          throwIfAborted(options.signal);
-
-          const encoded = await this.encoder.encode(bitmap, rasterFormat, { lossless: true });
-          const relPath = `./assets/${block.id}.${rasterFormat}`;
-          const cleanPath = `assets/${block.id}.${rasterFormat}`;
-          block.asset = {
-            path: relPath,
-            format: rasterFormat,
-            width: bitmap.width,
-            height: bitmap.height,
-          };
-          assetFiles.push({
-            path: cleanPath,
-            data: encoded,
-            mimeType: rasterFormat === 'jxl' ? 'image/jxl' : 'image/webp',
-          });
+          const slotIndex = assetSlots.length;
+          assetSlots.push(null);
+          rasterTargets.push({ block, format: rasterFormat, slotIndex });
         }
 
+        if (rasterTargets.length > 0) {
+          const bboxes = rasterTargets.map(t => t.block.bbox);
+          const bitmaps =
+            rasterTargets.length > 1 && typeof session.renderRegions === 'function'
+              ? await session.renderRegions(pageNum, bboxes, renderDpi, rawPage)
+              : await (async () => {
+                  const list = [];
+                  for (const target of rasterTargets) {
+                    throwIfAborted(options.signal);
+                    list.push(await session.renderRegion(pageNum, target.block.bbox, renderDpi, rawPage));
+                  }
+                  return list;
+                })();
+          throwIfAborted(options.signal);
+
+          for (let k = 0; k < rasterTargets.length; k += 1) {
+            if (firstEncodeError !== null) throw firstEncodeError;
+            while (inFlight.size >= maxInFlight) {
+              await Promise.race(inFlight);
+              throwIfAborted(options.signal);
+              if (firstEncodeError !== null) throw firstEncodeError;
+            }
+
+            const { block, format: rasterFormat, slotIndex } = rasterTargets[k];
+            const bitmap = bitmaps[k];
+            const relPath = `./assets/${block.id}.${rasterFormat}`;
+            const cleanPath = `assets/${block.id}.${rasterFormat}`;
+            block.asset = {
+              path: relPath,
+              format: rasterFormat,
+              width: bitmap.width,
+              height: bitmap.height,
+            };
+
+            scheduleEncode(async () => {
+              throwIfAborted(options.signal);
+              const encoded = await this.encoder.encode(bitmap, rasterFormat, { lossless: true });
+              assetSlots[slotIndex] = {
+                path: cleanPath,
+                data: encoded,
+                mimeType: rasterFormat === 'jxl' ? 'image/jxl' : 'image/webp',
+              };
+            });
+          }
+        }
+
+        session.cleanupPage?.(pageNum);
         resolvedPages.push(pageIr);
       }
 
+      if (pendingEncodes.length > 0) {
+        await Promise.all(pendingEncodes);
+      }
+      if (firstEncodeError !== null) throw firstEncodeError;
       throwIfAborted(options.signal);
+
+      const assetFiles: VirtualFile[] = assetSlots.filter((f): f is VirtualFile => f !== null);
+
       options.onProgress?.({
         phase: 'building',
         currentPage: targetTotal,
@@ -197,6 +262,9 @@ export class Pdf2MdOrchestrator {
         files,
       };
     } finally {
+      if (pendingEncodes.length > 0) {
+        await Promise.allSettled(pendingEncodes);
+      }
       await session.close();
     }
   }

@@ -18,6 +18,7 @@ function buildPdf2MdRunnerCsp(cspSource) {
   return [
     "default-src 'none'",
     `script-src ${cspSource} 'wasm-unsafe-eval'`,
+    `worker-src ${cspSource} blob:`,
     `connect-src ${cspSource}`,
     `img-src ${cspSource} data: blob:`,
     "style-src 'unsafe-inline'"

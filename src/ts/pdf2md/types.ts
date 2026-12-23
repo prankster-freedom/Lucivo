@@ -118,7 +118,11 @@ export interface IPdfDocumentSession {
   readonly pageCount: number;
   parsePage(pageNumber: number): Promise<RawPageData>;
   renderRegion(pageNumber: number, bbox: BBox, dpi: number, rawPage?: RawPageData): Promise<RgbaBitmap>;
+  /** 同一ページ内の複数領域を 1 回の page.render() から切り出す一括レンダリング（未実装時は renderRegion を逐次呼び出し） */
+  renderRegions?(pageNumber: number, bboxes: BBox[], dpi: number, rawPage?: RawPageData): Promise<RgbaBitmap[]>;
   extractSvg(pageNumber: number, bbox: BBox, rawPage: RawPageData): string | null;
+  /** ページ処理完了後に内部キャッシュを解放する */
+  cleanupPage?(pageNumber: number): void;
   close(): Promise<void>;
 }
 
@@ -129,10 +133,20 @@ export interface IPdfParser {
 export interface EncodeOptions {
   lossless?: boolean;
   quality?: number;
+  /** JPEG XL エンコードの探索強度（1〜9、小さいほど高速） */
+  effort?: number;
+  /** WebP エンコードの圧縮メソッド（0〜6、小さいほど高速） */
+  method?: number;
 }
 
 export interface IImageEncoder {
+  /** 推奨並列エンコード数（未指定時は 1） */
+  readonly concurrency?: number;
+  /** WASM モジュール等を事前にロード・初期化する */
+  warmup?(format: RasterImageFormat): Promise<void>;
   encode(bitmap: RgbaBitmap, format: RasterImageFormat, options?: EncodeOptions): Promise<Uint8Array>;
+  /** 保持している Worker プール等のリソースを解放する */
+  dispose?(): void;
 }
 
 export interface ConvertProgress {

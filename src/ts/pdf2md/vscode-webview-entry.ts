@@ -4,6 +4,7 @@
 
 import { PdfJsAdapter } from './adapters/pdfjs-adapter';
 import { WasmImageEncoder, type WasmFileName } from './adapters/wasm-image-encoder';
+import { WorkerPoolImageEncoder } from './adapters/worker-pool-encoder';
 import { Pdf2MdOrchestrator } from './orchestrator';
 import type { ConvertProgress, RasterImageFormat } from './types';
 
@@ -30,11 +31,7 @@ function uint8ToBase64(bytes: Uint8Array): string {
   const parts: string[] = [];
   for (let i = 0; i < bytes.length; i += chunkSize) {
     const slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
-    let str = '';
-    for (let j = 0; j < slice.length; j += 1) {
-      str += String.fromCharCode(slice[j]);
-    }
-    parts.push(str);
+    parts.push(String.fromCharCode.apply(null, slice as unknown as number[]));
   }
   return btoa(parts.join(''));
 }
@@ -46,6 +43,7 @@ function setStatusText(text: string): void {
 
 const vscode = acquireVsCodeApi();
 let activeController: AbortController | null = null;
+let activeEncoder: WorkerPoolImageEncoder | null = null;
 
 window.addEventListener('message', async event => {
   const msg = event.data as ConvertRequestMessage | { type: 'cancel' } | null;
@@ -53,6 +51,8 @@ window.addEventListener('message', async event => {
 
   if (msg.type === 'cancel') {
     activeController?.abort();
+    activeEncoder?.dispose();
+    activeEncoder = null;
     return;
   }
 
@@ -60,6 +60,7 @@ window.addEventListener('message', async event => {
 
   const controller = new AbortController();
   activeController = controller;
+  let encoder: WorkerPoolImageEncoder | null = null;
 
   try {
     setStatusText(`Loading ${msg.sourceName}…`);
@@ -73,7 +74,7 @@ window.addEventListener('message', async event => {
       cMapUrl: msg.cMapUrl,
       standardFontDataUrl: msg.standardFontDataUrl,
     });
-    const encoder = new WasmImageEncoder(async (fileName: WasmFileName) => {
+    const fallbackEncoder = new WasmImageEncoder(async (fileName: WasmFileName) => {
       const targetUrl = new URL(fileName, msg.wasmBaseUrl).href;
       const res = await fetch(targetUrl);
       if (!res.ok) {
@@ -81,6 +82,12 @@ window.addEventListener('message', async event => {
       }
       return res.arrayBuffer();
     });
+    encoder = new WorkerPoolImageEncoder({
+      workerUrl: new URL('pdf2md-encoder-worker.js', msg.wasmBaseUrl).href,
+      wasmBaseUrl: msg.wasmBaseUrl,
+      fallbackEncoder,
+    });
+    activeEncoder = encoder;
 
     const orchestrator = new Pdf2MdOrchestrator({ parser, encoder });
     const result = await orchestrator.convert(pdfBytes, {
@@ -118,6 +125,10 @@ window.addEventListener('message', async event => {
       message: String(err?.message || err || 'Unknown PDF conversion error'),
     });
   } finally {
+    encoder?.dispose();
+    if (activeEncoder === encoder) {
+      activeEncoder = null;
+    }
     if (activeController === controller) {
       activeController = null;
     }

@@ -101,6 +101,7 @@ const LAZY_ENTRIES = [
         { entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'structurizr', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'structurizr.js') },
         { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'web-client.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md.js') },
         { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'web-worker.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md-worker.js') },
+        { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'encoder-worker.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md', 'pdf2md-encoder-worker.js') },
         { entry: path.join(ROOT_DIR, 'src', 'ts', 'jxl', 'web-decoder.ts'), outfile: path.join(OUT_DIR, 'js', 'jxl-decoder.js') }
       ]
     : []),
@@ -341,7 +342,10 @@ async function build() {
   const start = Date.now();
   console.log(`Building app (${channel}, ${isProd ? 'production' : 'development'})...`);
   if (isPackaged) copyPublicToStandalone();
-  else buildStyleFonts();
+  else {
+    buildStyleFonts();
+    buildPdf2MdWebAssets();
+  }
   cleanModeOutputs();
   // web は言語別のページと転送用のページ、standalone は計測のスニペットを除いた 1 つの index.html（ARC-DELIVERY-009、NFR-008）
   writeHtmlPages(OUT_DIR, channel, pagesTarget);
@@ -435,7 +439,6 @@ async function build() {
     buildSamplesData(OUT_DIR);
   } else {
     fs.rmSync(path.join(OUT_DIR, 'samples', 'samples-data.js'), { force: true });
-    buildPdf2MdWebAssets();
     // Web 版限定バンドル（js/structurizr.js）に同梱する elkjs のライセンス表記を出力する（ARC-STRUCTURIZR-002）
     const elkDir = path.join(ROOT_DIR, 'node_modules', 'elkjs');
     if (fs.existsSync(elkDir)) {

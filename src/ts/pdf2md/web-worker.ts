@@ -2,8 +2,9 @@
 
 import { PdfJsAdapter } from './adapters/pdfjs-adapter';
 import { WasmImageEncoder, type WasmFileName } from './adapters/wasm-image-encoder';
+import { WorkerPoolImageEncoder } from './adapters/worker-pool-encoder';
 import { Pdf2MdOrchestrator } from './orchestrator';
-import type { ConvertProgress, ConvertResult, RasterImageFormat } from './types';
+import type { ConvertProgress, ConvertResult, IImageEncoder, RasterImageFormat } from './types';
 
 export interface WorkerConvertRequest {
   type: 'convert';
@@ -32,20 +33,27 @@ export type WorkerOutboundMessage =
 
 const activeControllers = new Map<number, AbortController>();
 let cachedWasmBaseUrl = '';
-let cachedEncoder: WasmImageEncoder | null = null;
+let cachedEncoder: IImageEncoder | null = null;
 
-function getOrCreateEncoder(wasmBaseUrl: string): WasmImageEncoder {
+function getOrCreateEncoder(wasmBaseUrl: string): IImageEncoder {
   if (cachedEncoder && cachedWasmBaseUrl === wasmBaseUrl) {
     return cachedEncoder;
   }
+  cachedEncoder?.dispose?.();
   cachedWasmBaseUrl = wasmBaseUrl;
-  cachedEncoder = new WasmImageEncoder(async (fileName: WasmFileName) => {
+  const fallbackEncoder = new WasmImageEncoder(async (fileName: WasmFileName) => {
     const targetUrl = new URL(fileName, wasmBaseUrl).href;
     const response = await fetch(targetUrl);
     if (!response.ok) {
       throw new Error(`Failed to load WASM (${fileName}): HTTP ${response.status}`);
     }
     return response.arrayBuffer();
+  });
+  const encoderWorkerUrl = new URL('pdf2md-encoder-worker.js', wasmBaseUrl).href;
+  cachedEncoder = new WorkerPoolImageEncoder({
+    workerUrl: encoderWorkerUrl,
+    wasmBaseUrl,
+    fallbackEncoder,
   });
   return cachedEncoder;
 }
@@ -65,6 +73,9 @@ workerScope.onmessage = async (event: MessageEvent<WorkerInboundMessage>) => {
       ctrl.abort();
       activeControllers.delete(msg.requestId);
     }
+    cachedEncoder?.dispose?.();
+    cachedEncoder = null;
+    cachedWasmBaseUrl = '';
     return;
   }
 

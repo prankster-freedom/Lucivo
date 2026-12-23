@@ -159,6 +159,8 @@ async function convertPdfFileToDirectory(pdfFilePath, options = {}) {
 
 async function writeVirtualFilesToDirectory(outputDir, result) {
   await fs.promises.mkdir(outputDir, { recursive: true });
+  const prepared = [];
+  const dirsToCreate = new Set();
   for (const vf of result.files) {
     const rel = String(vf.path || '').replace(/^\.?\//, '');
     const targetPath = path.resolve(outputDir, rel);
@@ -167,17 +169,25 @@ async function writeVirtualFilesToDirectory(outputDir, result) {
     if (relToOut.startsWith('..') || path.isAbsolute(relToOut)) {
       throw new Error(`Invalid virtual file path: ${vf.path}`);
     }
-    await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
-    if (typeof vf.text === 'string') {
-      await fs.promises.writeFile(targetPath, vf.text, 'utf8');
-    } else if (typeof vf.dataBase64 === 'string') {
-      await fs.promises.writeFile(targetPath, Buffer.from(vf.dataBase64, 'base64'));
-    } else if (typeof vf.data === 'string') {
-      await fs.promises.writeFile(targetPath, vf.data, 'utf8');
-    } else {
-      await fs.promises.writeFile(targetPath, Buffer.from(vf.data));
-    }
+    const dir = path.dirname(targetPath);
+    if (dir !== outputDir) dirsToCreate.add(dir);
+    prepared.push({ vf, targetPath });
   }
+  await Promise.all(Array.from(dirsToCreate).map(dir => fs.promises.mkdir(dir, { recursive: true })));
+  await Promise.all(
+    prepared.map(({ vf, targetPath }) => {
+      if (typeof vf.text === 'string') {
+        return fs.promises.writeFile(targetPath, vf.text, 'utf8');
+      }
+      if (typeof vf.dataBase64 === 'string') {
+        return fs.promises.writeFile(targetPath, Buffer.from(vf.dataBase64, 'base64'));
+      }
+      if (typeof vf.data === 'string') {
+        return fs.promises.writeFile(targetPath, vf.data, 'utf8');
+      }
+      return fs.promises.writeFile(targetPath, Buffer.from(vf.data));
+    })
+  );
 
   const markdownFilePath = path.resolve(outputDir, result.markdownPath.replace(/^\.?\//, ''));
   return {
