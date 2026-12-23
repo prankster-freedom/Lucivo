@@ -655,6 +655,23 @@ html.is-stage-show.is-stage-ambient .is-scene .vs-cover-title {
   border-color: var(--accent, #2563eb);
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
 }
+.pdf2md-range-prompt {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.pdf2md-range-error {
+  margin: 0;
+  font-size: 0.7rem;
+  color: #dc2626;
+}
+:root[data-theme="dark"] .pdf2md-range-error {
+  color: #f87171;
+}
+.pdf2md-range-error.hidden {
+  display: none;
+}
 
 .pdf2md-modal-card {
   width: min(100%, 24rem);
@@ -707,6 +724,15 @@ html.is-stage-show.is-stage-ambient .is-scene .vs-cover-title {
 .pdf2md-modal-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 0.5rem;
+}
+.pdf2md-btn-primary {
+  background: var(--accent, #2563eb);
+  border-color: var(--accent, #2563eb);
+  color: #fff;
+}
+.pdf2md-btn-primary:hover {
+  filter: brightness(1.06);
 }
 @media (prefers-reduced-motion: reduce) {
   .pdf2md-progress-fill {
@@ -714,7 +740,8 @@ html.is-stage-show.is-stage-ambient .is-scene .vs-cover-title {
   }
 }
 @media print {
-  #pdf2md-modal {
+  #pdf2md-modal,
+  #pdf2md-range-modal {
     display: none !important;
   }
 }

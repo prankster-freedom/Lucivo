@@ -517,7 +517,10 @@ export const ja = {
   'menu.pdfPagesPlaceholder': '全ページ（例: 1-3, 5）',
   'pdf2md.pageRangeInvalidToast': 'ページ範囲の形式が正しくありません（例: 1-3, 5）',
   'pdf2md.pageRangeReversedToast': 'ページ範囲の開始が終了より大きくなっています（例: 1-3）',
-  'pdf2md.pageRangeOutOfRangeToast': '「{name}」のページ数に対して指定されたページ範囲が対象外です'
+  'pdf2md.pageRangeOutOfRangeToast': '「{name}」のページ数に対して指定されたページ範囲が対象外です',
+  'pdf2md.rangeModalTitle': 'PDF 変換ページ範囲',
+  'pdf2md.rangeModalPrompt': '変換するページ範囲を入力してください（空欄で全ページ。例: 1-3, 5）',
+  'pdf2md.rangeStartBtn': '変換を開始'
 } as const;
 
 export type I18nKey = keyof typeof ja;

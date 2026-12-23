@@ -519,5 +519,8 @@ export const en: I18nDict = {
   'menu.pdfPagesPlaceholder': 'All pages (e.g. 1-3, 5)',
   'pdf2md.pageRangeInvalidToast': 'Invalid page range format (e.g. 1-3, 5)',
   'pdf2md.pageRangeReversedToast': 'Page range start must be less than or equal to end (e.g. 1-3)',
-  'pdf2md.pageRangeOutOfRangeToast': 'The specified page range is out of bounds for "{name}"'
+  'pdf2md.pageRangeOutOfRangeToast': 'The specified page range is out of bounds for "{name}"',
+  'pdf2md.rangeModalTitle': 'PDF page range',
+  'pdf2md.rangeModalPrompt': 'Pages to convert (leave empty for all pages, e.g. 1-3, 5)',
+  'pdf2md.rangeStartBtn': 'Convert'
 };

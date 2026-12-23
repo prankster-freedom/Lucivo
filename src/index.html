@@ -75,10 +75,6 @@
               <button type="button" data-pdf2md-format="webp" class="pdf2md-format-pill" aria-pressed="false">WebP</button>
             </div>
           </div>
-          <div id="mobile-pdf2md-pages-row" class="pdf2md-format-row hidden">
-            <label for="mobile-pdf2md-pages-input" class="pdf2md-format-label" data-i18n="menu.pdfPagesLabel">PDF 変換ページ範囲</label>
-            <input id="mobile-pdf2md-pages-input" type="text" data-pdf2md-pages class="pdf2md-pages-input" data-i18n-placeholder="menu.pdfPagesPlaceholder" placeholder="全ページ（例: 1-3, 5）" autocomplete="off" spellcheck="false" />
-          </div>
           <div class="file-menu-divider" role="separator"></div>
           <div class="file-menu-section-label" data-i18n="menu.bundledSamples">同梱サンプル</div>
           <button type="button" role="menuitem" data-mobile-sample="menu-sample-visual" class="file-menu-item" data-i18n="sample.visual">Visualモードエフェクトサンプル</button>
@@ -135,10 +131,6 @@
               <button type="button" data-pdf2md-format="jxl" class="pdf2md-format-pill is-active" aria-pressed="true" data-i18n-title="menu.pdfFormatJxl">JPEG XL</button>
               <button type="button" data-pdf2md-format="webp" class="pdf2md-format-pill" aria-pressed="false" data-i18n-title="menu.pdfFormatWebp">WebP</button>
             </div>
-          </div>
-          <div id="pdf2md-pages-row" class="pdf2md-format-row hidden">
-            <label for="pdf2md-pages-input" class="pdf2md-format-label" data-i18n="menu.pdfPagesLabel">PDF 変換ページ範囲</label>
-            <input id="pdf2md-pages-input" type="text" data-pdf2md-pages class="pdf2md-pages-input" data-i18n-placeholder="menu.pdfPagesPlaceholder" placeholder="全ページ（例: 1-3, 5）" autocomplete="off" spellcheck="false" />
           </div>
           <div class="file-menu-divider" role="separator"></div>
           <div class="file-menu-section-label" data-i18n="menu.bundledSamples">同梱サンプル</div>
@@ -754,6 +746,21 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PDF to Markdown ページ範囲指定モーダル（FR-PDF2MD-004） ==================== -->
+  <div id="pdf2md-range-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="pdf2md-range-modal-heading">
+    <div class="pdf2md-modal-card">
+      <h2 id="pdf2md-range-modal-heading" class="pdf2md-modal-title" data-i18n="pdf2md.rangeModalTitle">PDF 変換ページ範囲</h2>
+      <p id="pdf2md-range-filename" class="pdf2md-modal-filename">document.pdf</p>
+      <p class="pdf2md-range-prompt" data-i18n="pdf2md.rangeModalPrompt">変換するページ範囲を入力してください（空欄で全ページ。例: 1-3, 5）</p>
+      <input id="pdf2md-range-input" type="text" class="pdf2md-pages-input" data-i18n-placeholder="menu.pdfPagesPlaceholder" placeholder="全ページ（例: 1-3, 5）" autocomplete="off" spellcheck="false" />
+      <p id="pdf2md-range-error" class="pdf2md-range-error hidden" role="alert"></p>
+      <div class="pdf2md-modal-actions">
+        <button id="pdf2md-range-cancel-btn" type="button" class="settings-action-btn" data-i18n="pdf2md.cancelBtn">キャンセル</button>
+        <button id="pdf2md-range-start-btn" type="button" class="settings-action-btn pdf2md-btn-primary" data-i18n="pdf2md.rangeStartBtn">変換を開始</button>
       </div>
     </div>
   </div>
