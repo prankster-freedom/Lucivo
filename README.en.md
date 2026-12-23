@@ -259,14 +259,10 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.12.1 (2026-12-24)
+
+- perf(pdf2md): Significantly accelerated PDF to Markdown conversion on both the Web Edition and VS Code Extension by optimizing lossless image encoding and page rendering and introducing parallel multi-worker processing, reducing wait times for multi-page and figure-rich PDFs
+
 ### 1.12.0 (2026-12-23)
 
 - feat(pdf2md): You can now specify which pages to convert in PDF to Markdown conversion on both the Web Edition and VS Code Extension. After selecting or dropping a PDF, enter a single page, range (`1-3`), or comma-separated selection (`1, 3-5`) in the prompt—or leave it empty to convert all pages—while preserving original page numbers
-
-### 1.11.0 (2026-12-23)
-
-- feat(diagram): Added support for rendering PlantUML package diagrams with manual layout adjustment (dragging elements and notes, editing edge waypoints, and saving layouts), along with a new sample document
-- feat(diagram): Improved automatic layout quality across manually adjustable diagrams (4 Mermaid diagram types, Structurizr C4, and PlantUML package diagrams) to reduce overlaps, crossings, and awkward wrapping
-- feat(ui): Redesigned color tone swatches with labeled color chips, added 10 new color tones (38 total), and reordered tones and design styles by usage
-- feat(ui): Updated the default view to Visual Mode, vertical scroll layout, and the "Minimalism" style, and synced Stage Presentation and Museum Walk startup appearance (Light / Dark) with the current preview
-- fix(ui): Fixed an issue where the cover page was hidden during Stage Presentation in "Minimalism" and where switching from vertical scroll to slide layout skipped re-pagination
