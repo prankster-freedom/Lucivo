@@ -13,25 +13,25 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 | レベル | 識別 | 主な検証対象 | 実行コマンド（全体 / 部分） | 所要時間の目安 |
 | :----- | :--- | :----------- | :-------------------------- | :------------- |
 | **L0** | `Static` | 制御文字、文書品質、ID トレーサビリティ、テスト依存マップ整合、モード・トーン整合、ESLint、TypeScript 型検査 | `npm run lint`（静的検査部） | 約 10 秒 |
-| **L1** | `Unit` | 純粋ロジック、パーサー、変換、計算、設定解決、境界値・異常系 | `npm run test:unit` / `node tests/<file>.test.cjs` | 約 15〜20 秒 |
-| **L2** | `Integration` | モジュール間契約、バンドル内パイプライン（ELK・PDF.js・StageHost・VS Code 拡張ホスト）、疑似環境結合 | `npm run test:unit` / `node tests/<file>.test.cjs` | L1 と一括実行 |
-| **L3** | `E2E` | 実ブラウザ（Chromium / WebKit）での主要導線、実ビルド成果物結合、実描画・レイアウト・印刷、VS Code 実機 | `npm test` / `node tests/e2e.cjs <スイート名またはTC ID>` / `npm run test:vscode` | 部分: 数秒〜1 分 / フル: Chromium 約 32 分・WebKit 約 20 分（圧縮前基準） |
-| **L4** | `Manual` | 自動判定困難な美的品質・操作感・実機印刷（目視ゲラは `E2E_CAPTURE_SHOTS=1` で取得） | `work/test/shots/` 確認 | 変更時のみ |
+| **L1** | `Unit` | 純粋ロジック、パーサー、変換、計算、設定解決、境界値・異常系 | `npm run test:unit` / `node tests/run-unit.cjs <キーワードまたは--domain=...>` | 約 5〜8 秒（4 並列） |
+| **L2** | `Integration` | モジュール間契約、バンドル内パイプライン（ELK・PDF.js・StageHost・VS Code 拡張ホスト）、疑似環境結合 | `npm run test:unit` / `node tests/run-unit.cjs <キーワードまたは--domain=...>` | L1 と一括実行 |
+| **L3** | `E2E` | 実ブラウザ（Chromium / WebKit）での主要導線、実ビルド成果物結合、実描画・レイアウト・印刷、VS Code 実機 | `npm test` / `node tests/e2e.cjs <スイート名またはTC ID>` / `npm run test:vscode` | 部分: 数秒〜1 分 / フル: 目視スクショ分離で大幅短縮 |
+| **L4** | `Manual` | 自動判定困難な美的品質・操作感・実機印刷（目視ゲラは `E2E_CAPTURE_SHOTS=1` で取得） | `E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs <対象>` | 変更時のみ |
 
 ## ドメイン別テスト仕様一覧
 
 | ドメイン / 領域       | テスト仕様                         | 対応する詳細設計                                                  | 主なテストコード（L1/L2 単体・結合 / L3 E2E） |
 | :-------------------- | :--------------------------------- | :---------------------------------------------------------------- | :-------------------------------------------- |
-| `WORKSPACE`           | [workspace.md](workspace.md)       | [workspace.md](../3.sw_design_notes/features/workspace.md)        | `tests/analytics.test.cjs`, `tests/editor-features.test.cjs`, `tests/e2e/workspace.cjs` |
-| `FILEIO`              | [file-io.md](file-io.md)           | [file-io.md](../3.sw_design_notes/features/file-io.md)            | `tests/url-loader.test.cjs`, `tests/e2e/file-io/*.cjs` |
-| `MARKDOWN`            | [markdown.md](markdown.md)         | [markdown.md](../3.sw_design_notes/features/markdown.md)          | `tests/document-model.test.cjs`, `tests/e2e/markdown.cjs` |
+| `WORKSPACE`           | [workspace.md](workspace.md)       | [workspace.md](../3.sw_design_notes/features/workspace.md)        | `tests/analytics.test.cjs`, `tests/editor-features.test.cjs`, `tests/themes-and-cache.test.cjs`, `tests/e2e/workspace.cjs` |
+| `FILEIO`              | [file-io.md](file-io.md)           | [file-io.md](../3.sw_design_notes/features/file-io.md)            | `tests/url-loader.test.cjs`, `tests/text-decode-and-formatter.test.cjs`, `tests/folder-logic.test.cjs`, `tests/e2e/file-io/*.cjs` |
+| `MARKDOWN`            | [markdown.md](markdown.md)         | [markdown.md](../3.sw_design_notes/features/markdown.md)          | `tests/document-model.test.cjs`, `tests/markdown-extensions.test.cjs`, `tests/e2e/markdown.cjs` |
 | `MERMAID`             | [mermaid.md](mermaid.md)           | [mermaid.md](../3.sw_design_notes/features/mermaid.md)            | `tests/gitgraph-core.test.cjs`, `tests/gitgraph-command.test.cjs`, `tests/mermaid-layout.test.cjs`, `tests/e2e/mermaid/*.cjs` |
 | `STRUCTURIZR`         | [structurizr.md](structurizr.md)   | [structurizr.md](../3.sw_design_notes/features/structurizr.md)    | `tests/structurizr-core.test.cjs`, `tests/e2e/structurizr.cjs` |
 | `PLANTUML`            | [plantuml.md](plantuml.md)         | [plantuml.md](../3.sw_design_notes/features/plantuml.md)          | `tests/plantuml-core.test.cjs`, `tests/e2e/plantuml.cjs` |
 | `PDF2MD`              | [pdf2md.md](pdf2md.md)             | [pdf2md.md](../3.sw_design_notes/features/pdf2md.md)              | `tests/pdf2md-core.test.cjs`, `tests/e2e/pdf2md.cjs`, `tests/vscode-extension/suite.cjs` |
-| `VISUAL`              | [visual.md](visual.md)             | [visual.md](../3.sw_design_notes/features/visual.md)              | `tests/e2e/visual/*.cjs` |
+| `VISUAL`              | [visual.md](visual.md)             | [visual.md](../3.sw_design_notes/features/visual.md)              | `tests/plot-core.test.cjs`, `tests/themes-and-cache.test.cjs`, `tests/e2e/visual/*.cjs` |
 | `STAGE`               | [stage.md](stage.md)               | [stage.md](../3.sw_design_notes/features/stage.md)                | `tests/stage-host.test.cjs`, `tests/e2e/stage/*.cjs` |
-| `PRESENTMODE`         | [modes/README.md](modes/README.md) | [modes/README.md](../3.sw_design_notes/features/modes/README.md)  | `tests/e2e/present-modes.cjs`, `tests/e2e/modes/*.cjs` |
+| `PRESENTMODE`         | [modes/README.md](modes/README.md) | [modes/README.md](../3.sw_design_notes/features/modes/README.md)  | `tests/museum-walk-core.test.cjs`, `tests/e2e/present-modes.cjs`, `tests/e2e/modes/*.cjs` |
 | `I18N`                | [i18n.md](i18n.md)                 | [i18n.md](../3.sw_design_notes/features/i18n.md)                  | `tests/build-html-pages.test.cjs`, `tests/i18n.test.cjs`, `tests/e2e/i18n.cjs` |
 | `DELIVERY`（横断）    | [delivery.md](delivery.md)         | [delivery.md](../3.sw_design_notes/features/delivery.md)          | `tests/build-color-tone-tables.test.cjs`, `tests/check-doc-quality.test.cjs`, `tests/check-traceability.test.cjs`, `tests/third-party-licenses.test.cjs`, `tests/vscode-extension.test.cjs`, `tests/style-pack-cache.test.cjs`, `tests/release-tools.test.cjs`, `tests/e2e/delivery.cjs`, `tests/e2e/vscode-webview.cjs` |
 | `PERFORMANCE`（横断） | [performance.md](performance.md)   | [workspace.md](../3.sw_design_notes/features/workspace.md), [markdown.md](../3.sw_design_notes/features/markdown.md) | `tests/e2e/performance/*.cjs` |

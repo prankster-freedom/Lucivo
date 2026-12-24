@@ -25,10 +25,18 @@ const APP_URL = pathToFileURL(path.join(APP_DIR, 'index.html')).href;
 const SAMPLE = path.join(APP_DIR, 'samples', 'notation_sample.md');
 const OUT_DIR = process.env.E2E_OUT_DIR ? path.resolve(ROOT_DIR, process.env.E2E_OUT_DIR) : path.join(ROOT_DIR, 'work', 'test');
 const SHOT_DIR = path.join(OUT_DIR, 'shots');
+// 目視確認用ゲラ画像の撮影は明示指定（E2E_CAPTURE_SHOTS=1）時のみ行い、通常 CI の実行時間と資源消費を削減する
+const CAPTURE_SHOTS = process.env.E2E_CAPTURE_SHOTS === '1';
+const ALL_STYLES_E2E = process.env.E2E_ALL_STYLES === '1' || CAPTURE_SHOTS;
 const VISUAL_STYLES = [
   'glassmorphism', 'bento', 'neumorphism', 'cyberpunk', 'cottagecore',
   'pixel', 'minimalism', 'japandi', 'wabisabi',
   'shapes', 'cards', 'circles', 'editorial', 'swiss', 'synthwave', 'deco'
+];
+// Mermaid 描画 E2E の代表スタイル群（全 16 スタイルのテーマ定義・既定外観・WCAG 契約は L1 themes-and-cache.test.cjs で網羅）。
+// 全 34 モード（16 スタイル×Light/Dark＋std）を回す場合は E2E_ALL_STYLES=1 または E2E_CAPTURE_SHOTS=1 を指定する
+const CORE_DIAGRAM_STYLES = [
+  'minimalism', 'shapes', 'cards', 'circles', 'editorial', 'swiss', 'synthwave', 'deco'
 ];
 const MODES = [
   { style: 'std', appearance: 'light' }, { style: 'std', appearance: 'dark' },
@@ -36,6 +44,20 @@ const MODES = [
   // Dark の Visual Stage は全スタイル確かめる
   ...VISUAL_STYLES.map(style => ({ style, appearance: 'dark' }))
 ];
+const DIAGRAM_MODES = ALL_STYLES_E2E
+  ? MODES
+  : [
+    { style: 'std', appearance: 'light' }, { style: 'std', appearance: 'dark' },
+    ...CORE_DIAGRAM_STYLES.map(style => ({ style, appearance: 'light' })),
+    ...CORE_DIAGRAM_STYLES.map(style => ({ style, appearance: 'dark' }))
+  ];
+
+async function captureShot(target, filename, opts = {}) {
+  if (!CAPTURE_SHOTS || !target) return false;
+  fs.mkdirSync(SHOT_DIR, { recursive: true });
+  await target.screenshot({ path: path.join(SHOT_DIR, filename), ...opts });
+  return true;
+}
 
 // samples/visual-sample.md の発表のシーン数（表紙 + 前書き + 17 章）。章を増減したらここだけを直す
 const SHOWCASE_SCENES = 19;
@@ -344,8 +366,11 @@ module.exports = {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  CAPTURE_SHOTS,
+  captureShot,
   VISUAL_STYLES,
   MODES,
+  DIAGRAM_MODES,
   SHOWCASE_SCENES,
   sceneCount,
   results,

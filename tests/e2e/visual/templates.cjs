@@ -7,6 +7,8 @@ const {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  CAPTURE_SHOTS,
+  captureShot,
   VISUAL_STYLES,
   MODES,
   SHOWCASE_SCENES,
@@ -433,13 +435,13 @@ async function testVisualTemplates(browser) {
       const ok = !!g && g.stepNum.every(v => v >= 3) && g.cite >= 3 && g.leadText >= 4.5
         && g.cardTitle.every(v => v >= 4.5) && g.quoteText >= 4.5 && g.cardBgDiffers && g.lineDiffers;
       legRows.push({ tag: `${style}-${appearance}`, ok, ...g });
-      if (appearance === 'light') {
+      if (CAPTURE_SHOTS && appearance === 'light') {
         const handle = await page.evaluateHandle(t => Array.from(document.querySelectorAll('#visual-stage-container .exhibition-slab')).find(sl => {
           const h2 = sl.querySelector('h2');
           return h2 && h2.textContent.replace(/^STAGE \d+/, '') === t;
         }), '要点のカード');
         const el = handle.asElement();
-        if (el) await el.screenshot({ path: path.join(SHOT_DIR, `vtpl-${style}-${appearance}-s26.png`) });
+        if (el) await captureShot(el, `vtpl-${style}-${appearance}-s26.png`);
       }
     }
   }

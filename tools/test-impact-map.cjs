@@ -116,7 +116,13 @@ const UNIT_TEST_ENTRIES = [
   { file: 'tests/vscode-extension.test.cjs', domain: 'DELIVERY', level: 'L0+L2', target: 'vscode-extension/src/*.cjs, tools/build-vscode-extension.cjs' },
   { file: 'tests/style-pack-cache.test.cjs', domain: 'DELIVERY', level: 'L2', target: 'vscode-extension/src/style-pack-cache.cjs' },
   { file: 'tests/release-tools.test.cjs', domain: 'DELIVERY', level: 'L1+L2', target: 'tools/version.cjs, tools/release-body.cjs, src/ts/ui/update-check.ts' },
-  { file: 'tests/pdf2md-core.test.cjs', domain: 'PDF2MD', level: 'L1+L2', target: 'src/ts/pdf2md/*' }
+  { file: 'tests/pdf2md-core.test.cjs', domain: 'PDF2MD', level: 'L1+L2', target: 'src/ts/pdf2md/*' },
+  { file: 'tests/text-decode-and-formatter.test.cjs', domain: 'FILEIO', level: 'L1+L2', target: 'src/ts/utils/text-decode.ts, src/ts/formatter/*' },
+  { file: 'tests/markdown-extensions.test.cjs', domain: 'MARKDOWN', level: 'L0+L1+L2', target: 'src/ts/markdown/{front-matter,tree,footnotes,syntax-highlight,local-images}.ts' },
+  { file: 'tests/plot-core.test.cjs', domain: 'VISUAL', level: 'L1', target: 'src/ts/math/plot-{parser,renderer}.ts' },
+  { file: 'tests/themes-and-cache.test.cjs', domain: 'WORKSPACE', level: 'L1', target: 'src/ts/utils/color.ts, src/ts/ui/{themes,library-loader,keymap}.ts' },
+  { file: 'tests/folder-logic.test.cjs', domain: 'FILEIO', level: 'L1', target: 'src/ts/ui/{folder-store,folder-search}.ts' },
+  { file: 'tests/museum-walk-core.test.cjs', domain: 'PRESENTMODE', level: 'L1', target: 'src/ts/ui/museum-light-setting.ts, src/ts/modes/museum-walk/{layout,camera}.ts' }
 ];
 
 /**
@@ -136,7 +142,7 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'museum-light-setting',
       domain: 'PRESENTMODE',
       match: /^src\/ts\/ui\/museum-light-setting\.ts$/,
-      unitTests: [],
+      unitTests: ['tests/museum-walk-core.test.cjs'],
       suites: () => [...getModeSuitesById('museum-walk'), ...GATE_SUITES]
     },
     {
@@ -150,7 +156,7 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'formatter',
       domain: 'FILEIO',
       match: /^src\/ts\/formatter\//,
-      unitTests: ['tests/third-party-licenses.test.cjs'],
+      unitTests: ['tests/text-decode-and-formatter.test.cjs', 'tests/third-party-licenses.test.cjs'],
       suites: () => ['testFormatter', 'testFileLoading', 'testUrlLoading']
     },
     {
@@ -171,42 +177,42 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'math-and-plot',
       domain: 'VISUAL',
       match: /^src\/ts\/math\/|^src\/ts\/markdown\/math-and-headings\.ts$/,
-      unitTests: [],
+      unitTests: ['tests/plot-core.test.cjs'],
       suites: () => ['testMathRendering', 'testCoverAndTables']
     },
     {
       id: 'footnotes',
       domain: 'MARKDOWN',
       match: /^src\/ts\/markdown\/footnotes\.ts$/,
-      unitTests: [],
+      unitTests: ['tests/markdown-extensions.test.cjs'],
       suites: () => ['testFootnotes', 'testPerfOptimizations']
     },
     {
       id: 'front-matter',
       domain: 'MARKDOWN',
       match: /^src\/ts\/markdown\/front-matter\.ts$/,
-      unitTests: [],
+      unitTests: ['tests/markdown-extensions.test.cjs'],
       suites: () => ['testFrontMatter', 'testCoverAndTables']
     },
     {
       id: 'tree',
       domain: 'MARKDOWN',
       match: /^src\/ts\/markdown\/tree\.ts$/,
-      unitTests: ['tests/document-model.test.cjs'],
+      unitTests: ['tests/markdown-extensions.test.cjs', 'tests/document-model.test.cjs'],
       suites: () => ['testTree']
     },
     {
       id: 'local-images-jxl',
       domain: 'MARKDOWN',
       match: /^src\/ts\/markdown\/local-images\.ts$|^src\/ts\/jxl\//,
-      unitTests: ['tests/vscode-extension.test.cjs'],
+      unitTests: ['tests/markdown-extensions.test.cjs', 'tests/vscode-extension.test.cjs'],
       suites: () => ['testLocalImages', 'testFolder', 'testSampleLinks', 'testVscodeWebview']
     },
     {
       id: 'markdown-blocks',
       domain: 'MARKDOWN',
       match: /^src\/ts\/markdown\/(?:syntax-highlight|block-renderers|callouts)\.ts$/,
-      unitTests: [],
+      unitTests: ['tests/markdown-extensions.test.cjs'],
       suites: () => ['testMarkdownTypography', 'testCoverAndTables', 'testCalloutsGlossaryPrint', 'testPerfOptimizations']
     },
     {
@@ -220,21 +226,21 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'folder-browser-search',
       domain: 'FILEIO',
       match: /^src\/ts\/ui\/(?:folder-search|folder-browser|folder-store)\.ts$/,
-      unitTests: [],
+      unitTests: ['tests/folder-logic.test.cjs'],
       suites: () => ['testFolder', 'testSampleLinks', 'testUrlLoading']
     },
     {
       id: 'file-menu-session',
       domain: 'FILEIO',
       match: /^src\/ts\/ui\/(?:file-menu|document-session)\.ts$/,
-      unitTests: [],
+      unitTests: ['tests/text-decode-and-formatter.test.cjs'],
       suites: () => ['testFileLoading', 'testTitleAndDrop', 'testEncoding', 'testAutoReload', 'testFolder', 'testSampleLinks', 'testUrlLoading', 'testUrlHistory', 'testFormatter', 'testVscodeWebview']
     },
     {
       id: 'text-decode',
       domain: 'FILEIO',
       match: /^src\/ts\/utils\/text-decode\.ts$/,
-      unitTests: [],
+      unitTests: ['tests/text-decode-and-formatter.test.cjs'],
       suites: () => ['testEncoding', 'testFileLoading', 'testFolder']
     },
     {
@@ -276,14 +282,14 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'keymap',
       domain: 'WORKSPACE',
       match: /^src\/ts\/ui\/keymap\.ts$/,
-      unitTests: [],
+      unitTests: ['tests/themes-and-cache.test.cjs'],
       suites: () => ['testVisualLayoutAndFonts', 'testInteractionDetails', 'testStyleBar', 'testEditFollow']
     },
     {
       id: 'library-loader-cache',
       domain: 'WORKSPACE',
       match: /^src\/ts\/ui\/(?:library-loader|empty-guide|sample-source|asset-url|update-check|toast)\.ts$/,
-      unitTests: ['tests/release-tools.test.cjs'],
+      unitTests: ['tests/themes-and-cache.test.cjs', 'tests/release-tools.test.cjs'],
       suites: () => ['testStartupAndCache', 'testOffline', 'testFileLoading', 'testUrlLoading', 'testSampleLinks', 'testI18n']
     },
     {

@@ -2,7 +2,7 @@
 // TC-VISUAL-051〜058
 const fs = require('fs');
 const path = require('path');
-const { openStagePage, setDocument, waitRendered, record, APP_DIR, SHOT_DIR } = require('../helpers.cjs');
+const { openStagePage, setDocument, waitRendered, record, APP_DIR, SHOT_DIR, CAPTURE_SHOTS, captureShot } = require('../helpers.cjs');
 
 // 分ける対象を集めた文書（TC-VISUAL-052〜054）
 function buildFixture() {
@@ -345,22 +345,24 @@ async function testPageRatio(browser) {
     && Math.abs(wideFit.width - Math.floor((wideFit.viewH - 32) * 1.6)) <= 1;
   record('TC-VISUAL-058', sizeOk, JSON.stringify({ phoneFit, wideFit }));
 
-  // TC-VISUAL-057 版面のゲラ（目視）
+  // TC-VISUAL-057 版面のゲラ（目視画像は E2E_CAPTURE_SHOTS=1 指定時のみ撮影し、あふれ自動検査は常時実施）
   const samples = ['visual-sample.md', 'print-sample.md', 'color-museum-sample.md', 'museum-walk-sample.md', 'notation_sample.md', 'notation_sample_extra1.md'];
   const galley = [];
   for (const file of samples) {
     await openVisual(page, fs.readFileSync(path.join(APP_DIR, 'samples', file), 'utf8'));
-    const els = await page.$$('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)');
-    for (let i = 0; i < els.length; i++) {
-      await els[i].scrollIntoViewIfNeeded();
-      await els[i].screenshot({ path: path.join(SHOT_DIR, `page-ratio-${file.replace(/\.md$/, '')}-${String(i).padStart(2, '0')}.png`) });
+    if (CAPTURE_SHOTS) {
+      const els = await page.$$('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)');
+      for (let i = 0; i < els.length; i++) {
+        await els[i].scrollIntoViewIfNeeded();
+        await captureShot(els[i], `page-ratio-${file.replace(/\.md$/, '')}-${String(i).padStart(2, '0')}.png`);
+      }
     }
     const st = await page.evaluate(inspectPages);
     galley.push({ file, pages: st.pages.length, over: st.pages.filter(p => p.over > 1).length });
   }
   // 同梱サンプルの相対パスの画像は、エディタに入れて開くと読めない（ERR_FILE_NOT_FOUND）。版面とは関係がないため除く
   const pageErrors = page.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND/.test(e));
-  record('TC-VISUAL-057', galley.every(g => g.over === 0) && pageErrors.length === 0, JSON.stringify({ galley, consoleErrors: pageErrors, note: '画像は目視で確かめる' }));
+  record('TC-VISUAL-057', galley.every(g => g.over === 0) && pageErrors.length === 0, JSON.stringify({ galley, consoleErrors: pageErrors, shotsCaptured: CAPTURE_SHOTS }));
 
   await page.context().close();
 }

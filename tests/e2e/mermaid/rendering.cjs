@@ -7,8 +7,11 @@ const {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  CAPTURE_SHOTS,
+  captureShot,
   VISUAL_STYLES,
   MODES,
+  DIAGRAM_MODES,
   SHOWCASE_SCENES,
   sceneCount,
   record,
@@ -68,8 +71,8 @@ async function testDiagramRendering(browser) {
   // TC-MERMAID-010〜013, 021, 022, 040, 041 各モード（表示枠が画面・ペイン幅に応じる縦スクロール scroll で確かめる）
   await page.evaluate(() => { state.visualLayout = 'scroll'; });
   const perMode = { ids: [], render: [], seq: [], marker: [], edgeLabel: [], fit: [], wide: [], large: [], math: [] };
-  fs.mkdirSync(SHOT_DIR, { recursive: true });
-  for (const mode of MODES) {
+  if (CAPTURE_SHOTS) fs.mkdirSync(SHOT_DIR, { recursive: true });
+  for (const mode of DIAGRAM_MODES) {
     await setMode(page, mode);
     const tag = `${mode.style}-${mode.appearance}`;
     const r = await page.evaluate(() => {
@@ -154,10 +157,12 @@ async function testDiagramRendering(browser) {
     perMode.seq.push({ tag, ...r.seq });
     perMode.marker.push({ tag, markerUnits: r.markerUnits });
     perMode.edgeLabel.push({ tag, empty: r.emptyLabels, padded: r.paddedEmpty });
-    // TC-MERMAID-012 用の画像
-    const cards = await page.$$(`${mode.style === 'std' ? '#standard-doc-container' : '#visual-stage-container'} [id^="diagram-frame-"]`);
-    for (let i = 0; i < cards.length; i++) {
-      await cards[i].screenshot({ path: path.join(SHOT_DIR, `${tag}-${String(i).padStart(2, '0')}.png`) });
+    // TC-MERMAID-012 用の画像（目視確認用ゲラのため E2E_CAPTURE_SHOTS=1 指定時のみ撮影）
+    if (CAPTURE_SHOTS) {
+      const cards = await page.$$(`${mode.style === 'std' ? '#standard-doc-container' : '#visual-stage-container'} [id^="diagram-frame-"]`);
+      for (let i = 0; i < cards.length; i++) {
+        await captureShot(cards[i], `${tag}-${String(i).padStart(2, '0')}.png`);
+      }
     }
   }
   record('TC-MERMAID-010', perMode.ids.every(m => m.dup.length === 0 && m.badRefs.length === 0), JSON.stringify(perMode.ids.filter(m => m.dup.length || m.badRefs.length)));
