@@ -157,4 +157,28 @@ assert.throws(() => parseStrict(['--strict=']), /不正/);
   assert.deepStrictEqual(gapIds(analyze(files), 'arc-no-dd'), ['ARC-VISUAL-002']);
 }
 
+// 廃止・置き換えたテストケース表の TC は現役定義に含めず、再利用を検出し、tools/check-*.cjs も実装先として認める
+{
+  const files = baseFiles();
+  files[4].text += '\n\n## 廃止・置き換えたテストケース\n\n' + lines(
+    '| 廃止した ID | 代わりの ID | 背景・根拠 |',
+    '| :-- | :-- | :-- |',
+    '| `TC-VISUAL-009` | `TC-VISUAL-010` | L1 移管に伴い廃止 |'
+  );
+  files.push({ path: 'tools/check-sample-static.cjs', text: '// TC-VISUAL-012 を L0 静的検査で検証' });
+  const okRes = analyze(files);
+  assert.deepStrictEqual(okRes.errors, []);
+  assert.deepStrictEqual(gapIds(okRes, 'tc-no-impl'), []);
+  assert.strictEqual(okRes.stats.TC, 3, '廃止 TC は現役定義数に含めない');
+
+  // 廃止済み ID を現役表で再利用した場合はエラー
+  files[4].text = files[4].text.replace(
+    '| `TC-VISUAL-012` | a | Unit | b | c | 自動 | `FR-VISUAL-001` |',
+    '| `TC-VISUAL-012` | a | Unit | b | c | 自動 | `FR-VISUAL-001` |\n| `TC-VISUAL-009` | 再利用 | Unit | b | c | 自動 | `FR-VISUAL-001` |'
+  );
+  const reuseRes = analyze(files);
+  assert.ok(reuseRes.errors.some(e => e.kind === 'retired-id-reused' && e.message.includes('TC-VISUAL-009')));
+}
+
 console.log('check-traceability: all tests passed.');
+

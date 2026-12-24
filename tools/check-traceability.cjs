@@ -45,7 +45,7 @@ const DEF_SOURCE = {
 };
 const isTestSpec = f => DEF_SOURCE.TC(f);
 const isDesignNote = f => DEF_SOURCE.DD(f);
-const isTestCode = f => f.startsWith('tests/') && f.endsWith('.cjs');
+const isTestCode = f => (f.startsWith('tests/') && f.endsWith('.cjs')) || /^tools\/check-.*\.cjs$/.test(f);
 const REF_FILE = /\.(md|ts|css|cjs|html|json|yml)$/;
 
 // arc-no-dd の検査から外す ARC。PERFORMANCE（横断）は性能の予算と計測の運用の設計で、詳細設計の文書を持たない
@@ -69,12 +69,37 @@ function parseStrict(argv) {
 
 const splitCells = line => line.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim());
 
+// テスト仕様の廃止・置き換え表（「廃止した ID」等で始まる表）の行番号と廃止 TC ID を収集する
+function parseRetiredTcLines(lines, fence) {
+  const retiredLines = new Set();
+  const retiredIds = new Map(); // id -> { line }
+  let inRetiredTable = false;
+  const tcCellRe = new RegExp(`^\`?(TC-(?:${DOMAIN_RE})-\\d{3})\`?$`);
+  lines.forEach((line, i) => {
+    if (fence[i] || !line.startsWith('|')) { inRetiredTable = false; return; }
+    const cells = splitCells(line);
+    if (/^廃止/.test(cells[0] || '')) {
+      inRetiredTable = true;
+      retiredLines.add(i);
+      return;
+    }
+    if (!inRetiredTable) return;
+    retiredLines.add(i);
+    const m = (cells[0] || '').match(tcCellRe);
+    if (m && !retiredIds.has(m[1])) {
+      retiredIds.set(m[1], { line: i + 1 });
+    }
+  });
+  return { retiredLines, retiredIds };
+}
+
 // テスト仕様の TC の行（ID・確認方法・行の本文）。確認方法の列は、表の見出し（ID の列がある行）から探す
 function parseTcRows(lines, fence) {
+  const { retiredLines } = parseRetiredTcLines(lines, fence);
   const rows = [];
   let header = null;
   lines.forEach((line, i) => {
-    if (fence[i] || !line.startsWith('|')) { header = null; return; }
+    if (fence[i] || !line.startsWith('|') || retiredLines.has(i)) { header = null; return; }
     const cells = splitCells(line);
     if (cells[0] === 'ID') { header = cells; return; }
     const m = (cells[0] || '').match(new RegExp(`^\`?(TC-(?:${DOMAIN_RE})-\\d{3})\`?$`));
@@ -100,15 +125,21 @@ const isAutomated = method => method === null || /^自動/.test(method);
 function analyze(files) {
   const targets = files.filter(f => !SKIP_ALL.test(f.path)).map(f => {
     const lines = f.text.split('\n');
-    return { path: f.path, lines, fence: fenceStates(lines) };
+    const fence = fenceStates(lines);
+    const retired = isTestSpec(f.path) ? parseRetiredTcLines(lines, fence) : { retiredLines: new Set(), retiredIds: new Map() };
+    return { path: f.path, lines, fence, retiredLines: retired.retiredLines, retiredIds: retired.retiredIds };
   });
 
-  // 1. 定義
+  // 1. 定義および廃止 TC ID
   const defs = new Map(); // id -> [{ file, line, form }]
+  const retiredTcs = new Map(); // id -> { file, line }
   for (const f of targets) {
     if (!f.path.endsWith('.md')) continue;
+    for (const [id, loc] of f.retiredIds) {
+      if (!retiredTcs.has(id)) retiredTcs.set(id, { file: f.path, line: loc.line });
+    }
     f.lines.forEach((line, i) => {
-      if (f.fence[i]) return;
+      if (f.fence[i] || f.retiredLines.has(i)) return;
       for (const [form, re] of DEF_FORMS) {
         const m = line.match(re);
         if (!m || !DEF_SOURCE[typeOf(m[1])](f.path)) continue;
@@ -121,6 +152,14 @@ function analyze(files) {
 
   const errors = [];
   const error = (file, line, kind, message) => errors.push({ file, line, kind, message });
+
+  // 廃止 TC ID の再利用チェック
+  for (const [id, retLoc] of retiredTcs) {
+    if (defs.has(id)) {
+      const p = defs.get(id)[0];
+      error(p.file, p.line, 'retired-id-reused', `廃止済み TC ID の再利用: ${id}（廃止記録 ${retLoc.file}:${retLoc.line}）`);
+    }
+  }
 
   // 二重定義。要求（FR）の概要の表は SRS 本体と feature の両方に、DD の一覧は目次と個別の文書の両方に、同じ ID の行を置く
   // 設計なので、表の行は「同じファイルで 2 回以上」か「3 つ以上のファイル」のときだけ二重と見なす。
@@ -163,6 +202,7 @@ function analyze(files) {
     if (!REF_FILE.test(f.path)) continue;
     const inTests = isTestCode(f.path);
     f.lines.forEach((line, i) => {
+      const inRetiredRow = f.retiredLines.has(i);
       for (const ref of parseRefs(line)) {
         if (isReversed(ref)) {
           error(f.path, i + 1, 'reversed-range', `逆転した範囲: ${ref.raw}`);
@@ -170,6 +210,7 @@ function analyze(files) {
         }
         for (const id of endpoints(ref)) {
           if (defined.has(id)) continue;
+          if (inRetiredRow && retiredTcs.has(id)) continue;
           if (inTests && ref.type === 'TC') error(f.path, i + 1, 'tests-tc-undefined', `tests/ にあって仕様にない TC: ${id}`);
           else error(f.path, i + 1, 'undefined-ref', `定義のない ID: ${id}`);
         }
