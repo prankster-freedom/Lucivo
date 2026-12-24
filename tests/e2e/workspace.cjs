@@ -7,6 +7,7 @@ const {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  captureShot,
   VISUAL_STYLES,
   MODES,
   SHOWCASE_SCENES,
@@ -184,7 +185,7 @@ async function testStyleBar(browser) {
   });
   await page.setViewportSize({ width: 360, height: 844 });
   const mob360 = await inspectMobileBar();
-  await page.screenshot({ path: path.join(SHOT_DIR, 'mobile-stylebar-360.png') });
+  await captureShot(page, 'mobile-stylebar-360.png');
   await page.click('#btn-mobile-style');
   const styleMenuOpened = await page.evaluate(() => !document.getElementById('mobile-style-menu').classList.contains('hidden'));
   await page.keyboard.press('Escape');
@@ -474,7 +475,7 @@ async function testResponsiveAndWebUi(browser) {
     const item = document.getElementById('menu-more-update');
     return !document.getElementById('more-menu').classList.contains('hidden') && !item.classList.contains('hidden');
   });
-  await narrowPage.screenshot({ path: path.join(SHOT_DIR, 'mobile-header-390.png') });
+  await captureShot(narrowPage, 'mobile-header-390.png');
   await narrowPage.setViewportSize({ width: 375, height: 844 });
   const narrow375Ok = await narrowPage.evaluate(() => {
     const help = document.getElementById('btn-header-help');
@@ -487,7 +488,7 @@ async function testResponsiveAndWebUi(browser) {
     return document.documentElement.scrollWidth <= window.innerWidth
       && !!help && help.getBoundingClientRect().right <= window.innerWidth;
   });
-  await narrowPage.screenshot({ path: path.join(SHOT_DIR, 'mobile-header-360.png') });
+  await captureShot(narrowPage, 'mobile-header-360.png');
   await narrowPage.setViewportSize({ width: 390, height: 844 });
   await narrowPage.click('#btn-mobile-file');
   const mobileMenuSamples = await narrowPage.evaluate(() =>
@@ -566,12 +567,12 @@ async function testResponsiveAndWebUi(browser) {
     };
   });
   const mid1024Ja = await checkHeaderLayout();
-  await midPage.screenshot({ path: path.join(SHOT_DIR, 'tablet-header-1024.png') });
+  await captureShot(midPage, 'tablet-header-1024.png');
   await midPage.setViewportSize({ width: 1100, height: 768 });
   const mid1100Ja = await checkHeaderLayout();
   await midPage.setViewportSize({ width: 1280, height: 800 });
   const wide1280Ja = await checkHeaderLayout();
-  await midPage.screenshot({ path: path.join(SHOT_DIR, 'desktop-header-1280.png') });
+  await captureShot(midPage, 'desktop-header-1280.png');
   // 英語表示でも 360px / 1024px / 1280px で収まることを確かめる
   await midPage.click('#btn-lang-menu');
   await midPage.click('#menu-lang-en');
@@ -702,7 +703,7 @@ async function testResponsiveAndWebUi(browser) {
       const tele = document.getElementById('telemetry-pill').getBoundingClientRect();
       return { headingCount: headings.length, headingsOk: headings.every(h => h.badgeAbove && h.textLeft < 40), bars, teleWidth: Math.round(tele.width), docOverflow: document.documentElement.scrollWidth - innerWidth };
     });
-    await phonePage.screenshot({ path: path.join(SHOT_DIR, 'mobile-visual-390.png') });
+    await captureShot(phonePage, 'mobile-visual-390.png');
     record('TC-WORKSPACE-023', phone.headingCount >= 10 && phone.headingsOk && phone.bars.length >= 3 && phone.bars.every(o => o <= 0) && phone.teleWidth <= 40 && phone.docOverflow <= 0, JSON.stringify(phone));
     await phonePage.context().close();
   } finally {

@@ -7,6 +7,7 @@ const {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  captureShot,
   VISUAL_STYLES,
   MODES,
   SHOWCASE_SCENES,
@@ -14,6 +15,7 @@ const {
   record,
   openApp,
   waitRendered,
+  waitFrames,
   formattedForLoad,
   loadSample,
   selectVisualStyle,
@@ -209,7 +211,7 @@ async function testCoverAndTables(browser) {
       firstColWeight: cs(col(num, 1)[1]).fontWeight
     };
   });
-  await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(12).screenshot({ path: path.join(SHOT_DIR, 'vtpl-editorial-table.png') });
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(12), 'vtpl-editorial-table.png');
   await setDocument(page, TABLE_RULE_MD);
   const rule = await page.evaluate(() => {
     const t = document.querySelector('#visual-stage-container table');
@@ -335,7 +337,7 @@ async function testCoverAndTables(browser) {
       normalHasMetric
     };
   });
-  await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(0).screenshot({ path: path.join(SHOT_DIR, 'vtpl-kpi-metrics.png') });
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(0), 'vtpl-kpi-metrics.png');
   const vtpl18Ok = vtpl18.tpl && vtpl18.metricCount === 3 && vtpl18.valCount === 3 && vtpl18.unitCount === 3
     && vtpl18.metricFontPx >= vtpl18.normalFontPx * 1.4 && vtpl18.unitFontPx > 0 && vtpl18.unitFontPx <= vtpl18.metricFontPx * 0.7
     && vtpl18.metricDisplayOk && vtpl18.tabular && vtpl18.barAfter && vtpl18.normalHasMetric === 0;
@@ -375,8 +377,8 @@ async function testCoverAndTables(browser) {
       afterBandHeight: afterCard ? parseFloat(getComputedStyle(afterCard, '::after').height) : 0
     };
   });
-  await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(2).screenshot({ path: path.join(SHOT_DIR, 'vtpl-timeline-cards.png') });
-  await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(3).screenshot({ path: path.join(SHOT_DIR, 'vtpl-compare-cards.png') });
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(2), 'vtpl-timeline-cards.png');
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(3), 'vtpl-compare-cards.png');
   const vtpl19Ok = vtpl19.tlHasClass && vtpl19.tlCount === 3 && vtpl19.tlBadgeCount === 3 && vtpl19.tlBadgeRadius >= 10 && vtpl19.tlBadgeOwnLine
     && vtpl19.cmpHasClass && vtpl19.hasBefore && vtpl19.hasAfter
     && vtpl19.beforeBorderStyle === 'dashed' && vtpl19.afterBandHeight >= 5;
@@ -646,7 +648,7 @@ async function testCoverAndTables(browser) {
     return img ? img.getAttribute('src') : '';
   });
   const plotSlab = page.locator('#visual-stage-container .exhibition-slab').first();
-  await plotSlab.screenshot({ path: path.join(SHOT_DIR, 'vtpl-math-raster-plot.png') });
+  await captureShot(plotSlab, 'vtpl-math-raster-plot.png');
 
   await selectVisualStyle(page, 'circles');
   await page.waitForTimeout(200);
@@ -857,9 +859,9 @@ async function testCoverAndTables(browser) {
 
   // ゲラ用スクリーンショット
   const s1Locator = page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(0);
-  await s1Locator.screenshot({ path: path.join(SHOT_DIR, 'vtpl-featured-card.png') });
+  await captureShot(s1Locator, 'vtpl-featured-card.png');
   const s2Locator = page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(1);
-  await s2Locator.screenshot({ path: path.join(SHOT_DIR, 'vtpl-featured-multiple-kpi.png') });
+  await captureShot(s2Locator, 'vtpl-featured-multiple-kpi.png');
 
   // 高速モードでの検証
   await page.click('#btn-mode-fast');
@@ -970,7 +972,7 @@ async function testCoverAndTables(browser) {
       return (s.maskImage && s.maskImage !== 'none' ? s.maskImage : s.webkitMaskImage) || '';
     });
     if (st === 'shapes' || st === 'editorial') {
-      await page.locator('#visual-stage-container .exhibition-wrap').screenshot({ path: path.join(SHOT_DIR, `vtpl-ambient-${st}-light.png`) });
+      await captureShot(page.locator('#visual-stage-container .exhibition-wrap'), `vtpl-ambient-${st}-light.png`);
     }
   }
 
@@ -1000,7 +1002,7 @@ async function testCoverAndTables(browser) {
 
   // Dark モードでのゲラ撮影
   await setMode(page, { style: 'shapes', appearance: 'dark' });
-  await page.locator('#visual-stage-container .exhibition-wrap').screenshot({ path: path.join(SHOT_DIR, 'vtpl-ambient-shapes-dark.png') });
+  await captureShot(page.locator('#visual-stage-container .exhibition-wrap'), 'vtpl-ambient-shapes-dark.png');
   await setMode(page, { style: 'shapes', appearance: 'light' });
 
   // 3) OFF に戻して解除を確認
@@ -1306,7 +1308,7 @@ async function testVisualTones(browser) {
         };
       });
       if (shotTargets.has(`${tid}:${appearance}`)) {
-        await page.locator('#visual-stage-container .exhibition-wrap').screenshot({ path: path.join(SHOT_DIR, `vtpl-tone-${tid}-${appearance}.png`) });
+        await captureShot(page.locator('#visual-stage-container .exhibition-wrap'), `vtpl-tone-${tid}-${appearance}.png`);
       }
       toneResults.push({ tone: tid, appearance, ...metrics });
     }
@@ -1443,9 +1445,9 @@ async function testVisualLayoutAndFonts(browser) {
     });
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.waitForTimeout(200);
-    await page.locator('#visual-stage-container .exhibition-wrap').screenshot({ path: path.join(SHOT_DIR, 'vtpl-single-page-light.png') });
+    await captureShot(page.locator('#visual-stage-container .exhibition-wrap'), 'vtpl-single-page-light.png');
     await setMode(page, { style: 'shapes', appearance: 'dark' });
-    await page.locator('#visual-stage-container .exhibition-wrap').screenshot({ path: path.join(SHOT_DIR, 'vtpl-single-page-dark.png') });
+    await captureShot(page.locator('#visual-stage-container .exhibition-wrap'), 'vtpl-single-page-dark.png');
     // 印刷メディアではページ出力向けに wrap の border/overflow がリセットされる
     await page.emulateMedia({ media: 'print' });
     const printSingle = await page.evaluate(() => {
@@ -1586,7 +1588,7 @@ async function testVisualLayoutAndFonts(browser) {
       }
       await webPage.waitForTimeout(150);
       voices[st] = await readVoice();
-      await webPage.locator('#visual-stage-container .exhibition-wrap').screenshot({ path: path.join(SHOT_DIR, `vtpl-heading-font-${st}.png`) });
+      await captureShot(webPage.locator('#visual-stage-container .exhibition-wrap'), `vtpl-heading-font-${st}.png`);
     }
     webFontCheck = { initialRequests, totalStyleFontRequests: styleFontRequests.length, voices, webErrors };
     await webCtx.close();

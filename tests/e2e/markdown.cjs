@@ -159,7 +159,7 @@ async function testMarkdownTypography(browser) {
     for (const [key, tc] of Object.entries(checks)) {
       (byTc[tc] = byTc[tc] || []).push({ mode: tag, ok: !!(res[key] && res[key].ok), detail: res[key] });
     }
-    if (!isWebKit) await page.screenshot({ path: path.join(SHOT_DIR, `md-${tag}.png`), clip: res.clip });
+    if (!isWebKit) await captureShot(page, `md-${tag}.png`, { clip: res.clip });
   }
   // TC-MARKDOWN-013 追加: 日本語を含む文字で全角 1 文字 = 半角 2 文字（1:2 等幅）になることを実測する（#259）
   const monoRatio = await page.evaluate(async () => {
@@ -532,10 +532,10 @@ async function testFootnotes(browser) {
   });
   await setMode(page, { style: 'std', appearance: 'light' });
   const fast = await inspect();
-  await page.screenshot({ path: path.join(SHOT_DIR, 'footnotes-fast.png') });
+  await captureShot(page, 'footnotes-fast.png');
   await setMode(page, { style: 'shapes', appearance: 'light' });
   const visual = await inspect();
-  await page.locator('#visual-stage-container .exhibition-slab', { has: page.locator('.lucivo-footnotes') }).first().screenshot({ path: path.join(SHOT_DIR, 'footnotes-visual.png') });
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab', { has: page.locator('.lucivo-footnotes') }).first(), 'footnotes-visual.png');
   const common = r => r.defLeft === false && r.undefinedLiteral && r.codeLiteral && r.duplicateIds === 0 && r.brokenLinks === 0;
   const fastOk = JSON.stringify(fast.refs) === '["1","2","1","2"]' && fast.lists.length === 1 && !fast.lists[0].inSlab
     && JSON.stringify(fast.lists[0].nums) === '["1","2"]' && fast.lists[0].link && common(fast);

@@ -237,9 +237,21 @@ async function setDocument(page, md) {
   await waitRendered(page);
 }
 
+async function waitFrames(page, frames = 2) {
+  await page.evaluate(n => new Promise(resolve => {
+    let left = Math.max(1, n);
+    const step = () => {
+      if (--left <= 0) resolve();
+      else requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }), frames).catch(() => {});
+}
+
 async function scrollToSlab(page, index) {
   await page.evaluate(i => document.querySelectorAll('#visual-stage-container .exhibition-slab:not(.is-continuation)')[i].scrollIntoView({ block: 'start' }), index);
-  await page.waitForTimeout(350);
+  await waitFrames(page, 2);
+  await page.waitForTimeout(100);
 }
 
 async function seekLight(page, t) {
@@ -305,7 +317,7 @@ async function mockWebSamples(page) {
   });
 }
 
-async function openWebPageWithSample(browser, server, contextOptions = {}, sampleName = 'visual-sample.md') {
+async function openWebPage(browser, server, contextOptions = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'ja-JP', ...contextOptions });
   const page = await context.newPage();
   page.consoleErrors = [];
@@ -313,6 +325,12 @@ async function openWebPageWithSample(browser, server, contextOptions = {}, sampl
   page.on('pageerror', e => page.consoleErrors.push('pageerror: ' + e.message));
   await page.goto(server.url);
   await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
+  await waitRendered(page);
+  return page;
+}
+
+async function openWebPageWithSample(browser, server, contextOptions = {}, sampleName = 'visual-sample.md') {
+  const page = await openWebPage(browser, server, contextOptions);
   await page.click('#btn-file-menu');
   await page.setInputFiles('#file-input', path.join(APP_DIR, 'samples', sampleName));
   await page.waitForFunction(n => document.title === `${n} - Lucivo`, sampleName);
@@ -370,11 +388,13 @@ module.exports = {
   gotoWithCrashRetry,
   selectScale,
   waitForSettled,
+  waitFrames,
   ENCODING_FIXTURE,
   FORMAT_FIXTURE,
   MD_MODES,
   startWebServer,
   mockWebSamples,
+  openWebPage,
   openWebPageWithSample,
   openStagePage,
   setDocument,

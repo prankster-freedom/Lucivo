@@ -7,6 +7,7 @@ const {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  captureShot,
   VISUAL_STYLES,
   MODES,
   SHOWCASE_SCENES,
@@ -14,6 +15,7 @@ const {
   record,
   openApp,
   waitRendered,
+  waitFrames,
   formattedForLoad,
   loadSample,
   selectVisualStyle,
@@ -126,7 +128,7 @@ async function testEdgeStyle(browser) {
   record('TC-MERMAID-062', byIdx(visual, 0).active === 'straight' && !byIdx(visual, 0).curved && byIdx(visual, otherFlow).active === 'step' && globalSwitch === 0,
     JSON.stringify({ visual0: byIdx(visual, 0).active, visualOther: byIdx(visual, otherFlow).active, globalSwitch }));
   const card = await page.$('#visual-stage-container #diagram-frame-0');
-  if (card) await card.screenshot({ path: path.join(SHOT_DIR, 'edge-shapes-light-00-straight.png') });
+  if (card) await captureShot(card, 'edge-shapes-light-00-straight.png');
 
   // TC-MERMAID-066 直角のクラス図は、継承の三角形などの記号が付く端で、線が箱に垂直に出入りする（高速モード・Visual Stage）
   const classEndsVisual = await page.evaluate(inspectClassEdgeEnds, true);
@@ -134,7 +136,7 @@ async function testEdgeStyle(browser) {
     && !!classEndsVisual && classEndsVisual.vertical,
     JSON.stringify({ fast: classEndsFast, visual: classEndsVisual }));
   const classCard = await page.$(`#visual-stage-container #diagram-frame-${cl}`);
-  if (classCard) await classCard.screenshot({ path: path.join(SHOT_DIR, 'edge-shapes-light-class-step.png') });
+  if (classCard) await captureShot(classCard, 'edge-shapes-light-class-step.png');
 
   // TC-MERMAID-063 ファイルを読み込み直すと既定に戻る
   await setMode(page, { style: 'std', appearance: 'light' });
@@ -315,6 +317,77 @@ function luminance(c) {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 }
 
+const STAGE_QUALITY_STYLE_MD = [
+  '# スタイル別図品質の検証',
+  '',
+  '## フローチャート',
+  '',
+  '```mermaid',
+  'flowchart TD',
+  '  A[入力] --> B[処理]',
+  '  B --> C[出力]',
+  '```',
+  '',
+  '## クラス図',
+  '',
+  '```mermaid',
+  'classDiagram',
+  '  class Document {',
+  '    +String title',
+  '    +render()',
+  '  }',
+  '  class Stage',
+  '  Document --> Stage',
+  '```',
+  '',
+  '## シーケンス図',
+  '',
+  '```mermaid',
+  'sequenceDiagram',
+  '  participant U as 利用者',
+  '  participant A as Lucivo',
+  '  U->>A: Markdown を開く',
+  '  A-->>U: プレビューを表示',
+  '```',
+  '',
+  '## マインドマップ',
+  '',
+  '```mermaid',
+  'mindmap',
+  '  root((Lucivo))',
+  '    Markdown',
+  '      見出し',
+  '      表',
+  '    Mermaid',
+  '      フローチャート',
+  '      シーケンス図',
+  '    表示モード',
+  '      通常モード',
+  '      Visual Stage',
+  '```',
+  '',
+  '## タイムライン',
+  '',
+  '```mermaid',
+  'timeline',
+  '  title Web 技術の歩み',
+  '  1991 : WWW の公開',
+  '  1995 : JavaScript の登場',
+  '  2008 : HTML5 の草案',
+  '  2014 : HTML5 の勧告',
+  '```',
+  '',
+  '## 円グラフ',
+  '',
+  '```mermaid',
+  'pie title 利用ブラウザの割合',
+  '  "Chrome" : 62',
+  '  "Safari" : 20',
+  '  "Edge" : 12',
+  '  "その他" : 6',
+  '```'
+].join('\n');
+
 // TC-MERMAID-016, 017, 023, 024: 安全性、Visual Stage の細部と Dark
 async function testVisualStageQuality(browser) {
   const page = await openApp(browser, { mode: 'fast' });
@@ -328,7 +401,7 @@ async function testVisualStageQuality(browser) {
     return true;
   });
   await waitRendered(page);
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const mx = await page.evaluate(() => {
     const svg = document.querySelector('#standard-doc-container [data-stage-index="0"] svg');
     const handlers = svg ? Array.from(svg.querySelectorAll('*')).filter(el => Array.from(el.attributes).some(a => /^on/i.test(a.name))).length : -1;
@@ -345,7 +418,7 @@ async function testVisualStageQuality(browser) {
     ed.value = '# &lt;img src=x onerror="window.__hxss=1"&gt;\n\n## &lt;img src=x onerror="window.__hxss=2"&gt;\n\n本文\n';
   });
   await setMode(page, { style: 'shapes', appearance: 'light' });
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const hx = await page.evaluate(() => {
     const root = document.getElementById('visual-stage-container');
     return { imgs: root.querySelectorAll('img').length, heroText: (root.querySelector('.exhibition-hero h1') || {}).textContent, xss: !!window.__hxss };
@@ -405,74 +478,11 @@ async function testVisualStageQuality(browser) {
   };
   record('TC-MERMAID-023', cards.length >= 3 && detail.cardsCenterBelow && detail.cardsMaxOverlap <= 2 && camel.found && detail.camelLum < 0.4 && !camel.hero && table.style !== 'none' && table.border !== table.slab, JSON.stringify(detail));
 
-  const evalPieChart = () => page.evaluate(() => {
-    const root = document.getElementById('visual-stage-container');
-    const svg = Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === 'pie');
-    const rgb = color => color.match(/[\d.]+/g).slice(0, 3).map(Number);
-    const lum = color => { const [r, g, b] = rgb(color).map(c => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-    const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-    const dist = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
-    const slices = Array.from(svg.querySelectorAll('path.pieCircle'));
-    const fills = slices.map(p => getComputedStyle(p).fill);
-    const texts = Array.from(svg.querySelectorAll('text.slice')).map(t => getComputedStyle(t).fill);
-    const pairs = [];
-    fills.forEach((a, i) => fills.slice(i + 1).forEach(b => pairs.push(dist(a, b))));
-    const swatches = Array.from(svg.querySelectorAll('g.legend rect')).map(rect => { const cs = getComputedStyle(rect); return { width: parseFloat(cs.strokeWidth), differs: cs.stroke !== cs.fill && cs.stroke !== 'none' }; });
-    return {
-      slices: fills.length,
-      minDistance: Math.round(Math.min(...pairs)),
-      opacity: Math.min(...slices.map(p => parseFloat(getComputedStyle(p).opacity))),
-      minTextContrast: +Math.min(...fills.map((f, i) => contrast(f, texts[i]))).toFixed(2),
-      swatchOutlined: swatches.length === fills.length && swatches.every(s => s.width >= 1 && s.differs)
-    };
-  });
-
-  // TC-MERMAID-024 Dark の Visual Stage: カード背景が暗く、背景の上の線・文字が明るい（全スタイル）
-  const rows = [];
-  const pieDarkRows = [];
-  for (const style of VISUAL_STYLES) {
-    await setMode(page, { style, appearance: 'dark' });
-    const colors = await page.evaluate(() => {
-      const root = document.getElementById('visual-stage-container');
-      const card = root.querySelector('.exhibition-diagram-card');
-      const cs = getComputedStyle(card);
-      const bg = (cs.backgroundImage + ' ' + cs.backgroundColor).match(/rgba?\([^)]+\)/g) || [];
-      const opaque = bg.filter(c => { const a = c.match(/[\d.]+/g); return a.length < 4 || +a[3] > 0.5; });
-      const svgOf = type => Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === type);
-      const flow = svgOf('flowchart-v2'), cls = svgOf('classDiagram'), seq = svgOf('sequence');
-      const edge = flow.querySelector('path.flowchart-link');
-      const clsText = cls.querySelector('.nodeLabel, text');
-      const lifeline = seq.querySelector('line[class~="200"], line[id^="actor"]');
-      const msg = seq.querySelector('text.messageText');
-      return {
-        bg: opaque,
-        edge: getComputedStyle(edge).stroke,
-        classText: getComputedStyle(clsText).color === 'rgb(0, 0, 0)' ? getComputedStyle(clsText).fill : getComputedStyle(clsText).color,
-        lifeline: getComputedStyle(lifeline).stroke,
-        message: getComputedStyle(msg).fill
-      };
-    });
-    const round2 = v => +v.toFixed(2);
-    const r = {
-      bgLum: round2(colors.bg.reduce((sum, c) => sum + luminance(c), 0) / colors.bg.length),
-      edgeLum: round2(luminance(colors.edge)),
-      classTextLum: round2(luminance(colors.classText)),
-      lifelineLum: round2(luminance(colors.lifeline)),
-      messageLum: round2(luminance(colors.message))
-    };
-    // Circles の結線はパレットの色（暗めの色を含む）のため、明るさは判定しない
-    const edgeOk = style === 'circles' || r.edgeLum > 0.5;
-    rows.push({ style, ok: r.bgLum < 0.3 && edgeOk && r.classTextLum > 0.6 && r.lifelineLum > 0.4 && r.messageLum > 0.6, ...r });
-    const pie = await evalPieChart();
-    pieDarkRows.push({ style, appearance: 'dark', ok: pie.slices === 4 && pie.minDistance >= 40 && pie.minTextContrast >= 3 && pie.swatchOutlined, ...pie });
-  }
-  record('TC-MERMAID-024', rows.every(r => r.ok), JSON.stringify(rows));
-
   // TC-MERMAID-049 Visual Stage の自動 2 段組みレイアウトと 1 段組みへの自動フォールバック（FR-MERMAID-006, DD-MERMAID-060〜062）
   await setMode(page, { style: 'shapes', appearance: 'light' });
   const setLayout038 = async id => {
     await page.evaluate(layoutId => document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`).click(), id);
-    await page.waitForTimeout(400);
+    await waitFrames(page, 2);
     await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   };
   await setLayout038('scroll');
@@ -507,7 +517,7 @@ async function testVisualStageQuality(browser) {
     };
   });
   const firstSplitSlab = await page.$('#visual-stage-container .exhibition-slab-split:not(.is-stacked)');
-  if (firstSplitSlab) await firstSplitSlab.screenshot({ path: path.join(SHOT_DIR, 'slab-split-shapes-light.png') });
+  if (firstSplitSlab) await captureShot(firstSplitSlab, 'slab-split-shapes-light.png');
 
   // TC-MERMAID-050 2 段組みの右カラムの図のカードで、札（INFOGRAPHIC // 01）が 1 行に収まる（#153）
   await page.waitForFunction(() => document.querySelector('#visual-stage-container .exhibition-slab-split:not(.is-stacked) .exhibition-diagram-header'), null, { timeout: 5000 });
@@ -606,47 +616,6 @@ async function testVisualStageQuality(browser) {
     && actualStacked && narrowStacked;
   record('TC-MERMAID-049', splitOk, JSON.stringify({ ...splitCheck, actualStacked, narrowStacked }));
 
-  // TC-MERMAID-027 Light の Visualモードのマインドマップ・タイムラインの枝の色が、誌面の淡い調子にそろう（全スタイル。#148）
-  const PALETTE_FIRST = {
-    glassmorphism: 'rgb(91, 92, 230)', bento: 'rgb(59, 111, 216)', neumorphism: 'rgb(91, 124, 250)',
-    cyberpunk: 'rgb(24, 164, 188)', cottagecore: 'rgb(122, 148, 104)', pixel: 'rgb(212, 75, 58)',
-    minimalism: 'rgb(24, 24, 27)', japandi: 'rgb(92, 110, 88)', wabisabi: 'rgb(94, 107, 82)',
-    shapes: 'rgb(226, 149, 120)', cards: 'rgb(226, 149, 120)', circles: 'rgb(212, 93, 83)', editorial: 'rgb(214, 140, 140)',
-    swiss: 'rgb(213, 43, 30)', synthwave: 'rgb(214, 36, 159)', deco: 'rgb(27, 42, 74)'
-  };
-  const branchRows = [];
-  const pieLightRows = [];
-  for (const style of VISUAL_STYLES) {
-    await setMode(page, { style, appearance: 'light' });
-    const r = await page.evaluate(() => {
-      const root = document.getElementById('visual-stage-container');
-      const svgOf = type => Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === type);
-      // 彩度の目安: RGB の最大と最小の差（0〜1）。蛍光の黄緑（rgb(212, 247, 48) など）は 0.8 前後になる
-      const chroma = color => { const v = color.match(/[\d.]+/g).slice(0, 3).map(Number); return (Math.max(...v) - Math.min(...v)) / 255; };
-      const fills = (svg, selector) => Array.from(svg.querySelectorAll(selector)).map(el => getComputedStyle(el).fill).filter(f => /^rgb/.test(f));
-      const mind = svgOf('mindmap');
-      const time = svgOf('timeline');
-      const mindFills = fills(mind, '.mindmap-node:not(.section-root) :is(rect, path, circle, polygon)');
-      const timeFills = fills(time, '.timeline-node :is(rect, path, circle, polygon)');
-      const rootShape = mind.querySelector('.section-root :is(rect, path, circle, polygon)');
-      return {
-        mindCount: mindFills.length, timeCount: timeFills.length,
-        maxChroma: +Math.max(...mindFills.map(chroma), ...timeFills.map(chroma)).toFixed(2),
-        distinct: new Set(mindFills).size,
-        rootFill: getComputedStyle(rootShape).fill
-      };
-    });
-    branchRows.push({ style, ok: r.mindCount >= 6 && r.timeCount >= 4 && r.maxChroma <= 0.5 && r.distinct >= 2 && r.rootFill === PALETTE_FIRST[style], ...r });
-    const pie = await evalPieChart();
-    pieLightRows.push({ style, appearance: 'light', ok: pie.slices === 4 && pie.minDistance >= 40 && pie.minTextContrast >= 3 && pie.swatchOutlined && pie.opacity === 1, ...pie });
-  }
-  await setMode(page, { style: 'shapes', appearance: 'light' });
-  record('TC-MERMAID-027', branchRows.every(r => r.ok), JSON.stringify(branchRows));
-
-  // TC-MERMAID-028 円グラフの扇同士・凡例の色見本・扇の上の文字が見分けられる（全スタイル × Light / Dark。#150）
-  const pieRows = [...pieLightRows, ...pieDarkRows];
-  record('TC-MERMAID-028', pieRows.every(r => r.ok), JSON.stringify(pieRows));
-
   // TC-MERMAID-029 ガント・タイムライン・ジャーニーの文字が読める大きさで、日付や登場人物の色が崩れない（#149）
   const readable = await page.evaluate(() => {
     const root = document.getElementById('visual-stage-container');
@@ -703,6 +672,112 @@ async function testVisualStageQuality(browser) {
     };
   });
   record('TC-MERMAID-030', quadrant.points === 3 && !quadrant.overlap && quadrant.near && quadrant.inside && quadrant.quadrants === 4 && quadrant.minDistance >= 20, JSON.stringify(quadrant));
+
+  // TC-MERMAID-024・027・028: 全 16 スタイル × Light/Dark の検証は検査対象の 6 図のみを含む軽量フィクスチャへ切り替えて実行する
+  await setDocument(page, STAGE_QUALITY_STYLE_MD);
+
+  const evalPieChart = () => page.evaluate(() => {
+    const root = document.getElementById('visual-stage-container');
+    const svg = Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === 'pie');
+    const rgb = color => color.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = color => { const [r, g, b] = rgb(color).map(c => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+    const dist = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+    const slices = Array.from(svg.querySelectorAll('path.pieCircle'));
+    const fills = slices.map(p => getComputedStyle(p).fill);
+    const texts = Array.from(svg.querySelectorAll('text.slice')).map(t => getComputedStyle(t).fill);
+    const pairs = [];
+    fills.forEach((a, i) => fills.slice(i + 1).forEach(b => pairs.push(dist(a, b))));
+    const swatches = Array.from(svg.querySelectorAll('g.legend rect')).map(rect => { const cs = getComputedStyle(rect); return { width: parseFloat(cs.strokeWidth), differs: cs.stroke !== cs.fill && cs.stroke !== 'none' }; });
+    return {
+      slices: fills.length,
+      minDistance: Math.round(Math.min(...pairs)),
+      opacity: Math.min(...slices.map(p => parseFloat(getComputedStyle(p).opacity))),
+      minTextContrast: +Math.min(...fills.map((f, i) => contrast(f, texts[i]))).toFixed(2),
+      swatchOutlined: swatches.length === fills.length && swatches.every(s => s.width >= 1 && s.differs)
+    };
+  });
+
+  // TC-MERMAID-024 Dark の Visual Stage: カード背景が暗く、背景の上の線・文字が明るい（全スタイル）
+  const rows = [];
+  const pieDarkRows = [];
+  for (const style of VISUAL_STYLES) {
+    await setMode(page, { style, appearance: 'dark' });
+    const colors = await page.evaluate(() => {
+      const root = document.getElementById('visual-stage-container');
+      const card = root.querySelector('.exhibition-diagram-card');
+      const cs = getComputedStyle(card);
+      const bg = (cs.backgroundImage + ' ' + cs.backgroundColor).match(/rgba?\([^)]+\)/g) || [];
+      const opaque = bg.filter(c => { const a = c.match(/[\d.]+/g); return a.length < 4 || +a[3] > 0.5; });
+      const svgOf = type => Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === type);
+      const flow = svgOf('flowchart-v2'), cls = svgOf('classDiagram'), seq = svgOf('sequence');
+      const edge = flow.querySelector('path.flowchart-link');
+      const clsText = cls.querySelector('.nodeLabel, text');
+      const lifeline = seq.querySelector('line[class~="200"], line[id^="actor"]');
+      const msg = seq.querySelector('text.messageText');
+      return {
+        bg: opaque,
+        edge: getComputedStyle(edge).stroke,
+        classText: getComputedStyle(clsText).color === 'rgb(0, 0, 0)' ? getComputedStyle(clsText).fill : getComputedStyle(clsText).color,
+        lifeline: getComputedStyle(lifeline).stroke,
+        message: getComputedStyle(msg).fill
+      };
+    });
+    const round2 = v => +v.toFixed(2);
+    const r = {
+      bgLum: round2(colors.bg.reduce((sum, c) => sum + luminance(c), 0) / colors.bg.length),
+      edgeLum: round2(luminance(colors.edge)),
+      classTextLum: round2(luminance(colors.classText)),
+      lifelineLum: round2(luminance(colors.lifeline)),
+      messageLum: round2(luminance(colors.message))
+    };
+    // Circles の結線はパレットの色（暗めの色を含む）のため、明るさは判定しない
+    const edgeOk = style === 'circles' || r.edgeLum > 0.5;
+    rows.push({ style, ok: r.bgLum < 0.3 && edgeOk && r.classTextLum > 0.6 && r.lifelineLum > 0.4 && r.messageLum > 0.6, ...r });
+    const pie = await evalPieChart();
+    pieDarkRows.push({ style, appearance: 'dark', ok: pie.slices === 4 && pie.minDistance >= 40 && pie.minTextContrast >= 3 && pie.swatchOutlined, ...pie });
+  }
+  record('TC-MERMAID-024', rows.every(r => r.ok), JSON.stringify(rows));
+
+  // TC-MERMAID-027 Light の Visualモードのマインドマップ・タイムラインの枝の色が、誌面の淡い調子にそろう（全スタイル。#148）
+  const PALETTE_FIRST = {
+    glassmorphism: 'rgb(91, 92, 230)', bento: 'rgb(59, 111, 216)', neumorphism: 'rgb(91, 124, 250)',
+    cyberpunk: 'rgb(24, 164, 188)', cottagecore: 'rgb(122, 148, 104)', pixel: 'rgb(212, 75, 58)',
+    minimalism: 'rgb(24, 24, 27)', japandi: 'rgb(92, 110, 88)', wabisabi: 'rgb(94, 107, 82)',
+    shapes: 'rgb(226, 149, 120)', cards: 'rgb(226, 149, 120)', circles: 'rgb(212, 93, 83)', editorial: 'rgb(214, 140, 140)',
+    swiss: 'rgb(213, 43, 30)', synthwave: 'rgb(214, 36, 159)', deco: 'rgb(27, 42, 74)'
+  };
+  const branchRows = [];
+  const pieLightRows = [];
+  for (const style of VISUAL_STYLES) {
+    await setMode(page, { style, appearance: 'light' });
+    const r = await page.evaluate(() => {
+      const root = document.getElementById('visual-stage-container');
+      const svgOf = type => Array.from(root.querySelectorAll('[data-stage-index] > svg')).find(s => s.getAttribute('aria-roledescription') === type);
+      // 彩度の目安: RGB の最大と最小の差（0〜1）。蛍光の黄緑（rgb(212, 247, 48) など）は 0.8 前後になる
+      const chroma = color => { const v = color.match(/[\d.]+/g).slice(0, 3).map(Number); return (Math.max(...v) - Math.min(...v)) / 255; };
+      const fills = (svg, selector) => Array.from(svg.querySelectorAll(selector)).map(el => getComputedStyle(el).fill).filter(f => /^rgb/.test(f));
+      const mind = svgOf('mindmap');
+      const time = svgOf('timeline');
+      const mindFills = fills(mind, '.mindmap-node:not(.section-root) :is(rect, path, circle, polygon)');
+      const timeFills = fills(time, '.timeline-node :is(rect, path, circle, polygon)');
+      const rootShape = mind.querySelector('.section-root :is(rect, path, circle, polygon)');
+      return {
+        mindCount: mindFills.length, timeCount: timeFills.length,
+        maxChroma: +Math.max(...mindFills.map(chroma), ...timeFills.map(chroma)).toFixed(2),
+        distinct: new Set(mindFills).size,
+        rootFill: getComputedStyle(rootShape).fill
+      };
+    });
+    branchRows.push({ style, ok: r.mindCount >= 6 && r.timeCount >= 4 && r.maxChroma <= 0.5 && r.distinct >= 2 && r.rootFill === PALETTE_FIRST[style], ...r });
+    const pie = await evalPieChart();
+    pieLightRows.push({ style, appearance: 'light', ok: pie.slices === 4 && pie.minDistance >= 40 && pie.minTextContrast >= 3 && pie.swatchOutlined && pie.opacity === 1, ...pie });
+  }
+  record('TC-MERMAID-027', branchRows.every(r => r.ok), JSON.stringify(branchRows));
+
+  // TC-MERMAID-028 円グラフの扇同士・凡例の色見本・扇の上の文字が見分けられる（全スタイル × Light / Dark。#150）
+  const pieRows = [...pieLightRows, ...pieDarkRows];
+  record('TC-MERMAID-028', pieRows.every(r => r.ok), JSON.stringify(pieRows));
 
   if (page.consoleErrors.length) record('TC-MERMAID-CONSOLE', false, JSON.stringify(page.consoleErrors));
   await page.close();

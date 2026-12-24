@@ -16,6 +16,7 @@ const {
   record,
   openApp,
   waitRendered,
+  waitFrames,
   formattedForLoad,
   loadSample,
   selectVisualStyle,
@@ -199,6 +200,20 @@ function buildBoundaryMarkdown() {
   ].join('\n\n');
 }
 
+// TC-VISUAL-016・017（16 スタイル × Light/Dark の配色・視認性検証）用の図なし軽量文書。
+// notation_sample.md 全文（大量の Mermaid 図入り）のまま 32 回再描画するのを防ぎ、雛形と配色契約だけを高速検証する
+function buildTemplateColorFixture() {
+  return [
+    '# 配色と視認性の検証',
+    'Visualモードの雛形と 16 スタイルの配色・コントラスト比を検証するための軽量フィクスチャです。',
+    '## 1. 見出しと段落\n\n#### 小見出し\n\n標準スラブの本文テキストです。',
+    '## 2. 文字の装飾\n\n- **太字**: 強調\n- *斜体*: 補足\n- `コード`: 識別子\n- ~~取消~~: 変更履歴',
+    '## 26. 要点のカード\n\n短い箇条書きだけの章は、Visualモードでは要点のカードで表示されます。\n\n- **軽快**: 高速モードは、起動から閲覧まで待たせません\n- **展示品質**: Visualモードは、講演や展示にそのまま使える誌面に整えます\n- **記法はそのまま**: 独自の記法を使わず、標準の Markdown だけで書けます',
+    '## 27. 手順\n\n短い番号付きリストだけの章は、手順の図で表示されます。\n\n1. Markdown を開く\n2. Visualモードに切り替える\n3. スタイルを選ぶ\n4. 画像や HTML に書き出す',
+    '## 28. ステートメント\n\n> 構文に、光と舞台を。\n>\n> — Lucivo のフィロソフィー'
+  ].join('\n\n');
+}
+
 const VTPL_COLORS = {
   glassmorphism: ['#5B5CE6', '#22A8C4', '#D95B96', '#8B6CE0'],
   bento: ['#3B6FD8', '#2A9AC4', '#2F9E78', '#D69A32'],
@@ -265,17 +280,17 @@ async function testVisualTemplates(browser) {
   // TC-VISUAL-013〜015 の割り付け（コンテナ幅に応じた折り返しは縦スクロール scroll で確かめる）
   const chooseLayout = async id => {
     await page.evaluate(layoutId => document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`).click(), id);
-    await page.waitForTimeout(400);
+    await waitFrames(page, 2);
     await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   };
   await chooseLayout('scroll');
   const split = await page.evaluate(inspectTemplateLayout);
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const canvas = await page.evaluate(inspectTemplateLayout);
   const viewH = isWebKit ? 1200 : 16000;
   await page.setViewportSize({ width: 480, height: viewH });
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
   const narrow = await page.evaluate(inspectTemplateLayout);
   await page.setViewportSize({ width: 1300, height: viewH });
   await page.click('.view-mode-btn[data-view-mode="split"]');
@@ -361,8 +376,12 @@ async function testVisualTemplates(browser) {
   // TC-VISUAL-022 動的ステージ演出（スポットライト・ステージ集中）の動作確認（FR-VISUAL-002, DD-VISUAL-018, DD-VISUAL-035）
   const s26Loc = page.locator('#visual-stage-container .vs-tpl-points').last();
   await s26Loc.locator('.vs-points > li:nth-child(1)').click();
-  await page.waitForTimeout(300);
-  await s26Loc.screenshot({ path: path.join(SHOT_DIR, 'vtpl-spotlight-points.png') });
+  await page.waitForFunction(() => {
+    const slabs = document.querySelectorAll('#visual-stage-container .vs-tpl-points');
+    const items = slabs[slabs.length - 1]?.querySelectorAll('.vs-points > li');
+    return items && items.length > 1 && parseFloat(getComputedStyle(items[1]).opacity) < 0.7;
+  }, null, { timeout: 3000 }).catch(() => {});
+  await captureShot(s26Loc, 'vtpl-spotlight-points.png');
   const ptSpot = await page.evaluate(() => {
     const slabs = document.querySelectorAll('#visual-stage-container .vs-tpl-points');
     const ul = slabs[slabs.length - 1].querySelector('.vs-points');
@@ -377,9 +396,12 @@ async function testVisualTemplates(browser) {
   const ptCleared = await page.evaluate(() => !document.querySelector('#visual-stage-container .vs-points.has-spotlight'));
 
   await page.click('#visual-stage-container .vs-tpl-steps .vs-steps > li:nth-child(3)');
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => {
+    const items = document.querySelectorAll('#visual-stage-container .vs-tpl-steps .vs-steps > li');
+    return items.length > 3 && parseFloat(getComputedStyle(items[3]).opacity) < 0.7;
+  }, null, { timeout: 3000 }).catch(() => {});
   const s27Slab = await page.$('#visual-stage-container .vs-tpl-steps');
-  if (s27Slab) await s27Slab.screenshot({ path: path.join(SHOT_DIR, 'vtpl-spotlight-steps.png') });
+  if (s27Slab) await captureShot(s27Slab, 'vtpl-spotlight-steps.png');
   const stSpot = await page.evaluate(() => {
     const ol = document.querySelector('#visual-stage-container .vs-tpl-steps .vs-steps');
     const items = Array.from(ol.children);
@@ -418,7 +440,8 @@ async function testVisualTemplates(browser) {
     && stageSpot.wrapFocus && stageSpot.slabFocus && stageSpot.otherDim && allCleared;
   record('TC-VISUAL-022', spotOk, JSON.stringify({ ptSpot, ptCleared, stSpot, stageSpot, allCleared }));
 
-  // TC-VISUAL-016・017・020 スタイル別の配色、視認性、画像
+  // TC-VISUAL-016・017・020 スタイル別の配色、視認性、画像（図を含まない軽量フィクスチャで 16 スタイル × Light/Dark を全検証する）
+  await setDocument(page, buildTemplateColorFixture());
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const near = (a, hex) => !!a && hexRgb(hex).every((v, i) => Math.abs(v - a[i]) < 2);
   const colorRows = [], legRows = [];
@@ -450,12 +473,7 @@ async function testVisualTemplates(browser) {
   record('TC-VISUAL-017', legRows.length === VISUAL_STYLES.length * 2 && legFailed.length === 0, JSON.stringify(legFailed.length ? legFailed : legRows.map(r => ({ tag: r.tag, stepNum: r.stepNum, cite: r.cite }))));
 
   // TC-VISUAL-011 判定の境界（スタイル・外観は最後のまま）
-  await page.evaluate(md => {
-    document.getElementById('markdown-editor').value = md;
-    lastLoadedMarkdown = md;
-    renderApp();
-  }, buildBoundaryMarkdown());
-  await waitRendered(page);
+  await setDocument(page, buildBoundaryMarkdown());
   const bTpl = await page.evaluate(inspectSlabTemplates);
   const bExpected = { L160: 'lead', L161: 'standard', P3: 'standard', U1: 'standard', U6: 'points', U7: 'standard', UNEST: 'standard', UTASK: 'standard',
     U101: 'standard', O8: 'steps', O9: 'standard', Q3: 'quote', Q4: 'standard', Q241: 'standard', P2U: 'standard', H3: 'standard' };
@@ -467,12 +485,7 @@ async function testVisualTemplates(browser) {
   // TC-VISUAL-023 samples/visual-sample.md の検証（FR-MERMAID-006, FR-VISUAL-001）。光の演出は TC-LIGHT で確かめる
   const vtplMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
   await setMode(page, { style: 'std', appearance: 'light' });
-  await page.evaluate(md => {
-    document.getElementById('markdown-editor').value = md;
-    lastLoadedMarkdown = md;
-    renderApp();
-  }, vtplMd);
-  await waitRendered(page);
+  await setDocument(page, vtplMd);
 
   await setMode(page, { style: 'shapes', appearance: 'light' });
   const showcase = await page.evaluate(() => {
@@ -536,7 +549,7 @@ async function testVisualTemplates(browser) {
 
   // Canvas 表示（全幅プレビュー）で STAGE 12 の 7 列テーブルが横スクロールなしでスラブ内に 100% 収まることも確認する
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const canvasTableFits = await page.evaluate(() => {
     const slab12 = document.querySelectorAll('#visual-stage-container .exhibition-slab:not(.is-continuation)')[12];
     const tableWrap = slab12 ? slab12.querySelector('.table-container') : null;
@@ -545,9 +558,9 @@ async function testVisualTemplates(browser) {
       && tableWrap.scrollWidth <= tableWrap.clientWidth + 1
       && tableEl.getBoundingClientRect().right <= slab12.getBoundingClientRect().right + 1);
   });
-  await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(12).screenshot({ path: path.join(SHOT_DIR, 'vtpl-showcase-wide-table.png') });
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(12), 'vtpl-showcase-wide-table.png');
   await page.click('.view-mode-btn[data-view-mode="split"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
 
   const showcaseExpectedTpls = ['lead', 'lead', 'standard', 'points', 'points', 'standard', 'steps', 'steps', 'quote', 'split', 'split', 'standard', 'standard', 'standard', 'points', 'points', 'glossary', 'standard'];
   const showcaseOk = showcase.slabCount === 18
@@ -567,15 +580,17 @@ async function testVisualTemplates(browser) {
     && scaleWideOk;
   record('TC-VISUAL-023', showcaseOk, JSON.stringify({ wideFitWidth, wideActual, canvasTableFits, ...showcase }));
 
-  const showcaseShots = [
-    [6, 'vtpl-showcase-steps-flow.png'],
-    [9, 'vtpl-showcase-split-flow.png'],
-    [10, 'vtpl-showcase-wide-diagram.png'],
-    [11, 'vtpl-showcase-tall-diagrams.png']
-  ];
-  for (const [idx, fname] of showcaseShots) {
-    const loc = page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(idx);
-    await loc.screenshot({ path: path.join(SHOT_DIR, fname) });
+  if (CAPTURE_SHOTS) {
+    const showcaseShots = [
+      [6, 'vtpl-showcase-steps-flow.png'],
+      [9, 'vtpl-showcase-split-flow.png'],
+      [10, 'vtpl-showcase-wide-diagram.png'],
+      [11, 'vtpl-showcase-tall-diagrams.png']
+    ];
+    for (const [idx, fname] of showcaseShots) {
+      const loc = page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(idx);
+      await captureShot(loc, fname);
+    }
   }
 
   if (page.consoleErrors.length) record('TC-VISUAL-CONSOLE', false, JSON.stringify(page.consoleErrors));
