@@ -60,6 +60,8 @@ export interface RawPageData {
   pageSize: { width: number; height: number };
   textLines: RawTextLine[];
   visualRegions: RawVisualRegion[];
+  /** ページ上に非自明な描画命令（テキスト・画像・塗り/線パス・シェーディング等）が存在するか */
+  hasVisualContent?: boolean;
 }
 
 export interface ParserBlockMeta {
@@ -167,6 +169,11 @@ export interface ConvertOptions {
   pages?: number[];
   signal?: AbortSignal;
   onProgress?: (progress: ConvertProgress) => void;
+  /**
+   * 画像アセット（.svg / .jxl / .webp）が確定するたびに呼ばれるストリーミング出力フック。
+   * 指定された場合は戻り値 result.files にアセット本体を保持せず、完了直後にメモリを解放する。
+   */
+  onAssetReady?: (file: VirtualFile) => void | Promise<void>;
 }
 
 export interface VirtualFile {

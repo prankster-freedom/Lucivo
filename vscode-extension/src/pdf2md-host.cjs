@@ -157,39 +157,57 @@ async function convertPdfFileToDirectory(pdfFilePath, options = {}) {
   return writeVirtualFilesToDirectory(outputDir, result);
 }
 
+function resolveSafeOutputPath(outputDir, virtualPath) {
+  const rel = String(virtualPath || '').replace(/^\.?\//, '');
+  const targetPath = path.resolve(outputDir, rel);
+  // パストラバーサル防止ガード
+  const relToOut = path.relative(outputDir, targetPath);
+  if (relToOut.startsWith('..') || path.isAbsolute(relToOut)) {
+    throw new Error(`Invalid virtual file path: ${virtualPath}`);
+  }
+  return targetPath;
+}
+
+function writeFilePayload(targetPath, vf) {
+  if (typeof vf.text === 'string') {
+    return fs.promises.writeFile(targetPath, vf.text, 'utf8');
+  }
+  if (typeof vf.dataBase64 === 'string') {
+    return fs.promises.writeFile(targetPath, Buffer.from(vf.dataBase64, 'base64'));
+  }
+  if (typeof vf.data === 'string') {
+    return fs.promises.writeFile(targetPath, vf.data, 'utf8');
+  }
+  return fs.promises.writeFile(targetPath, Buffer.from(vf.data));
+}
+
+async function writeSingleVirtualFile(outputDir, vf) {
+  const targetPath = resolveSafeOutputPath(outputDir, vf.path);
+  await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
+  await writeFilePayload(targetPath, vf);
+  return targetPath;
+}
+
 async function writeVirtualFilesToDirectory(outputDir, result) {
   await fs.promises.mkdir(outputDir, { recursive: true });
   const prepared = [];
   const dirsToCreate = new Set();
   for (const vf of result.files) {
-    const rel = String(vf.path || '').replace(/^\.?\//, '');
-    const targetPath = path.resolve(outputDir, rel);
-    // パストラバーサル防止ガード
-    const relToOut = path.relative(outputDir, targetPath);
-    if (relToOut.startsWith('..') || path.isAbsolute(relToOut)) {
-      throw new Error(`Invalid virtual file path: ${vf.path}`);
-    }
+    const targetPath = resolveSafeOutputPath(outputDir, vf.path);
     const dir = path.dirname(targetPath);
     if (dir !== outputDir) dirsToCreate.add(dir);
     prepared.push({ vf, targetPath });
   }
   await Promise.all(Array.from(dirsToCreate).map(dir => fs.promises.mkdir(dir, { recursive: true })));
-  await Promise.all(
-    prepared.map(({ vf, targetPath }) => {
-      if (typeof vf.text === 'string') {
-        return fs.promises.writeFile(targetPath, vf.text, 'utf8');
-      }
-      if (typeof vf.dataBase64 === 'string') {
-        return fs.promises.writeFile(targetPath, Buffer.from(vf.dataBase64, 'base64'));
-      }
-      if (typeof vf.data === 'string') {
-        return fs.promises.writeFile(targetPath, vf.data, 'utf8');
-      }
-      return fs.promises.writeFile(targetPath, Buffer.from(vf.data));
-    })
-  );
 
-  const markdownFilePath = path.resolve(outputDir, result.markdownPath.replace(/^\.?\//, ''));
+  // 数百ページ・大量画像出力時のファイルディスクリプタ枯渇（EMFILE）を防ぐため同時書き込み数を制限する
+  const maxConcurrency = 32;
+  for (let i = 0; i < prepared.length; i += maxConcurrency) {
+    const batch = prepared.slice(i, i + maxConcurrency);
+    await Promise.all(batch.map(({ vf, targetPath }) => writeFilePayload(targetPath, vf)));
+  }
+
+  const markdownFilePath = resolveSafeOutputPath(outputDir, result.markdownPath);
   return {
     outputDir,
     markdownFilePath,
@@ -199,6 +217,7 @@ async function writeVirtualFilesToDirectory(outputDir, result) {
 
 module.exports = {
   convertPdfFileToDirectory,
+  writeSingleVirtualFile,
   writeVirtualFilesToDirectory,
   sanitizeDirBaseName,
   chooseUniqueOutputDir,

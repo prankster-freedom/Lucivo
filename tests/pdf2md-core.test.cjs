@@ -466,7 +466,132 @@ function loadPdf2MdNodeModule() {
     }
   }
 
-  console.log('pdf2md-core tests passed (TC-PDF2MD-010〜014)');
+  // TC-PDF2MD-015: ページ欠落防止（全面ベクター保持・非白紙救済・Form XObject / clip パス・ストリーミング出力）
+  {
+    // 1. 単純な外周枠（1パス・areaRatio>=0.92）は除外しつつ、パス多数の全面ベクター図面は保持される
+    const densePaths = Array.from({ length: 8 }, (_, idx) => ({
+      bbox: [10, 10 + idx * 100, 585, 90 + idx * 100],
+      commands: [
+        { op: 'M', coords: [10, 10 + idx * 100] },
+        { op: 'L', coords: [585, 90 + idx * 100] }
+      ],
+      strokeColor: '#000000',
+      fillColor: 'none',
+      lineWidth: 1
+    }));
+    const denseVectorIr = pdf2md.evaluatePage(
+      {
+        page: 21,
+        pageSize: { width: 595, height: 842 },
+        textLines: [],
+        visualRegions: [{ kind: 'vector', bbox: [5, 5, 590, 837], vectorPaths: densePaths }],
+        hasVisualContent: true
+      },
+      { sourceName: 'manual.pdf', defaultImageFormat: 'jxl', enableSvgExtraction: true }
+    );
+    assert.strictEqual(denseVectorIr.blocks.length, 1, 'パス多数の全面ベクター図面が除外されない');
+
+    const simpleFrameOnlyIr = pdf2md.evaluatePage(
+      {
+        page: 22,
+        pageSize: { width: 595, height: 842 },
+        textLines: [],
+        visualRegions: [{ kind: 'vector', bbox: [0, 0, 595, 842], vectorPaths: [densePaths[0]] }],
+        hasVisualContent: false
+      },
+      { sourceName: 'manual.pdf', defaultImageFormat: 'jxl', enableSvgExtraction: true }
+    );
+    assert.strictEqual(simpleFrameOnlyIr.blocks.length, 0, '外周枠のみで非白紙フラグ偽のページは空のまま');
+
+    // 2. 描画命令がある非白紙ページが blocks=[] になった場合、ページ丸ごとフォールバック画像で救済される
+    const rescuedIr = pdf2md.evaluatePage(
+      {
+        page: 23,
+        pageSize: { width: 595, height: 842 },
+        textLines: [],
+        visualRegions: [],
+        hasVisualContent: true
+      },
+      { sourceName: 'manual.pdf', defaultImageFormat: 'jxl', enableSvgExtraction: true }
+    );
+    assert.strictEqual(rescuedIr.blocks.length, 1, '非白紙ページはフォールバック画像 1 ブロックで救済される');
+    assert.strictEqual(rescuedIr.blocks[0].evaluation.extraction_mode, 'image');
+    assert.strictEqual(rescuedIr.blocks[0].evaluation.reason, 'complex_layout');
+    assert.strictEqual(rescuedIr.blocks[0].evaluation.ocr_status, 'pending');
+
+    // 3. Form XObject（/Matrix で配置された画像）+ 全面クリッピングパス（W n）を含む PDF が欠落しない
+    const imgHex = 'ff8040'.repeat(4) + '>';
+    const formStream = 'q 1 0 0 1 0 0 cm /Im1 Do Q';
+    const pageContent = 'q 0 0 595 842 re W n /Fm1 Do Q';
+    const objs = [
+      '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+      '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Fm1 4 0 R >> >> /Contents 6 0 R >>\nendobj\n',
+      `4 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Matrix [220 0 0 140 80 500] /Resources << /XObject << /Im1 5 0 R >> >> /Length ${Buffer.byteLength(formStream, 'ascii')} >>\nstream\n${formStream}\nendstream\nendobj\n`,
+      `5 0 obj\n<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length ${Buffer.byteLength(imgHex, 'ascii')} >>\nstream\n${imgHex}\nendstream\nendobj\n`,
+      `6 0 obj\n<< /Length ${Buffer.byteLength(pageContent, 'ascii')} >>\nstream\n${pageContent}\nendstream\nendobj\n`
+    ];
+    let formPdfStr = '%PDF-1.4\n';
+    const formOffsets = [0];
+    for (const o of objs) {
+      formOffsets.push(Buffer.byteLength(formPdfStr, 'ascii'));
+      formPdfStr += o;
+    }
+    const formXref = Buffer.byteLength(formPdfStr, 'ascii');
+    formPdfStr += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objs.length; i += 1) {
+      formPdfStr += `${String(formOffsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    formPdfStr += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${formXref}\n%%EOF\n`;
+    const formPdfRes = await pdf2md.convertPdfBufferInNode(Buffer.from(formPdfStr, 'ascii'), {
+      sourceName: 'form-xobject.pdf',
+      defaultImageFormat: 'webp'
+    });
+    assert.strictEqual(formPdfRes.metadata.total_pages, 1);
+    assert.ok(
+      formPdfRes.metadata.pages[0].blocks.length >= 1,
+      'Form XObject + 全面 clip パス内の画像が欠落せず抽出される'
+    );
+    assert.ok(formPdfRes.markdown.includes('<img src="./assets/p001_b001.webp"'));
+
+    // 4. onAssetReady ストリーミング出力フック（アセットが逐次コールバックされ result.files に残らない）
+    const samplePdf = createSamplePdfBuffer();
+    const streamedAssets = [];
+    const streamedRes = await pdf2md.convertPdfBufferInNode(samplePdf, {
+      sourceName: 'streamed.pdf',
+      onAssetReady: async vf => {
+        streamedAssets.push(vf.path);
+      }
+    });
+    assert.ok(streamedAssets.some(p => p.startsWith('assets/') && p.endsWith('.jxl')));
+    assert.ok(streamedAssets.some(p => p.startsWith('assets/') && p.endsWith('.svg')));
+    assert.deepStrictEqual(
+      streamedRes.files.map(f => f.path).sort(),
+      ['metadata.json', 'streamed.md'],
+      'onAssetReady 指定時は result.files にアセット本体を溜め込まない'
+    );
+
+    // 5. VS Code ホストの単一ファイル逐次書き出し（パストラバーサル拒否確認含む）
+    const os = require('os');
+    const { writeSingleVirtualFile } = require('../vscode-extension/src/pdf2md-host.cjs');
+    const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'lucivo-pdf2md-stream-'));
+    try {
+      const written = await writeSingleVirtualFile(tmpDir, {
+        path: 'assets/p001_b001.svg',
+        text: '<svg></svg>',
+        mimeType: 'image/svg+xml'
+      });
+      assert.strictEqual(await fs.promises.readFile(written, 'utf8'), '<svg></svg>');
+      await assert.rejects(
+        () => writeSingleVirtualFile(tmpDir, { path: '../escape.txt', text: 'ng' }),
+        /Invalid virtual file path/
+      );
+    } finally {
+      await fs.promises.rm(tmpDir, { recursive: true, force: true });
+    }
+  }
+
+  console.log('pdf2md-core tests passed (TC-PDF2MD-010〜015)');
 })().catch(err => {
   console.error(err);
   process.exit(1);

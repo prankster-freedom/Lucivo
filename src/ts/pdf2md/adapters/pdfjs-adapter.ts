@@ -545,6 +545,33 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
     const stateStack: GraphicsState[] = [];
     const rasterRegions: RawVisualRegion[] = [];
     const vectorPaths: VectorPathSpec[] = [];
+    let hasVisualContent = textLines.length > 0;
+
+    const pushState = (): void => {
+      stateStack.push({
+        ctm: [...state.ctm] as Matrix2D,
+        strokeColor: state.strokeColor,
+        fillColor: state.fillColor,
+        lineWidth: state.lineWidth,
+      });
+    };
+
+    const popState = (): void => {
+      const prev = stateStack.pop();
+      if (prev) state = prev;
+    };
+
+    const projectUnitRect = (ctm: Matrix2D): BBox => {
+      const p0 = applyMatrix(ctm, 0, 0);
+      const p1 = applyMatrix(ctm, 1, 0);
+      const p2 = applyMatrix(ctm, 1, 1);
+      const p3 = applyMatrix(ctm, 0, 1);
+      const minX = Math.min(p0[0], p1[0], p2[0], p3[0]);
+      const minY = Math.min(p0[1], p1[1], p2[1], p3[1]);
+      const maxX = Math.max(p0[0], p1[0], p2[0], p3[0]);
+      const maxY = Math.max(p0[1], p1[1], p2[1], p3[1]);
+      return normalizeBBox([minX, minY, maxX, maxY], pageW, pageH);
+    };
 
     const fnArray: number[] = opList.fnArray || [];
     const argsArray: any[][] = opList.argsArray || [];
@@ -554,15 +581,28 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
       const args = argsArray[i] || [];
 
       if (fn === OPS.save) {
-        stateStack.push({
-          ctm: [...state.ctm] as Matrix2D,
-          strokeColor: state.strokeColor,
-          fillColor: state.fillColor,
-          lineWidth: state.lineWidth,
-        });
+        pushState();
       } else if (fn === OPS.restore) {
-        const prev = stateStack.pop();
-        if (prev) state = prev;
+        popState();
+      } else if (fn === OPS.paintFormXObjectBegin) {
+        pushState();
+        const matrix = args[0];
+        if (matrix && matrix.length >= 6) {
+          state.ctm = multiplyMatrix(state.ctm, [
+            Number(matrix[0]),
+            Number(matrix[1]),
+            Number(matrix[2]),
+            Number(matrix[3]),
+            Number(matrix[4]),
+            Number(matrix[5]),
+          ]);
+        }
+      } else if (fn === OPS.paintFormXObjectEnd) {
+        popState();
+      } else if (fn === OPS.beginGroup) {
+        pushState();
+      } else if (fn === OPS.endGroup) {
+        popState();
       } else if (fn === OPS.transform && args.length >= 6) {
         state.ctm = multiplyMatrix(state.ctm, [
           Number(args[0]),
@@ -584,23 +624,28 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
       } else if (fn === OPS.setFillTransparent) {
         state.fillColor = 'none';
       } else if (
+        fn === OPS.showText ||
+        fn === OPS.showSpacedText ||
+        fn === OPS.nextLineShowText ||
+        fn === OPS.nextLineSetSpacingShowText ||
+        fn === OPS.shadingFill
+      ) {
+        hasVisualContent = true;
+      } else if (
         fn === OPS.paintImageXObject ||
         fn === OPS.paintInlineImageXObject ||
-        fn === OPS.paintImageMaskXObject
+        fn === OPS.paintImageMaskXObject ||
+        fn === OPS.paintSolidColorImageMask
       ) {
+        hasVisualContent = true;
         // PDF 画像空間の単位矩形 [0,0]-[1,1] を CTM でページ座標へ投影
-        const p0 = applyMatrix(state.ctm, 0, 0);
-        const p1 = applyMatrix(state.ctm, 1, 0);
-        const p2 = applyMatrix(state.ctm, 1, 1);
-        const p3 = applyMatrix(state.ctm, 0, 1);
-        const minX = Math.min(p0[0], p1[0], p2[0], p3[0]);
-        const minY = Math.min(p0[1], p1[1], p2[1], p3[1]);
-        const maxX = Math.max(p0[0], p1[0], p2[0], p3[0]);
-        const maxY = Math.max(p0[1], p1[1], p2[1], p3[1]);
-        const bbox = normalizeBBox([minX, minY, maxX, maxY], pageW, pageH);
+        const bbox = projectUnitRect(state.ctm);
 
         let rasterImage: RgbaBitmap | undefined;
-        if (this.forceSoftwareRasterizer || !canUseBrowserCanvas2D()) {
+        if (
+          fn !== OPS.paintSolidColorImageMask &&
+          (this.forceSoftwareRasterizer || !canUseBrowserCanvas2D())
+        ) {
           let imgObj: any = null;
           if (fn === OPS.paintInlineImageXObject) {
             imgObj = args[0];
@@ -614,16 +659,101 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
           bbox,
           ...(rasterImage ? { rasterImage } : {}),
         });
+      } else if (fn === OPS.paintImageXObjectRepeat && args.length >= 4) {
+        hasVisualContent = true;
+        const scaleX = Number(args[1]) || 1;
+        const scaleY = Number(args[2]) || 1;
+        const positions = args[3];
+        if (positions && typeof positions.length === 'number' && positions.length >= 2) {
+          let combined: BBox | null = null;
+          for (let p = 0; p + 1 < positions.length; p += 2) {
+            const tileCtm = multiplyMatrix(state.ctm, [
+              scaleX,
+              0,
+              0,
+              scaleY,
+              Number(positions[p]),
+              Number(positions[p + 1]),
+            ]);
+            const box = projectUnitRect(tileCtm);
+            combined = combined ? mergeBBoxes(combined, box) : box;
+          }
+          if (combined) {
+            rasterRegions.push({ kind: 'raster', bbox: combined });
+          }
+        }
+      } else if (fn === OPS.paintImageMaskXObjectRepeat && args.length >= 6) {
+        hasVisualContent = true;
+        const scaleX = Number(args[1]) || 1;
+        const skewX = Number(args[2]) || 0;
+        const skewY = Number(args[3]) || 0;
+        const scaleY = Number(args[4]) || 1;
+        const positions = args[5];
+        if (positions && typeof positions.length === 'number' && positions.length >= 2) {
+          let combined: BBox | null = null;
+          for (let p = 0; p + 1 < positions.length; p += 2) {
+            const tileCtm = multiplyMatrix(state.ctm, [
+              scaleX,
+              skewX,
+              skewY,
+              scaleY,
+              Number(positions[p]),
+              Number(positions[p + 1]),
+            ]);
+            const box = projectUnitRect(tileCtm);
+            combined = combined ? mergeBBoxes(combined, box) : box;
+          }
+          if (combined) {
+            rasterRegions.push({ kind: 'raster', bbox: combined });
+          }
+        }
+      } else if (fn === OPS.paintImageMaskXObjectGroup && Array.isArray(args[0])) {
+        hasVisualContent = true;
+        let combined: BBox | null = null;
+        for (const item of args[0]) {
+          const tr = item?.transform;
+          const tileCtm =
+            tr && tr.length >= 6
+              ? multiplyMatrix(state.ctm, [
+                  Number(tr[0]),
+                  Number(tr[1]),
+                  Number(tr[2]),
+                  Number(tr[3]),
+                  Number(tr[4]),
+                  Number(tr[5]),
+                ])
+              : state.ctm;
+          const box = projectUnitRect(tileCtm);
+          combined = combined ? mergeBBoxes(combined, box) : box;
+        }
+        if (combined) {
+          rasterRegions.push({ kind: 'raster', bbox: combined });
+        }
+      } else if (fn === OPS.paintInlineImageXObjectGroup && Array.isArray(args[1])) {
+        hasVisualContent = true;
+        let combined: BBox | null = null;
+        for (const entry of args[1]) {
+          const tr = entry?.transform;
+          const tileCtm =
+            tr && tr.length >= 6
+              ? multiplyMatrix(state.ctm, [
+                  Number(tr[0]),
+                  Number(tr[1]),
+                  Number(tr[2]),
+                  Number(tr[3]),
+                  Number(tr[4]),
+                  Number(tr[5]),
+                ])
+              : state.ctm;
+          const box = projectUnitRect(tileCtm);
+          combined = combined ? mergeBBoxes(combined, box) : box;
+        }
+        if (combined) {
+          rasterRegions.push({ kind: 'raster', bbox: combined });
+        }
       } else if (fn === OPS.constructPath && args.length >= 2) {
         const finishOp = Number(args[0]);
         if (finishOp === OPS.endPath) continue;
-        const dataContainer = args[1];
-        const drawBuf = Array.isArray(dataContainer) ? dataContainer[0] : dataContainer;
-        if (!drawBuf || typeof drawBuf.length !== 'number') continue;
-
-        const decoded = decodeDrawOpsPath(drawBuf, state.ctm, pageW, pageH);
-        if (!decoded) continue;
-
         const hasStroke =
           finishOp === OPS.stroke ||
           finishOp === OPS.closeStroke ||
@@ -638,12 +768,27 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
           finishOp === OPS.eoFillStroke ||
           finishOp === OPS.closeFillStroke ||
           finishOp === OPS.closeEOFillStroke;
+        // 描画を伴わないクリッピングパス（clip / eoClip 等）はベクター図形へ混ぜない
+        if (!hasStroke && !hasFill) continue;
+
+        const dataContainer = args[1];
+        const drawBuf = Array.isArray(dataContainer) ? dataContainer[0] : dataContainer;
+        if (!drawBuf || typeof drawBuf.length !== 'number') continue;
+
+        const decoded = decodeDrawOpsPath(drawBuf, state.ctm, pageW, pageH);
+        if (!decoded) continue;
+
+        const strokeColor = hasStroke ? state.strokeColor : 'none';
+        const fillColor = hasFill ? state.fillColor : 'none';
+        if (strokeColor !== 'none' || fillColor !== 'none') {
+          hasVisualContent = true;
+        }
 
         vectorPaths.push({
           bbox: decoded.bbox,
           commands: decoded.commands,
-          strokeColor: hasStroke ? state.strokeColor : 'none',
-          fillColor: hasFill ? state.fillColor : 'none',
+          strokeColor,
+          fillColor,
           lineWidth: state.lineWidth,
         });
       }
@@ -656,6 +801,7 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
       pageSize: { width: roundCoord(pageW), height: roundCoord(pageH) },
       textLines,
       visualRegions: [...rasterRegions, ...vectorRegions],
+      hasVisualContent,
     };
   }
 

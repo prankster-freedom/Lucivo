@@ -3,8 +3,10 @@
 // 実行し、メインの Markdown プレビュー Webview の厳格な CSP を一切緩めずに高品質な切り出し画像を生成する。
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 const {
+  writeSingleVirtualFile,
   writeVirtualFilesToDirectory,
   sanitizeDirBaseName,
   chooseUniqueOutputDir
@@ -54,6 +56,9 @@ async function convertPdfViaWebview(vscode, context, pdfFilePath, options = {}) 
   const pdfDirPath = path.dirname(pdfFilePath);
   const outputDir = options.outputDir || chooseUniqueOutputDir(pdfDirPath, baseName);
   const defaultImageFormat = options.defaultImageFormat === 'webp' ? 'webp' : 'jxl';
+
+  // 変換開始時点で出力ディレクトリを作成し、各ページのアセットを逐次書き出せるようにする
+  await fs.promises.mkdir(outputDir, { recursive: true });
 
   const assetDirUri = vscode.Uri.joinPath(context.extensionUri, 'out', 'pdf2md');
   const pdfDirUri = vscode.Uri.file(pdfDirPath);
@@ -119,6 +124,27 @@ async function convertPdfViaWebview(vscode, context, pdfFilePath, options = {}) 
             pages: Array.isArray(options.pages) ? options.pages : undefined,
             pageRange: options.pageRange && typeof options.pageRange === 'object' ? options.pageRange : undefined
           });
+          return;
+        }
+        if (msg.type === 'asset' && msg.file && typeof msg.assetId === 'number') {
+          void writeSingleVirtualFile(outputDir, msg.file)
+            .then(() => {
+              if (settled) return;
+              try {
+                void panel.webview.postMessage({ type: 'assetAck', assetId: msg.assetId });
+              } catch (_) {
+                // 破棄済みは無視
+              }
+            })
+            .catch(err => {
+              if (settled) return;
+              const message = String(err && err.message ? err.message : err);
+              try {
+                void panel.webview.postMessage({ type: 'assetAck', assetId: msg.assetId, error: message });
+              } catch (_) {
+                // 破棄済みは無視
+              }
+            });
           return;
         }
         if (msg.type === 'progress' && typeof options.onProgress === 'function') {

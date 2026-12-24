@@ -267,9 +267,11 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
     if (v.kind === 'raster') {
       return w >= 12 && h >= 12;
     }
-    // ベクター図形は一定の幅・高さを持ち、ページ外周ほぼ100%の単なる枠線でないものを対象とする
+    // ベクター図形は一定の幅・高さを持ち、ページ外周ほぼ100%の単なる枠線（パス数が極少）でないものを対象とする
     const areaRatio = bboxArea(v.bbox) / pageArea;
-    return w >= 24 && h >= 20 && areaRatio < 0.92;
+    const pathCount = v.vectorPaths?.length ?? 0;
+    const isSimplePageFrame = areaRatio >= 0.92 && pathCount > 0 && pathCount <= 4;
+    return w >= 24 && h >= 20 && !isSimplePageFrame;
   });
 
   // スキャンページ検知: ページ面積の 55% 以上を占めるラスタ画像があり、正常テキストがほぼ無い場合
@@ -734,6 +736,33 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
     evaluation: d.evaluation,
     ...(d.content !== undefined ? { content: d.content } : {}),
   }));
+
+  if (blocks.length === 0 && raw.hasVisualContent) {
+    return {
+      schema_version: '1.0',
+      source_name: options.sourceName,
+      page: raw.page,
+      page_size: { width: roundCoord(pageWidth), height: roundCoord(pageHeight) },
+      blocks: [
+        {
+          id: formatBlockId(raw.page, 1),
+          bbox: [0, 0, roundCoord(pageWidth), roundCoord(pageHeight)],
+          reading_order: 1,
+          parser_meta: {
+            type: 'mixed',
+            has_tounicode: allHaveUnicode,
+            garbled_ratio: pageGarbled,
+          },
+          evaluation: {
+            extraction_mode: 'image',
+            ocr_status: 'pending',
+            reason: 'complex_layout',
+            preferred_format: options.defaultImageFormat,
+          },
+        },
+      ],
+    };
+  }
 
   return {
     schema_version: '1.0',

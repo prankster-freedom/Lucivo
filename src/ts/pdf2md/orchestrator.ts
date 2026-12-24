@@ -77,6 +77,7 @@ export class Pdf2MdOrchestrator {
       }
       const targetTotal = targetPages.length;
 
+      const onAssetReady = options.onAssetReady;
       const resolvedPages: PageIr[] = [];
       const assetSlots: Array<VirtualFile | null> = [];
       const maxInFlight = Math.max(1, (this.encoder.concurrency ?? 1) + 1);
@@ -143,11 +144,16 @@ export class Pdf2MdOrchestrator {
                 width: ptW,
                 height: ptH,
               };
-              assetSlots.push({
+              const svgFile: VirtualFile = {
                 path: cleanPath,
                 data: svgText,
                 mimeType: 'image/svg+xml',
-              });
+              };
+              if (onAssetReady) {
+                await onAssetReady(svgFile);
+              } else {
+                assetSlots.push(svgFile);
+              }
               continue;
             }
           }
@@ -158,8 +164,10 @@ export class Pdf2MdOrchestrator {
               : block.evaluation.preferred_format === 'jxl'
                 ? 'jxl'
                 : defaultImageFormat;
-          const slotIndex = assetSlots.length;
-          assetSlots.push(null);
+          const slotIndex = onAssetReady ? -1 : assetSlots.length;
+          if (!onAssetReady) {
+            assetSlots.push(null);
+          }
           rasterTargets.push({ block, format: rasterFormat, slotIndex });
         }
 
@@ -200,11 +208,16 @@ export class Pdf2MdOrchestrator {
             scheduleEncode(async () => {
               throwIfAborted(options.signal);
               const encoded = await this.encoder.encode(bitmap, rasterFormat, { lossless: true });
-              assetSlots[slotIndex] = {
+              const assetFile: VirtualFile = {
                 path: cleanPath,
                 data: encoded,
                 mimeType: rasterFormat === 'jxl' ? 'image/jxl' : 'image/webp',
               };
+              if (onAssetReady) {
+                await onAssetReady(assetFile);
+              } else {
+                assetSlots[slotIndex] = assetFile;
+              }
             });
           }
         }

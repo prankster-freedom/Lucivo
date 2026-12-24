@@ -41,16 +41,73 @@ function setStatusText(text: string): void {
   if (el) el.textContent = text;
 }
 
+interface AssetAckMessage {
+  type: 'assetAck';
+  assetId: number;
+  error?: string;
+}
+
 const vscode = acquireVsCodeApi();
 let activeController: AbortController | null = null;
 let activeEncoder: WorkerPoolImageEncoder | null = null;
+let nextAssetId = 1;
+const pendingAssetAcks = new Map<number, { resolve: () => void; reject: (err: Error) => void }>();
+
+function serializeVirtualFile(vf: { path: string; data: Uint8Array | string; mimeType: string }) {
+  return typeof vf.data === 'string'
+    ? { path: vf.path, text: vf.data, mimeType: vf.mimeType }
+    : { path: vf.path, dataBase64: uint8ToBase64(vf.data), mimeType: vf.mimeType };
+}
+
+function rejectPendingAssetAcks(err: Error): void {
+  for (const [, waiter] of pendingAssetAcks) {
+    waiter.reject(err);
+  }
+  pendingAssetAcks.clear();
+}
+
+function streamAssetToHost(
+  vf: { path: string; data: Uint8Array | string; mimeType: string },
+  signal: AbortSignal
+): Promise<void> {
+  if (signal.aborted) {
+    const abortErr = new Error('PDF conversion was aborted.');
+    abortErr.name = 'AbortError';
+    return Promise.reject(abortErr);
+  }
+  const assetId = nextAssetId++;
+  return new Promise<void>((resolve, reject) => {
+    pendingAssetAcks.set(assetId, { resolve, reject });
+    vscode.postMessage({
+      type: 'asset',
+      assetId,
+      file: serializeVirtualFile(vf),
+    });
+  });
+}
 
 window.addEventListener('message', async event => {
-  const msg = event.data as ConvertRequestMessage | { type: 'cancel' } | null;
+  const msg = event.data as ConvertRequestMessage | AssetAckMessage | { type: 'cancel' } | null;
   if (!msg || typeof msg !== 'object') return;
+
+  if (msg.type === 'assetAck') {
+    const waiter = pendingAssetAcks.get(msg.assetId);
+    if (waiter) {
+      pendingAssetAcks.delete(msg.assetId);
+      if (msg.error) {
+        waiter.reject(new Error(msg.error));
+      } else {
+        waiter.resolve();
+      }
+    }
+    return;
+  }
 
   if (msg.type === 'cancel') {
     activeController?.abort();
+    const abortErr = new Error('Cancelled');
+    abortErr.name = 'AbortError';
+    rejectPendingAssetAcks(abortErr);
     activeEncoder?.dispose();
     activeEncoder = null;
     return;
@@ -96,6 +153,7 @@ window.addEventListener('message', async event => {
       pages: msg.pages,
       pageRange: msg.pageRange,
       signal: controller.signal,
+      onAssetReady: vf => streamAssetToHost(vf, controller.signal),
       onProgress: (progress: ConvertProgress) => {
         if (progress.totalPages > 0) {
           setStatusText(`Converting ${msg.sourceName} (${progress.currentPage} / ${progress.totalPages})…`);
@@ -104,11 +162,7 @@ window.addEventListener('message', async event => {
       },
     });
 
-    const serializedFiles = result.files.map(vf => (
-      typeof vf.data === 'string'
-        ? { path: vf.path, text: vf.data, mimeType: vf.mimeType }
-        : { path: vf.path, dataBase64: uint8ToBase64(vf.data), mimeType: vf.mimeType }
-    ));
+    const serializedFiles = result.files.map(serializeVirtualFile);
 
     vscode.postMessage({
       type: 'result',
@@ -125,6 +179,9 @@ window.addEventListener('message', async event => {
       message: String(err?.message || err || 'Unknown PDF conversion error'),
     });
   } finally {
+    const cleanupErr = new Error('PDF conversion ended.');
+    cleanupErr.name = 'AbortError';
+    rejectPendingAssetAcks(cleanupErr);
     encoder?.dispose();
     if (activeEncoder === encoder) {
       activeEncoder = null;
