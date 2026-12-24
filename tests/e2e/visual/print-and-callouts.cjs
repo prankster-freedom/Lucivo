@@ -7,6 +7,7 @@ const {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  captureShot,
   VISUAL_STYLES,
   MODES,
   SHOWCASE_SCENES,
@@ -72,7 +73,7 @@ async function testCalloutsGlossaryPrint(browser) {
   }
   await page.evaluate(() => Array.from(document.querySelectorAll('#visual-stage-container .md-alert')).pop().closest('.exhibition-slab').scrollIntoView());
   await page.waitForTimeout(300);
-  await page.locator('#visual-stage-container .md-alert').first().locator('xpath=ancestor::section[1]').screenshot({ path: path.join(SHOT_DIR, 'md-alerts-editorial-dark.png') });
+  await captureShot(page.locator('#visual-stage-container .md-alert').first().locator('xpath=ancestor::section[1]'), 'md-alerts-editorial-dark.png');
   // コールアウトだけの章は、ステートメント型にしない
   await setMode(page, { style: 'cards', appearance: 'light' });
   await setDocument(page, '# 題名\n\n## 注意\n\n> [!WARNING]\n> 電源を切ってから作業します。\n');
@@ -115,7 +116,7 @@ async function testCalloutsGlossaryPrint(browser) {
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await page.waitForTimeout(300);
   const glossaryWide = await page.evaluate(inspectGlossary);
-  await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="03"]').screenshot({ path: path.join(SHOT_DIR, 'vtpl-glossary-two-up.png') });
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="03"]'), 'vtpl-glossary-two-up.png');
   await page.click('.view-mode-btn[data-view-mode="split"]');
   // Split 表示（版面 52rem 未満）は 1 段、スマートフォンの幅（版面 36rem 未満）は用語の下に説明を置く 1 列
   await page.setViewportSize({ width: 1200, height: 900 });
@@ -308,9 +309,9 @@ async function testCalloutsGlossaryPrint(browser) {
       s10Cols: s10Body ? getComputedStyle(s10Body).gridTemplateColumns.split(/\s+/).length : 0
     };
   });
-  await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="05"]').screenshot({ path: path.join(SHOT_DIR, 'vtpl-print-stage05.png') });
-  await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="09"]').screenshot({ path: path.join(SHOT_DIR, 'vtpl-print-stage09.png') });
-  await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="10"]').screenshot({ path: path.join(SHOT_DIR, 'vtpl-print-stage10.png') });
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="05"]'), 'vtpl-print-stage05.png');
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="09"]'), 'vtpl-print-stage09.png');
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="10"]'), 'vtpl-print-stage10.png');
   await page.emulateMedia({ media: null });
 
   const vsPdfSplit = inspectPdf(await page.pdf({ preferCSSPageSize: true }));

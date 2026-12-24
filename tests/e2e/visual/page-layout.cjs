@@ -2,7 +2,7 @@
 // TC-VISUAL-073
 const fs = require('fs');
 const path = require('path');
-const { openStagePage, setDocument, waitRendered, record, APP_DIR, SHOT_DIR } = require('../helpers.cjs');
+const { openStagePage, setDocument, waitRendered, waitFrames, captureShot, record, APP_DIR } = require('../helpers.cjs');
 
 const waitPageFit = page => page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
 
@@ -16,7 +16,7 @@ async function openVisualCanvas(page, md, layoutId = 'slide') {
     document.querySelector('[data-view-mode="canvas"]')?.click();
     document.querySelector(`#layout-menu [data-layout-id="${id}"]`)?.click();
   }, layoutId);
-  await page.waitForTimeout(800);
+  await waitFrames(page, 3);
   await waitPageFit(page);
 }
 
@@ -70,7 +70,7 @@ async function testPageLayoutConstant(browser) {
     });
     await openVisualCanvas(page, md, 'slide');
     slideRuns.push({ size: `${vp.width}x${vp.height}`, ...(await page.evaluate(inspectLayout)), errors: page.consoleErrors.length });
-    if (vp.width === 2560) await page.screenshot({ path: path.join(SHOT_DIR, 'page-layout-2560.png') });
+    if (vp.width === 2560) await captureShot(page, 'page-layout-2560.png');
     await page.close();
   }
   const refSlide = slideRuns[0];
@@ -88,7 +88,10 @@ async function testPageLayoutConstant(browser) {
   await resized.evaluate(() => document.querySelectorAll('#visual-stage-container .exhibition-wrap > *').forEach(el => { el.dataset.tc073 = '1'; }));
   const before = await resized.evaluate(inspectLayout);
   await resized.setViewportSize({ width: 2560, height: 1440 });
-  await resized.waitForTimeout(1000);
+  await resized.waitForFunction(prevScale => {
+    const p = document.querySelector('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)');
+    return !!p && (p.getBoundingClientRect().width / p.offsetWidth) > prevScale * 1.15;
+  }, before.scale, { timeout: 10000 }).catch(() => {});
   await waitPageFit(resized);
   const after = await resized.evaluate(inspectLayout);
   const kept = await resized.evaluate(() => {
@@ -114,7 +117,7 @@ async function testPageLayoutConstant(browser) {
   for (const spec of bookletSpecs) {
     for (const p of [pcPage, phonePage]) {
       await p.evaluate(id => document.querySelector(`#layout-menu [data-layout-id="${id}"]`)?.click(), spec.id);
-      await p.waitForTimeout(600);
+      await waitFrames(p, 3);
       await waitPageFit(p);
     }
     const pcRes = await pcPage.evaluate(inspectLayout);
@@ -162,7 +165,7 @@ async function testModeStateTransitions(browser) {
       ed.value += extra;
       ed.dispatchEvent(new Event('input', { bubbles: true }));
     }, extraText);
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(400);
     await waitRendered(page);
   };
 
@@ -172,7 +175,7 @@ async function testModeStateTransitions(browser) {
       ed.value = ed.value.replace(f, t);
       ed.dispatchEvent(new Event('input', { bubbles: true }));
     }, [from, to]);
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(400);
     await waitRendered(page);
   };
 
@@ -180,7 +183,7 @@ async function testModeStateTransitions(browser) {
   for (const layoutId of ['a4-portrait-2col', 'a4-landscape-2col']) {
     await page.click('#btn-file-menu');
     await page.click('#menu-sample-visual');
-    await page.waitForTimeout(600);
+    await waitFrames(page, 2);
     await waitRendered(page);
     if (!(await page.evaluate(() => state.isVisualMode))) {
       await page.click('#btn-visual-mode');
@@ -190,73 +193,73 @@ async function testModeStateTransitions(browser) {
       document.querySelector('[data-view-mode="canvas"]')?.click();
       document.querySelector(`#layout-menu [data-layout-id="${id}"]`)?.click();
     }, layoutId);
-    await page.waitForTimeout(800);
+    await waitFrames(page, 3);
     await waitPageFit(page);
     const base = await readState();
 
     // (1) Canvas -> Code -> 編集ボタン押下 -> 末尾に標準章を追記（差分描画）-> Canvas 復帰
     await page.click('[data-view-mode="editor"]');
-    await page.waitForTimeout(150);
+    await waitFrames(page, 2);
     await page.click('#btn-edit-unlock');
     const unlocked = await page.evaluate(() => !(document.getElementById('markdown-editor')).readOnly);
     await appendParagraphViaInput('\n\n## 状態遷移追加章\n\n第1段落です。十分に標準章となるテキストを含めます。\n\n第2段落です。2段組みの対象になることを確認します。\n');
     await page.click('[data-view-mode="canvas"]');
-    await page.waitForTimeout(500);
+    await waitFrames(page, 3);
     await waitPageFit(page);
     const afterIncremental = await readState();
 
     // (2) Code -> 先頭タイトル変更（全体再描画）-> Canvas 復帰
     await page.click('[data-view-mode="editor"]');
-    await page.waitForTimeout(150);
+    await waitFrames(page, 2);
     await replaceHeadingViaInput('# ', '# 変更後: ');
     await page.click('[data-view-mode="canvas"]');
-    await page.waitForTimeout(500);
+    await waitFrames(page, 3);
     await waitPageFit(page);
     const afterFull = await readState();
 
     // (3) Code -> 編集 -> Split 復帰 -> Canvas 復帰
     await page.click('[data-view-mode="editor"]');
-    await page.waitForTimeout(150);
+    await waitFrames(page, 2);
     await appendParagraphViaInput('\nさらに追記した段落です。\n');
     await page.click('[data-view-mode="split"]');
-    await page.waitForTimeout(500);
+    await waitFrames(page, 3);
     await waitPageFit(page);
     const afterSplit = await readState();
     await page.click('[data-view-mode="canvas"]');
-    await page.waitForTimeout(400);
+    await waitFrames(page, 3);
     await waitPageFit(page);
     const afterSplitToCanvas = await readState();
 
     // (4) Code -> 高速モード往復・外観 Dark 切替 -> Canvas 復帰
     await page.click('[data-view-mode="editor"]');
-    await page.waitForTimeout(150);
+    await waitFrames(page, 2);
     await page.click('#btn-mode-fast');
-    await page.waitForTimeout(300);
+    await waitRendered(page);
     await page.click('#btn-visual-mode');
-    await page.waitForTimeout(300);
+    await waitRendered(page);
     await page.click('#btn-theme-toggle');
-    await page.waitForTimeout(300);
+    await waitRendered(page);
     await page.click('[data-view-mode="canvas"]');
-    await page.waitForTimeout(500);
+    await waitFrames(page, 3);
     await waitPageFit(page);
     const afterModeToggle = await readState();
     // Light に戻しておく
     await page.click('#btn-theme-toggle');
-    await page.waitForTimeout(300);
+    await waitRendered(page);
     await waitPageFit(page);
 
     // (5) Code -> 編集 -> そのままステージ発表起動 -> Escape 終了 -> Canvas 復帰
     await page.click('[data-view-mode="editor"]');
-    await page.waitForTimeout(150);
+    await waitFrames(page, 2);
     await appendParagraphViaInput('\n発表前追記。\n');
     await page.click('#btn-stage-show');
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show'), null, { timeout: 10000 }).catch(() => {});
     await waitPageFit(page);
     const duringShow = await readState();
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 10000 }).catch(() => {});
     await page.click('[data-view-mode="canvas"]');
-    await page.waitForTimeout(500);
+    await waitFrames(page, 3);
     await waitPageFit(page);
     const afterShow = await readState();
 

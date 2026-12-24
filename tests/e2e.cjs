@@ -417,7 +417,7 @@ const WEBKIT_SUITE_NAMES = new Set([
   } else {
     summaryLines.push('| TC ID | スイート | 診断詳細 |', '| :---- | :------- | :------- |');
     for (const item of failedItems) {
-      summaryLines.push(`| \`${item.id}\` | \`${item.suite}\` | ${item.detail.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').slice(0, 300)} |`);
+      summaryLines.push(`| \`${item.id}\` | \`${item.suite}\` | ${item.detail.replace(/\r?\n/g, ' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').slice(0, 300)} |`);
     }
   }
   summaryLines.push('', '## 所要時間上位スイート（最大 10 件）', '', '| スイート | 実行時間 | 上限 | 区分 | 合格/不合格 |', '| :------- | :------- | :--- | :--- | :---------- |');

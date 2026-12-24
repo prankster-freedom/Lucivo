@@ -81,7 +81,7 @@ async function testStageShow(browser) {
   await waitRendered(page);
   await page.waitForTimeout(900);
   const entered = await page.evaluate(inspectShow);
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-00-hero.png') });
+  await captureShot(page, 'show-dark-00-hero.png');
   // シーンの数は、ページ割り（版面の比率で分けた続きのページ）で決まるため、書体などの環境で変わりうる。発表の中の数を使う
   const SCENES = entered.scenes;
   const countText = n => `${String(n).padStart(2, '0')} / ${String(SCENES).padStart(2, '0')}`;
@@ -122,7 +122,7 @@ async function testStageShow(browser) {
       };
     }));
   }
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-centered.png') });
+  await captureShot(page, 'show-dark-centered.png');
   await page.keyboard.press('Home');
   await page.waitForTimeout(600);
   record('TC-STAGE-044', centered.some(c => c.short)
@@ -134,7 +134,7 @@ async function testStageShow(browser) {
   await page.waitForTimeout(800);
   const builtCount = () => document.querySelectorAll('.is-scene .is-built').length;
   const pointBuilds = [await page.evaluate(builtCount)];
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-points-0.png') });
+  await captureShot(page, 'show-dark-points-0.png');
   await page.keyboard.press('ArrowRight');
   pointBuilds.push(await page.evaluate(builtCount));
   await page.keyboard.press('ArrowRight');
@@ -152,7 +152,7 @@ async function testStageShow(browser) {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-steps-2.png') });
+  await captureShot(page, 'show-dark-steps-2.png');
   record('TC-STAGE-032', JSON.stringify(pointBuilds) === '[0,1,2,1]' && hiddenCard < 0.2 && stepCircle.opacity === '1' && !/, 0\)$/.test(stepCircle.circle),
     JSON.stringify({ pointBuilds, hiddenCard, stepCircle }));
 
@@ -177,7 +177,7 @@ async function testStageShow(browser) {
     };
   });
   const flowHead = await page.evaluate(inspectLightHead, { flowIndex: 0, edgeIndex: 2, t: 1.0 });
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-split.png') });
+  await captureShot(page, 'show-dark-split.png');
   await page.evaluate(() => LucivoStage.seekLights(null));
 
   // 横長最大化ブラウザ相当（1920x945）でも、意図的な長尺スライド（13〜15枚目 = index 12〜14）以外（11枚目の split 等）が 1 画面に収まる（#76）
@@ -257,7 +257,7 @@ async function testStageShow(browser) {
     const root = document.getElementById('visual-stage-container');
     return { index: LucivoStage.showState().index, no: s.dataset.pageNo, count: s.dataset.pageCount, overflow: root.scrollHeight - root.clientHeight };
   });
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-tall.png') });
+  await captureShot(page, 'show-dark-tall.png');
   await page.keyboard.press('ArrowRight');
   await waitForSettled(page, { selector: '#visual-stage-container', frames: 4 });
   const nextPage = await page.evaluate(() => {
@@ -265,7 +265,7 @@ async function testStageShow(browser) {
     const root = document.getElementById('visual-stage-container');
     return { index: LucivoStage.showState().index, no: s.dataset.pageNo, cont: s.classList.contains('is-continuation'), pill: s.querySelector('.page-no-pill')?.textContent, scrollTop: root.scrollTop, overflow: root.scrollHeight - root.clientHeight };
   });
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-dark-continued.png') });
+  await captureShot(page, 'show-dark-continued.png');
   record('TC-STAGE-033', tall.no === '1' && Number(tall.count) >= 2 && tall.overflow === 0
     && nextPage.index === tall.index + 1 && nextPage.no === '2' && nextPage.cont && nextPage.pill === `2 / ${tall.count}` && nextPage.scrollTop === 0 && nextPage.overflow === 0,
     JSON.stringify({ tall, nextPage }));
@@ -278,7 +278,7 @@ async function testStageShow(browser) {
   await waitRendered(page);
   await page.waitForTimeout(900);
   const afterToggle = await page.evaluate(inspectShow);
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-light-split.png') });
+  await captureShot(page, 'show-light-split.png');
   await page.keyboard.press('t');
   await waitRendered(page);
   await page.waitForTimeout(500);
@@ -450,7 +450,7 @@ async function testStageOverviewPointer(browser) {
       count: document.querySelector('.stage-hud-count').textContent
     };
   });
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-overview.png') });
+  await captureShot(page, 'show-overview.png');
   const moves = [];
   for (const key of ['ArrowRight', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'ArrowLeft']) {
     await page.keyboard.press(key);
@@ -521,7 +521,7 @@ async function testStageOverviewPointer(browser) {
       cursor: getComputedStyle(document.getElementById('visual-stage-container')).cursor
     };
   });
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-pointer.png') });
+  await captureShot(page, 'show-pointer.png');
   // Light モードでのポインターの視認性（暖色クリムゾン #E11D48 の芯）と案内文の ? 表記を確認
   await page.keyboard.press('t');
   await waitRendered(page);
@@ -714,7 +714,7 @@ async function testStageOverviewPointer(browser) {
       lightsOff: LucivoStage.lightPlans().every(p => !p.active)
     };
   });
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-curtain-qa.png') });
+  await captureShot(page, 'show-curtain-qa.png');
   // 章番号ピル（08）をクリックすると幕が閉じて該当シーン（index: 8）へ直接移動する
   await page.click('#stage-hud .stage-curtain-pill[data-curtain-scene="8"]');
   await page.waitForTimeout(300);
@@ -796,7 +796,7 @@ async function testStageOverviewPointer(browser) {
       hasCanvasOrFallback: Boolean(layer && (layer.querySelector('.stage-magnifier-canvas') || layer.querySelector('.stage-magnifier-fallback')))
     };
   });
-  await page.screenshot({ path: path.join(SHOT_DIR, 'show-magnifier.png') });
+  await captureShot(page, 'show-magnifier.png');
   await page.mouse.move(760, 430, { steps: 4 });
   await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-idle'), null, { timeout: 3000 }).catch(() => {});
   await page.keyboard.press('3');

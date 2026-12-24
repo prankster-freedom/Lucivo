@@ -2,7 +2,7 @@
 // TC-VISUAL-059〜063, TC-VISUAL-074
 const fs = require('fs');
 const path = require('path');
-const { openStagePage, setDocument, waitRendered, record, APP_DIR, APP_URL, SHOT_DIR } = require('../helpers.cjs');
+const { openStagePage, setDocument, waitRendered, record, APP_DIR, APP_URL, CAPTURE_SHOTS, captureShot } = require('../helpers.cjs');
 
 const waitPageFit = page => page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
 
@@ -167,11 +167,13 @@ async function testPageRatioPortrait(browser) {
   await waitPageFit(phone);
   const pf = await phone.evaluate(inspectBooklet);
   const phonePageList = await phone.evaluate(pageList);
-  await phone.screenshot({ path: path.join(SHOT_DIR, 'page-ratio-portrait-phone.png') });
-  const els = await phone.$$('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)');
-  for (let i = 0; i < Math.min(els.length, 8); i++) {
-    await els[i].scrollIntoViewIfNeeded();
-    await els[i].screenshot({ path: path.join(SHOT_DIR, `page-ratio-portrait-${String(i).padStart(2, '0')}.png`) });
+  await captureShot(phone, 'page-ratio-portrait-phone.png');
+  if (CAPTURE_SHOTS) {
+    const els = await phone.$$('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)');
+    for (let i = 0; i < Math.min(els.length, 8); i++) {
+      await els[i].scrollIntoViewIfNeeded();
+      await captureShot(els[i], `page-ratio-portrait-${String(i).padStart(2, '0')}.png`);
+    }
   }
   const phoneErrors = phone.consoleErrors.filter(e => !/ERR_FILE_NOT_FOUND/.test(e));
   await phone.context().close();
@@ -218,7 +220,7 @@ async function testPageRatioPortrait(browser) {
     hasIcon: Boolean(b.querySelector('svg')),
     label: b.textContent.trim()
   })));
-  await page.screenshot({ path: path.join(SHOT_DIR, 'page-ratio-menu.png') });
+  await captureShot(page, 'page-ratio-menu.png');
   await page.click('#layout-menu [data-layout-id="a4-portrait-1col"]');
   await page.waitForTimeout(400);
   await waitPageFit(page);
@@ -303,7 +305,7 @@ async function testPageRatioPortrait(browser) {
       vh: innerHeight
     };
   });
-  await page.screenshot({ path: path.join(SHOT_DIR, 'page-ratio-portrait-stage.png') });
+  await captureShot(page, 'page-ratio-portrait-stage.png');
   await page.evaluate(() => window.LucivoStage.exitShow());
   await page.waitForTimeout(600);
   await waitPageFit(page);
@@ -385,10 +387,12 @@ async function testPageRatioPortrait(browser) {
     await page.waitForTimeout(600);
     await waitPageFit(page);
 
-    const slabs = await page.$$('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)');
-    for (let i = 0; i < slabs.length; i++) {
-      await slabs[i].scrollIntoViewIfNeeded();
-      await slabs[i].screenshot({ path: path.join(SHOT_DIR, `${shotPrefix}-${String(i).padStart(2, '0')}.png`) });
+    if (CAPTURE_SHOTS) {
+      const slabs = await page.$$('#visual-stage-container .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab):not(.vs-endcard)');
+      for (let i = 0; i < slabs.length; i++) {
+        await slabs[i].scrollIntoViewIfNeeded();
+        await captureShot(slabs[i], `${shotPrefix}-${String(i).padStart(2, '0')}.png`);
+      }
     }
 
     const metrics = await page.evaluate(() => {

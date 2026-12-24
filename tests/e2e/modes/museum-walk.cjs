@@ -1,21 +1,20 @@
 // ミュージアム・ウォーク（TC-PRESENTMODE-101〜120、FR-PRESENTMODE-001）のテスト。tests/e2e.cjs が tests/e2e/modes/ のファイルを自動で集める（ARC-PRESENTMODE-008）。
 // 共通の品質（始められる・エラーがない・スマホの幅ではみ出さない・Esc で戻る）は present-modes.cjs の関門で確かめる。ここでは体験の核心だけを確かめる。
 // 確かめた場面のスクリーンショット（ゲラ）を SHOT_DIR に mw-*.png で残す（dtp の校正で使う）。
-const path = require('path');
-const { record, SHOT_DIR, startWebServer, openWebPageWithSample, openStagePage, setDocument, waitRendered, isWebKit } = require('../helpers.cjs');
+const { record, CAPTURE_SHOTS, captureShot, startWebServer, openWebPage, openWebPageWithSample, openStagePage, setDocument, waitRendered, waitFrames, isWebKit } = require('../helpers.cjs');
 
 const MODE = 'museum-walk';
 
-async function start(page) {
+async function start(page, { settle: waitSettle = true } = {}) {
   await page.click('#btn-present-menu');
   await page.click(`#menu-present-${MODE}`);
   await page.waitForFunction(id => window.LucivoModes.get(id) && window.LucivoModes.get(id).info().active, MODE, { timeout: 30000 });
-  await waitMuseumSettled(page);
+  if (waitSettle) await waitMuseumSettled(page);
 }
 
 const info = page => page.evaluate(id => window.LucivoModes.get(id).info(), MODE);
 const walkTo = (page, z) => page.evaluate(([id, zz]) => window.LucivoModes.get(id).walkTo(zz), [MODE, z]);
-const shot = (page, name) => page.screenshot({ path: path.join(SHOT_DIR, `mw-${name}.png`) });
+const shot = (page, name) => captureShot(page, `mw-${name}.png`);
 
 // ミュージアム・ウォークのカメラ（zoom, z, fov, x）は requestAnimationFrame で補間されるため、
 // info() の値が収束するまで待つ（#341）
@@ -281,7 +280,7 @@ async function testMuseumWalk(browser) {
     // TC-PRESENTMODE-105: スマホの縦長の画面では、止まったときの向きと立つ位置を壁寄りに補正する。右上の ✕ で終えられる
     const phone = await openWebPageWithSample(browser, server);
     await phone.setViewportSize({ width: 390, height: 844 });
-    await phone.waitForTimeout(500);
+    await waitFrames(phone, 3);
     await start(phone);
     const pi = await info(phone);
     const pBody = pi.parts.find(p => p.kind === 'body' && p.z < pi.gates[1].z);
@@ -568,7 +567,7 @@ async function testMuseumWalkFeatures(browser) {
       '  A[はじめ] --> B[つぎ]',
       '```'
     ].join('\n');
-    const deckPage = await openWebPageWithSample(browser, server);
+    const deckPage = await openWebPage(browser, server);
     await setDocument(deckPage, longDeckDoc);
     await start(deckPage);
     const deck = await deckPage.evaluate(() => {
@@ -628,7 +627,7 @@ async function testMuseumWalkFeatures(browser) {
       '',
       `![作品](${server.rootUrl}samples/images/color-museum-prism.svg) ${mixedCaption}`
     ].join('\n');
-    const figPage = await openWebPageWithSample(browser, server);
+    const figPage = await openWebPage(browser, server);
     await setDocument(figPage, figureDoc);
     await figPage.waitForFunction(() => {
       const imgs = Array.from(document.querySelectorAll('img')).filter(i => /color-museum-prism\.svg/.test(i.getAttribute('src') || ''));
@@ -645,7 +644,7 @@ async function testMuseumWalkFeatures(browser) {
     const ch2Mixed = fi.parts.find(p => p.kind === 'body' && p.z <= fi.gates[2].z);
     const mixedSplitToNewCol = !!ch2H3 && !!ch2Mixed && ch2Mixed.z < ch2H3.z && ch2Mixed.y === ch2H3.y;
     await figPage.context().close();
-    const plainPage = await openWebPageWithSample(browser, server);
+    const plainPage = await openWebPage(browser, server);
     await setDocument(plainPage, ['# 画像なし', '', '導入の文。', '', '## 章', '', '短い一文。', '', 'もうひとつの短い一文。'].join('\n'));
     await start(plainPage);
     const plainInfo = await info(plainPage);
@@ -656,31 +655,46 @@ async function testMuseumWalkFeatures(browser) {
     record('TC-PRESENTMODE-112', mw12Ok, JSON.stringify({ fig, notes, longPart, ch2H3, ch2Mixed, mixedSplitToNewCol, plainSmall }));
 
     // TC-PRESENTMODE-113: 描画の軽さの段階が、URL → 保存 → 端末の既定の順に決まる（#426）
-    const lightOf = async (ctxOptions, hash, saved) => {
+    const lightDoc = ['# 軽さの確認', '', '導入の文。', '', '## 章', '', '本文の文。'].join('\n');
+    const measureLightCases = async (ctxOptions, cases) => {
       const ctx = await browser.newContext(ctxOptions);
       const p = await ctx.newPage();
-      if (saved !== undefined) await p.addInitScript(v => { try { localStorage.setItem('lucivo-museum-walk-light', v); } catch (e) { /* 保存できない環境 */ } }, saved);
-      await p.goto(server.url + (hash || ''), { waitUntil: 'load' });
+      await p.goto(server.url, { waitUntil: 'load' });
       await waitRendered(p);
-      await setDocument(p, ['# 軽さの確認', '', '導入の文。', '', '## 章', '', '本文の文。'].join('\n'));
-      await start(p);
-      const i = await info(p);
+      await setDocument(p, lightDoc);
+      const out = {};
+      for (const [key, hash, saved] of cases) {
+        await p.evaluate(([h, s]) => {
+          if (s === undefined) localStorage.removeItem('lucivo-museum-walk-light');
+          else localStorage.setItem('lucivo-museum-walk-light', s);
+          window.history.replaceState(null, '', window.location.pathname + (h || ''));
+        }, [hash, saved]);
+        await start(p, { settle: false });
+        const i = await info(p);
+        out[key] = { lightness: i.lightness, render: i.render };
+        await p.keyboard.press('Escape');
+        await p.waitForFunction(id => !window.LucivoModes.get(id).info().active, MODE, { timeout: 5000 });
+      }
       await ctx.close();
-      return { lightness: i.lightness, render: i.render };
+      return out;
     };
     const pcOpts = { viewport: { width: 1440, height: 900 } };
     const phoneOpts = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
     const lv = {
-      pcDefault: await lightOf(pcOpts, ''),
-      phoneDefault: await lightOf(phoneOpts, ''),
-      url2: await lightOf(pcOpts, '#museum-light=2'),
-      url4: await lightOf(pcOpts, '#museum-light=4'),
-      urlBad: await lightOf(pcOpts, '#museum-light=9'),
-      alias: await lightOf(pcOpts, '#museum-mem'),
-      saved2: await lightOf(pcOpts, '', '2'),
-      savedBad: await lightOf(pcOpts, '', '7'),
-      urlBeatsSaved: await lightOf(pcOpts, '#museum-light=1', '4'),
-      phoneUrl1: await lightOf(phoneOpts, '#museum-light=1')
+      ...(await measureLightCases(pcOpts, [
+        ['pcDefault', ''],
+        ['url2', '#museum-light=2'],
+        ['url4', '#museum-light=4'],
+        ['urlBad', '#museum-light=9'],
+        ['alias', '#museum-mem'],
+        ['saved2', '', '2'],
+        ['savedBad', '', '7'],
+        ['urlBeatsSaved', '#museum-light=1', '4']
+      ])),
+      ...(await measureLightCases(phoneOpts, [
+        ['phoneDefault', ''],
+        ['phoneUrl1', '#museum-light=1']
+      ]))
     };
     const mw13Ok = lv.pcDefault.lightness === 1 && lv.pcDefault.render.fog1 === 7000 && lv.pcDefault.render.flat === 7000
       && lv.pcDefault.render.tile === 1000
@@ -719,7 +733,7 @@ async function testMuseumWalkFeatures(browser) {
     const afterReload = await readSetting();
     // 保存した段階で、ミュージアム・ウォークが始まる（URL の指定なし）。URL の指定は、保存した段階より優先する
     await setDocument(setPage, ['# 設定の確認', '', '導入の文。', '', '## 章', '', '本文の文。'].join('\n'));
-    await start(setPage);
+    await start(setPage, { settle: false });
     const startedWith = (await info(setPage)).lightness;
     await setPage.context().close();
     // スタンドアロン版（dist/）には、ミュージアム・ウォークがないため、この節を出さない
@@ -739,7 +753,7 @@ async function testMuseumWalkFeatures(browser) {
     record('TC-PRESENTMODE-114', mw14Ok, JSON.stringify({ initial, chose4, toast, choseAuto, afterReload, startedWith, standaloneState }));
 
     // TC-PRESENTMODE-118: 壁の小見出しの文節・均等折り返し（#389）
-    const h3Page = await openWebPageWithSample(browser, server);
+    const h3Page = await openWebPage(browser, server);
     await setDocument(h3Page, [
       '# 小見出し折り返し',
       '',
@@ -803,7 +817,7 @@ async function testMuseumWalkFeatures(browser) {
     record('TC-PRESENTMODE-118', mw18Ok, JSON.stringify({ h3Checks, h3Errors }));
 
     // TC-PRESENTMODE-119: 広間の縦長・横長流れ図でノード層が額縁の内側に収まる（#387）
-    const standPage = await openWebPageWithSample(browser, server);
+    const standPage = await openWebPage(browser, server);
     await setDocument(standPage, [
       '# 立体図の額縁収容',
       '',
@@ -909,7 +923,7 @@ async function testMuseumWalkWorks(browser) {
       '  A[はじめ] --> B[つぎ]',
       '```'
     ].join('\n');
-    const page = await openWebPageWithSample(browser, server);
+    const page = await openWebPage(browser, server);
     await setDocument(page, doc);
     await start(page);
     const wi = await info(page);
@@ -949,9 +963,11 @@ async function testMuseumWalkWorks(browser) {
     await page.keyboard.press('t');
     await page.waitForFunction(() => document.querySelector('#museum-walk .mw-work.is-light'), null, { timeout: 15000 });
     const light = await page.evaluate(() => document.querySelector('#museum-walk .mw-work-img').getAttribute('src'));
-    // 外観を替えた直後は、額縁の描き直し（タイルのラスタライズ）が間に合わず、ゲラの中央が抜けることがある。少し待ってから撮る
-    await page.waitForTimeout(1500);
-    await shot(page, 'work-hall-light');
+    // 外観を替えた直後は、額縁の描き直し（タイルのラスタライズ）が間に合わず、ゲラの中央が抜けることがある。撮影時のみ少し待ってから撮る
+    if (CAPTURE_SHOTS) {
+      await page.waitForTimeout(1500);
+      await shot(page, 'work-hall-light');
+    }
     const mw20Ok = halls.length === 2 && wi.exhibits.length === 2 && wi.exhibits.map(e => e.kind).join() === 'work,figure'
       && !!work && work.caption === '《冬の茶会》' && work.label === 'EXHIBIT 01' && wi.exhibits[1].label === 'EXHIBIT 02'
       && commentary === 1 && !!wallImage
@@ -1053,7 +1069,7 @@ async function testMuseumWalkLook(browser) {
     // 狭い画面ではファイルのメニューが隠れるため、広い画面で文書を開いてから縦長にする（TC-PRESENTMODE-105 と同じ）
     const phone = await openWebPageWithSample(browser, server, { hasTouch: true });
     await phone.setViewportSize({ width: 390, height: 844 });
-    await phone.waitForTimeout(500);
+    await waitFrames(phone, 3);
     await start(phone);
     const qi = await info(phone);
     const qBody = qi.parts.find(p => p.kind === 'body' && p.z < qi.gates[1].z);
@@ -1112,7 +1128,7 @@ async function testMuseumWalkPinch(browser) {
   try {
     const phone = await openWebPageWithSample(browser, server, { hasTouch: true });
     await phone.setViewportSize({ width: 390, height: 844 });
-    await phone.waitForTimeout(500);
+    await waitFrames(phone, 3);
     await start(phone);
     const qi = await info(phone);
     const qBody = qi.parts.find(p => p.kind === 'body' && p.z < qi.gates[1].z);
@@ -1127,7 +1143,7 @@ async function testMuseumWalkPinch(browser) {
       await touch('touchStart', pts(from));
       for (let i = 1; i <= 10; i++) await touch('touchMove', pts(from + (to - from) * i / 10));
       if (release) await touch('touchEnd', []);
-      await phone.waitForTimeout(300);
+      await waitFrames(phone, 3);
       return info(phone);
     };
     const swipe = async (dx, dy) => {
@@ -1211,7 +1227,7 @@ async function testMuseumWalkRamp(browser) {
         window.__mwRaf = requestAnimationFrame(tick);
       });
       await page.keyboard.down(key);
-      if (shotName) {
+      if (CAPTURE_SHOTS && shotName) {
         await page.waitForFunction(a => window.__mwMin < a, shotAt, { polling: 'raf', timeout: 60000 });
         await shot(page, shotName);
       }
