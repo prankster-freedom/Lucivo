@@ -2,7 +2,7 @@
 // TC-VISUAL-059〜063, TC-VISUAL-074
 const fs = require('fs');
 const path = require('path');
-const { openStagePage, setDocument, waitRendered, record, APP_DIR, APP_URL, CAPTURE_SHOTS, captureShot } = require('../helpers.cjs');
+const { openStagePage, setDocument, waitRendered, waitFrames, record, APP_DIR, APP_URL, CAPTURE_SHOTS, captureShot } = require('../helpers.cjs');
 
 const waitPageFit = page => page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
 
@@ -13,7 +13,7 @@ async function openVisual(page, md) {
     await page.click('#btn-visual-mode');
     await waitRendered(page);
   }
-  await page.waitForTimeout(600);
+  await waitFrames(page, 3);
   await waitPageFit(page);
 }
 
@@ -24,7 +24,7 @@ async function reopen(page, query) {
       await page.goto(target);
       await page.waitForFunction(() => typeof renderApp === 'function' && document.getElementById('telemetry-status'));
       await page.evaluate(() => (document.fonts ? document.fonts.ready.then(() => true) : true));
-      await page.waitForTimeout(300);
+      await waitFrames(page, 2);
       await page.waitForFunction(() => Boolean(document.getElementById('telemetry-status')));
       return page;
     } catch (err) {
@@ -45,7 +45,7 @@ async function reopen(page, query) {
 async function selectLayout(page, id) {
   await page.click('#btn-layout-menu');
   await page.click(`#layout-menu [data-layout-id="${id}"]`);
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
   await waitPageFit(page);
 }
 
@@ -163,7 +163,7 @@ async function testPageRatioPortrait(browser) {
   const phone = await openStagePage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, url: APP_URL + '?mode=visual&layout=a4-portrait-1col&style=japandi' });
   await openVisual(phone, visualMd);
   await phone.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
-  await phone.waitForTimeout(800);
+  await waitFrames(phone, 3);
   await waitPageFit(phone);
   const pf = await phone.evaluate(inspectBooklet);
   const phonePageList = await phone.evaluate(pageList);
@@ -181,7 +181,7 @@ async function testPageRatioPortrait(browser) {
   let page = await openStagePage(browser, { viewport: { width: 1440, height: 900 }, url: APP_URL + '?mode=visual&layout=a4-portrait-1col&style=japandi' });
   await openVisual(page, visualMd);
   await page.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
-  await page.waitForTimeout(600);
+  await waitFrames(page, 3);
   await waitPageFit(page);
   const pcPortraitList = await page.evaluate(pageList);
   const stdPages = pf.pages.filter(p => p.isStd);
@@ -204,7 +204,7 @@ async function testPageRatioPortrait(browser) {
   page = await reopen(page, '?mode=visual');
   await openVisual(page, visualMd);
   await page.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
   await waitPageFit(page);
   const defaultInfo = await page.evaluate(() => ({
     noRatioBtn: !document.getElementById('btn-ratio-menu') && !document.getElementById('ratio-menu'),
@@ -222,7 +222,7 @@ async function testPageRatioPortrait(browser) {
   })));
   await captureShot(page, 'page-ratio-menu.png');
   await page.click('#layout-menu [data-layout-id="a4-portrait-1col"]');
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
   await waitPageFit(page);
   const chosenP1 = await page.evaluate(() => ({
     layout: document.documentElement.dataset.visualLayout || null,
@@ -275,7 +275,7 @@ async function testPageRatioPortrait(browser) {
   page = await reopen(page, '?mode=visual&layout=a4-portrait-2col');
   await openVisual(page, visualMd);
   await page.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
-  await page.waitForTimeout(600);
+  await waitFrames(page, 3);
   await waitPageFit(page);
   const beforeShowBooklet = await page.evaluate(() => ({
     layout: document.documentElement.dataset.visualLayout || null,
@@ -284,9 +284,10 @@ async function testPageRatioPortrait(browser) {
     twoColCount: document.querySelectorAll('#visual-stage-container .pf-two-col-grid').length
   }));
   await page.evaluate(() => window.LucivoStage.enterShow());
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show') && window.LucivoStage && window.LucivoStage.showState().scenes > 0, null, { timeout: 10000 }).catch(() => {});
+  await waitFrames(page, 3);
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(600);
+  await waitFrames(page, 3);
   const duringShow = await page.evaluate(() => {
     const st = window.LucivoStage.showState();
     const scene = document.querySelector('#visual-stage-container .exhibition-wrap > .is-scene');
@@ -307,7 +308,7 @@ async function testPageRatioPortrait(browser) {
   });
   await captureShot(page, 'page-ratio-portrait-stage.png');
   await page.evaluate(() => window.LucivoStage.exitShow());
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 5000 }).catch(() => {});
   await waitPageFit(page);
   const afterShowBooklet = await page.evaluate(() => ({
     layout: document.documentElement.dataset.visualLayout || null,
@@ -320,14 +321,15 @@ async function testPageRatioPortrait(browser) {
   // scroll からのステージ発表と復帰も確認
   await selectLayout(page, 'scroll');
   await page.evaluate(() => window.LucivoStage.enterShow());
-  await page.waitForTimeout(1000);
+  await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show') && window.LucivoStage && window.LucivoStage.showState().scenes > 0, null, { timeout: 10000 }).catch(() => {});
+  await waitFrames(page, 3);
   const duringShowFromScroll = await page.evaluate(() => ({
     layout: document.documentElement.dataset.visualLayout || null,
     attr: document.documentElement.dataset.pageRatio || null,
     offsetWidth: document.querySelector('#visual-stage-container .exhibition-wrap > .is-scene')?.offsetWidth || 0
   }));
   await page.evaluate(() => window.LucivoStage.exitShow());
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 5000 }).catch(() => {});
   await waitPageFit(page);
   const afterShowScroll = await page.evaluate(() => ({
     layout: document.documentElement.dataset.visualLayout || null,
@@ -372,7 +374,7 @@ async function testPageRatioPortrait(browser) {
   const twoColGridAfterRestore = await page.evaluate(() => document.querySelectorAll('#visual-stage-container .pf-two-col-grid').length);
   const restored = await page.evaluate(blockOrder);
   await setDocument(page, extraMd);
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const original = await page.evaluate(blockOrder);
   const misordered = original.map((x, i) => (x === restored[i] ? null : i)).filter(i => i !== null);
   const switchOk = fresh === switched && continuations > 0 && twoColGridOnBooklet > 0 && twoColGridAfterRestore === 0 && original.length > 0 && misordered.length === 0;
@@ -384,7 +386,7 @@ async function testPageRatioPortrait(browser) {
     page = await reopen(page, `?mode=visual&layout=${layoutId}`);
     await openVisual(page, bookletMd);
     await page.evaluate(() => document.querySelector('[data-view-mode="canvas"]')?.click());
-    await page.waitForTimeout(600);
+    await waitFrames(page, 3);
     await waitPageFit(page);
 
     if (CAPTURE_SHOTS) {

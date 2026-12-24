@@ -16,6 +16,7 @@ const {
   record,
   openApp,
   waitRendered,
+  waitFrames,
   formattedForLoad,
   loadSample,
   selectVisualStyle,
@@ -196,7 +197,7 @@ async function testStageShow(browser) {
       await widePage.click(`[data-curtain-scene="${i}"]`);
       await widePage.waitForFunction(target => !document.documentElement.classList.contains('is-stage-curtain') && LucivoStage.showState().index === target, i, { timeout: 5000 });
     }
-    await widePage.waitForTimeout(180);
+    await waitFrames(widePage, 2);
     const st = await widePage.evaluate(() => {
       const root = document.getElementById('visual-stage-container');
       const cur = document.querySelector('#visual-stage-container .exhibition-wrap > .is-scene');
@@ -232,7 +233,7 @@ async function testStageShow(browser) {
     await wqhdPage.waitForFunction(() => document.documentElement.classList.contains('is-stage-curtain'), null, { timeout: 5000 });
     await wqhdPage.click(`[data-curtain-scene="${t.idx}"]`);
     await wqhdPage.waitForFunction(target => !document.documentElement.classList.contains('is-stage-curtain') && LucivoStage.showState().index === target, t.idx, { timeout: 5000 });
-    await wqhdPage.waitForTimeout(180);
+    await waitFrames(wqhdPage, 2);
     const overflow = await wqhdPage.evaluate(() => {
       const root = document.getElementById('visual-stage-container');
       return root.scrollHeight - root.clientHeight;
@@ -276,12 +277,12 @@ async function testStageShow(browser) {
   const beforeToggle = await page.evaluate(inspectShow);
   await page.keyboard.press('t');
   await waitRendered(page);
-  await page.waitForTimeout(900);
+  await waitFrames(page, 3);
   const afterToggle = await page.evaluate(inspectShow);
   await captureShot(page, 'show-light-split.png');
   await page.keyboard.press('t');
   await waitRendered(page);
-  await page.waitForTimeout(500);
+  await waitFrames(page, 3);
   record('TC-STAGE-036', beforeToggle.index === afterToggle.index && afterToggle.appearance === 'dark' && afterToggle.shown === 1 && afterToggle.scenes === SCENES, JSON.stringify({ before: beforeToggle.appearance, after: afterToggle.appearance, index: afterToggle.index }));
 
   // TC-STAGE-035 自動進行（項目ごとの送りと、最後の章から先頭への巡回）
@@ -298,7 +299,7 @@ async function testStageShow(browser) {
   const quoteIndex = await page.evaluate(() => LucivoStage.showState().index);
   await page.keyboard.press('Escape');
   await waitRendered(page);
-  await page.waitForTimeout(500);
+  await waitFrames(page, 3);
   const exited = await page.evaluate(i => {
     const scroller = document.getElementById('preview-scroll').getBoundingClientRect();
     const target = state.isVisualMode
@@ -327,13 +328,14 @@ async function testStageShow(browser) {
   await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().index === 0 && LucivoStage.showState().autoLooped, null, { timeout: 15000 }).catch(() => {});
   const looped = await page.evaluate(() => LucivoStage.showState());
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 5000 }).catch(() => {});
   record('TC-STAGE-035', autoBuild >= 1 && !autoOff && looped.index === 0 && looped.auto, JSON.stringify({ autoBuild, autoOff, looped }));
 
   // TC-STAGE-038 章のない文書では発表を始めず、元の表示を保つ
   await setDocument(page, '');
   await page.click('#btn-stage-show');
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => Boolean(document.getElementById('toast-message')?.textContent), null, { timeout: 5000 }).catch(() => {});
+  await waitFrames(page, 2);
   const empty = await page.evaluate(() => ({
     active: LucivoStage.showState().active,
     htmlClass: document.documentElement.classList.contains('is-stage-show'),
@@ -383,7 +385,7 @@ async function testStageShow(browser) {
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => document.documentElement.classList.contains('is-stage-show'));
   await page.keyboard.press('End');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 3);
   const endCardShow = await page.evaluate(() => {
     const st = LucivoStage.showState();
     const el = document.querySelector('#visual-stage-container .vs-endcard.is-scene');
@@ -459,7 +461,7 @@ async function testStageOverviewPointer(browser) {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().overview, null, { timeout: 5000 });
-  await page.waitForTimeout(200);
+  await waitFrames(page, 2);
   const entered = await page.evaluate(inspectShow);
   // 縮小図をクリックして入る。図のあるシーン（10: 解説＋図版型）では、光がまた流れる
   await page.keyboard.press('o');
@@ -470,7 +472,7 @@ async function testStageOverviewPointer(browser) {
   await page.waitForFunction(() => !document.querySelector('#visual-stage-container .is-ov-entering, #visual-stage-container .is-ov-zooming'), null, { timeout: 5000 }).catch(() => {});
   await page.locator('#visual-stage-container .exhibition-wrap > *').nth(10).click();
   await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().overview, null, { timeout: 5000 });
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const clicked = await page.evaluate(() => ({
     ...LucivoStage.showState(),
     lightsOn: LucivoStage.lightPlans().some(p => p.active)
@@ -525,7 +527,7 @@ async function testStageOverviewPointer(browser) {
   // Light モードでのポインターの視認性（暖色クリムゾン #E11D48 の芯）と案内文の ? 表記を確認
   await page.keyboard.press('t');
   await waitRendered(page);
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const lightPointer = await page.evaluate(() => {
     const dot = document.querySelector('.stage-pointer-dot');
     const hint = document.querySelector('.stage-hint');
@@ -537,20 +539,20 @@ async function testStageOverviewPointer(browser) {
   });
   // 発表中に ? でショートカット一覧が開き、Escape で発表を終了せずにモーダルだけ閉じること
   await page.keyboard.press('?');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => !document.getElementById('shortcut-modal')?.classList.contains('hidden'), null, { timeout: 3000 }).catch(() => {});
   const showModalOpen = await page.evaluate(() => {
     const m = document.getElementById('shortcut-modal');
     return m && !m.classList.contains('hidden') && parseInt(getComputedStyle(m).zIndex, 10) >= 80 && LucivoStage.showState().active;
   });
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => document.getElementById('shortcut-modal')?.classList.contains('hidden'), null, { timeout: 3000 }).catch(() => {});
   const showModalClosedStillActive = await page.evaluate(() => {
     const m = document.getElementById('shortcut-modal');
     return m && m.classList.contains('hidden') && LucivoStage.showState().active;
   });
   await page.keyboard.press('t');
   await waitRendered(page);
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   await page.keyboard.press('o');
   await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 });
   await page.waitForFunction(() => !document.querySelector('#visual-stage-container .is-ov-entering, #visual-stage-container .is-ov-zooming'), null, { timeout: 5000 }).catch(() => {});
@@ -695,10 +697,10 @@ async function testStageOverviewPointer(browser) {
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
   await waitRendered(page);
-  await page.waitForTimeout(400);
+  await waitFrames(page, 2);
   // B キーで幕間を開く
   await page.keyboard.press('b');
-  await page.waitForTimeout(250);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().curtain, null, { timeout: 5000 }).catch(() => {});
   const curtainOpen = await page.evaluate(() => {
     const c = document.querySelector('#stage-hud .stage-curtain');
     const orbit = document.querySelector('#stage-hud .stage-curtain-orbit');
@@ -717,7 +719,7 @@ async function testStageOverviewPointer(browser) {
   await captureShot(page, 'show-curtain-qa.png');
   // 章番号ピル（08）をクリックすると幕が閉じて該当シーン（index: 8）へ直接移動する
   await page.click('#stage-hud .stage-curtain-pill[data-curtain-scene="8"]');
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().curtain && LucivoStage.showState().index === 8, null, { timeout: 5000 }).catch(() => {});
   const afterPillJump = await page.evaluate(() => ({
     curtain: LucivoStage.showState().curtain,
     index: LucivoStage.showState().index,
@@ -725,10 +727,10 @@ async function testStageOverviewPointer(browser) {
   }));
   // Q キーで再度開き、Escape で発表を終了せずに幕間だけ閉じることを確認
   await page.keyboard.press('q');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().curtain, null, { timeout: 5000 }).catch(() => {});
   const qOpened = await page.evaluate(() => LucivoStage.showState().curtain);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().curtain, null, { timeout: 5000 }).catch(() => {});
   const escClosedCurtainOnly = await page.evaluate(() => ({
     curtain: LucivoStage.showState().curtain,
     active: LucivoStage.showState().active,
@@ -749,7 +751,7 @@ async function testStageOverviewPointer(browser) {
     titleAnim: getComputedStyle(document.querySelector('.is-scene .vs-cover-title')).animationName
   }));
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 5000 }).catch(() => {});
   const show14Ok = curtainOpen.state && curtainOpen.htmlClass && curtainOpen.display === 'flex'
     && curtainOpen.orbitMask && curtainOpen.pillCount === ambientScenes && ambientScenes >= SHOWCASE_SCENES && curtainOpen.lightsOff
     && !afterPillJump.curtain && afterPillJump.index === 8 && afterPillJump.active
@@ -801,33 +803,33 @@ async function testStageOverviewPointer(browser) {
   await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-idle'), null, { timeout: 3000 }).catch(() => {});
   await page.keyboard.press('3');
   await page.click('#stage-hud [data-mag-zoom="2"]');
-  await page.waitForTimeout(100);
+  await waitFrames(page, 2);
   const magPresets = await page.evaluate(() => {
     const st = LucivoStage.showState();
     return { size: st.magnifierSize, zoom: st.magnifierZoom };
   });
   const beforeClickIdx = await page.evaluate(() => LucivoStage.showState().index);
   await page.mouse.click(780, 440);
-  await page.waitForTimeout(150);
+  await page.waitForFunction(prev => window.LucivoStage && LucivoStage.showState().index !== prev, beforeClickIdx, { timeout: 3000 }).catch(() => {});
   const afterClickIdx = await page.evaluate(() => LucivoStage.showState().index);
   await page.keyboard.press('l');
-  await page.waitForTimeout(100);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().magnifier, null, { timeout: 5000 }).catch(() => {});
   const magOffByPointer = await page.evaluate(() => {
     const st = LucivoStage.showState();
     return { pointer: st.pointer, magnifier: st.magnifier };
   });
   await page.keyboard.press('m');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().magnifier, null, { timeout: 5000 }).catch(() => {});
   await page.keyboard.press('o');
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().overview, null, { timeout: 5000 }).catch(() => {});
   const magOffByOverview = await page.evaluate(() => {
     const st = LucivoStage.showState();
     return { overview: st.overview, magnifier: st.magnifier };
   });
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.LucivoStage && !LucivoStage.showState().overview, null, { timeout: 5000 }).catch(() => {});
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 5000 }).catch(() => {});
   const mag29Ok = magFollow.on && magFollow.htmlClass && magFollow.display === 'block'
     && magFollow.cursor === 'none' && magFollow.reads === 0
     && magFollow.size === 1 && magFollow.zoom === 1 && magFollow.hasCanvasOrFallback
@@ -933,7 +935,7 @@ async function testStageOverviewPointer(browser) {
   await setDocument(swipePage, ['# スワイプ', '', '## 第 1 章', '', '一。', '', '## 第 2 章', '', '二。', '', '## 第 3 章', '', '三。'].join('\n'));
   await swipePage.click('#btn-stage-show');
   await swipePage.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.showState().active);
-  await swipePage.waitForTimeout(600);
+  await waitFrames(swipePage, 3);
   const sceneIndex = () => swipePage.evaluate(() => LucivoStage.showState().index);
   let swipeStart;
   let afterTap;

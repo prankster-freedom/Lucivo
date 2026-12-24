@@ -16,6 +16,7 @@ const {
   record,
   openApp,
   waitRendered,
+  waitFrames,
   formattedForLoad,
   loadSample,
   selectVisualStyle,
@@ -112,22 +113,23 @@ async function testSignalLight(browser) {
   aligned.canvas = headAlpha;
   await page.click('.view-mode-btn[data-view-mode="split"]');
   // 組みの幅が変わると、ページの詰め方・分け方を決め直し、光の Canvas も置き直す（#503）。決め直しが終わるまで待つ
-  await page.waitForTimeout(1200);
+  await waitFrames(page, 3);
   await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   await seekLight(page, 1.0);
   aligned.split = await page.evaluate(inspectLightHead, { flowIndex: 0, edgeIndex: 2, t: 1.0 });
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
+  await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   await selectScale(page, '#visual-stage-container [data-action="scale-actual"][data-index="0"]');
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
   aligned.actual = await page.evaluate(inspectLightHead, { flowIndex: 0, edgeIndex: 2, t: 1.0 });
   await page.click('#visual-stage-container [data-action="scale-fit"][data-index="0"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   await page.click('#visual-stage-container [data-action="zoom"][data-index="0"]');
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => document.querySelectorAll('#zoom-canvas .signal-light-canvas').length === 2, null, { timeout: 5000 }).catch(() => {});
   aligned.zoomCanvases = await page.evaluate(() => document.querySelectorAll('#zoom-canvas .signal-light-canvas').length);
   await page.click('#zoom-close-btn');
-  await page.waitForTimeout(200);
+  await waitFrames(page, 2);
   await page.evaluate(() => LucivoStage.seekLights(null));
   record('TC-STAGE-013', aligned.canvas > 100 && aligned.split > 100 && aligned.actual > 100 && aligned.zoomCanvases === 2, JSON.stringify(aligned));
 
@@ -233,7 +235,7 @@ async function testSignalLight(browser) {
   }
   // TC-STAGE-021 トグルボタンで全フローアニメーション（Canvas と手順リスト）を ON/OFF でき、モード切替でも保つ
   await scrollToSlab(page, 1);
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const toggleInspect = () => page.evaluate(() => {
     const btn = document.getElementById('btn-toggle-animation');
     const steps = document.querySelector('#visual-stage-container .vs-steps');
@@ -253,18 +255,20 @@ async function testSignalLight(browser) {
   });
   const animBefore = await toggleInspect();
   await page.click('#btn-toggle-animation');
-  await page.waitForTimeout(250);
+  await page.waitForFunction(() => document.documentElement.classList.contains('is-animation-off'), null, { timeout: 3000 }).catch(() => {});
+  await waitFrames(page, 2);
   const animOff = await toggleInspect();
   // Stage Show へ入っても OFF 状態を維持する
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
-  await page.waitForTimeout(250);
+  await waitFrames(page, 2);
   const animOffShow = await toggleInspect();
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(250);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('is-stage-show'), null, { timeout: 5000 }).catch(() => {});
   // 再びクリックで ON に復帰する
   await page.click('#btn-toggle-animation');
-  await page.waitForTimeout(350);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('is-animation-off'), null, { timeout: 3000 }).catch(() => {});
+  await waitFrames(page, 2);
   const animRestored = await toggleInspect();
   record('TC-STAGE-021',
     animBefore.pressed === 'true' && !animBefore.offClass && animBefore.enabled && animBefore.visibleCanvases > 0 && animBefore.chevronAnim !== 'none'
@@ -281,7 +285,7 @@ async function testSignalLight(browser) {
   const calm = await openStagePage(browser, { reducedMotion: 'reduce', mode: 'visual' });
   await setDocument(calm, showcaseMd);
   await calm.waitForFunction(() => typeof LucivoStage !== 'undefined');
-  await calm.waitForTimeout(400);
+  await waitFrames(calm, 3);
   const reduced = await calm.evaluate(() => {
     const steps = document.querySelector('#visual-stage-container .vs-steps');
     return {

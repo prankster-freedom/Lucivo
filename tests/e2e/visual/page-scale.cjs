@@ -1,6 +1,6 @@
 // ページ単位の表示倍率（FR-VISUAL-018, DD-VISUAL-113、#500）と、それ以外の常に横幅に合わせる表示（FR-MARKDOWN-010, DD-MARKDOWN-072）
 // TC-VISUAL-069〜071、TC-MARKDOWN-061・062
-const { openStagePage, setDocument, waitRendered, record } = require('../helpers.cjs');
+const { openStagePage, setDocument, waitRendered, waitFrames, record } = require('../helpers.cjs');
 
 const MD = [
   '# 表示倍率の試験', '',
@@ -20,20 +20,20 @@ async function openVisual(page) {
   }
   // Canvas エリア = プレビューの全幅（Split では枠が画面の半分になるため、Canvas で測る）
   await page.click('[data-view-mode="canvas"]');
-  await page.waitForTimeout(500);
+  await waitFrames(page, 3);
   await waitPageFit(page);
 }
 
 async function chooseLayout(page, id) {
   await page.evaluate(layoutId => document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`).click(), id);
-  await page.waitForTimeout(500);
+  await waitFrames(page, 3);
   await waitPageFit(page);
 }
 
 async function chooseScale(page, id) {
   await page.click('#btn-scale-menu');
   await page.click(`#scale-menu [data-scale-id="${id}"]`);
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
   await waitPageFit(page);
 }
 
@@ -86,7 +86,7 @@ async function testPageScale(browser) {
   await chooseLayout(page, 'slide');
   // 幅 640px 未満（スマホの縦持ち）では、スタイルバーに収まらないため 1 つにまとめたボタンを出す（#502, #519）。横スクロールは出ない
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
   const phone = await page.evaluate(() => {
     const shown = id => {
       const el = document.getElementById(id);
@@ -105,24 +105,24 @@ async function testPageScale(browser) {
     items: Array.from(document.querySelectorAll('#view-menu .tone-menu-item')).filter(e => !e.classList.contains('hidden')).length
   }));
   await page.click('#view-menu [data-view-kind="scale"][data-view-id="width"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const chosen = await page.evaluate(() => ({ scale: document.documentElement.dataset.pageScale, menuOpen: !document.getElementById('view-menu').classList.contains('hidden') }));
   await page.click('#btn-view-menu');
   await page.click('#view-menu [data-view-kind="scale"][data-view-id="fit"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   // 縦スクロール（scroll）にすると、メニューは誌面の 1 節（5 項目）だけになる
   await page.click('#btn-view-menu');
   await page.click('#view-menu [data-view-kind="layout"][data-view-id="scroll"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   await page.click('#btn-view-menu');
   const scrollSections = await page.evaluate(() => ({
     headings: Array.from(document.querySelectorAll('#view-menu [data-view-section]')).filter(e => !e.classList.contains('hidden')).map(e => e.getAttribute('data-view-section')),
     items: Array.from(document.querySelectorAll('#view-menu .tone-menu-item')).filter(e => !e.classList.contains('hidden')).length
   }));
   await page.click('#view-menu [data-view-kind="layout"][data-view-id="slide"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   await page.setViewportSize({ width: 2000, height: 900 });
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
   await waitPageFit(page);
   const wideCombined = await page.evaluate(() => getComputedStyle(document.getElementById('btn-view-menu')).display !== 'none');
   record('TC-VISUAL-069',
@@ -146,7 +146,7 @@ async function testPageScale(browser) {
     && height.scale === 'height' && near(height.wrapW, height.areaH * 1.6, 2) && near(height.pageH, height.areaH, 2) && height.padX === 0 && !height.overflowX;
   // 縦に長い（16:10 より縦長の）エリアでも slide は 16:10 を維持し、Fit は幅で止まり、n:1 は横にスクロールする
   await page.setViewportSize({ width: 1300, height: 1400 });
-  await page.waitForTimeout(500);
+  await waitFrames(page, 3);
   await waitPageFit(page);
   const tallHeight = await measureVisual(page);
   await chooseScale(page, 'fit');
@@ -204,11 +204,11 @@ async function testFitWidthAlways(browser) {
   const fast = await measureFast();
   // Split: プレビュー枠の幅に合う
   await page.click('[data-view-mode="split"]');
-  await page.waitForTimeout(500);
+  await waitFrames(page, 3);
   const split = await measureFast();
   // 画面を狭めても、横にはみ出さず枠に合う
   await page.setViewportSize({ width: 1400, height: 900 });
-  await page.waitForTimeout(400);
+  await waitFrames(page, 3);
   const narrow = await measureFast();
   record('TC-MARKDOWN-061',
     near(fast.card, fast.areaW - fast.gutter) && fast.card > 1500 && fast.maxWidth === 'none' && !fast.hasSetting && !fast.overflowX
@@ -222,7 +222,7 @@ async function testFitWidthAlways(browser) {
   await page.click('#btn-visual-mode');
   await waitRendered(page);
   await page.evaluate(() => document.querySelector('[data-layout-id="scroll"]').click());
-  await page.waitForTimeout(600);
+  await waitFrames(page, 3);
   const scroll = await page.evaluate(() => {
     const scroller = document.getElementById('preview-scroll');
     const host = document.getElementById('visual-stage-container');
