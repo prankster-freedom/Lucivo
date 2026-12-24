@@ -119,7 +119,7 @@ flowchart LR
 | swe1   | 可   | 工程 1（SWE.1）: ソフトウェア要求分析（全体 SRS・個別 feature 要求仕様書）  | 2.0.0 |
 | swe2   | 可   | 工程 2（SWE.2）: アーキテクチャ設計（ADS・SwcRS）・依存版管理・ブランチ作成 | 2.0.0 |
 | swe3   | 可   | 工程 3（SWE.3）: 詳細設計と実装（ソースコード・必要時の Design Notes）      | 2.0.0 |
-| test   | 可   | 工程 4: テスト仕様書作成・実施・結果記録（ひな形付き）                      | 2.0.0 |
+| test   | 可   | 工程 4: 外部品質 4 軸・テストレベル戦略・レベル別影響分析に基づくテスト仕様作成・段階実施・結果記録 | 2.0.0 |
 
 ### 知識系（タスクに応じて自動参照）
 
@@ -158,6 +158,7 @@ flowchart LR
 
 #### 未リリース
 
+- doc: `test` スキルに外部品質 4 軸（バグ検出効率＝検出件数÷費用・検出件数÷テスト期間、ノイズ低減、安定性向上、レビュー容易性向上）と内部方策（E2E 一択でない L0〜L4 テストレベル定義・最小有効レベル配置、レベル別の変更影響分析マトリクスと 4 区分分類、Fail-Fast 段階ゲート実行・フレーク根絶・レベル見直し）を導入し、`references/test-strategy.md` の新設、`references/quality-guidelines.md` の 4 軸再整理、`spec_template.md`・`template.md` の刷新を行う
 - doc: `work-planning` スキルにエージェントの 7 状態遷移と終了ゲート・ターン終了前セルフチェック（`0 章`・`references/state-machine.md`）を追加し、5 章へ `gh run watch` 完了通知優先・返り値確認の方針を統合する（`AGENTS.md` 1.2 にも状態遷移の案内を追記）
 - doc: 脆弱性・重大バグ対応およびサポート範囲ポリシー（N-2 標準）を反映し、`release` に `maintenance-policy.md`（メジャーアップグレードとの分離・既存系列へのパッチ提供・破壊的変更を伴う例外時のセキュリティアドバイザリ明記・N-2 サポート範囲と CI 自動化前提）と `standard-setup.md` の過去系列リリース指針、`commit` に `references/backport-commit.md`（チェリーピック可能な `fix` 分離・例外時の `fix!` 明記・`cherry-pick -x` 規約）、`branch-strategy` に `references/maintenance-branch.md`（時限メンテナンスブランチ `maintenance/vX.Y` の運用）を追加する。あわせて `test/SKILL.md` の品質ガイドラインを `references/quality-guidelines.md` へ分離する
 - doc: `AGENTS.md` 1.1 に、ユーザーへの応答・各種ドキュメント・PR・コミットメッセージは想定読者と目的に応じた必要十分な記載のみとする原則を加える
