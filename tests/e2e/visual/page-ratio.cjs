@@ -36,7 +36,7 @@ async function openVisual(page, md) {
     await page.click('#btn-visual-mode');
     await waitRendered(page);
   }
-  await page.waitForTimeout(600);
+  await waitFrames(page, 3);
   await waitPageFit(page);
 }
 
@@ -45,7 +45,7 @@ async function setLayout(page, id) {
     const btn = document.querySelector(`#layout-menu [data-layout-id="${layoutId}"]`);
     if (btn) btn.click();
   }, id);
-  await page.waitForTimeout(500);
+  await waitFrames(page, 3);
   await waitPageFit(page);
 }
 

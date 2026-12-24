@@ -95,7 +95,7 @@ async function testCoverAndTables(browser) {
   // TC-VISUAL-030 表紙（フロントマターの題名・リード文・タグと目次）
   await setDocument(page, COVER_MD);
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const cover = await page.evaluate(() => {
     const hero = document.querySelector('#visual-stage-container .exhibition-hero');
     const items = Array.from(hero.querySelectorAll('.vs-cover-agenda-item'));
@@ -138,7 +138,7 @@ async function testCoverAndTables(browser) {
   await page.click('#btn-stage-show');
   await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
   await waitRendered(page);
-  await page.waitForTimeout(600);
+  await waitFrames(page, 3);
   const inShow = await page.evaluate(() => ({
     agenda: getComputedStyle(document.querySelector('.vs-cover-agenda')).display,
     deck: getComputedStyle(document.querySelector('.vs-cover-deck')).display
@@ -169,7 +169,7 @@ async function testCoverAndTables(browser) {
   const vtplMd = fs.readFileSync(path.join(APP_DIR, 'samples', 'visual-sample.md'), 'utf8');
   await setDocument(page, vtplMd);
   await page.click('.view-mode-btn[data-view-mode="split"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
   const tableRule = await page.evaluate(() => {
     const slab = document.querySelectorAll('#visual-stage-container .exhibition-slab:not(.is-continuation)')[12];
     // 版面の比率で続きのページに分けた章は、続きのページの表も見る（複製した表は除く。DD-VISUAL-105）
@@ -249,11 +249,11 @@ async function testCoverAndTables(browser) {
   // TC-VISUAL-046（スラブ画像エクスポート）は、0.2.0 で章の画像化の操作部を外したため保留（CR-001）
   // TC-VISUAL-047 章の画像化の操作部を出さない（DD-VISUAL-074）
   await page.click('#btn-visual-mode');
-  await page.waitForTimeout(300);
+  await waitRendered(page);
   const visualSlabs = await page.locator('#visual-stage-container .exhibition-slab').count();
   const visualActions = await page.locator('#visual-stage-container .slab-actions, #visual-stage-container .btn-copy-slab, #visual-stage-container .btn-export-slab').count();
   await page.click('#btn-mode-fast');
-  await page.waitForTimeout(200);
+  await waitRendered(page);
   const fastActions = await page.locator('#standard-doc-container .slab-actions').count();
   record('TC-VISUAL-047', visualSlabs > 0 && visualActions === 0 && fastActions === 0, JSON.stringify({ visualSlabs, visualActions, fastActions }));
 
@@ -303,7 +303,7 @@ async function testCoverAndTables(browser) {
   ].join('\n');
   await setDocument(page, SHOWCASE_EXT_MD);
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
 
   const vtpl18 = await page.evaluate(() => {
     const slabs = document.querySelectorAll('#visual-stage-container .exhibition-slab');
@@ -459,7 +459,7 @@ async function testCoverAndTables(browser) {
   await setMode(page, { style: 'shapes', appearance: 'light' });
 
   await page.click('#visual-stage-container .vs-code-copy-btn');
-  await page.waitForTimeout(150);
+  await waitFrames(page, 2);
   const vtpl20After = await page.evaluate(() => {
     const copyBtn = document.querySelector('#visual-stage-container .vs-code-copy-btn');
     return {
@@ -502,7 +502,7 @@ async function testCoverAndTables(browser) {
 
   await selectVisualStyle(page, 'shapes');
   await setDocument(page, SYNTAX_TEST_MD);
-  await page.waitForTimeout(150);
+  await waitFrames(page, 2);
 
   const inspectSyntaxColors = selector => page.evaluate(sel => {
     const root = document.querySelector(sel);
@@ -539,19 +539,19 @@ async function testCoverAndTables(browser) {
 
   const shapesLightSyntax = await inspectSyntaxColors('#visual-stage-container');
   await selectVisualStyle(page, 'circles');
-  await page.waitForTimeout(100);
+  await waitRendered(page);
   const circlesLightSyntax = await inspectSyntaxColors('#visual-stage-container');
   await setMode(page, { style: 'circles', appearance: 'dark' });
-  await page.waitForTimeout(100);
+  await waitFrames(page, 2);
   const circlesDarkSyntax = await inspectSyntaxColors('#visual-stage-container');
   await setMode(page, { style: 'std', appearance: 'light' });
-  await page.waitForTimeout(100);
+  await waitFrames(page, 2);
   const fastLightSyntax = await inspectSyntaxColors('#standard-doc-container');
 
   // 元の SHOWCASE_EXT_MD に戻して後続テストへ影響させない
   await setMode(page, { style: 'shapes', appearance: 'light' });
   await setDocument(page, SHOWCASE_EXT_MD);
-  await page.waitForTimeout(150);
+  await waitFrames(page, 2);
 
   const vtpl39Ok = shapesLightSyntax.tsHasKw && shapesLightSyntax.tsHasFn && shapesLightSyntax.tsHasStr
     && shapesLightSyntax.tsHasNum && shapesLightSyntax.tsHasCmt && shapesLightSyntax.tsHasType
@@ -594,7 +594,7 @@ async function testCoverAndTables(browser) {
   await setDocument(page, MATH_PLOT_TEST_MD);
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await page.waitForFunction(() => document.querySelectorAll('#visual-stage-container img.vs-math-plot-img').length === 4);
-  await page.waitForTimeout(200);
+  await waitFrames(page, 2);
 
   const mathPlotVisual = await page.evaluate(() => {
     const root = document.getElementById('visual-stage-container');
@@ -631,7 +631,7 @@ async function testCoverAndTables(browser) {
 
   // 高速モードに切り替えると、ラスター画像は出ず通常の数式のみになる
   await page.click('#btn-mode-fast');
-  await page.waitForTimeout(200);
+  await waitRendered(page);
   const mathPlotStandard = await page.evaluate(() => {
     const root = document.getElementById('standard-doc-container');
     return {
@@ -642,7 +642,7 @@ async function testCoverAndTables(browser) {
 
   // 再度 Visualモードに切り替えて別スタイル（circles）を選ぶと、ラスター画像の配色（Data URL）が切り替わる
   await page.click('#btn-visual-mode');
-  await page.waitForTimeout(200);
+  await waitRendered(page);
   const firstSrcShapes = await page.evaluate(() => {
     const img = document.querySelector('#visual-stage-container .lucivo-math.is-block-plot img.vs-math-plot-img');
     return img ? img.getAttribute('src') : '';
@@ -651,7 +651,7 @@ async function testCoverAndTables(browser) {
   await captureShot(plotSlab, 'vtpl-math-raster-plot.png');
 
   await selectVisualStyle(page, 'circles');
-  await page.waitForTimeout(200);
+  await waitRendered(page);
   const firstSrcCircles = await page.evaluate(() => {
     const img = document.querySelector('#visual-stage-container .lucivo-math.is-block-plot img.vs-math-plot-img');
     return img ? img.getAttribute('src') : '';
@@ -813,7 +813,7 @@ async function testCoverAndTables(browser) {
   await selectVisualStyle(page, 'shapes');
   await setDocument(page, FEATURED_TEST_MD);
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await page.waitForTimeout(300);
+  await waitFrames(page, 2);
 
   const vtpl30Visual = await page.evaluate(() => {
     const slabs = document.querySelectorAll('#visual-stage-container .exhibition-slab');
@@ -866,7 +866,6 @@ async function testCoverAndTables(browser) {
   // 高速モードでの検証
   await page.click('#btn-mode-fast');
   await waitRendered(page);
-  await page.waitForTimeout(200);
   const vtpl30Fast = await page.evaluate(() => {
     const featuredCount = document.querySelectorAll('.vs-point-featured').length;
     const allText = document.getElementById('standard-doc-container').textContent;
@@ -938,7 +937,7 @@ async function testCoverAndTables(browser) {
   await selectVisualStyle(page, 'shapes');
   await setDocument(page, AMBIENT_TEST_MD);
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await page.waitForTimeout(250);
+  await waitFrames(page, 2);
 
   // 1) 初期状態（既定 OFF）の確認
   const ambientDefaultOff = await page.evaluate(() => {
@@ -956,15 +955,15 @@ async function testCoverAndTables(browser) {
 
   // 2) その他モーダルを開いて ON に切り替え
   await page.click('#btn-open-settings');
-  await page.waitForTimeout(100);
+  await waitFrames(page, 2);
   await page.check('#setting-ambient-effects');
   await page.click('#btn-close-settings');
-  await page.waitForTimeout(200);
+  await waitFrames(page, 2);
 
   const styleMasks = {};
   for (const st of VISUAL_STYLES) {
     await selectVisualStyle(page, st);
-    await page.waitForTimeout(150);
+    await waitFrames(page, 2);
     styleMasks[st] = await page.evaluate(() => {
       const slab = document.querySelector('#visual-stage-container .exhibition-slab');
       if (!slab) return '';
@@ -977,7 +976,7 @@ async function testCoverAndTables(browser) {
   }
 
   await selectVisualStyle(page, 'shapes');
-  await page.waitForTimeout(150);
+  await waitFrames(page, 2);
   const ambientOnState = await page.evaluate(() => {
     const wrap = document.querySelector('#visual-stage-container .exhibition-wrap');
     const hero = document.querySelector('#visual-stage-container .exhibition-hero.vs-cover');
@@ -1007,10 +1006,10 @@ async function testCoverAndTables(browser) {
 
   // 3) OFF に戻して解除を確認
   await page.click('#btn-open-settings');
-  await page.waitForTimeout(100);
+  await waitFrames(page, 2);
   await page.uncheck('#setting-ambient-effects');
   await page.click('#btn-close-settings');
-  await page.waitForTimeout(150);
+  await waitFrames(page, 2);
 
   const ambientOffAfter = await page.evaluate(() => ({
     htmlClass: document.documentElement.classList.contains('has-ambient-effects'),
@@ -1198,21 +1197,21 @@ async function testCoverAndTables(browser) {
   });
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
-  await page.waitForTimeout(250);
+  await waitFrames(page, 2);
   const twoColWideCanvas = await readTwoCol();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.waitForTimeout(250);
+  await waitFrames(page, 2);
   const twoColNarrowCanvas = await readTwoCol();
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.click('.view-mode-btn[data-view-mode="split"]');
-  await page.waitForTimeout(250);
+  await waitFrames(page, 2);
   const twoColWideSplit = await readTwoCol();
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await page.emulateMedia({ media: 'print' });
   const twoColPrint = await readTwoCol();
   await page.emulateMedia({ media: null });
   await page.evaluate(() => document.querySelector('[data-layout-id="slide"]').click());
-  await page.waitForTimeout(400);
+  await waitFrames(page, 2);
   await page.waitForFunction(() => !document.documentElement.dataset.pageFit, null, { timeout: 30000 });
   const twoColPaged = await readTwoCol();
   await setMode(page, { style: 'std', appearance: 'light' });
@@ -1438,13 +1437,13 @@ async function testVisualLayoutAndFonts(browser) {
       };
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(200);
+    await waitFrames(page, 2);
     const mobileScrollFontPx = await page.evaluate(() => {
       const proseP = document.querySelector('#visual-stage-container .vs-tpl-standard p');
       return proseP ? parseFloat(getComputedStyle(proseP).fontSize) : 0;
     });
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.waitForTimeout(200);
+    await waitFrames(page, 2);
     await captureShot(page.locator('#visual-stage-container .exhibition-wrap'), 'vtpl-single-page-light.png');
     await setMode(page, { style: 'shapes', appearance: 'dark' });
     await captureShot(page.locator('#visual-stage-container .exhibition-wrap'), 'vtpl-single-page-dark.png');
@@ -1557,7 +1556,7 @@ async function testVisualLayoutAndFonts(browser) {
     await setMode(webPage, { style: 'shapes', appearance: 'light' });
     await setDocument(webPage, VOICE_MD);
     await webPage.click('.view-mode-btn[data-view-mode="canvas"]');
-    await webPage.waitForTimeout(200);
+    await waitFrames(webPage, 2);
 
     const initialRequests = styleFontRequests.length;
     const readVoice = () => webPage.evaluate(() => {
@@ -1586,7 +1585,7 @@ async function testVisualLayoutAndFonts(browser) {
       if (st === 'circles' || st === 'editorial' || st === 'deco' || st === 'minimalism') {
         await webPage.waitForFunction(cls => document.documentElement.classList.contains(cls), `has-style-font-${st}`, { timeout: 10000 });
       }
-      await webPage.waitForTimeout(150);
+      await waitFrames(webPage, 2);
       voices[st] = await readVoice();
       await captureShot(webPage.locator('#visual-stage-container .exhibition-wrap'), `vtpl-heading-font-${st}.png`);
     }
