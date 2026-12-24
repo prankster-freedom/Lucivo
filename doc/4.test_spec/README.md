@@ -56,8 +56,8 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 - 自動確認（E2E）: リポジトリ直下で `npm test`（`node tests/e2e.cjs`）を実行する。`npm test` の前処理（`pretest`）が Web 版・スタンドアロン版・VS Code 拡張版をビルドし、`dist/index.html` を `file://` で開いて Chromium（Playwright）で確認する。Safari 相当（WebKit）の検証は `E2E_BROWSER=webkit E2E_WEBKIT_SUITES_ONLY=1 E2E_OUT_DIR=work/test-webkit node tests/e2e.cjs` で実行する（CI では `test` と `test-webkit` の 2 ジョブを並列実行する。`ARC-DELIVERY-013`）。Web 版のテストは `public/` を手元のサーバーで配る。`node tests/e2e.cjs` を直接実行するときは、先に `npm run pretest`（または必要なチャネルビルド）を実行する。
 - 部分実行: 特定の機能やテストケースだけを確かめるときは、`node tests/e2e.cjs <スイート名または TC ID>` を実行する（例: `node tests/e2e.cjs TC-WORKSPACE-035`、`E2E_BROWSER=webkit node tests/e2e.cjs testStructurizr`）。`work/test/results.json`（または `E2E_OUT_DIR` 配下）は、該当する TC の結果だけが差分更新される。
 - 単体テスト・静的検査: `npm run lint` で、制御文字・見えない空白の検査、文書の静的検査（`tools/check-doc-quality.cjs`。`TC-DELIVERY-022`）、ID のつながりの検査（`tools/check-traceability.cjs --strict=tc-no-impl,arc-no-dd,no-tc`。`TC-DELIVERY-023`）、テスト依存マップ整合検査（`tools/check-test-map.cjs`）、モード整合性検査、トーン整合性検査、ESLint、TypeScript 型検査、`npm run test:unit`（Node 単体・結合テスト）を一括実行する。
-- 出力: `work/test/results.json`（TC ごとの合否と詳細）、`work/test/shots/`（図・ゲラの画像）。いずれも git 管理外。
-- 目視確認: 「確認方法」が目視の TC は、`work/test/shots/` の画像で確認する。
+- 出力: `work/test/results.json`（TC ごとの合否と詳細）、`work/test/summary.md`（ブラウザ種別・合否集計・不合格診断・所要時間上位スイートの Markdown サマリー）、`work/test/shots/`（`E2E_CAPTURE_SHOTS=1` 指定時の図・ゲラ画像）。いずれも git 管理外。
+- 目視確認: 「確認方法」が目視の TC は、`E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs <対象>` で `work/test/shots/` の画像を生成して確認する（全 34 モードの図表描画を回す場合は `E2E_ALL_STYLES=1` を併用）。
 
 ## E2E テスト実装上の注意（`tests/e2e.cjs`）
 
