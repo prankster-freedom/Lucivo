@@ -158,6 +158,7 @@ flowchart LR
 
 #### 未リリース
 
+- doc: `test` スキルの外部品質 4 軸・テストレベル戦略に連動し、`modern-dev-style` 3 章へテストレベルごとの変更影響分析と省略根拠の確認を、`swe2` へ純粋ロジック・契約分離によるテスタビリティとテストレベル境界の設計方針を、`swe3` へ実装計画での影響テストレベル見積もりと非決定要素分離の実装ルールを、`cr` へ影響テストレベルの見通し記載を追加する
 - doc: `test` スキルに外部品質 4 軸（バグ検出効率＝検出件数÷費用・検出件数÷テスト期間、ノイズ低減、安定性向上、レビュー容易性向上）と内部方策（E2E 一択でない L0〜L4 テストレベル定義・最小有効レベル配置、レベル別の変更影響分析マトリクスと 4 区分分類、Fail-Fast 段階ゲート実行・フレーク根絶・レベル見直し）を導入し、`references/test-strategy.md` の新設、`references/quality-guidelines.md` の 4 軸再整理、`spec_template.md`・`template.md` の刷新を行う
 - doc: `work-planning` スキルにエージェントの 7 状態遷移と終了ゲート・ターン終了前セルフチェック（`0 章`・`references/state-machine.md`）を追加し、5 章へ `gh run watch` 完了通知優先・返り値確認の方針を統合する（`AGENTS.md` 1.2 にも状態遷移の案内を追記）
 - doc: 脆弱性・重大バグ対応およびサポート範囲ポリシー（N-2 標準）を反映し、`release` に `maintenance-policy.md`（メジャーアップグレードとの分離・既存系列へのパッチ提供・破壊的変更を伴う例外時のセキュリティアドバイザリ明記・N-2 サポート範囲と CI 自動化前提）と `standard-setup.md` の過去系列リリース指針、`commit` に `references/backport-commit.md`（チェリーピック可能な `fix` 分離・例外時の `fix!` 明記・`cherry-pick -x` 規約）、`branch-strategy` に `references/maintenance-branch.md`（時限メンテナンスブランチ `maintenance/vX.Y` の運用）を追加する。あわせて `test/SKILL.md` の品質ガイドラインを `references/quality-guidelines.md` へ分離する
