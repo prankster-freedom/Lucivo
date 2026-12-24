@@ -1324,7 +1324,7 @@ async function testVisualTones(browser) {
   record('TC-VISUAL-024', toneResults.length === toneIds.length * 2 && toneBad.length === 0 && darkSlabSet.size >= 15,
     JSON.stringify(toneBad.length ? { toneBad, darkSlabs: darkSlabSet.size } : { checked: toneResults.length, minStepAcrossAll: Math.min(...toneResults.map(r => r.minStepRatio)), minBadgeAcrossAll: Math.min(...toneResults.map(r => r.badgeRatio)), minChevronAcrossAll: Math.min(...toneResults.map(r => r.chevronRatio)), darkSlabs: darkSlabSet.size }));
 
-  // TC-VISUAL-045 カラートーン選択時の Mermaid 配色連動（#311）とインラインコードカラーコードスウォッチ（#312）
+  // TC-VISUAL-079 カラートーン選択時の Mermaid 配色連動（#311）とインラインコードカラーコードスウォッチ（#312）
   {
     const TONE_DIAG_MD = [
       '# Tone & Swatch Check',
@@ -1384,7 +1384,7 @@ async function testVisualTones(browser) {
     const defDark = await readToneDiag();
     await setMode(page, { style: 'shapes', appearance: 'light' });
     const unsafeHasSwatch = defLight.codeTexts.find(c => c.text.includes('url('))?.hasSwatch ?? true;
-    record('TC-VISUAL-045',
+    record('TC-VISUAL-079',
       defLight.swatches.length === 3 && defLight.preSwatches === 0 && !unsafeHasSwatch
       && defLight.gradStop !== cobaltLight.gradStop
       && defDark.gradStop !== cobaltDark.gradStop

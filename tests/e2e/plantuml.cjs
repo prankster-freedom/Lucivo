@@ -133,7 +133,6 @@ async function testPlantUml(browser) {
 
         record(
           'TC-PLANTUML-010',
-          'PlantUML ユースケース図描画・非ユースケース図フォールバック・警告バッジ（Web 版）',
           ok,
           JSON.stringify({ ...fastState, warnExpanded, hasVisualSvg, errors: page.consoleErrors })
         );
@@ -196,7 +195,6 @@ async function testPlantUml(browser) {
 
       record(
         'TC-PLANTUML-011',
-        'PlantUML SVG 実色エクスポート・構文エラー表示・スタンドアロン版動作（NFR-008）',
         ok,
         JSON.stringify({ exportOk, syntaxErrorOk, webErrors, hasStandaloneBundle, standaloneState })
       );
@@ -259,7 +257,6 @@ async function testPlantUml(browser) {
 
         record(
           'TC-PLANTUML-012',
-          'PlantUML シーケンス図の未対応警告と読み取り専用確認付き Mermaid 変換（Web 版）',
           ok,
           JSON.stringify({ afterCancel, afterAccept, unsupportedState, errors: page.consoleErrors })
         );
@@ -330,7 +327,6 @@ note right of Domain : 依存ゼロ描画
 
         record(
           'TC-PLANTUML-013',
-          'PlantUML パッケージ図の描画・多段ネスト・実色エクスポート（Web 版）',
           ok,
           JSON.stringify({ ...pkgState, errors: page.consoleErrors })
         );
@@ -461,7 +457,6 @@ note right of Domain : 依存ゼロ描画
 
         record(
           'TC-PLANTUML-014',
-          'PlantUML パッケージ図の手動レイアウト調整・インライン保存/復元・Expand 同期・リセット（Web 版）',
           ok,
           JSON.stringify({
             barInitiallyHidden,

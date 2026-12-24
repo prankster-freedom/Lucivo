@@ -16,16 +16,19 @@ const MODES_DIR = path.join(ROOT_DIR, 'tests', 'e2e', 'modes');
 
 const GATE_SUITES = ['testPresentModeGateWeb', 'testPresentModeGateStandalone'];
 
-// 変更しても E2E を走らせないファイル（ドキュメントと同じ扱い）。check-ci-changes.cjs もこの一覧を使う
+// 変更しても E2E を走らせないファイル（ドキュメント・単体テスト・配布物非依存ツール）。check-ci-changes.cjs もこの一覧を使う
 // - tools/build-color-tone-tables.cjs: カラートーンの文書（doc/0.DTP/assets/color-tones/）を書き出す道具で、配布物のビルドには使わない。
 //   名前が tools/build-*.cjs に当たるが、全スイートの対象にしない。変更の確認は、tests/build-color-tone-tables.test.cjs（npm run lint の test:unit）で行う
+// - tests/*.test.cjs / tests/helpers/*: Node 単体テスト群は lint ジョブの npm run test:unit で常時検証されるため、単体テストのみの変更で E2E を全実行しない
 const DOC_PATTERNS = [
   /^doc\//,
   /^\.claude\//,
   /^\.agent\//,
   /^\.github\/(?!workflows\/)/,
   /^[^/]+\.md$/,
-  /^tools\/build-color-tone-tables\.cjs$/
+  /^tools\/build-color-tone-tables\.cjs$/,
+  /^tests\/[^/]+\.test\.cjs$/,
+  /^tests\/helpers\//
 ];
 
 // 変更時に全スイート実行（mode: 'all'）へ倒す安全対象
@@ -49,6 +52,49 @@ const FORCE_ALL_PATTERNS = [
   /^tools\/build-.*\.cjs$/
 ];
 
+const MERMAID_RENDER_SUITES = [
+  'testDiagramRendering',
+  'testEdgeStyle',
+  'testDiagramScaleModes',
+  'testVisualStageQuality',
+  'testSyntaxErrorCleanup',
+  'testDiagramLongLabel',
+  'testNodeLabelWrap',
+  'testDiagramUserStyles',
+  'testDiagramPanZoom',
+  'testMermaidManualLayout'
+];
+
+const PAGE_LAYOUT_SUITES = [
+  'testPageRatio',
+  'testPageRatioPortrait',
+  'testPageScale',
+  'testPageLayoutConstant',
+  'testModeStateTransitions',
+  'testPageFill',
+  'testSlowImageRefit',
+  'testPageTuck',
+  'testFitWidthAlways',
+  'testPrintBrandLink'
+];
+
+const VISUAL_CORE_SUITES = [
+  'testVisualStageQuality',
+  'testVisualTemplates',
+  'testVisualBaseline',
+  'testCoverAndTables',
+  'testVisualTones',
+  'testVisualLayoutAndFonts',
+  'testCalloutsGlossaryPrint'
+];
+
+const STAGE_SUITES = [
+  'testSignalLight',
+  'testSignalLightDpr',
+  'testStageShow',
+  'testStageOverviewPointer'
+];
+
 // エントリー・機能モジュールとスイートの直接マッピング
 const DIRECT_SUITE_MAP = [
   {
@@ -56,8 +102,12 @@ const DIRECT_SUITE_MAP = [
     suites: () => [...getAllModeSuites(), ...GATE_SUITES]
   },
   {
-    match: /^src\/ts\/stage\/|^src\/css\/visual-stage\.css$/,
-    suites: () => ['testSignalLight', 'testSignalLightDpr', 'testStageShow', 'testStageOverviewPointer']
+    match: /^src\/ts\/ui\/museum-light-setting\.ts$/,
+    suites: () => [...getModeSuitesById('museum-walk'), ...GATE_SUITES]
+  },
+  {
+    match: /^src\/ts\/stage\/|^src\/ts\/ui\/stage-host\.ts$|^src\/css\/visual-stage\.css$/,
+    suites: () => [...STAGE_SUITES]
   },
   {
     match: /^src\/ts\/formatter\//,
@@ -80,20 +130,36 @@ const DIRECT_SUITE_MAP = [
     suites: () => ['testFootnotes', 'testPerfOptimizations']
   },
   {
+    match: /^src\/ts\/markdown\/front-matter\.ts$/,
+    suites: () => ['testFrontMatter', 'testCoverAndTables']
+  },
+  {
     match: /^src\/ts\/markdown\/tree\.ts$/,
     suites: () => ['testTree']
   },
   {
-    match: /^src\/ts\/markdown\/local-images\.ts$/,
-    suites: () => ['testLocalImages', 'testFolder', 'testSampleLinks']
+    match: /^src\/ts\/markdown\/local-images\.ts$|^src\/ts\/jxl\//,
+    suites: () => ['testLocalImages', 'testFolder', 'testSampleLinks', 'testVscodeWebview']
   },
   {
-    match: /^src\/ts\/markdown\/(?:syntax-highlight|block-renderers)\.ts$/,
+    match: /^src\/ts\/markdown\/(?:syntax-highlight|block-renderers|callouts)\.ts$/,
     suites: () => ['testMarkdownTypography', 'testCoverAndTables', 'testCalloutsGlossaryPrint', 'testPerfOptimizations']
   },
   {
-    match: /^src\/ts\/ui\/(?:folder-search|folder-browser)\.ts$/,
+    match: /^src\/ts\/markdown\/document-model\.ts$/,
+    suites: () => ['testMarkdownTypography', 'testEditFollow', 'testStartupAndCache', 'testPerfBudget', 'testPerfOptimizations']
+  },
+  {
+    match: /^src\/ts\/ui\/(?:folder-search|folder-browser|folder-store)\.ts$/,
     suites: () => ['testFolder', 'testSampleLinks', 'testUrlLoading']
+  },
+  {
+    match: /^src\/ts\/ui\/(?:file-menu|document-session)\.ts$/,
+    suites: () => ['testFileLoading', 'testTitleAndDrop', 'testEncoding', 'testAutoReload', 'testFolder', 'testSampleLinks', 'testUrlLoading', 'testUrlHistory', 'testFormatter']
+  },
+  {
+    match: /^src\/ts\/utils\/text-decode\.ts$/,
+    suites: () => ['testEncoding', 'testFileLoading', 'testFolder']
   },
   {
     match: /^src\/ts\/ui\/file-watch\.ts$/,
@@ -105,32 +171,83 @@ const DIRECT_SUITE_MAP = [
   },
   {
     match: /^src\/ts\/ui\/url-loader\.ts$/,
-    suites: () => ['testUrlLoading', 'testCoverAndTables', 'testVisualLayoutAndFonts']
+    suites: () => ['testUrlLoading', 'testUrlHistory', 'testCoverAndTables', 'testVisualLayoutAndFonts']
   },
   {
     match: /^src\/ts\/ui\/editor-follow\.ts$/,
     suites: () => ['testEditFollow', 'testStartupAndCache', 'testPerfOptimizations']
   },
   {
-    match: /^src\/ts\/diagram\/|^src\/css\/diagrams\.css$/,
-    suites: () => [
-      'testDiagramRendering',
-      'testEdgeStyle',
-      'testDiagramScaleModes',
-      'testVisualStageQuality',
-      'testSyntaxErrorCleanup',
-      'testDiagramLongLabel',
-      'testNodeLabelWrap',
-      'testDiagramUserStyles',
-      'testDiagramPanZoom',
-      'testMermaidManualLayout',
-      'testStructurizr',
-      'testPlantUml'
-    ]
+    match: /^src\/ts\/ui\/(?:editor-highlight|editor-color-picker)\.ts$/,
+    suites: () => ['testEditorHighlightAndColorPicker']
   },
   {
-    match: /^src\/ts\/ui\/(?:visual-stage|slab-export)\.ts$|^src\/css\/visual-.*\.css$|^src\/css\/print\.css$/,
-    suites: () => ['testVisualStageQuality', 'testVisualTemplates', 'testVisualBaseline', 'testCoverAndTables', 'testVisualTones', 'testVisualLayoutAndFonts', 'testCalloutsGlossaryPrint']
+    match: /^src\/ts\/ui\/vscode-bridge\.ts$|^src\/css\/channel-vscode\.css$/,
+    suites: () => ['testVscodeWebview']
+  },
+  {
+    match: /^src\/ts\/ui\/display-settings\.ts$/,
+    suites: () => ['testFrontMatter', 'testSignalLight', 'testVisualTemplates', 'testCoverAndTables']
+  },
+  {
+    match: /^src\/ts\/ui\/split-term-links\.ts$/,
+    suites: () => ['testVisualLayoutAndFonts']
+  },
+  {
+    match: /^src\/ts\/ui\/(?:view-controls|themes|style-packs)\.ts$/,
+    suites: () => ['testStyleBar', 'testStyleDefaultAppearance', 'testResponsiveAndWebUi', 'testInteractionDetails', ...VISUAL_CORE_SUITES, ...PAGE_LAYOUT_SUITES, ...MERMAID_RENDER_SUITES]
+  },
+  {
+    match: /^src\/ts\/ui\/style-fonts\.ts$/,
+    suites: () => ['testVisualLayoutAndFonts', 'testVisualBaseline', 'testOffline']
+  },
+  {
+    match: /^src\/ts\/ui\/page-fit\.ts$|^src\/css\/visual-page\.css$/,
+    suites: () => [...PAGE_LAYOUT_SUITES, 'testVisualLayoutAndFonts', 'testCalloutsGlossaryPrint', 'testStageShow']
+  },
+  {
+    match: /^src\/ts\/diagram\/structurizr\//,
+    suites: () => ['testStructurizr']
+  },
+  {
+    match: /^src\/ts\/diagram\/plantuml\//,
+    suites: () => ['testPlantUml']
+  },
+  {
+    match: /^src\/ts\/diagram\/gitgraph\//,
+    suites: () => ['testGitGraphRendering', 'testGitCommandGraphPlayer']
+  },
+  {
+    match: /^src\/ts\/diagram\/(?:layout-core|mermaid)\//,
+    suites: () => ['testMermaidManualLayout', 'testPlantUml']
+  },
+  {
+    match: /^src\/ts\/diagram\/core\//,
+    suites: () => [...MERMAID_RENDER_SUITES, 'testStructurizr', 'testPlantUml', 'testGitGraphRendering', 'testGitCommandGraphPlayer']
+  },
+  {
+    match: /^src\/ts\/diagram\/(?:mermaid-config|scope|scale-mode|pan-zoom|svg-.*)\.ts$|^src\/ts\/diagram\/styles\//,
+    suites: () => [...MERMAID_RENDER_SUITES]
+  },
+  {
+    match: /^src\/css\/diagrams\.css$/,
+    suites: () => [...MERMAID_RENDER_SUITES, 'testStructurizr', 'testPlantUml', 'testGitGraphRendering', 'testGitCommandGraphPlayer']
+  },
+  {
+    match: /^src\/ts\/ui\/(?:visual-stage|slab-export)\.ts$|^src\/css\/visual-(?:base|templates|themes|widgets)\.css$|^src\/css\/visual-styles\/|^src\/css\/print\.css$/,
+    suites: () => [...VISUAL_CORE_SUITES, ...PAGE_LAYOUT_SUITES]
+  },
+  {
+    match: /^src\/css\/(?:shell|components)\.css$/,
+    suites: () => ['testResponsiveAndWebUi', 'testInteractionDetails', 'testStyleBar', 'testFileLoading', 'testFolder', 'testPdf2Md', 'testI18n']
+  },
+  {
+    match: /^src\/css\/typography\.css$/,
+    suites: () => ['testMarkdownTypography', 'testMathRendering', 'testFrontMatter', 'testTree', 'testFootnotes', 'testCalloutsGlossaryPrint']
+  },
+  {
+    match: /^src\/ts\/i18n\//,
+    suites: () => ['testI18n', 'testLangPages', 'testResponsiveAndWebUi']
   }
 ];
 
@@ -302,7 +419,14 @@ function resolveAffectedSuites(changedFiles, reverseGraph) {
       continue;
     }
 
-    // 逆依存グラフを BFS で辿り、到達したモジュールの直接マッピングも集める
+    // 直接マッピングがあるモジュールは、そのモジュールが責任を持つ影響スイートを明示宣言済みのため
+    // コアハブ（app.ts / render-pipeline.ts / view-controls.ts 等）経由の過剰波及（wide-impact 等）を防ぐ
+    if (direct.length > 0) {
+      continue;
+    }
+
+    // 直接マッピングのない TS 補助モジュールは逆依存グラフを BFS で辿り、到達先の直接マッピングを集める。
+    // コア基盤（FORCE_ALL_EXACT）へ到達した場合は部分実行で取りこぼすリスクがあるため全実行へ倒す
     const visited = new Set([file]);
     const queue = [file];
     while (queue.length > 0) {
@@ -310,6 +434,9 @@ function resolveAffectedSuites(changedFiles, reverseGraph) {
       const importers = graph.get(cur);
       if (!importers) continue;
       for (const imp of importers) {
+        if (isForceAllFile(imp)) {
+          return { mode: 'all', suites: [], reason: `reaches-core:${file}->${imp}` };
+        }
         if (!visited.has(imp)) {
           visited.add(imp);
           if (visited.size >= MAX_AFFECTED_MODULES) {
@@ -320,7 +447,7 @@ function resolveAffectedSuites(changedFiles, reverseGraph) {
       }
     }
 
-    let anyMappedInSubgraph = direct.length > 0;
+    let anyMappedInSubgraph = false;
     for (const mod of visited) {
       for (const s of getDirectSuitesForFile(mod)) {
         selectedSuites.add(s);

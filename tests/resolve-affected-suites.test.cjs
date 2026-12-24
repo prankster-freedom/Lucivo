@@ -75,4 +75,65 @@ const graph = buildReverseDependencyGraph();
   assert.ok(!res.suites.includes('testFileLoading'));
 }
 
+// 8. diagram 配下の細分化: plantuml / structurizr / gitgraph 変更で無関係な testDiagramRendering を巻き込まず本命を漏らさない
+{
+  const puml = resolveAffectedSuites(['src/ts/diagram/plantuml/parser.ts'], graph);
+  assert.strictEqual(puml.mode, 'partial');
+  assert.deepStrictEqual(puml.suites, ['testPlantUml']);
+
+  const gg = resolveAffectedSuites(['src/ts/diagram/gitgraph/engine.ts'], graph);
+  assert.strictEqual(gg.mode, 'partial');
+  assert.ok(gg.suites.includes('testGitGraphRendering'));
+  assert.ok(gg.suites.includes('testGitCommandGraphPlayer'));
+  assert.ok(!gg.suites.includes('testDiagramRendering'));
+
+  const c4 = resolveAffectedSuites(['src/ts/diagram/structurizr/parser.ts'], graph);
+  assert.strictEqual(c4.mode, 'partial');
+  assert.deepStrictEqual(c4.suites, ['testStructurizr']);
+}
+
+// 9. コア UI・CSS の偽陰性防止（visual-page.css / vscode-bridge / stage-host / file-watch / document-session）
+{
+  const pageCss = resolveAffectedSuites(['src/css/visual-page.css'], graph);
+  assert.strictEqual(pageCss.mode, 'partial');
+  assert.ok(pageCss.suites.includes('testPageRatio'));
+  assert.ok(pageCss.suites.includes('testPageRatioPortrait'));
+  assert.ok(pageCss.suites.includes('testPageScale'));
+  assert.ok(pageCss.suites.includes('testPageTuck'));
+
+  const vscode = resolveAffectedSuites(['src/ts/ui/vscode-bridge.ts'], graph);
+  assert.strictEqual(vscode.mode, 'partial');
+  assert.ok(vscode.suites.includes('testVscodeWebview'));
+
+  const stageHost = resolveAffectedSuites(['src/ts/ui/stage-host.ts'], graph);
+  assert.strictEqual(stageHost.mode, 'partial');
+  assert.ok(stageHost.suites.includes('testStageShow'));
+  assert.ok(stageHost.suites.includes('testSignalLight'));
+
+  const fw = resolveAffectedSuites(['src/ts/ui/file-watch.ts'], graph);
+  assert.strictEqual(fw.mode, 'partial');
+  assert.ok(fw.suites.includes('testAutoReload'));
+}
+
+// 10. 単体テスト（tests/*.test.cjs）のみの変更は lint で検証されるため E2E 対象外（DOC_PATTERNS）
+{
+  assert.ok(isDocPath('tests/plantuml-core.test.cjs'), 'tests/*.test.cjs は E2E 対象外');
+  const mixed = resolveAffectedSuites(['tests/plantuml-core.test.cjs', 'src/ts/ui/analytics.ts'], graph);
+  assert.strictEqual(mixed.mode, 'partial');
+  assert.deepStrictEqual(mixed.suites, ['testWebAnalytics']);
+}
+
+// 11. 未マップの TS モジュールがコアハブ（app.ts 等）に逆依存する場合は安全に全実行へ倒す
+{
+  const mockGraph = new Map([
+    ['src/ts/ui/unmapped-helper.ts', new Set(['src/ts/app.ts', 'src/ts/ui/present-modes.ts'])],
+    ['src/ts/app.ts', new Set()],
+    ['src/ts/ui/present-modes.ts', new Set()]
+  ]);
+  const res = resolveAffectedSuites(['src/ts/ui/unmapped-helper.ts'], mockGraph);
+  assert.strictEqual(res.mode, 'all');
+  assert.ok(res.reason.startsWith('reaches-core:'));
+}
+
 console.log('resolve-affected-suites.test.cjs: all assertions passed');
+

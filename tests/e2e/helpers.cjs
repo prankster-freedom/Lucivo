@@ -46,6 +46,12 @@ const { AsyncLocalStorage } = require('async_hooks');
 const suiteContext = new AsyncLocalStorage();
 const results = [];
 function record(id, ok, detail) {
+  if (typeof ok !== 'boolean') {
+    throw new TypeError(`record(${id}): 第 2 引数 ok は boolean である必要があります（受け取った型: ${typeof ok}）`);
+  }
+  if (arguments.length > 3) {
+    throw new TypeError(`record(${id}): 引数は最大 3 個（id, ok, detail）です（受け取った数: ${arguments.length}）`);
+  }
   const suite = suiteContext.getStore();
   results.push({ id, ok, detail, suite });
   console.log(`${ok ? 'PASS' : 'FAIL'} ${id} ${detail || ''}${suite ? ` [${suite}]` : ''}`);

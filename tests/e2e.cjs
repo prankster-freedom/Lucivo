@@ -133,7 +133,7 @@ const SUITES = [
   { name: 'testVisualTemplates', tcPrefix: ['TC-VISUAL-010', 'TC-VISUAL-011', 'TC-VISUAL-012', 'TC-VISUAL-013', 'TC-VISUAL-014', 'TC-VISUAL-015', 'TC-VISUAL-016', 'TC-VISUAL-017', 'TC-VISUAL-018', 'TC-VISUAL-019', 'TC-VISUAL-020', 'TC-VISUAL-021', 'TC-VISUAL-022', 'TC-VISUAL-023'], fn: testVisualTemplates, timeoutMs: 360000 },
   { name: 'testVisualBaseline', tcPrefix: ['TC-VISUAL-026'], fn: testVisualBaseline, timeoutMs: 300000 },
   { name: 'testCoverAndTables', tcPrefix: ['TC-VISUAL-030', 'TC-VISUAL-031', 'TC-VISUAL-032', 'TC-VISUAL-033', 'TC-VISUAL-034', 'TC-VISUAL-036', 'TC-VISUAL-037', 'TC-VISUAL-038', 'TC-VISUAL-039', 'TC-VISUAL-040', 'TC-VISUAL-041', 'TC-VISUAL-042', 'TC-VISUAL-043', 'TC-VISUAL-045', 'TC-VISUAL-047'], fn: testCoverAndTables, timeoutMs: 150000 },
-  { name: 'testVisualTones', tcPrefix: ['TC-VISUAL-024', 'TC-VISUAL-045'], fn: testVisualTones, timeoutMs: 240000 },
+  { name: 'testVisualTones', tcPrefix: ['TC-VISUAL-024', 'TC-VISUAL-079'], fn: testVisualTones, timeoutMs: 240000 },
   { name: 'testVisualLayoutAndFonts', tcPrefix: ['TC-VISUAL-025', 'TC-VISUAL-044', 'TC-VISUAL-050', 'TC-WORKSPACE-036'], fn: testVisualLayoutAndFonts, timeoutMs: 150000 },
   { name: 'testSignalLight', tcPrefix: ['TC-STAGE-01', 'TC-STAGE-020', 'TC-STAGE-021'], fn: testSignalLight, serial: true, timeoutMs: 240000 },
   { name: 'testSignalLightDpr', tcPrefix: ['TC-STAGE-022'], fn: testSignalLightDpr },
