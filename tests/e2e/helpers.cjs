@@ -147,7 +147,27 @@ async function waitRendered(page) {
     null,
     { timeout: 5000, polling: 50 }
   ).catch(() => {});
-  await page.waitForTimeout(300);
+  // 実ペイントフレーム（2 rAF）の確定を待ってから短い余裕を置く（固定 300ms 連打を削減）
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
+  await page.waitForTimeout(100);
+}
+
+// 冪等な外観切替（暗黙の既定値に依存した無条件トグルを防ぐ）
+async function ensureAppearance(page, appearance) {
+  const current = await page.evaluate(() => state.appearance);
+  if (current !== appearance) {
+    await page.click('#btn-theme-toggle');
+    await waitRendered(page);
+  }
+}
+
+// 冪等なフロントマター表示切替（現在状態を確認してから必要な場合のみ操作する）
+async function ensureFrontMatter(page, enabled) {
+  const pressed = await page.evaluate(() => document.getElementById('btn-front-matter')?.getAttribute('aria-pressed') === 'true');
+  if (pressed !== Boolean(enabled)) {
+    await page.click('#btn-front-matter');
+    await waitRendered(page);
+  }
 }
 
 // 「ファイルを開く…」で開いた文書は、読み込み時に整える（FR-FILEIO-006）。開いた後の内容と比べるときは、
@@ -378,6 +398,8 @@ module.exports = {
   suiteContext,
   openApp,
   waitRendered,
+  ensureAppearance,
+  ensureFrontMatter,
   formattedForLoad,
   loadSample,
   selectVisualStyle,

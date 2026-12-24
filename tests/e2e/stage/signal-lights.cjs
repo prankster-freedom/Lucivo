@@ -7,6 +7,8 @@ const {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  CAPTURE_SHOTS,
+  captureShot,
   VISUAL_STYLES,
   MODES,
   SHOWCASE_SCENES,
@@ -210,21 +212,23 @@ async function testSignalLight(browser) {
     && steps.properties.every(p => ['transform', 'opacity'].includes(p));
   record('TC-STAGE-018', stepsOk, JSON.stringify(steps));
 
-  // TC-STAGE-020 見た目（4 スタイル × Light / Dark）
-  for (const appearance of ['light', 'dark']) {
-    for (const style of VISUAL_STYLES) {
-      await setMode(page, { style, appearance });
-      await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.lightPlans().length >= 5);
-      await scrollToSlab(page, 9);
-      await page.waitForFunction(() => LucivoStage.lightPlans()[0].plan, null, { timeout: 60000 });
-      await seekLight(page, 1.0);
-      await page.locator('#visual-stage-container .exhibition-viewport').first().screenshot({ path: path.join(SHOT_DIR, `light-${style}-${appearance}-flow.png`) });
-      await seekLight(page, 1.75);
-      await page.locator('#visual-stage-container .exhibition-viewport').first().screenshot({ path: path.join(SHOT_DIR, `light-${style}-${appearance}-arrival.png`) });
-      await page.evaluate(() => LucivoStage.seekLights(null));
-      await scrollToSlab(page, 6);
-      await page.waitForTimeout(1300);
-      await page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(6).screenshot({ path: path.join(SHOT_DIR, `light-${style}-${appearance}-steps.png`) });
+  // TC-STAGE-020 見た目（目視確認用ゲラ: E2E_CAPTURE_SHOTS=1 指定時のみ全スタイル撮影）
+  if (CAPTURE_SHOTS) {
+    for (const appearance of ['light', 'dark']) {
+      for (const style of VISUAL_STYLES) {
+        await setMode(page, { style, appearance });
+        await page.waitForFunction(() => typeof LucivoStage !== 'undefined' && LucivoStage.lightPlans().length >= 5);
+        await scrollToSlab(page, 9);
+        await page.waitForFunction(() => LucivoStage.lightPlans()[0].plan, null, { timeout: 60000 });
+        await seekLight(page, 1.0);
+        await captureShot(page.locator('#visual-stage-container .exhibition-viewport').first(), `light-${style}-${appearance}-flow.png`);
+        await seekLight(page, 1.75);
+        await captureShot(page.locator('#visual-stage-container .exhibition-viewport').first(), `light-${style}-${appearance}-arrival.png`);
+        await page.evaluate(() => LucivoStage.seekLights(null));
+        await scrollToSlab(page, 6);
+        await page.waitForTimeout(1300);
+        await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)').nth(6), `light-${style}-${appearance}-steps.png`);
+      }
     }
   }
   // TC-STAGE-021 トグルボタンで全フローアニメーション（Canvas と手順リスト）を ON/OFF でき、モード切替でも保つ

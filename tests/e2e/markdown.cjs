@@ -7,6 +7,7 @@ const {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  captureShot,
   VISUAL_STYLES,
   MODES,
   SHOWCASE_SCENES,
@@ -14,6 +15,7 @@ const {
   record,
   openApp,
   waitRendered,
+  ensureFrontMatter,
   formattedForLoad,
   loadSample,
   selectVisualStyle,
@@ -354,40 +356,47 @@ function inspectFrontMatter(isVisual) {
 async function testFrontMatter(browser) {
   const page = await openApp(browser, { mode: 'fast' });
   await waitRendered(page);
-  await loadSample(page);
-  const sampleYaml = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(SAMPLE, 'utf8'))[1].replace(/\r/g, '');
+  const FM_YAML = [
+    'title: "Lucivo Front Matter Fixture"',
+    '# YAML コメント行',
+    'author: Tester',
+    'version: 1.0',
+    'draft: false',
+    'tags: ["spec", "fixture"]',
+    'category: docs'
+  ].join('\n');
+  const FM_DOC = `---\n${FM_YAML}\n---\n\n# フロントマター検証文書\n\n本文の段落です。\n`;
+  await setDocument(page, FM_DOC);
 
   // TC-MARKDOWN-050 起動直後は OFF で、フロントマターが本文に現れない
   const off = await page.evaluate(inspectFrontMatter, false);
-  record('TC-MARKDOWN-050', off.pressed === 'false' && !off.present && !off.leakedYaml && !off.hrBeforeH1 && off.h1 === 'Lucivo サンプル文書', JSON.stringify(off));
+  record('TC-MARKDOWN-050', off.pressed === 'false' && !off.present && !off.leakedYaml && !off.hrBeforeH1 && off.h1 === 'フロントマター検証文書', JSON.stringify(off));
 
   // TC-MARKDOWN-051 ON にすると、本文モードごとに書いたとおりの YAML が色分けされて本文の前に表示される
-  await page.click('#btn-front-matter');
-  await waitRendered(page);
+  await ensureFrontMatter(page, true);
   const rows = [];
   for (const mode of MD_MODES) {
     await setMode(page, mode);
     const isVisual = mode.style !== 'std';
     const r = await page.evaluate(inspectFrontMatter, isVisual);
     const c = r.colors || {};
-    const ok = r.pressed === 'true' && r.present && r.text === sampleYaml && r.label === 'Front Matter' && r.mono && r.atTop
+    const ok = r.pressed === 'true' && r.present && r.text === FM_YAML && r.label === 'Front Matter' && r.mono && r.atTop
       && r.keys >= 6 && r.comments === 1 && c.key !== c.value && c.key !== c.bg && c.value !== c.bg && c.comment !== c.bg;
-    rows.push({ tag: `${mode.style}-${mode.appearance}`, ok, keys: r.keys, comments: r.comments, colors: c, atTop: r.atTop, textMatches: r.text === sampleYaml });
+    rows.push({ tag: `${mode.style}-${mode.appearance}`, ok, keys: r.keys, comments: r.comments, colors: c, atTop: r.atTop, textMatches: r.text === FM_YAML });
     const box = await page.$(`${isVisual ? '#visual-stage-container' : '#standard-doc-container'} .front-matter`);
-    if (box) await box.screenshot({ path: path.join(SHOT_DIR, `fm-${mode.style}-${mode.appearance}.png`) });
+    if (box) await captureShot(box, `fm-${mode.style}-${mode.appearance}.png`);
   }
   record('TC-MARKDOWN-051', rows.every(r => r.ok), JSON.stringify(rows));
 
   // TC-MARKDOWN-052 Visual Stage で OFF にでき、通常モードに戻っても OFF のまま
-  await page.click('#btn-front-matter');
-  await waitRendered(page);
+  await ensureFrontMatter(page, false);
   const visOff = await page.evaluate(inspectFrontMatter, true);
   await setMode(page, { style: 'std', appearance: 'light' });
   const stdOff = await page.evaluate(inspectFrontMatter, false);
   record('TC-MARKDOWN-052', !visOff.present && visOff.pressed === 'false' && !stdOff.present && stdOff.pressed === 'false', JSON.stringify({ visOff, stdOff }));
 
   // TC-MARKDOWN-053 フロントマターでない --- は水平線のまま。ON でも枠は出ない
-  await page.click('#btn-front-matter');
+  await ensureFrontMatter(page, true);
   const notFm = await page.evaluate(() => {
     const ed = document.getElementById('markdown-editor');
     const root = document.getElementById('standard-doc-container');
@@ -414,7 +423,7 @@ async function testFrontMatter(browser) {
     const fm = document.querySelector('#standard-doc-container .front-matter');
     return { fm: !!fm, imgs: fm ? fm.querySelectorAll('img, script').length : -1, shown: fm ? /<img src=x/.test(fm.textContent) : false, xss: !!window.__fmxss };
   });
-  await page.waitForTimeout(200);
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   const xssAfter = await page.evaluate(() => !!window.__fmxss);
   record('TC-MARKDOWN-054', safe.fm && safe.imgs === 0 && safe.shown && !safe.xss && !xssAfter, JSON.stringify({ ...safe, xssAfter }));
   if (page.consoleErrors.length) record('TC-MARKDOWN-CONSOLE3', false, JSON.stringify(page.consoleErrors));

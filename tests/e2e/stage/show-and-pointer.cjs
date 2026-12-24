@@ -7,6 +7,8 @@ const {
   SAMPLE,
   OUT_DIR,
   SHOT_DIR,
+  CAPTURE_SHOTS,
+  captureShot,
   VISUAL_STYLES,
   MODES,
   SHOWCASE_SCENES,
@@ -341,22 +343,24 @@ async function testStageShow(browser) {
   }));
   record('TC-STAGE-038', !empty.active && !empty.htmlClass && empty.appearance === 'light' && empty.viewMode === 'split' && /発表する章がありません/.test(empty.toast), JSON.stringify(empty));
 
-  // TC-STAGE-039 見た目（全シーン）
+  // TC-STAGE-039 見た目（全シーン目視確認用ゲラ: E2E_CAPTURE_SHOTS=1 指定時のみ撮影）
   await setDocument(page, showcaseMd);
-  await page.click('#btn-stage-show');
-  await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
-  await waitRendered(page);
-  const allScenes = await page.evaluate(() => LucivoStage.showState().scenes);
-  for (let i = 0; i < allScenes; i++) {
-    await page.waitForTimeout(950);
-    await page.screenshot({ path: path.join(SHOT_DIR, `show-scene-${String(i).padStart(2, '0')}.png`) });
-    // 項目の送りとスクロールを含めて、次の章へ進むまで送る
-    for (let n = 0; n < 12 && await page.evaluate(() => LucivoStage.showState().index) <= i; n++) {
-      await page.keyboard.press('ArrowRight');
-      await page.waitForTimeout(350);
+  if (CAPTURE_SHOTS) {
+    await page.click('#btn-stage-show');
+    await page.waitForFunction(() => window.LucivoStage && LucivoStage.showState().active);
+    await waitRendered(page);
+    const allScenes = await page.evaluate(() => LucivoStage.showState().scenes);
+    for (let i = 0; i < allScenes; i++) {
+      await page.waitForTimeout(950);
+      await captureShot(page, `show-scene-${String(i).padStart(2, '0')}.png`);
+      // 項目の送りとスクロールを含めて、次の章へ進むまで送る
+      for (let n = 0; n < 12 && await page.evaluate(() => LucivoStage.showState().index) <= i; n++) {
+        await page.keyboard.press('ArrowRight');
+        await page.waitForTimeout(350);
+      }
     }
+    await page.keyboard.press('Escape');
   }
-  await page.keyboard.press('Escape');
 
   // TC-STAGE-045 ステージ発表のエンドカード（#212）
   await setMode(page, { style: 'shapes', appearance: 'light' });

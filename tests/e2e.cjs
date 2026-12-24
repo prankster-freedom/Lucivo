@@ -327,6 +327,22 @@ const WEBKIT_SUITE_NAMES = new Set([
     .sort((a, b) => (suiteTimeoutMs(b.suite) - suiteTimeoutMs(a.suite)) || (a.index - b.index))
     .map(item => item.suite);
 
+  const suiteStats = [];
+  const runSuiteTracked = async (suite, browser) => {
+    const t0 = Date.now();
+    const beforeLen = results.length;
+    await runSuite(suite, browser);
+    const slice = results.slice(beforeLen);
+    suiteStats.push({
+      name: suite.name,
+      durationSec: +((Date.now() - t0) / 1000).toFixed(1),
+      limitSec: Math.round(suiteTimeoutMs(suite) / 1000),
+      passed: slice.filter(r => r.ok).length,
+      failed: slice.filter(r => !r.ok).length,
+      serial: Boolean(suite.serial)
+    });
+  };
+
   if (isWebKit) {
     // Linux の Headless WebKit（WPE MiniBrowser）は単一ブラウザプロセス上で複数スイートを並走させると、
     // 大量スクリーンショットや片側コンテキスト終了時に残存ページの rAF / IPC がストールし、Cairo / JSC メモリも蓄積する。
@@ -335,7 +351,7 @@ const WEBKIT_SUITE_NAMES = new Set([
     const runIsolatedWebKitSuite = async suite => {
       const browser = await launchConfiguredBrowser();
       try {
-        await runSuite(suite, browser);
+        await runSuiteTracked(suite, browser);
       } finally {
         await browser.close().catch(() => {});
       }
@@ -351,17 +367,19 @@ const WEBKIT_SUITE_NAMES = new Set([
     try {
       const queue = sortedParallel.slice();
       await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async () => {
-        while (queue.length > 0) await runSuite(queue.shift(), browser);
+        while (queue.length > 0) await runSuiteTracked(queue.shift(), browser);
       }));
-      for (const suite of serial) await runSuite(suite, browser);
+      for (const suite of serial) await runSuiteTracked(suite, browser);
     } finally {
       await browser.close();
     }
   }
-  console.log(`E2E total ${((Date.now() - runStartedAt) / 1000).toFixed(1)}s`);
+  const totalSec = ((Date.now() - runStartedAt) / 1000).toFixed(1);
+  console.log(`E2E total ${totalSec}s`);
   // 並列で流すと記録の順番が実行のたびに変わるため、スイートの登録順に並べ直して書き出す（差分を比べやすくする）
   const suiteOrder = new Map(selected.map((s, i) => [s.name, i]));
   results.sort((a, b) => (suiteOrder.get(a.suite) ?? Infinity) - (suiteOrder.get(b.suite) ?? Infinity));
+  const failedItems = results.filter(r => !r.ok).map(r => ({ id: r.id, suite: r.suite || '-', detail: String(r.detail || '') }));
   for (const r of results) delete r.suite;
   const resultsPath = path.join(OUT_DIR, 'results.json');
   let mergedResults = results;
@@ -381,7 +399,33 @@ const WEBKIT_SUITE_NAMES = new Set([
     }
   }
   fs.writeFileSync(resultsPath, JSON.stringify(mergedResults, null, 2));
-  const failed = results.filter(r => !r.ok).length;
+
+  // レビュー容易性向上のため、レベル別集計・失敗診断・遅いスイート上位を summary.md へ自動出力する
+  const failed = failedItems.length;
+  const slowTop = [...suiteStats].sort((a, b) => b.durationSec - a.durationSec).slice(0, 10);
+  const summaryLines = [
+    `# E2E テストサマリー（${E2E_BROWSER}）`,
+    '',
+    `- 実行対象: ${filters.length ? filters.join(', ') : '全スイート'}（${selected.length} スイート / workers=${workers} / E2E_CAPTURE_SHOTS=${process.env.E2E_CAPTURE_SHOTS === '1' ? '1' : '0'}）`,
+    `- 結果: 合格 ${results.length - failed} 件 / 不合格 ${failed} 件 / 所要時間 ${totalSec}s`,
+    '',
+    '## 不合格診断',
+    ''
+  ];
+  if (failedItems.length === 0) {
+    summaryLines.push('不合格なし。');
+  } else {
+    summaryLines.push('| TC ID | スイート | 診断詳細 |', '| :---- | :------- | :------- |');
+    for (const item of failedItems) {
+      summaryLines.push(`| \`${item.id}\` | \`${item.suite}\` | ${item.detail.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').slice(0, 300)} |`);
+    }
+  }
+  summaryLines.push('', '## 所要時間上位スイート（最大 10 件）', '', '| スイート | 実行時間 | 上限 | 区分 | 合格/不合格 |', '| :------- | :------- | :--- | :--- | :---------- |');
+  for (const s of slowTop) {
+    summaryLines.push(`| \`${s.name}\` | ${s.durationSec}s | ${s.limitSec}s | ${s.serial ? 'serial' : 'parallel'} | ${s.passed}/${s.failed} |`);
+  }
+  fs.writeFileSync(path.join(OUT_DIR, 'summary.md'), summaryLines.join('\n') + '\n');
+
   console.log(`\n${results.length - failed}/${results.length} passed`);
   process.exitCode = failed ? 1 : 0;
 })();
