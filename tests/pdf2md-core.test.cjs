@@ -627,6 +627,48 @@ function loadPdf2MdNodeModule() {
     assert.strictEqual(plainInfo.totalPages, 2);
     assert.strictEqual(plainInfo.hasDistinctPageLabels, false);
     assert.strictEqual(plainInfo.pageLabels, null);
+
+    // 7. ランニングヘッダー左右テキスト + 本文テキスト + 図 1 点のページがページ丸ごと画像化されない（#642）
+    const manualPageIr = pdf2md.evaluatePage(
+      {
+        page: 99,
+        pageSize: { width: 595, height: 842 },
+        textLines: [
+          { text: 'CHAPTER 3: 動作モード', bbox: [70, 48, 220, 62], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: 'MB9D560 Series', bbox: [420, 48, 525, 62], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: '3. 動作説明', bbox: [70, 120, 240, 138], fontSize: 16, fontName: 'F1', hasToUnicode: true },
+          { text: 'モード制御部の動作について示します。', bbox: [70, 420, 480, 434], fontSize: 11, fontName: 'F1', hasToUnicode: true }
+        ],
+        visualRegions: [
+          {
+            kind: 'vector',
+            bbox: [90, 170, 500, 340],
+            vectorPaths: [
+              {
+                bbox: [90, 170, 500, 340],
+                commands: [
+                  { op: 'M', coords: [90, 170] },
+                  { op: 'L', coords: [500, 340] }
+                ],
+                strokeColor: '#000000',
+                fillColor: 'none',
+                lineWidth: 1
+              }
+            ]
+          }
+        ],
+        hasVisualContent: true
+      },
+      { sourceName: 'HM_MB9D560.pdf', defaultImageFormat: 'jxl', enableSvgExtraction: true }
+    );
+    assert.ok(
+      manualPageIr.blocks.some(b => b.evaluation.extraction_mode === 'text' && (b.content || '').includes('モード制御部の動作')),
+      'ヘッダー左右テキストがあっても本文テキストがページ丸ごと画像化へ巻き込まれない'
+    );
+    assert.ok(
+      manualPageIr.blocks.some(b => b.evaluation.extraction_mode === 'image'),
+      '図表ブロック自体は切り出し画像として保持される'
+    );
   }
 
   console.log('pdf2md-core tests passed (TC-PDF2MD-010〜015)');

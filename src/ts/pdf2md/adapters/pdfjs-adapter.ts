@@ -796,7 +796,17 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
       }
     }
 
-    const vectorRegions = clusterVectorPaths(vectorPaths);
+    // ページ上下の装飾用水平罫線（ヘッダー・フッター区切り線）が近傍図表と結合してページ全域へ膨張するのを防ぐ
+    const headerRuleY = pageH * 0.14;
+    const footerRuleY = pageH * 0.86;
+    const figureVectorPaths = vectorPaths.filter(p => {
+      const pw = p.bbox[2] - p.bbox[0];
+      const ph = p.bbox[3] - p.bbox[1];
+      const isThinWideRule = ph <= 3.5 && pw >= pageW * 0.5;
+      const isInHeaderOrFooter = p.bbox[3] <= headerRuleY || p.bbox[1] >= footerRuleY;
+      return !(isThinWideRule && isInHeaderOrFooter);
+    });
+    const vectorRegions = clusterVectorPaths(figureVectorPaths);
 
     return {
       page: pageNumber,

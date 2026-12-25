@@ -663,10 +663,16 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
 
   let hasSideBySideTextWithVisuals = false;
   if (imageDrafts.length >= 1 && textDrafts.length >= 2) {
-    for (let i = 0; i < textDrafts.length && !hasSideBySideTextWithVisuals; i += 1) {
-      for (let j = i + 1; j < textDrafts.length; j += 1) {
-        const a = textDrafts[i].bbox;
-        const b = textDrafts[j].bbox;
+    // ページ上下のランニングヘッダー／フッター帯（左右に章名・シリーズ名・ページ番号が並ぶ領域）は 2 段組み本文判定から除外する
+    const headerBandY = pageHeight * 0.14;
+    const footerBandY = pageHeight * 0.86;
+    const bodyTextDrafts = textDrafts.filter(
+      d => d.bbox[3] > headerBandY && d.bbox[1] < footerBandY
+    );
+    for (let i = 0; i < bodyTextDrafts.length && !hasSideBySideTextWithVisuals; i += 1) {
+      for (let j = i + 1; j < bodyTextDrafts.length; j += 1) {
+        const a = bodyTextDrafts[i].bbox;
+        const b = bodyTextDrafts[j].bbox;
         const yOverlap = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
         const minH = Math.max(1, Math.min(a[3] - a[1], b[3] - b[1]));
         const disjointX = a[2] < b[0] || b[2] < a[0];
