@@ -156,7 +156,7 @@ window.addEventListener('message', async event => {
       onAssetReady: vf => streamAssetToHost(vf, controller.signal),
       onProgress: (progress: ConvertProgress) => {
         if (progress.totalPages > 0) {
-          setStatusText(`Converting ${msg.sourceName} (${progress.currentPage} / ${progress.totalPages})…`);
+          setStatusText(`Converting ${msg.sourceName} (${progress.currentPage}/${progress.totalPages})…`);
         }
         vscode.postMessage({ type: 'progress', progress });
       },

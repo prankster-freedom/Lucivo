@@ -524,100 +524,104 @@
   <!-- ==================== その他（アプリ設定）モーダル ==================== -->
   <!-- 外部更新と編集の競合確認モーダル（FR-FILEIO-014, #297） -->
   <div id="external-conflict-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="external-conflict-title">
-    <div class="w-full max-w-md rounded-2xl border p-5 sm:p-6 shadow-2xl flex flex-col gap-4" style="background: var(--panel-bg); border-color: var(--border-subtle);">
-      <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--border-subtle);">
+    <div class="w-full max-w-md max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden" style="background: var(--panel-bg); border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between gap-2 border-b px-5 sm:px-6 pt-5 sm:pt-6 pb-3 shrink-0" style="border-color: var(--border-subtle);">
         <h3 id="external-conflict-title" class="font-display font-bold text-sm tracking-tight" style="color: var(--text-primary);" data-i18n="external.conflictTitle">外部でのファイル更新と編集が重なっています</h3>
-        <button id="btn-close-external-conflict" type="button" class="w-6 h-6 rounded flex items-center justify-center text-xs cursor-pointer" style="color: var(--text-muted);" data-i18n-aria-label="modal.close" aria-label="閉じる">✕</button>
+        <button id="btn-close-external-conflict" type="button" class="w-6 h-6 shrink-0 rounded flex items-center justify-center text-xs cursor-pointer" style="color: var(--text-muted);" data-i18n-aria-label="modal.close" aria-label="閉じる">✕</button>
       </div>
-      <p id="external-conflict-message" class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="external.conflictMessageDefault">ファイルが外部で更新されました。Lucivo 上で編集中の内容があります。どうしますか？</p>
-      <div class="flex flex-col gap-2 pt-1">
-        <button id="btn-conflict-save-reload" type="button" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer text-left" data-i18n="external.conflictSaveReload">編集内容を保存してから外部の更新を読み込む</button>
-        <button id="btn-conflict-reload" type="button" class="w-full px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer text-left" style="background: var(--panel-sub); border-color: var(--border-subtle); color: var(--text-primary);" data-i18n="external.conflictReload">編集内容を破棄して外部の更新を読み込む</button>
-        <button id="btn-conflict-keep" type="button" class="w-full px-3 py-2 rounded-lg text-xs font-medium border cursor-pointer text-left" style="background: transparent; border-color: var(--border-subtle); color: var(--text-secondary);" data-i18n="external.conflictKeep">外部の更新を取り込まずに編集を続ける</button>
+      <div class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 sm:py-5 flex flex-col gap-4">
+        <p id="external-conflict-message" class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="external.conflictMessageDefault">ファイルが外部で更新されました。Lucivo 上で編集中の内容があります。どうしますか？</p>
+        <div class="flex flex-col gap-2 pt-1">
+          <button id="btn-conflict-save-reload" type="button" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer text-left" data-i18n="external.conflictSaveReload">編集内容を保存してから外部の更新を読み込む</button>
+          <button id="btn-conflict-reload" type="button" class="w-full px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer text-left" style="background: var(--panel-sub); border-color: var(--border-subtle); color: var(--text-primary);" data-i18n="external.conflictReload">編集内容を破棄して外部の更新を読み込む</button>
+          <button id="btn-conflict-keep" type="button" class="w-full px-3 py-2 rounded-lg text-xs font-medium border cursor-pointer text-left" style="background: transparent; border-color: var(--border-subtle); color: var(--text-secondary);" data-i18n="external.conflictKeep">外部の更新を取り込まずに編集を続ける</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <div id="settings-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4">
-    <div class="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-2xl flex flex-col gap-5" style="background: var(--panel-bg); border-color: var(--border-subtle);">
-      <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--border-subtle);">
-        <h3 class="font-display font-bold text-sm tracking-tight" style="color: var(--text-primary);" data-i18n="settings.title">その他（アプリ設定）</h3>
-        <button id="btn-close-settings" type="button" class="w-6 h-6 rounded flex items-center justify-center text-xs cursor-pointer" style="color: var(--text-muted);" data-i18n-aria-label="modal.close" aria-label="閉じる">✕</button>
+  <div id="settings-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="w-full max-w-md max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden" style="background: var(--panel-bg); border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between gap-2 border-b px-5 sm:px-6 pt-5 sm:pt-6 pb-3 shrink-0" style="border-color: var(--border-subtle);">
+        <h3 id="settings-modal-title" class="font-display font-bold text-sm tracking-tight" style="color: var(--text-primary);" data-i18n="settings.title">その他（アプリ設定）</h3>
+        <button id="btn-close-settings" type="button" class="w-6 h-6 shrink-0 rounded flex items-center justify-center text-xs cursor-pointer" style="color: var(--text-muted);" data-i18n-aria-label="modal.close" aria-label="閉じる">✕</button>
       </div>
 
-      <!-- Markdown の整形（FR-FILEIO-006, DD-FILEIO-084） -->
-      <div class="flex flex-col gap-2">
-        <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.formatSection">Markdown の整形</label>
-        <label class="settings-toggle" for="setting-format-on-load">
-          <input id="setting-format-on-load" type="checkbox" checked />
-          <span data-i18n="settings.formatOnLoad">ファイルを開いたときに整える（見出しの空白・前後の空行・行末の空白・リストの記号・表の列）</span>
-        </label>
-        <button id="btn-format-now" type="button" class="settings-action-btn" data-i18n="settings.formatNow">今の文書を整える</button>
-      </div>
-
-      <!-- ローカルファイルの外部更新（FR-FILEIO-014, DD-FILEIO-090, #282） -->
-      <div class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
-        <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.autoReloadSection">ローカルファイルの自動反映</label>
-        <label class="settings-toggle" for="setting-auto-reload">
-          <input id="setting-auto-reload" type="checkbox" checked />
-          <span data-i18n="settings.autoReloadDesc">開いているローカルファイルが外部で更新されたとき自動で反映する（未編集時のみ）</span>
-        </label>
-      </div>
-
-      <!-- Visualモードの背景・前景演出（FR-VISUAL-013, DTP-VTPL-096, #202） -->
-      <div class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
-        <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.ambientSection">Visualモードの背景・前景演出</label>
-        <label class="settings-toggle" for="setting-ambient-effects">
-          <input id="setting-ambient-effects" type="checkbox" />
-          <span data-i18n="settings.ambientDesc">半透明・すりガラス・水・光・炎・日光のグラデーションと有機的揺らぎ表現を有効にする</span>
-        </label>
-      </div>
-
-      <!-- ミュージアム・ウォークの描画の軽さ（FR-PRESENTMODE-001, DTP-MWLK-070, #426）。ミュージアム・ウォークのない版（スタンドアロン版）では出さない -->
-      <div id="setting-museum-light-section" class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);" hidden>
-        <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" for="setting-museum-light" data-i18n="settings.museumLightSection">ミュージアム・ウォークの描画の軽さ</label>
-        <select id="setting-museum-light" class="settings-select">
-          <option value="auto" data-i18n="settings.museumLightAuto">おまかせ（端末に合わせる）</option>
-          <option value="1" data-i18n="settings.museumLight1">1 くっきり</option>
-          <option value="2" data-i18n="settings.museumLight2">2 ふつう</option>
-          <option value="3" data-i18n="settings.museumLight3">3 軽い</option>
-          <option value="4" data-i18n="settings.museumLight4">4 とても軽い</option>
-        </select>
-        <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="settings.museumLightDesc">門や壁の文字が欠けたり、描かれなかったりするときは、軽い段階を選びます。変更は、次にミュージアム・ウォークを始めるときから効きます。</p>
-      </div>
-
-      <!-- Web 版の利用状況計測とオプトアウト（FR-WORKSPACE-010, DD-WORKSPACE-050）。スタンドアロン版（file://）では表示しない -->
-      <div id="setting-analytics-section" class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);" hidden>
-        <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.analyticsSection">利用状況の計測（Web 版のみ）</label>
-        <label class="settings-toggle" for="setting-analytics-enabled">
-          <input id="setting-analytics-enabled" type="checkbox" checked />
-          <span data-i18n="settings.analyticsToggle">利用状況の匿名計測を有効にする（スタイル・トーン・発表モード・主要 UI 操作の回数のみ）</span>
-        </label>
-        <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="settings.analyticsDesc">Google Analytics（Google Tag Manager 経由）を利用しています。文書内容やファイル名は送信しません。オフにすると以降の送信を停止します（完全な読み込み停止は次回表示から反映されます）。</p>
-        <div class="flex flex-wrap items-center gap-3 text-xs">
-          <a id="setting-analytics-readme-link" href="https://prankster-freedom.github.io/Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md&view=canvas&layout=scroll&tone=spring-mist&mode=visual" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="settings.analyticsReadmeLink">安全性とプライバシー（README）</a>
-          <a id="setting-analytics-google-link" href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="settings.analyticsGoogleLink">Google によるデータ使用について</a>
+      <div class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 sm:py-5 flex flex-col gap-5">
+        <!-- Markdown の整形（FR-FILEIO-006, DD-FILEIO-084） -->
+        <div class="flex flex-col gap-2">
+          <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.formatSection">Markdown の整形</label>
+          <label class="settings-toggle" for="setting-format-on-load">
+            <input id="setting-format-on-load" type="checkbox" checked />
+            <span data-i18n="settings.formatOnLoad">ファイルを開いたときに整える（見出しの空白・前後の空行・行末の空白・リストの記号・表の列）</span>
+          </label>
+          <button id="btn-format-now" type="button" class="settings-action-btn" data-i18n="settings.formatNow">今の文書を整える</button>
         </div>
-      </div>
 
-      <!-- VS Code 拡張版のデザインスタイルキャッシュ管理（選択時ダウンロード・上限指定・一括取得） -->
-      <div id="setting-style-cache-section" class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);" hidden>
-        <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.styleCacheSection">デザインスタイルのキャッシュ（VS Code 拡張）</label>
-        <p id="setting-style-cache-summary" class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="settings.styleCacheLoading">キャッシュ状態を確認中…</p>
-        <div class="flex items-center gap-2">
-          <label class="text-xs shrink-0" for="setting-style-cache-limit" style="color: var(--text-secondary);" data-i18n="settings.styleCacheLimitLabel">キャッシュ上限（MB、0 で無制限）</label>
-          <input id="setting-style-cache-limit" type="number" min="0" max="1000" step="5" value="50" class="w-24 px-2 py-1 text-xs rounded border" style="background: var(--panel-sub); border-color: var(--border-subtle); color: var(--text-primary);" />
-          <button id="btn-style-cache-save-limit" type="button" class="settings-action-btn" data-i18n="settings.styleCacheSaveLimit">保存</button>
+        <!-- ローカルファイルの外部更新（FR-FILEIO-014, DD-FILEIO-090, #282） -->
+        <div class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
+          <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.autoReloadSection">ローカルファイルの自動反映</label>
+          <label class="settings-toggle" for="setting-auto-reload">
+            <input id="setting-auto-reload" type="checkbox" checked />
+            <span data-i18n="settings.autoReloadDesc">開いているローカルファイルが外部で更新されたとき自動で反映する（未編集時のみ）</span>
+          </label>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button id="btn-style-cache-download-all" type="button" class="settings-action-btn" data-i18n="settings.styleCacheDownloadAll">すべてのスタイルをダウンロード</button>
-          <button id="btn-style-cache-clear" type="button" class="settings-action-btn" data-i18n="settings.styleCacheClear">キャッシュをクリア</button>
-        </div>
-      </div>
 
-      <!-- Lucivo について（FR-WORKSPACE-011, DD-WORKSPACE-051） -->
-      <div class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
-        <button id="btn-open-about" type="button" class="settings-action-btn" data-i18n="settings.aboutButton">Lucivo について…</button>
+        <!-- Visualモードの背景・前景演出（FR-VISUAL-013, DTP-VTPL-096, #202） -->
+        <div class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
+          <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.ambientSection">Visualモードの背景・前景演出</label>
+          <label class="settings-toggle" for="setting-ambient-effects">
+            <input id="setting-ambient-effects" type="checkbox" />
+            <span data-i18n="settings.ambientDesc">半透明・すりガラス・水・光・炎・日光のグラデーションと有機的揺らぎ表現を有効にする</span>
+          </label>
+        </div>
+
+        <!-- ミュージアム・ウォークの描画の軽さ（FR-PRESENTMODE-001, DTP-MWLK-070, #426）。ミュージアム・ウォークのない版（スタンドアロン版）では出さない -->
+        <div id="setting-museum-light-section" class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);" hidden>
+          <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" for="setting-museum-light" data-i18n="settings.museumLightSection">ミュージアム・ウォークの描画の軽さ</label>
+          <select id="setting-museum-light" class="settings-select">
+            <option value="auto" data-i18n="settings.museumLightAuto">おまかせ（端末に合わせる）</option>
+            <option value="1" data-i18n="settings.museumLight1">1 くっきり</option>
+            <option value="2" data-i18n="settings.museumLight2">2 ふつう</option>
+            <option value="3" data-i18n="settings.museumLight3">3 軽い</option>
+            <option value="4" data-i18n="settings.museumLight4">4 とても軽い</option>
+          </select>
+          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="settings.museumLightDesc">門や壁の文字が欠けたり、描かれなかったりするときは、軽い段階を選びます。変更は、次にミュージアム・ウォークを始めるときから効きます。</p>
+        </div>
+
+        <!-- Web 版の利用状況計測とオプトアウト（FR-WORKSPACE-010, DD-WORKSPACE-050）。スタンドアロン版（file://）では表示しない -->
+        <div id="setting-analytics-section" class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);" hidden>
+          <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.analyticsSection">利用状況の計測（Web 版のみ）</label>
+          <label class="settings-toggle" for="setting-analytics-enabled">
+            <input id="setting-analytics-enabled" type="checkbox" checked />
+            <span data-i18n="settings.analyticsToggle">利用状況の匿名計測を有効にする（スタイル・トーン・発表モード・主要 UI 操作の回数のみ）</span>
+          </label>
+          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="settings.analyticsDesc">Google Analytics（Google Tag Manager 経由）を利用しています。文書内容やファイル名は送信しません。オフにすると以降の送信を停止します（完全な読み込み停止は次回表示から反映されます）。</p>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <a id="setting-analytics-readme-link" href="https://prankster-freedom.github.io/Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md&view=canvas&layout=scroll&tone=spring-mist&mode=visual" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="settings.analyticsReadmeLink">安全性とプライバシー（README）</a>
+            <a id="setting-analytics-google-link" href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="settings.analyticsGoogleLink">Google によるデータ使用について</a>
+          </div>
+        </div>
+
+        <!-- VS Code 拡張版のデザインスタイルキャッシュ管理（選択時ダウンロード・上限指定・一括取得） -->
+        <div id="setting-style-cache-section" class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);" hidden>
+          <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.styleCacheSection">デザインスタイルのキャッシュ（VS Code 拡張）</label>
+          <p id="setting-style-cache-summary" class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="settings.styleCacheLoading">キャッシュ状態を確認中…</p>
+          <div class="flex items-center gap-2">
+            <label class="text-xs shrink-0" for="setting-style-cache-limit" style="color: var(--text-secondary);" data-i18n="settings.styleCacheLimitLabel">キャッシュ上限（MB、0 で無制限）</label>
+            <input id="setting-style-cache-limit" type="number" min="0" max="1000" step="5" value="50" class="w-24 px-2 py-1 text-xs rounded border" style="background: var(--panel-sub); border-color: var(--border-subtle); color: var(--text-primary);" />
+            <button id="btn-style-cache-save-limit" type="button" class="settings-action-btn" data-i18n="settings.styleCacheSaveLimit">保存</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-style-cache-download-all" type="button" class="settings-action-btn" data-i18n="settings.styleCacheDownloadAll">すべてのスタイルをダウンロード</button>
+            <button id="btn-style-cache-clear" type="button" class="settings-action-btn" data-i18n="settings.styleCacheClear">キャッシュをクリア</button>
+          </div>
+        </div>
+
+        <!-- Lucivo について（FR-WORKSPACE-011, DD-WORKSPACE-051） -->
+        <div class="flex flex-col gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
+          <button id="btn-open-about" type="button" class="settings-action-btn" data-i18n="settings.aboutButton">Lucivo について…</button>
+        </div>
       </div>
 
     </div>
@@ -625,8 +629,8 @@
 
   <!-- ==================== Lucivo についてモーダル（FR-WORKSPACE-011, DD-WORKSPACE-051） ==================== -->
   <div id="about-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
-    <div class="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-2xl flex flex-col gap-4" style="background: var(--panel-bg); border-color: var(--border-subtle);">
-      <div class="flex items-start justify-between gap-2 border-b pb-3" style="border-color: var(--border-subtle);">
+    <div class="w-full max-w-lg max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden" style="background: var(--panel-bg); border-color: var(--border-subtle);">
+      <div class="flex items-start justify-between gap-2 border-b px-5 sm:px-6 pt-5 sm:pt-6 pb-3 shrink-0" style="border-color: var(--border-subtle);">
         <div class="flex flex-wrap items-center gap-2">
           <h3 id="about-modal-title" class="font-display font-bold text-sm tracking-tight shrink-0" style="color: var(--text-primary);" data-i18n="about.title">Lucivo について</h3>
           <span class="text-[11px] font-mono px-2 py-0.5 rounded border" style="background: var(--panel-sub); border-color: var(--border-subtle); color: var(--text-secondary);">
@@ -636,29 +640,31 @@
         <button id="btn-close-about" type="button" class="w-6 h-6 shrink-0 rounded flex items-center justify-center text-xs cursor-pointer" style="color: var(--text-muted);" data-i18n-aria-label="modal.close" aria-label="閉じる">✕</button>
       </div>
 
-      <div class="flex flex-col gap-1.5">
-        <h4 class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="about.licenseSection">ライセンス・著作権</h4>
-        <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="about.licenseDesc">Lucivo は MIT License のもとで公開されています。同梱するライブラリおよびフォントのライセンスはサードパーティライセンス一覧をご参照ください。</p>
-        <div class="flex flex-wrap items-center gap-3 text-xs">
-          <a id="about-license-link" href="https://github.com/prankster-freedom/Lucivo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.licenseLink">MIT License (LICENSE)</a>
-          <a id="about-third-party-link" href="./THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.thirdPartyLink">サードパーティライセンス一覧</a>
+      <div class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 sm:py-5 flex flex-col gap-4">
+        <div class="flex flex-col gap-1.5">
+          <h4 class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="about.licenseSection">ライセンス・著作権</h4>
+          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="about.licenseDesc">Lucivo は MIT License のもとで公開されています。同梱するライブラリおよびフォントのライセンスはサードパーティライセンス一覧をご参照ください。</p>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <a id="about-license-link" href="https://github.com/prankster-freedom/Lucivo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.licenseLink">MIT License (LICENSE)</a>
+            <a id="about-third-party-link" href="./THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.thirdPartyLink">サードパーティライセンス一覧</a>
+          </div>
         </div>
-      </div>
 
-      <div class="flex flex-col gap-1.5 border-t pt-3" style="border-color: var(--border-subtle);">
-        <h4 class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="about.securitySection">外部通信・セキュリティ</h4>
-        <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="about.securityDesc">読み込んだ Markdown ファイルはブラウザ内だけで処理され、外部サーバーへ送信されません。HTML は DOMPurify で無害化し、Mermaid も厳格モードで描画します。Web 版の外部通信は利用状況計測（設定からオフ可能）と公開 URL 読込時のみ、スタンドアロン版（ZIP）は手動で「最新版確認」を押したときのみ GitHub Releases API へ接続します。</p>
-        <div class="flex flex-wrap items-center gap-3 text-xs">
-          <a id="about-readme-link" href="https://prankster-freedom.github.io/Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md&view=canvas&layout=scroll&tone=spring-mist&mode=visual" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.readmeLink">README（安全性とプライバシー）</a>
+        <div class="flex flex-col gap-1.5 border-t pt-3" style="border-color: var(--border-subtle);">
+          <h4 class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="about.securitySection">外部通信・セキュリティ</h4>
+          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="about.securityDesc">読み込んだ Markdown ファイルはブラウザ内だけで処理され、外部サーバーへ送信されません。HTML は DOMPurify で無害化し、Mermaid も厳格モードで描画します。Web 版の外部通信は利用状況計測（設定からオフ可能）と公開 URL 読込時のみ、スタンドアロン版（ZIP）は手動で「最新版確認」を押したときのみ GitHub Releases API へ接続します。</p>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <a id="about-readme-link" href="https://prankster-freedom.github.io/Lucivo/preview/ja/?url=https%3A%2F%2Fgithub.com%2Fprankster-freedom%2FLucivo%2Fblob%2Fmain%2FREADME.md&view=canvas&layout=scroll&tone=spring-mist&mode=visual" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.readmeLink">README（安全性とプライバシー）</a>
+          </div>
         </div>
-      </div>
 
-      <div class="flex flex-col gap-1.5 border-t pt-3" style="border-color: var(--border-subtle);">
-        <h4 class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="about.supportSection">OSS コミュニティ・サポート方針</h4>
-        <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="about.supportDesc">本ソフトウェアは個人開発によるオープンソースプロジェクトであり、MIT License に基づき無保証で提供されます。不具合の報告や機能提案は GitHub Issues へ、セキュリティ上の脆弱性は非公開窓口（Security タブ）へお寄せください。</p>
-        <div class="flex flex-wrap items-center gap-3 text-xs">
-          <a id="about-issues-link" href="https://github.com/prankster-freedom/Lucivo/issues" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.issuesLink">GitHub Issues（質問・不具合報告）</a>
-          <a id="about-security-link" href="https://github.com/prankster-freedom/Lucivo/security" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.securityLink">脆弱性の報告（Security）</a>
+        <div class="flex flex-col gap-1.5 border-t pt-3" style="border-color: var(--border-subtle);">
+          <h4 class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="about.supportSection">OSS コミュニティ・サポート方針</h4>
+          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="about.supportDesc">本ソフトウェアは個人開発によるオープンソースプロジェクトであり、MIT License に基づき無保証で提供されます。不具合の報告や機能提案は GitHub Issues へ、セキュリティ上の脆弱性は非公開窓口（Security タブ）へお寄せください。</p>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <a id="about-issues-link" href="https://github.com/prankster-freedom/Lucivo/issues" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.issuesLink">GitHub Issues（質問・不具合報告）</a>
+            <a id="about-security-link" href="https://github.com/prankster-freedom/Lucivo/security" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-primary, #2563eb);" data-i18n="about.securityLink">脆弱性の報告（Security）</a>
+          </div>
         </div>
       </div>
     </div>

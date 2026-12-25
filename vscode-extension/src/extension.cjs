@@ -468,7 +468,7 @@ function activate(context) {
           onProgress: p => {
             if (p && p.total > 0) {
               progressReporter.report({
-                message: `${p.current} / ${p.total} (${p.styleId})`
+                message: `${p.current}/${p.total} (${p.styleId})`
               });
             }
           }
@@ -570,7 +570,7 @@ function activate(context) {
                 lastPage = p.currentPage;
                 progressReporter.report({
                   increment: delta > 0 ? delta : 0,
-                  message: `${p.currentPage} / ${p.totalPages}`
+                  message: `${p.currentPage}/${p.totalPages}`
                 });
               }
             }
