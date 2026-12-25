@@ -7,5 +7,6 @@
   "command.downloadAllStyles": "Download All Design Styles",
   "command.clearStyleCache": "Clear Design Style Cache",
   "config.styleCacheMaxSizeMB": "Maximum cache size in MB for dynamically downloaded Visual design styles (0 = unlimited).",
+  "config.pdf2mdImageFormat": "Image format for fallback regions extracted during PDF to Markdown conversion (jxl: JPEG XL, webp: lossless WebP).",
   "customEditor.displayName": "Lucivo Preview"
 }

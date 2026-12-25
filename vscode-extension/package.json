@@ -111,6 +111,12 @@
           "default": 50,
           "minimum": 0,
           "description": "%config.styleCacheMaxSizeMB%"
+        },
+        "lucivo.pdf2mdImageFormat": {
+          "type": "string",
+          "enum": ["jxl", "webp"],
+          "default": "jxl",
+          "description": "%config.pdf2mdImageFormat%"
         }
       }
     },

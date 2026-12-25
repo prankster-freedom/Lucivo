@@ -617,9 +617,16 @@ function activate(context) {
         },
         async (progressReporter, token) => {
           let lastPage = 0;
+          const configuredFormat = vscode.workspace
+            .getConfiguration('lucivo')
+            .get('pdf2mdImageFormat', 'jxl');
+          const resolvedImageFormat =
+            options && options.defaultImageFormat
+              ? options.defaultImageFormat
+              : (configuredFormat === 'webp' ? 'webp' : 'jxl');
           return convertPdfViaWebview(vscode, context, targetUri.fsPath, {
             outputDir: options && options.outputDir,
-            defaultImageFormat: options && options.defaultImageFormat,
+            defaultImageFormat: resolvedImageFormat,
             pages,
             pageRange,
             cancellationToken: token,

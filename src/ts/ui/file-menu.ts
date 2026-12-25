@@ -107,6 +107,7 @@ function promptPdfPageRange(
 
   if (fileNameEl) fileNameEl.textContent = file.name;
   inputEl.value = '';
+  setSelectedPdf2MdFormat(getSelectedPdf2MdFormat(), false);
   if (modeLabelRadio) modeLabelRadio.checked = true;
   if (modePhysicalRadio) modePhysicalRadio.checked = false;
   modeBoxEl?.classList.add('hidden');
@@ -443,7 +444,6 @@ export function setupFileMenu() {
     document.getElementById('menu-open-pdf')?.classList.remove('hidden');
     document.getElementById('mobile-menu-open-pdf')?.classList.remove('hidden');
     document.getElementById('pdf2md-format-row')?.classList.remove('hidden');
-    document.getElementById('mobile-pdf2md-format-row')?.classList.remove('hidden');
     const dropNote = document.querySelector('#drop-overlay .drop-overlay-note');
     if (dropNote) {
       dropNote.setAttribute('data-i18n', 'drop.noteWeb');

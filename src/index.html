@@ -68,13 +68,6 @@
           <button id="mobile-menu-open-folder" type="button" role="menuitem" class="file-menu-item" data-i18n="menu.openFolder">フォルダを開く…</button>
           <button id="mobile-menu-open-recent-folder" type="button" role="menuitem" class="file-menu-item hidden"></button>
           <button id="mobile-menu-open-pdf" type="button" role="menuitem" class="file-menu-item hidden" data-i18n="menu.openPdf">PDF を変換して開く…</button>
-          <div id="mobile-pdf2md-format-row" class="pdf2md-format-row hidden">
-            <span class="pdf2md-format-label" data-i18n="menu.pdfFormatLabel">PDF 切り出し画像形式</span>
-            <div class="pdf2md-format-pills" role="group">
-              <button type="button" data-pdf2md-format="jxl" class="pdf2md-format-pill is-active" aria-pressed="true">JPEG XL</button>
-              <button type="button" data-pdf2md-format="webp" class="pdf2md-format-pill" aria-pressed="false">WebP</button>
-            </div>
-          </div>
           <div class="file-menu-divider" role="separator"></div>
           <div class="file-menu-section-label" data-i18n="menu.bundledSamples">同梱サンプル</div>
           <button type="button" role="menuitem" data-mobile-sample="menu-sample-visual" class="file-menu-item" data-i18n="sample.visual">Visualモードエフェクトサンプル</button>
@@ -125,13 +118,6 @@
           <button id="menu-open-folder" type="button" role="menuitem" class="file-menu-item" data-i18n="menu.openFolder">フォルダを開く…</button>
           <button id="menu-open-recent-folder" type="button" role="menuitem" class="file-menu-item hidden"></button>
           <button id="menu-open-pdf" type="button" role="menuitem" class="file-menu-item hidden" data-i18n="menu.openPdf">PDF を変換して開く…</button>
-          <div id="pdf2md-format-row" class="pdf2md-format-row hidden">
-            <span class="pdf2md-format-label" data-i18n="menu.pdfFormatLabel">PDF 切り出し画像形式</span>
-            <div class="pdf2md-format-pills" role="group">
-              <button type="button" data-pdf2md-format="jxl" class="pdf2md-format-pill is-active" aria-pressed="true" data-i18n-title="menu.pdfFormatJxl">JPEG XL</button>
-              <button type="button" data-pdf2md-format="webp" class="pdf2md-format-pill" aria-pressed="false" data-i18n-title="menu.pdfFormatWebp">WebP</button>
-            </div>
-          </div>
           <div class="file-menu-divider" role="separator"></div>
           <div class="file-menu-section-label" data-i18n="menu.bundledSamples">同梱サンプル</div>
           <button id="menu-sample-visual" type="button" role="menuitem" data-sample-file="visual-sample.md" class="file-menu-item" data-i18n="sample.visual">Visualモードエフェクトサンプル</button>
@@ -525,11 +511,11 @@
   <!-- 外部更新と編集の競合確認モーダル（FR-FILEIO-014, #297） -->
   <div id="external-conflict-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="external-conflict-title">
     <div class="w-full max-w-md max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden" style="background: var(--panel-bg); border-color: var(--border-subtle);">
-      <div class="flex items-center justify-between gap-2 border-b px-5 sm:px-6 pt-5 sm:pt-6 pb-3 shrink-0" style="border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between gap-2 border-b lucivo-modal-header" style="border-color: var(--border-subtle);">
         <h3 id="external-conflict-title" class="font-display font-bold text-sm tracking-tight" style="color: var(--text-primary);" data-i18n="external.conflictTitle">外部でのファイル更新と編集が重なっています</h3>
         <button id="btn-close-external-conflict" type="button" class="w-6 h-6 shrink-0 rounded flex items-center justify-center text-xs cursor-pointer" style="color: var(--text-muted);" data-i18n-aria-label="modal.close" aria-label="閉じる">✕</button>
       </div>
-      <div class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 sm:py-5 flex flex-col gap-4">
+      <div class="lucivo-modal-body flex flex-col gap-4">
         <p id="external-conflict-message" class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="external.conflictMessageDefault">ファイルが外部で更新されました。Lucivo 上で編集中の内容があります。どうしますか？</p>
         <div class="flex flex-col gap-2 pt-1">
           <button id="btn-conflict-save-reload" type="button" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer text-left" data-i18n="external.conflictSaveReload">編集内容を保存してから外部の更新を読み込む</button>
@@ -542,12 +528,12 @@
 
   <div id="settings-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div class="w-full max-w-md max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden" style="background: var(--panel-bg); border-color: var(--border-subtle);">
-      <div class="flex items-center justify-between gap-2 border-b px-5 sm:px-6 pt-5 sm:pt-6 pb-3 shrink-0" style="border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between gap-2 border-b lucivo-modal-header" style="border-color: var(--border-subtle);">
         <h3 id="settings-modal-title" class="font-display font-bold text-sm tracking-tight" style="color: var(--text-primary);" data-i18n="settings.title">その他（アプリ設定）</h3>
         <button id="btn-close-settings" type="button" class="w-6 h-6 shrink-0 rounded flex items-center justify-center text-xs cursor-pointer" style="color: var(--text-muted);" data-i18n-aria-label="modal.close" aria-label="閉じる">✕</button>
       </div>
 
-      <div class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 sm:py-5 flex flex-col gap-5">
+      <div class="lucivo-modal-body flex flex-col gap-5">
         <!-- Markdown の整形（FR-FILEIO-006, DD-FILEIO-084） -->
         <div class="flex flex-col gap-2">
           <label class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="settings.formatSection">Markdown の整形</label>
@@ -630,7 +616,7 @@
   <!-- ==================== Lucivo についてモーダル（FR-WORKSPACE-011, DD-WORKSPACE-051） ==================== -->
   <div id="about-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
     <div class="w-full max-w-lg max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden" style="background: var(--panel-bg); border-color: var(--border-subtle);">
-      <div class="flex items-start justify-between gap-2 border-b px-5 sm:px-6 pt-5 sm:pt-6 pb-3 shrink-0" style="border-color: var(--border-subtle);">
+      <div class="flex items-start justify-between gap-2 border-b lucivo-modal-header" style="border-color: var(--border-subtle);">
         <div class="flex flex-wrap items-center gap-2">
           <h3 id="about-modal-title" class="font-display font-bold text-sm tracking-tight shrink-0" style="color: var(--text-primary);" data-i18n="about.title">Lucivo について</h3>
           <span class="text-[11px] font-mono px-2 py-0.5 rounded border" style="background: var(--panel-sub); border-color: var(--border-subtle); color: var(--text-secondary);">
@@ -640,7 +626,7 @@
         <button id="btn-close-about" type="button" class="w-6 h-6 shrink-0 rounded flex items-center justify-center text-xs cursor-pointer" style="color: var(--text-muted);" data-i18n-aria-label="modal.close" aria-label="閉じる">✕</button>
       </div>
 
-      <div class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 sm:py-5 flex flex-col gap-4">
+      <div class="lucivo-modal-body flex flex-col gap-4">
         <div class="flex flex-col gap-1.5">
           <h4 class="text-[11px] font-mono uppercase font-semibold" style="color: var(--text-muted);" data-i18n="about.licenseSection">ライセンス・著作権</h4>
           <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="about.licenseDesc">Lucivo は MIT License のもとで公開されています。同梱するライブラリおよびフォントのライセンスはサードパーティライセンス一覧をご参照ください。</p>
@@ -773,6 +759,13 @@
           <input id="pdf2md-mode-physical" type="radio" name="pdf2md-page-mode" value="physical" />
           <span id="pdf2md-mode-physical-label" data-i18n="pdf2md.pageModePhysical">PDF 先頭からの通し番号（物理ページ）</span>
         </label>
+      </div>
+      <div id="pdf2md-format-row" class="pdf2md-format-row hidden">
+        <span class="pdf2md-format-label" data-i18n="menu.pdfFormatLabel">PDF 切り出し画像形式</span>
+        <div class="pdf2md-format-pills" role="group">
+          <button type="button" data-pdf2md-format="jxl" class="pdf2md-format-pill is-active" aria-pressed="true" data-i18n-title="menu.pdfFormatJxl">JPEG XL</button>
+          <button type="button" data-pdf2md-format="webp" class="pdf2md-format-pill" aria-pressed="false" data-i18n-title="menu.pdfFormatWebp">WebP</button>
+        </div>
       </div>
       <p id="pdf2md-range-preview" class="pdf2md-range-preview hidden"></p>
       <p id="pdf2md-range-error" class="pdf2md-range-error hidden" role="alert"></p>

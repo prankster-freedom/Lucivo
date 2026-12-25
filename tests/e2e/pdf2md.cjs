@@ -53,12 +53,10 @@ async function testPdf2Md(browser) {
     await webPage.click('#btn-file-menu');
     const openMenuState = await webPage.evaluate(() => {
       const openPdfBtn = document.getElementById('menu-open-pdf');
-      const formatRow = document.getElementById('pdf2md-format-row');
-      const activePill = document.querySelector('#pdf2md-format-row [data-pdf2md-format].is-active');
+      const formatInMenu = Boolean(document.querySelector('#file-menu [data-pdf2md-format]'));
       return {
         openPdfVisible: Boolean(openPdfBtn && !openPdfBtn.classList.contains('hidden')),
-        formatRowVisible: Boolean(formatRow && !formatRow.classList.contains('hidden')),
-        defaultFormat: activePill ? activePill.getAttribute('data-pdf2md-format') : null
+        formatHiddenFromMenu: !formatInMenu
       };
     });
 
@@ -74,6 +72,14 @@ async function testPdf2Md(browser) {
     });
 
     await webPage.waitForSelector('#pdf2md-range-modal:not(.hidden)', { timeout: 10000 });
+    const modalFormatState = await webPage.evaluate(() => {
+      const formatRow = document.getElementById('pdf2md-format-row');
+      const activePill = document.querySelector('#pdf2md-format-row [data-pdf2md-format].is-active');
+      return {
+        formatRowVisible: Boolean(formatRow && !formatRow.classList.contains('hidden')),
+        defaultFormat: activePill ? activePill.getAttribute('data-pdf2md-format') : null
+      };
+    });
     await webPage.click('#pdf2md-range-start-btn');
 
     await webPage.waitForFunction(() => {
@@ -156,8 +162,9 @@ async function testPdf2Md(browser) {
     record(
       'TC-PDF2MD-020',
       openMenuState.openPdfVisible &&
-        openMenuState.formatRowVisible &&
-        openMenuState.defaultFormat === 'jxl' &&
+        openMenuState.formatHiddenFromMenu &&
+        modalFormatState.formatRowVisible &&
+        modalFormatState.defaultFormat === 'jxl' &&
         tc020State.hasH1 &&
         tc020State.hasBody &&
         tc020State.hasH2 &&
@@ -174,6 +181,7 @@ async function testPdf2Md(browser) {
         webPage.consoleErrors.length === 0,
       JSON.stringify({
         openMenuState,
+        modalFormatState,
         tc020State,
         jxlZipEntries,
         notFound: server.notFound,
@@ -181,11 +189,7 @@ async function testPdf2Md(browser) {
       })
     );
 
-    // TC-PDF2MD-021: Web 版 .pdf ドラッグ&ドロップ変換・.webp 形式選択（ネイティブ画像描画）・変換結果 ZIP 一式ダウンロード保存
-    await webPage.click('#btn-file-menu');
-    await webPage.click('#pdf2md-format-row [data-pdf2md-format="webp"]');
-    await webPage.click('#btn-file-menu');
-
+    // TC-PDF2MD-021: Web 版 .pdf ドラッグ&ドロップ変換・モーダル内 .webp 形式選択（ネイティブ画像描画）・変換結果 ZIP 一式ダウンロード保存
     const pdfBytesArray = Array.from(samplePdfBuffer);
     await webPage.evaluate(bytes => {
       const dt = new DataTransfer();
@@ -200,6 +204,7 @@ async function testPdf2Md(browser) {
     }, pdfBytesArray);
 
     await webPage.waitForSelector('#pdf2md-range-modal:not(.hidden)', { timeout: 10000 });
+    await webPage.click('#pdf2md-format-row [data-pdf2md-format="webp"]');
     await webPage.press('#pdf2md-range-input', 'Enter');
 
     await webPage.waitForFunction(() => {
