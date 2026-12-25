@@ -77,24 +77,43 @@ function setSelectedPdf2MdFormat(format: 'webp' | 'jxl', notifyToast = false): v
 
 let activePdfRangeCancel: (() => void) | null = null;
 
-function promptPdfPageRange(fileName: string, loadPromise: Promise<boolean>): Promise<string | null> {
+interface PdfRangeDialogResult {
+  pageRangeInput: string;
+  pages?: number[];
+}
+
+function promptPdfPageRange(
+  file: File,
+  loadPromise: Promise<boolean>
+): Promise<PdfRangeDialogResult | null> {
   const modal = document.getElementById('pdf2md-range-modal');
   const fileNameEl = document.getElementById('pdf2md-range-filename');
   const inputEl = document.getElementById('pdf2md-range-input') as HTMLInputElement | null;
+  const modeBoxEl = document.getElementById('pdf2md-range-mode-box');
+  const modeLabelRadio = document.getElementById('pdf2md-mode-label') as HTMLInputElement | null;
+  const modePhysicalRadio = document.getElementById('pdf2md-mode-physical') as HTMLInputElement | null;
+  const previewEl = document.getElementById('pdf2md-range-preview');
   const errorEl = document.getElementById('pdf2md-range-error');
   const startBtn = document.getElementById('pdf2md-range-start-btn');
   const cancelBtn = document.getElementById('pdf2md-range-cancel-btn');
 
   if (!modal || !inputEl || !startBtn || !cancelBtn) {
-    return Promise.resolve('');
+    return Promise.resolve({ pageRangeInput: '' });
   }
 
   if (activePdfRangeCancel) {
     activePdfRangeCancel();
   }
 
-  if (fileNameEl) fileNameEl.textContent = fileName;
+  if (fileNameEl) fileNameEl.textContent = file.name;
   inputEl.value = '';
+  if (modeLabelRadio) modeLabelRadio.checked = true;
+  if (modePhysicalRadio) modePhysicalRadio.checked = false;
+  modeBoxEl?.classList.add('hidden');
+  if (previewEl) {
+    previewEl.textContent = '';
+    previewEl.classList.add('hidden');
+  }
   if (errorEl) {
     errorEl.textContent = '';
     errorEl.classList.add('hidden');
@@ -102,19 +121,71 @@ function promptPdfPageRange(fileName: string, loadPromise: Promise<boolean>): Pr
   setModalOpen('pdf2md-range-modal', true);
   setTimeout(() => inputEl.focus(), 0);
 
-  return new Promise<string | null>(resolve => {
+  return new Promise<PdfRangeDialogResult | null>(resolve => {
     let settled = false;
     let submitting = false;
+    let labelsInfo: { totalPages: number; pageLabels: string[] | null; hasDistinctPageLabels: boolean } | null = null;
+
+    const getSelectedMode = (): 'label' | 'physical' =>
+      modePhysicalRadio?.checked ? 'physical' : 'label';
+
+    const updatePreview = (): void => {
+      if (!previewEl) return;
+      const rawValue = inputEl.value.trim();
+      if (!rawValue || !labelsInfo || !labelsInfo.hasDistinctPageLabels || !window.LucivoPdf2Md) {
+        previewEl.textContent = '';
+        previewEl.classList.add('hidden');
+        return;
+      }
+      const mode = getSelectedMode();
+      const parsed =
+        mode === 'label' && labelsInfo.pageLabels && typeof window.LucivoPdf2Md.parsePageRangeInputByLabels === 'function'
+          ? window.LucivoPdf2Md.parsePageRangeInputByLabels(rawValue, labelsInfo.pageLabels)
+          : window.LucivoPdf2Md.parsePageRangeInput(rawValue, labelsInfo.totalPages);
+      if (parsed.ok && parsed.pages && parsed.pages.length > 0) {
+        const rangeText =
+          typeof window.LucivoPdf2Md.formatPhysicalPageSummary === 'function'
+            ? window.LucivoPdf2Md.formatPhysicalPageSummary(parsed.pages)
+            : `${parsed.pages[0]}-${parsed.pages[parsed.pages.length - 1]}`;
+        previewEl.textContent = t('pdf2md.pageRangePreview', {
+          range: rangeText,
+          count: parsed.pages.length,
+          total: labelsInfo.totalPages
+        });
+        previewEl.classList.remove('hidden');
+      } else {
+        previewEl.textContent = '';
+        previewEl.classList.add('hidden');
+      }
+    };
+
+    const inspectPromise = loadPromise
+      .then(loaded => {
+        if (settled || !loaded || !window.LucivoPdf2Md?.inspectPdfFileInWeb) return null;
+        return window.LucivoPdf2Md.inspectPdfFileInWeb(file);
+      })
+      .then(info => {
+        if (settled || !info) return info;
+        labelsInfo = info;
+        if (info.hasDistinctPageLabels) {
+          modeBoxEl?.classList.remove('hidden');
+          updatePreview();
+        }
+        return info;
+      })
+      .catch(() => null);
 
     const cleanup = (): void => {
       activePdfRangeCancel = null;
       startBtn.removeEventListener('click', onStart);
       cancelBtn.removeEventListener('click', onCancel);
       inputEl.removeEventListener('keydown', onKeyDown);
-      inputEl.removeEventListener('input', clearError);
+      inputEl.removeEventListener('input', onInput);
+      modeLabelRadio?.removeEventListener('change', onModeChange);
+      modePhysicalRadio?.removeEventListener('change', onModeChange);
     };
 
-    const finish = (value: string | null): void => {
+    const finish = (value: PdfRangeDialogResult | null): void => {
       if (settled) return;
       settled = true;
       cleanup();
@@ -129,13 +200,23 @@ function promptPdfPageRange(fileName: string, loadPromise: Promise<boolean>): Pr
       }
     };
 
+    const onInput = (): void => {
+      clearError();
+      updatePreview();
+    };
+
+    const onModeChange = (): void => {
+      clearError();
+      updatePreview();
+    };
+
     const onCancel = (): void => finish(null);
 
     const onStart = async (): Promise<void> => {
       if (settled || submitting) return;
       const rawValue = inputEl.value.trim();
       if (!rawValue) {
-        finish('');
+        finish({ pageRangeInput: '' });
         return;
       }
       submitting = true;
@@ -143,25 +224,36 @@ function promptPdfPageRange(fileName: string, loadPromise: Promise<boolean>): Pr
         const loaded = await loadPromise;
         if (settled) return;
         if (!loaded || !window.LucivoPdf2Md) {
-          finish(rawValue);
+          finish({ pageRangeInput: rawValue });
           return;
         }
-        if (typeof window.LucivoPdf2Md.parsePageRangeInput === 'function') {
-          const parsed = window.LucivoPdf2Md.parsePageRangeInput(rawValue);
-          if (!parsed.ok) {
-            const msgKey =
-              parsed.error === 'reversed_range'
-                ? 'pdf2md.pageRangeReversedToast'
-                : 'pdf2md.pageRangeInvalidToast';
-            if (errorEl) {
-              errorEl.textContent = t(msgKey);
-              errorEl.classList.remove('hidden');
-            }
-            inputEl.focus();
-            return;
-          }
+        if (!labelsInfo) {
+          await inspectPromise;
+          if (settled) return;
         }
-        finish(rawValue);
+        const useLabelMode =
+          Boolean(labelsInfo?.hasDistinctPageLabels && labelsInfo.pageLabels) &&
+          getSelectedMode() === 'label';
+        const parsed = useLabelMode && typeof window.LucivoPdf2Md.parsePageRangeInputByLabels === 'function'
+          ? window.LucivoPdf2Md.parsePageRangeInputByLabels(rawValue, labelsInfo!.pageLabels!)
+          : typeof window.LucivoPdf2Md.parsePageRangeInput === 'function'
+            ? window.LucivoPdf2Md.parsePageRangeInput(rawValue, labelsInfo?.totalPages)
+            : { ok: true, pages: null };
+        if (!parsed.ok) {
+          const msgKey =
+            parsed.error === 'reversed_range'
+              ? 'pdf2md.pageRangeReversedToast'
+              : parsed.error === 'out_of_range'
+                ? 'pdf2md.pageRangeOutOfRangeToast'
+                : 'pdf2md.pageRangeInvalidToast';
+          if (errorEl) {
+            errorEl.textContent = t(msgKey, { name: file.name });
+            errorEl.classList.remove('hidden');
+          }
+          inputEl.focus();
+          return;
+        }
+        finish({ pageRangeInput: rawValue, pages: parsed.pages ?? undefined });
       } finally {
         submitting = false;
       }
@@ -178,15 +270,17 @@ function promptPdfPageRange(fileName: string, loadPromise: Promise<boolean>): Pr
     startBtn.addEventListener('click', onStart);
     cancelBtn.addEventListener('click', onCancel);
     inputEl.addEventListener('keydown', onKeyDown);
-    inputEl.addEventListener('input', clearError);
+    inputEl.addEventListener('input', onInput);
+    modeLabelRadio?.addEventListener('change', onModeChange);
+    modePhysicalRadio?.addEventListener('change', onModeChange);
   });
 }
 
 export async function convertAndOpenPdfFile(file: File): Promise<void> {
   if (!isWebPdf2MdEnabled()) return;
   const loadPromise = loadLibrary('pdf2md');
-  const pageRangeInput = await promptPdfPageRange(file.name, loadPromise);
-  if (pageRangeInput === null) return;
+  const rangeResult = await promptPdfPageRange(file, loadPromise);
+  if (rangeResult === null) return;
   if (!confirmDiscardEdits(file.name)) return;
   const loaded = await loadPromise;
   if (!loaded || !window.LucivoPdf2Md) {
@@ -203,7 +297,7 @@ export async function convertAndOpenPdfFile(file: File): Promise<void> {
     applyLoadedMarkdown,
     getCurrentMarkdown: () => (document.getElementById('markdown-editor') as HTMLTextAreaElement)?.value || '',
     downloadBlob
-  }, { pageRangeInput });
+  }, { pageRangeInput: rangeResult.pageRangeInput, pages: rangeResult.pages });
   syncPdf2MdSaveMenuVisibility();
 }
 

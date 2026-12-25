@@ -8,5 +8,10 @@
   "Pages to convert (leave empty for all pages, e.g. 1-3, 5)": "変換するページ範囲（空欄で全ページ。例: 1-3, 5）",
   "All pages (e.g. 1-3, 5)": "全ページ（例: 1-3, 5）",
   "Page range start must be less than or equal to end (e.g. 1-3).": "ページ範囲の開始が終了より大きくなっています（例: 1-3）。",
-  "Invalid page range format (e.g. 1-3, 5).": "ページ範囲の形式が正しくありません（例: 1-3, 5）。"
+  "Invalid page range format (e.g. 1-3, 5).": "ページ範囲の形式が正しくありません（例: 1-3, 5）。",
+  "Document page numbers (as shown in PDF viewer)": "文書内のページ番号（PDF ビューアー表示）",
+  "Physical PDF page index (from page 1)": "PDF 先頭からの通し番号（物理ページ）",
+  "Physical pages {0} ({1}/{2} pages)": "物理ページ {0}（計 {1}/{2} ページ）",
+  "Select which page numbering basis to use for \"{0}\"": "「{0}」をどのページ番号基準で解釈するか選択してください",
+  "Lucivo: The specified page range is out of bounds for \"{0}\".": "Lucivo: 「{0}」のページ数に対して指定されたページ範囲が対象外です。"
 }

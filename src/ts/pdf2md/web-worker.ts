@@ -1,10 +1,10 @@
 // Web 版 PDF to Markdown 非同期変換 Web Worker エントリー（js/pdf2md-worker.js、DD-PDF2MD-070）
 
-import { PdfJsAdapter } from './adapters/pdfjs-adapter';
+import { inspectPdfPageLabels, PdfJsAdapter } from './adapters/pdfjs-adapter';
 import { WasmImageEncoder, type WasmFileName } from './adapters/wasm-image-encoder';
 import { WorkerPoolImageEncoder } from './adapters/worker-pool-encoder';
 import { Pdf2MdOrchestrator } from './orchestrator';
-import type { ConvertProgress, ConvertResult, IImageEncoder, RasterImageFormat } from './types';
+import type { ConvertProgress, ConvertResult, IImageEncoder, PdfPageLabelsInfo, RasterImageFormat } from './types';
 
 export interface WorkerConvertRequest {
   type: 'convert';
@@ -19,16 +19,23 @@ export interface WorkerConvertRequest {
   pageRange?: { start?: number; end?: number };
 }
 
+export interface WorkerInspectRequest {
+  type: 'inspect';
+  requestId: number;
+  pdfBytes: Uint8Array;
+}
+
 export interface WorkerCancelRequest {
   type: 'cancel';
   requestId: number;
 }
 
-export type WorkerInboundMessage = WorkerConvertRequest | WorkerCancelRequest;
+export type WorkerInboundMessage = WorkerConvertRequest | WorkerInspectRequest | WorkerCancelRequest;
 
 export type WorkerOutboundMessage =
   | { type: 'progress'; requestId: number; progress: ConvertProgress }
   | { type: 'result'; requestId: number; result: ConvertResult }
+  | { type: 'inspectResult'; requestId: number; info: PdfPageLabelsInfo }
   | { type: 'error'; requestId: number; name: string; message: string };
 
 const activeControllers = new Map<number, AbortController>();
@@ -76,6 +83,25 @@ workerScope.onmessage = async (event: MessageEvent<WorkerInboundMessage>) => {
     cachedEncoder?.dispose?.();
     cachedEncoder = null;
     cachedWasmBaseUrl = '';
+    return;
+  }
+
+  if (msg.type === 'inspect') {
+    try {
+      const pdfBytes =
+        msg.pdfBytes instanceof Uint8Array
+          ? msg.pdfBytes
+          : new Uint8Array(msg.pdfBytes as ArrayBuffer);
+      const info = await inspectPdfPageLabels(pdfBytes);
+      workerScope.postMessage({ type: 'inspectResult', requestId: msg.requestId, info });
+    } catch (err: any) {
+      workerScope.postMessage({
+        type: 'error',
+        requestId: msg.requestId,
+        name: String(err?.name || 'Error'),
+        message: String(err?.message || err || 'Unknown PDF inspect error'),
+      });
+    }
     return;
   }
 

@@ -38,12 +38,16 @@ function chooseUniqueOutputDir(parentDir, baseName) {
   return path.join(parentDir, `${baseName}_md_${Date.now()}`);
 }
 
-function parsePageRangeInput(input) {
-  const normalized = String(input || '')
-    .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+function normalizeRangeText(input) {
+  return String(input || '')
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
     .replace(/[，、]/g, ',')
     .replace(/[－–—〜~]/g, '-')
     .trim();
+}
+
+function parsePageRangeInput(input, totalPages) {
+  const normalized = normalizeRangeText(input);
   if (!normalized) {
     return { ok: true, pages: null };
   }
@@ -59,13 +63,16 @@ function parsePageRangeInput(input) {
         return { ok: false, error: 'invalid_syntax' };
       }
       if (start > end) return { ok: false, error: 'reversed_range' };
-      for (let p = start; p <= end; p += 1) pageSet.add(p);
+      const clampedEnd = typeof totalPages === 'number' && totalPages >= 0 ? Math.min(end, totalPages) : end;
+      if (typeof totalPages === 'number' && totalPages >= 0 && start > totalPages) continue;
+      for (let p = start; p <= clampedEnd; p += 1) pageSet.add(p);
       continue;
     }
     const singleMatch = /^(\d+)$/.exec(token);
     if (singleMatch) {
       const page = Number(singleMatch[1]);
       if (!Number.isSafeInteger(page) || page < 1) return { ok: false, error: 'invalid_syntax' };
+      if (typeof totalPages === 'number' && totalPages >= 0 && page > totalPages) continue;
       pageSet.add(page);
       continue;
     }
@@ -73,6 +80,148 @@ function parsePageRangeInput(input) {
   }
   const pages = Array.from(pageSet).sort((a, b) => a - b);
   return pages.length > 0 ? { ok: true, pages } : { ok: false, error: 'out_of_range' };
+}
+
+function findLabelPhysicalPage(normalizedLabels, target, fromIndex = 0) {
+  const needle = String(target || '').toLowerCase();
+  if (!needle) return -1;
+  for (let i = Math.max(0, fromIndex); i < normalizedLabels.length; i += 1) {
+    if (normalizedLabels[i] === needle) return i + 1;
+  }
+  return -1;
+}
+
+function parsePageRangeInputByLabels(input, pageLabels) {
+  const normalized = normalizeRangeText(input);
+  if (!normalized) return { ok: true, pages: null };
+  const normalizedLabels = pageLabels.map(l => String(l ?? '').trim().toLowerCase());
+  const pageSet = new Set();
+
+  for (const rawToken of normalized.split(',')) {
+    const token = rawToken.trim();
+    if (!token) return { ok: false, error: 'invalid_syntax' };
+
+    const exact = findLabelPhysicalPage(normalizedLabels, token);
+    if (exact >= 1) {
+      pageSet.add(exact);
+      continue;
+    }
+
+    const rangeMatch = /^([^\s-]+)\s*-\s*([^\s-]+)$/.exec(token);
+    if (rangeMatch) {
+      const startLabel = rangeMatch[1];
+      const endLabel = rangeMatch[2];
+      if (/^\d+$/.test(startLabel) && /^\d+$/.test(endLabel)) {
+        const sNum = Number(startLabel);
+        const eNum = Number(endLabel);
+        if (!Number.isSafeInteger(sNum) || !Number.isSafeInteger(eNum) || sNum < 1 || eNum < 1) {
+          return { ok: false, error: 'invalid_syntax' };
+        }
+        if (sNum > eNum) return { ok: false, error: 'reversed_range' };
+      }
+      const startPhys = findLabelPhysicalPage(normalizedLabels, startLabel);
+      let endPhys = startPhys >= 1
+        ? findLabelPhysicalPage(normalizedLabels, endLabel, startPhys - 1)
+        : findLabelPhysicalPage(normalizedLabels, endLabel);
+      if (startPhys >= 1 && endPhys < 1) {
+        const earlierEnd = findLabelPhysicalPage(normalizedLabels, endLabel);
+        if (earlierEnd >= 1 && earlierEnd < startPhys) {
+          return { ok: false, error: 'reversed_range' };
+        }
+        if (/^\d+$/.test(endLabel)) {
+          const endNum = Number(endLabel);
+          let bestPhys = -1;
+          for (let i = startPhys - 1; i < normalizedLabels.length; i += 1) {
+            if (/^\d+$/.test(normalizedLabels[i]) && Number(normalizedLabels[i]) <= endNum) {
+              bestPhys = i + 1;
+            }
+          }
+          if (bestPhys >= startPhys) endPhys = bestPhys;
+        }
+      }
+      if (startPhys >= 1 && endPhys >= 1) {
+        if (startPhys > endPhys) return { ok: false, error: 'reversed_range' };
+        for (let p = startPhys; p <= endPhys; p += 1) pageSet.add(p);
+        continue;
+      }
+      if (/^[a-z0-9]+$/i.test(startLabel) && /^[a-z0-9]+$/i.test(endLabel)) continue;
+      return { ok: false, error: 'invalid_syntax' };
+    }
+
+    if (/^[a-z0-9]+$/i.test(token)) {
+      if (/^\d+$/.test(token) && Number(token) < 1) return { ok: false, error: 'invalid_syntax' };
+      continue;
+    }
+    return { ok: false, error: 'invalid_syntax' };
+  }
+
+  const pages = Array.from(pageSet).sort((a, b) => a - b);
+  return pages.length > 0 ? { ok: true, pages } : { ok: false, error: 'out_of_range' };
+}
+
+function validatePageRangeInputSyntax(input) {
+  const normalized = normalizeRangeText(input);
+  if (!normalized) return { ok: true };
+  for (const rawToken of normalized.split(',')) {
+    const token = rawToken.trim();
+    if (!token) return { ok: false, error: 'invalid_syntax' };
+    const rangeMatch = /^([^\s-]+)\s*-\s*([^\s-]+)$/.exec(token);
+    if (rangeMatch) {
+      const a = rangeMatch[1];
+      const b = rangeMatch[2];
+      if (!/^[a-z0-9]+$/i.test(a) || !/^[a-z0-9]+$/i.test(b)) {
+        return { ok: false, error: 'invalid_syntax' };
+      }
+      if (/^\d+$/.test(a) && /^\d+$/.test(b)) {
+        const s = Number(a);
+        const e = Number(b);
+        if (s < 1 || e < 1) return { ok: false, error: 'invalid_syntax' };
+        if (s > e) return { ok: false, error: 'reversed_range' };
+      }
+      continue;
+    }
+    if (/^[a-z0-9]+$/i.test(token)) {
+      if (/^\d+$/.test(token) && Number(token) < 1) return { ok: false, error: 'invalid_syntax' };
+      continue;
+    }
+    return { ok: false, error: 'invalid_syntax' };
+  }
+  return { ok: true };
+}
+
+function formatPhysicalPageSummary(pages) {
+  if (!Array.isArray(pages) || pages.length === 0) return '';
+  const sorted = Array.from(new Set(pages)).sort((a, b) => a - b);
+  const parts = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i < sorted.length; i += 1) {
+    const cur = sorted[i];
+    if (cur === prev + 1) {
+      prev = cur;
+    } else {
+      parts.push(start === prev ? String(start) : `${start}-${prev}`);
+      start = cur;
+      prev = cur;
+    }
+  }
+  parts.push(start === prev ? String(start) : `${start}-${prev}`);
+  return parts.join(', ');
+}
+
+async function inspectPdfPageLabelsFromFile(pdfFilePath) {
+  try {
+    const workerScript = resolvePdf2MdWorkerScript();
+    const mod = require(workerScript);
+    if (!mod || typeof mod.inspectPdfPageLabelsInNode !== 'function') {
+      return null;
+    }
+    const rawBuf = await fs.promises.readFile(pdfFilePath);
+    const pdfBytes = new Uint8Array(rawBuf.buffer, rawBuf.byteOffset, rawBuf.byteLength);
+    return await mod.inspectPdfPageLabelsInNode(pdfBytes);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -221,5 +370,9 @@ module.exports = {
   writeVirtualFilesToDirectory,
   sanitizeDirBaseName,
   chooseUniqueOutputDir,
-  parsePageRangeInput
+  parsePageRangeInput,
+  parsePageRangeInputByLabels,
+  validatePageRangeInputSyntax,
+  formatPhysicalPageSummary,
+  inspectPdfPageLabelsFromFile
 };

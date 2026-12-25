@@ -2,8 +2,18 @@
 
 import { assetUrl } from '../ui/asset-url';
 import { sanitizeBaseName } from './orchestrator';
-import { parsePageRangeInput } from './page-range';
-import type { ConvertProgress, ConvertResult, RasterImageFormat, VirtualFile } from './types';
+import {
+  formatPhysicalPageSummary,
+  parsePageRangeInput,
+  parsePageRangeInputByLabels,
+} from './page-range';
+import type {
+  ConvertProgress,
+  ConvertResult,
+  PdfPageLabelsInfo,
+  RasterImageFormat,
+  VirtualFile,
+} from './types';
 import type { WorkerOutboundMessage } from './web-worker';
 import { buildZipArchive } from './zip-writer';
 
@@ -314,6 +324,45 @@ export function saveVirtualPdfFolderZip(
   return true;
 }
 
+export async function inspectPdfFileInWeb(file: File): Promise<PdfPageLabelsInfo | null> {
+  try {
+    const buffer = await file.arrayBuffer();
+    const pdfBytes = new Uint8Array(buffer);
+    const requestId = ++activeRequestId;
+    const worker = ensureWorker();
+
+    return await new Promise<PdfPageLabelsInfo | null>(resolve => {
+      const handleMessage = (ev: MessageEvent<WorkerOutboundMessage>): void => {
+        const data = ev.data;
+        if (!data || data.requestId !== requestId) return;
+        if (data.type === 'inspectResult') {
+          cleanup();
+          resolve(data.info);
+        } else if (data.type === 'error') {
+          cleanup();
+          resolve(null);
+        }
+      };
+
+      const handleError = (): void => {
+        cleanup();
+        resolve(null);
+      };
+
+      const cleanup = (): void => {
+        worker.removeEventListener('message', handleMessage);
+        worker.removeEventListener('error', handleError);
+      };
+
+      worker.addEventListener('message', handleMessage);
+      worker.addEventListener('error', handleError);
+      worker.postMessage({ type: 'inspect', requestId, pdfBytes }, [pdfBytes.buffer]);
+    });
+  } catch {
+    return null;
+  }
+}
+
 export function cancelActivePdfConversion(): boolean {
   if (!activeCancelReject) return false;
   terminateWorker();
@@ -323,10 +372,13 @@ export function cancelActivePdfConversion(): boolean {
 
 export const LucivoPdf2Md = {
   convertPdfFileInWeb,
+  inspectPdfFileInWeb,
   saveVirtualPdfFolderZip,
   cancelActivePdfConversion,
   createVirtualOpenedFolder,
   parsePageRangeInput,
+  parsePageRangeInputByLabels,
+  formatPhysicalPageSummary,
 };
 
 if (typeof window !== 'undefined') {

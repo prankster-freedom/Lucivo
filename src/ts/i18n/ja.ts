@@ -520,7 +520,11 @@ export const ja = {
   'pdf2md.pageRangeOutOfRangeToast': '「{name}」のページ数に対して指定されたページ範囲が対象外です',
   'pdf2md.rangeModalTitle': 'PDF 変換ページ範囲',
   'pdf2md.rangeModalPrompt': '変換するページ範囲を入力してください（空欄で全ページ。例: 1-3, 5）',
-  'pdf2md.rangeStartBtn': '変換を開始'
+  'pdf2md.rangeStartBtn': '変換を開始',
+  'pdf2md.pageModeLabel': 'ページ番号の基準',
+  'pdf2md.pageModeDocument': '文書内のページ番号（PDF ビューアー表示）',
+  'pdf2md.pageModePhysical': 'PDF 先頭からの通し番号（物理ページ）',
+  'pdf2md.pageRangePreview': '対象: 物理ページ {range}（計 {count} ページ / 全 {total} ページ）'
 } as const;
 
 export type I18nKey = keyof typeof ja;

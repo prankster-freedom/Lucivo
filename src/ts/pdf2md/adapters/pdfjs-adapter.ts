@@ -4,10 +4,12 @@ import './dom-polyfills';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { WorkerMessageHandler } from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import { bboxesOverlap, mergeBBoxes, normalizeBBox, roundCoord } from '../evaluator';
+import { hasDistinctPageLabels } from '../page-range';
 import type {
   BBox,
   IPdfDocumentSession,
   IPdfParser,
+  PdfPageLabelsInfo,
   RawPageData,
   RawTextLine,
   RawVisualRegion,
@@ -1050,5 +1052,37 @@ export class PdfJsAdapter implements IPdfParser {
     const loadingTask = pdfjsLib.getDocument(params);
     const doc = await loadingTask.promise;
     return new PdfJsDocumentSession(doc, Boolean(this.options.forceSoftwareRasterizer));
+  }
+}
+
+/**
+ * PDF のページ数および /PageLabels（文書内ページ番号）のみを軽量に取得する。
+ * ページ描画・テキスト解析を行わないため、数千ページの PDF でも短時間で完了する。
+ */
+export async function inspectPdfPageLabels(pdfData: Uint8Array): Promise<PdfPageLabelsInfo> {
+  const safeCopy = new Uint8Array(pdfData.byteLength);
+  safeCopy.set(pdfData);
+  const loadingTask = pdfjsLib.getDocument({
+    data: safeCopy,
+    isEvalSupported: false,
+    disableFontFace: true,
+    useSystemFonts: false,
+    useWorkerFetch: false,
+    verbosity: pdfjsLib.VerbosityLevel.ERRORS,
+  });
+  const doc = await loadingTask.promise;
+  try {
+    const totalPages = doc.numPages || 0;
+    const rawLabels = await doc.getPageLabels().catch(() => null);
+    const distinct = hasDistinctPageLabels(rawLabels, totalPages);
+    return {
+      totalPages,
+      pageLabels: distinct && Array.isArray(rawLabels) ? rawLabels.map(l => String(l ?? '')) : null,
+      hasDistinctPageLabels: distinct,
+    };
+  } finally {
+    if (typeof doc.destroy === 'function') {
+      await doc.destroy();
+    }
   }
 }

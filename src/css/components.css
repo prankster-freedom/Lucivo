@@ -721,6 +721,34 @@ html.is-stage-show.is-stage-ambient .is-scene .vs-cover-title {
   background: var(--accent, #2563eb);
   transition: width 0.16s ease-out;
 }
+.pdf2md-range-mode-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--panel-sub);
+}
+.pdf2md-range-mode-title {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.pdf2md-range-mode-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.74rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.pdf2md-range-preview {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
 .pdf2md-modal-actions {
   display: flex;
   justify-content: flex-end;

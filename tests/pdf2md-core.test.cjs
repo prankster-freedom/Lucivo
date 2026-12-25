@@ -573,7 +573,12 @@ function loadPdf2MdNodeModule() {
 
     // 5. VS Code ホストの単一ファイル逐次書き出し（パストラバーサル拒否確認含む）
     const os = require('os');
-    const { writeSingleVirtualFile } = require('../vscode-extension/src/pdf2md-host.cjs');
+    const {
+      writeSingleVirtualFile,
+      parsePageRangeInputByLabels: hostParseByLabels,
+      validatePageRangeInputSyntax: hostValidateSyntax,
+      formatPhysicalPageSummary: hostFormatSummary
+    } = require('../vscode-extension/src/pdf2md-host.cjs');
     const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'lucivo-pdf2md-stream-'));
     try {
       const written = await writeSingleVirtualFile(tmpDir, {
@@ -589,6 +594,39 @@ function loadPdf2MdNodeModule() {
     } finally {
       await fs.promises.rm(tmpDir, { recursive: true, force: true });
     }
+
+    // 6. /PageLabels（文書内ページ番号）の判定・解決・物理ページ要約フォーマット
+    assert.strictEqual(pdf2md.hasDistinctPageLabels(null, 10), false);
+    assert.strictEqual(pdf2md.hasDistinctPageLabels(['1', '2', '3'], 3), false);
+    const manualLabels = ['', '', 'i', 'ii', 'iii', 'iv', '1', '2', '3', '4', '5'];
+    assert.strictEqual(pdf2md.hasDistinctPageLabels(manualLabels, manualLabels.length), true);
+
+    // 本文 "1-3" → 物理ページ 7, 8, 9（前付け 6 ページ分オフセット）
+    const bodyRange = pdf2md.parsePageRangeInputByLabels('1-3', manualLabels);
+    assert.deepStrictEqual(bodyRange, { ok: true, pages: [7, 8, 9] });
+    assert.strictEqual(pdf2md.formatPhysicalPageSummary(bodyRange.pages), '7-9');
+
+    // ローマ数字 "ii-iv, 5" → 物理ページ 4, 5, 6, 11
+    const mixedRange = pdf2md.parsePageRangeInputByLabels('ii-iv, 5', manualLabels);
+    assert.deepStrictEqual(mixedRange, { ok: true, pages: [4, 5, 6, 11] });
+    assert.strictEqual(pdf2md.formatPhysicalPageSummary(mixedRange.pages), '4-6, 11');
+
+    // 上限超過クランプ（"4-100" → 物理 10-11）、逆順エラー（"5-2"）、範囲外（"99"）
+    assert.deepStrictEqual(pdf2md.parsePageRangeInputByLabels('4-100', manualLabels), { ok: true, pages: [10, 11] });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInputByLabels('5-2', manualLabels), { ok: false, error: 'reversed_range' });
+    assert.deepStrictEqual(pdf2md.parsePageRangeInputByLabels('99', manualLabels), { ok: false, error: 'out_of_range' });
+
+    // VS Code ホスト側ヘルパーの一致確認
+    assert.deepStrictEqual(hostParseByLabels('1-3', manualLabels), { ok: true, pages: [7, 8, 9] });
+    assert.strictEqual(hostFormatSummary([7, 8, 9]), '7-9');
+    assert.deepStrictEqual(hostValidateSyntax('i-iv, 1-100'), { ok: true });
+    assert.deepStrictEqual(hostValidateSyntax('10-5'), { ok: false, error: 'reversed_range' });
+
+    // /PageLabels なしの通常 PDF では hasDistinctPageLabels=false
+    const plainInfo = await pdf2md.inspectPdfPageLabelsInNode(samplePdf);
+    assert.strictEqual(plainInfo.totalPages, 2);
+    assert.strictEqual(plainInfo.hasDistinctPageLabels, false);
+    assert.strictEqual(plainInfo.pageLabels, null);
   }
 
   console.log('pdf2md-core tests passed (TC-PDF2MD-010〜015)');

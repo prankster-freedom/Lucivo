@@ -516,7 +516,13 @@ function activate(context) {
       targetUri = picked[0];
     }
 
-    const { parsePageRangeInput } = require('./pdf2md-host.cjs');
+    const {
+      parsePageRangeInput,
+      parsePageRangeInputByLabels,
+      validatePageRangeInputSyntax,
+      formatPhysicalPageSummary,
+      inspectPdfPageLabelsFromFile
+    } = require('./pdf2md-host.cjs');
     let pages = Array.isArray(options?.pages) ? options.pages : undefined;
     let pageRange = options?.pageRange && typeof options.pageRange === 'object' ? options.pageRange : undefined;
 
@@ -534,18 +540,71 @@ function activate(context) {
         prompt: vscode.l10n.t('Pages to convert (leave empty for all pages, e.g. 1-3, 5)'),
         placeHolder: vscode.l10n.t('All pages (e.g. 1-3, 5)'),
         validateInput: value => {
-          const parsed = parsePageRangeInput(value);
-          if (parsed.ok) return null;
-          if (parsed.error === 'reversed_range') {
+          const check = validatePageRangeInputSyntax(value);
+          if (check.ok) return null;
+          if (check.error === 'reversed_range') {
             return vscode.l10n.t('Page range start must be less than or equal to end (e.g. 1-3).');
           }
           return vscode.l10n.t('Invalid page range format (e.g. 1-3, 5).');
         }
       });
       if (input === undefined) return null;
-      const parsed = parsePageRangeInput(input);
-      if (parsed.ok && parsed.pages) {
-        pages = parsed.pages;
+      const trimmedInput = input.trim();
+      if (trimmedInput) {
+        const labelsInfo = await inspectPdfPageLabelsFromFile(targetUri.fsPath);
+        if (labelsInfo && labelsInfo.hasDistinctPageLabels && Array.isArray(labelsInfo.pageLabels)) {
+          const byLabel = parsePageRangeInputByLabels(trimmedInput, labelsInfo.pageLabels);
+          const byPhysical = parsePageRangeInput(trimmedInput, labelsInfo.totalPages);
+          const pickItems = [];
+          if (byLabel.ok && byLabel.pages && byLabel.pages.length > 0) {
+            pickItems.push({
+              label: vscode.l10n.t('Document page numbers (as shown in PDF viewer)'),
+              description: vscode.l10n.t(
+                'Physical pages {0} ({1}/{2} pages)',
+                formatPhysicalPageSummary(byLabel.pages),
+                String(byLabel.pages.length),
+                String(labelsInfo.totalPages)
+              ),
+              pages: byLabel.pages
+            });
+          }
+          if (byPhysical.ok && byPhysical.pages && byPhysical.pages.length > 0) {
+            pickItems.push({
+              label: vscode.l10n.t('Physical PDF page index (from page 1)'),
+              description: vscode.l10n.t(
+                'Physical pages {0} ({1}/{2} pages)',
+                formatPhysicalPageSummary(byPhysical.pages),
+                String(byPhysical.pages.length),
+                String(labelsInfo.totalPages)
+              ),
+              pages: byPhysical.pages
+            });
+          }
+          if (pickItems.length === 0) {
+            vscode.window.showErrorMessage(
+              vscode.l10n.t('Lucivo: The specified page range is out of bounds for "{0}".', path.basename(targetUri.fsPath))
+            );
+            return null;
+          }
+          const picked = await vscode.window.showQuickPick(pickItems, {
+            placeHolder: vscode.l10n.t('Select which page numbering basis to use for "{0}"', trimmedInput)
+          });
+          if (!picked) return null;
+          pages = picked.pages;
+        } else {
+          const parsed = parsePageRangeInput(trimmedInput, labelsInfo?.totalPages);
+          if (!parsed.ok) {
+            vscode.window.showErrorMessage(
+              parsed.error === 'out_of_range'
+                ? vscode.l10n.t('Lucivo: The specified page range is out of bounds for "{0}".', path.basename(targetUri.fsPath))
+                : vscode.l10n.t('Lucivo: Invalid page range format (e.g. 1-3, 5).')
+            );
+            return null;
+          }
+          if (parsed.pages) {
+            pages = parsed.pages;
+          }
+        }
       }
     }
 

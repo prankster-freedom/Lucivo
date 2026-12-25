@@ -157,6 +157,16 @@ export interface ConvertProgress {
   totalPages: number;
 }
 
+export type PageNumberingMode = 'physical' | 'label';
+
+export interface PdfPageLabelsInfo {
+  totalPages: number;
+  /** 1 始まり物理ページ順の /PageLabels 配列（未定義または物理番号と完全一致なら null） */
+  pageLabels: string[] | null;
+  /** 物理ページ番号（1..N）と異なる /PageLabels を持つか */
+  hasDistinctPageLabels: boolean;
+}
+
 export interface ConvertOptions {
   sourceName?: string;
   baseName?: string;

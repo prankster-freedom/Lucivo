@@ -1,9 +1,9 @@
 // Node.js / VS Code Extension Host 用 PDF to Markdown エントリー（out/pdf2md-node.js、DD-PDF2MD-080）
 
-import { PdfJsAdapter } from './adapters/pdfjs-adapter';
+import { inspectPdfPageLabels, PdfJsAdapter } from './adapters/pdfjs-adapter';
 import { WasmImageEncoder, type WasmFileName } from './adapters/wasm-image-encoder';
 import { Pdf2MdOrchestrator } from './orchestrator';
-import type { ConvertOptions, ConvertResult, RasterImageFormat } from './types';
+import type { ConvertOptions, ConvertResult, PdfPageLabelsInfo, RasterImageFormat } from './types';
 
 export * from './index';
 
@@ -97,6 +97,12 @@ function getNodeWasmEncoder(assetDir: string): WasmImageEncoder {
     encoderCache.set(assetDir, enc);
   }
   return enc;
+}
+
+export async function inspectPdfPageLabelsInNode(
+  pdfData: Uint8Array
+): Promise<PdfPageLabelsInfo> {
+  return inspectPdfPageLabels(pdfData);
 }
 
 export async function convertPdfBufferInNode(

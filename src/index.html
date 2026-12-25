@@ -763,6 +763,18 @@
       <p id="pdf2md-range-filename" class="pdf2md-modal-filename">document.pdf</p>
       <p class="pdf2md-range-prompt" data-i18n="pdf2md.rangeModalPrompt">変換するページ範囲を入力してください（空欄で全ページ。例: 1-3, 5）</p>
       <input id="pdf2md-range-input" type="text" class="pdf2md-pages-input" data-i18n-placeholder="menu.pdfPagesPlaceholder" placeholder="全ページ（例: 1-3, 5）" autocomplete="off" spellcheck="false" />
+      <div id="pdf2md-range-mode-box" class="pdf2md-range-mode-box hidden">
+        <p class="pdf2md-range-mode-title" data-i18n="pdf2md.pageModeLabel">ページ番号の基準</p>
+        <label class="pdf2md-range-mode-option">
+          <input id="pdf2md-mode-label" type="radio" name="pdf2md-page-mode" value="label" checked />
+          <span data-i18n="pdf2md.pageModeDocument">文書内のページ番号（PDF ビューアー表示）</span>
+        </label>
+        <label class="pdf2md-range-mode-option">
+          <input id="pdf2md-mode-physical" type="radio" name="pdf2md-page-mode" value="physical" />
+          <span id="pdf2md-mode-physical-label" data-i18n="pdf2md.pageModePhysical">PDF 先頭からの通し番号（物理ページ）</span>
+        </label>
+      </div>
+      <p id="pdf2md-range-preview" class="pdf2md-range-preview hidden"></p>
       <p id="pdf2md-range-error" class="pdf2md-range-error hidden" role="alert"></p>
       <div class="pdf2md-modal-actions">
         <button id="pdf2md-range-cancel-btn" type="button" class="settings-action-btn" data-i18n="pdf2md.cancelBtn">キャンセル</button>

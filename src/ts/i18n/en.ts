@@ -522,5 +522,9 @@ export const en: I18nDict = {
   'pdf2md.pageRangeOutOfRangeToast': 'The specified page range is out of bounds for "{name}"',
   'pdf2md.rangeModalTitle': 'PDF page range',
   'pdf2md.rangeModalPrompt': 'Pages to convert (leave empty for all pages, e.g. 1-3, 5)',
-  'pdf2md.rangeStartBtn': 'Convert'
+  'pdf2md.rangeStartBtn': 'Convert',
+  'pdf2md.pageModeLabel': 'Page numbering basis',
+  'pdf2md.pageModeDocument': 'Document page numbers (as shown in PDF viewer)',
+  'pdf2md.pageModePhysical': 'Physical PDF page index (from page 1)',
+  'pdf2md.pageRangePreview': 'Target: physical pages {range} ({count} of {total} pages)'
 };
