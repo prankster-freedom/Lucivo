@@ -669,6 +669,103 @@ function loadPdf2MdNodeModule() {
       manualPageIr.blocks.some(b => b.evaluation.extraction_mode === 'image'),
       '図表ブロック自体は切り出し画像として保持される'
     );
+
+    // 8. 余白付き単純ページ外周枠（塗りなし・面積比約72%）は除外され、内部テキストが抽出される
+    const framedNoticeIr = pdf2md.evaluatePage(
+      {
+        page: 2,
+        pageSize: { width: 595, height: 842 },
+        textLines: [
+          { text: 'ご注意書き', bbox: [260, 58, 335, 71], fontSize: 12, fontName: 'F1', hasToUnicode: true },
+          { text: '本資料に記載されている内容は予告なく変更することがあります。', bbox: [70, 92, 520, 102], fontSize: 9, fontName: 'F1', hasToUnicode: true }
+        ],
+        visualRegions: [
+          {
+            kind: 'vector',
+            bbox: [60, 42, 534, 805],
+            vectorPaths: [
+              {
+                bbox: [60, 42, 534, 805],
+                commands: [
+                  { op: 'M', coords: [60, 42] },
+                  { op: 'L', coords: [534, 42] },
+                  { op: 'L', coords: [534, 805] },
+                  { op: 'L', coords: [60, 805] },
+                  { op: 'Z', coords: [] }
+                ],
+                strokeColor: '#000000',
+                fillColor: 'none',
+                lineWidth: 1
+              }
+            ]
+          }
+        ],
+        hasVisualContent: true
+      },
+      { sourceName: 'manual.pdf', defaultImageFormat: 'webp', enableSvgExtraction: true }
+    );
+    assert.strictEqual(
+      framedNoticeIr.blocks.filter(b => b.evaluation.extraction_mode === 'image').length,
+      0,
+      '余白付き単純ページ外周枠（塗りなし）は図形として画像化されない'
+    );
+    assert.ok(
+      framedNoticeIr.blocks.some(b => b.evaluation.extraction_mode === 'text' && (b.content || '').includes('ご注意書き')),
+      '外周枠内のテキストが正常に抽出される'
+    );
+
+    // 9. 1つのストロークパスにまとめられたヘッダー・フッター水平罫線、フッター小ロゴ、
+    //    および同一行でX降順出現するテキストを含む実 PDF が過剰に画像化されない
+    const combinedRulesStream = [
+      // 1つの constructPath (S) にヘッダー横線 (y=792 PDF = y=50 top) とフッター横線 (y=56 PDF = y=786 top)
+      '0.09 0.22 0.62 RG 1 w 48 792 m 547 792 l 48 56 m 547 56 l S',
+      // フッター帯の小規模ベクターロゴ (y=36..48 PDF = y=794..806 top)
+      '0.09 0.22 0.62 rg 260 36 72 12 re f',
+      // 本文テキスト
+      '0 g BT /F1 16 Tf 50 680 Td (1. Overview) Tj ET',
+      '0 g BT /F1 11 Tf 50 640 Td (This body paragraph must stay as text.) Tj ET',
+      // 同一行でX降順に出現するヘッダー文字列 ("M32C")
+      '0 g BT /F1 10 Tf 78 804 Td (C) Tj ET',
+      '0 g BT /F1 10 Tf 71 804 Td (2) Tj ET',
+      '0 g BT /F1 10 Tf 64 804 Td (3) Tj ET',
+      '0 g BT /F1 10 Tf 54 804 Td (M) Tj ET'
+    ].join('\n');
+    const ruleObjs = [
+      '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+      '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n',
+      '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+      `5 0 obj\n<< /Length ${Buffer.byteLength(combinedRulesStream, 'ascii')} >>\nstream\n${combinedRulesStream}\nendstream\nendobj\n`
+    ];
+    let rulePdfStr = '%PDF-1.4\n';
+    const ruleOffsets = [0];
+    for (const o of ruleObjs) {
+      ruleOffsets.push(Buffer.byteLength(rulePdfStr, 'ascii'));
+      rulePdfStr += o;
+    }
+    const ruleXref = Buffer.byteLength(rulePdfStr, 'ascii');
+    rulePdfStr += `xref\n0 ${ruleObjs.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= ruleObjs.length; i += 1) {
+      rulePdfStr += `${String(ruleOffsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    rulePdfStr += `trailer\n<< /Size ${ruleObjs.length + 1} /Root 1 0 R >>\nstartxref\n${ruleXref}\n%%EOF\n`;
+    const rulePdfRes = await pdf2md.convertPdfBufferInNode(Buffer.from(rulePdfStr, 'ascii'), {
+      sourceName: 'manual-rules.pdf',
+      defaultImageFormat: 'webp'
+    });
+    assert.strictEqual(
+      rulePdfRes.metadata.summary.image_blocks,
+      0,
+      'ヘッダー・フッターまとめ罫線とフッター小ロゴが誤って画像化されない'
+    );
+    assert.ok(
+      rulePdfRes.markdown.includes('This body paragraph must stay as text.'),
+      'まとめ罫線の間の本文テキストがそのまま抽出される'
+    );
+    assert.ok(
+      rulePdfRes.markdown.includes('M32C') || rulePdfRes.markdown.includes('M 3 2 C'),
+      'X降順出現の同一行テキストが左から右の順序で統合される'
+    );
   }
 
   console.log('pdf2md-core tests passed (TC-PDF2MD-010〜015)');
