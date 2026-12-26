@@ -41,6 +41,7 @@
 - **レベル別検証（Fail-Fast）**: `npm run test:static`（エイリアス `npm run lint`: 制御文字・文書・ID・依存マップ・モード/トーン・ESLint・型検査・L0 単体）、`npm run test:unit`（L1）、`npm run test:integration`（L2）、`npm run test:gate`（L0→L1→L2 一括）、`npm run test:node`（Node 全 33 本）。`public/js/` 等のビルド生成物があると eslint が失敗するため、クリーンな状態で実行する。
 - **E2E・健全性・巡回**: `npm test`（`pretest` 後に全 Chromium E2E）。部分実行は `node tests/e2e.cjs --affected <base> [head]` / `--domain=<DOMAIN>` / `<スイート名またはTC ID>`、WebKit は `npm run test:e2e:webkit`、一覧は `--list`。Track 3 は `npm run check:arch`（`--strict`）、Track 4 前処理は `npm run patrol:brief -- --part <1..9>`。VS Code 実機は `npm run test:vscode`（CI 外。Linux 無画面時は `xvfb-run -a`）。
 - `tests/`・`tools/` のスクリプトは CommonJS（`.cjs`）。
+- **PDF 変換ローカル診断（`tools/diagnose-pdf2md.cjs`）**: `--convert` は DOM Canvas のない Node.js 向け簡易ラスタライザ（`software-rasterizer.ts`）で切り出し画像を生成するため、画像内テキストは `■` プレースホルダになる。比較・確認用出力をユーザーへ提示する際はこの仕様を事前に明記し、切り出し画像の画質確認は Web 版または VS Code 拡張版（実 Canvas 2D）で行う。
 
 ## 4. 版番号とリリース（`release` スキルの具体値と例外）
 
