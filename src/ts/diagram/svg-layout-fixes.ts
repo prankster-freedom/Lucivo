@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { state } from '../ui/state';
 import { getDiagramSpec } from './mermaid-config';
-import { createSvgElement } from './svg-postprocess';
+import { createSvgElement } from './svg-helpers';
 
 // transform="translate(x, y)" から座標を読み取る
 function parseTranslate(transformStr) {
