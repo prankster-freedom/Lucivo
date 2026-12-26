@@ -16,7 +16,7 @@ import {
   hasUserStyle,
   hasUserTextColor,
   styleSequenceDiagram
-} from '../svg-postprocess';
+} from '../svg-helpers';
 import { resolveContrastTextColor } from './theme-tokens';
 
 /**

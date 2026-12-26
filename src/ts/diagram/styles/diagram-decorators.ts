@@ -8,7 +8,7 @@ import {
   state
 } from '../../ui/state';
 import { getDiagramSpec } from '../mermaid-config';
-import { hasUserStyle, hasUserTextColor } from '../svg-postprocess';
+import { hasUserStyle, hasUserTextColor } from '../svg-helpers';
 import { addVisualDefs, resolveContrastTextColor } from './theme-tokens';
 import {
   decorateVisualGlassmorphism,

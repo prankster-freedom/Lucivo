@@ -11,7 +11,6 @@ import {
   MIN_FIT_FONT_PX,
   MAX_FIT_SCALE,
   TIGHT_VIEWBOX_TYPES,
-  SEQUENCE_MATH_LIFT,
   state,
   fitCache
 } from '../ui/state';
@@ -24,44 +23,19 @@ import {
 import { decorateVisualSvg } from './svg-visual-styles';
 import { applyDiagramLayoutFixes } from './svg-layout-fixes';
 import { stampMermaidLogicalIds } from './mermaid/stamp';
+import {
+  createSvgElement,
+  hasUserStyle,
+  hasUserTextColor,
+  styleSequenceDiagram
+} from './svg-helpers';
 
-// シーケンス図のライフライン・活性区間・メッセージ線・矢じりを、背景と見分けられる配色にする（NFR-004）
-export function styleSequenceDiagram(svg, colors) {
-  // Mermaid はライフラインの class に "200" を含めて出力する（10.9 系は "200"、12.3.0 は "actor-line 200"）ため、id でも拾う
-  svg.querySelectorAll('line[id^="actor"], line[class~="200"], line.actor-line').forEach(line => {
-    line.style.setProperty('stroke', colors.lifeline, 'important');
-    line.style.setProperty('stroke-width', '1.25px', 'important');
-    line.style.setProperty('stroke-dasharray', '5 4', 'important');
-  });
-  svg.querySelectorAll('rect[class^="activation"]').forEach(rect => {
-    rect.style.setProperty('fill', colors.activationBg, 'important');
-    rect.style.setProperty('stroke', colors.activationBorder, 'important');
-    rect.style.setProperty('stroke-width', '1.5px', 'important');
-  });
-  svg.querySelectorAll('line.messageLine0, line.messageLine1').forEach(line => {
-    line.style.setProperty('stroke', colors.signal, 'important');
-    line.style.setProperty('stroke-width', '2px', 'important');
-  });
-  // 応答（-->>）の破線は意味を持つため、線の太さに合わせて間隔だけ広げる
-  svg.querySelectorAll('line.messageLine1').forEach(line => {
-    line.style.setProperty('stroke-dasharray', '6 4', 'important');
-  });
-  svg.querySelectorAll('marker path, marker circle').forEach(m => {
-    m.style.setProperty('fill', colors.signal, 'important');
-    m.style.setProperty('stroke', colors.signal, 'important');
-  });
-  // autonumber の番号は矢じりと同じ色の円の上に載るため、円と対比する色にする
-  svg.querySelectorAll('text.sequenceNumber').forEach(t => {
-    t.style.setProperty('fill', colors.numberText, 'important');
-  });
-  // Mermaid はメッセージの数式（SVG 直下の foreignObject）の下端をメッセージ線にそろえるため、
-  // 添字や分母が線に重なる。線から離れるよう上へずらす（DD-MERMAID-051）
-  // 数式（MathML）はページの文字色を継承し、Visual Stage の Dark では明るいカードの上で白文字になるため、色も指定する
-  svg.querySelectorAll(':scope > foreignObject').forEach(fo => {
-    fo.setAttribute('y', String(parseFloat(fo.getAttribute('y') || '0') - SEQUENCE_MATH_LIFT));
-    fo.querySelectorAll(':scope > div').forEach(div => div.style.setProperty('color', colors.messageText, 'important'));
-  });
-}
+export {
+  createSvgElement,
+  hasUserStyle,
+  hasUserTextColor,
+  styleSequenceDiagram
+} from './svg-helpers';
 
 // Fit は下限なしで図全体を表示枠に収める（NFR-005）。ここでは、図の中の最も小さい文字が MIN_FIT_FONT_PX になる幅
 // （判読できる幅）を求め、2 段組みと印刷の段組みの判定だけに使う（DD-MERMAID-050, DD-MERMAID-062）。
@@ -317,12 +291,6 @@ export function pathBox(path) {
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
-export function createSvgElement(tag, attrs) {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  Object.entries(attrs).forEach(([name, value]) => el.setAttribute(name, String(value)));
-  return el;
-}
-
 // Mermaid 12 はスタジアム形のノードを path で出力する。図の装飾は rect を前提にするので、rect に置き換える
 export function normalizeStadiumNodes(svg) {
   svg.querySelectorAll('g.node > g.basic.label-container.outer-path').forEach(group => {
@@ -384,21 +352,6 @@ export function postProcessSvg(rawSvg, isVisualMode) {
 }
 
 // 1. 通常モード：端正なエンジニアリング設計図スタイル
-export function hasUserStyle(el, prop) {
-  if (!el) return false;
-  if (el.style && el.style.getPropertyValue(prop)) return true;
-  const attr = el.getAttribute('style') || '';
-  return new RegExp(`(?:^|;)\\s*${prop}\\s*:`, 'i').test(attr);
-}
-
-export function hasUserTextColor(el) {
-  if (!el) return false;
-  if (hasUserStyle(el, 'color') || hasUserStyle(el, 'fill')) return true;
-  const parentLabel = el.closest('.label, g.label');
-  if (parentLabel && (hasUserStyle(parentLabel, 'color') || hasUserStyle(parentLabel, 'fill'))) return true;
-  return false;
-}
-
 export function decorateStandardSvg(svg, diagramType) {
   const isDark = state.appearance === 'dark';
   const spec = getThemeSpec();
