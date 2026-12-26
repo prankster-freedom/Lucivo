@@ -3,7 +3,14 @@
 const assert = require('assert');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { canaryVersion, canaryPatch, parseVersion } = require('../tools/version.cjs');
+const {
+  canaryVersion,
+  canaryPatch,
+  vscodeCanaryDateCode,
+  vscodeVersion,
+  vscodeCanaryVersion,
+  parseVersion
+} = require('../tools/version.cjs');
 const { extractSection, buildOfficialBody, buildCanaryBody, canaryFiles } = require('../tools/release-body.cjs');
 const rootPackage = require('../package.json');
 
@@ -21,6 +28,29 @@ const run = (script, args, opts = {}) => spawnSync(process.execPath, [path.join(
   assert.ok(afterMidnight > beforeMidnight, 'JST の 0 時をまたいでも増える');
   assert.ok(Number(canaryPatch(new Date('2027-01-01T00:00:00Z'))) > Number(canaryPatch(new Date('2026-12-31T14:00:00Z'))), '年をまたいでも増える');
   assert.ok(Number(canaryPatch(new Date('2099-12-31T14:59:59Z'))) <= 2147483647, '上限（2,147,483,647）を超えない');
+
+  // VS Code 拡張用の PATCH 圧縮（Z * 10^8 + YYDDDttt）
+  assert.strictEqual(vscodeCanaryDateCode(new Date('2026-12-12T15:47:00Z')), '26347032', '2026-12-13 00:47 JST は 347 日目の 032');
+  assert.strictEqual(vscodeCanaryDateCode(new Date('2025-12-31T15:00:00Z')), '26001000', '2026-01-01 00:00 JST は 001 日目の 000');
+  assert.strictEqual(vscodeCanaryDateCode(new Date('2028-12-31T14:59:59Z')), '28366999', 'うるう年 2028-12-31 JST は 366 日目の 999');
+  assert.strictEqual(vscodeVersion('1.14.0'), '1.14.0', 'Z = 0 の正式版は X.Y.0');
+  assert.strictEqual(vscodeVersion('1.14.1'), '1.14.100000000', 'Z = 1 の正式版は X.Y.100000000');
+  assert.strictEqual(vscodeVersion('1.14.20'), '1.14.2000000000', 'Z = 20 は上限内');
+  assert.strictEqual(vscodeCanaryVersion('1.14.0', new Date('2026-12-12T15:47:00Z')), '1.14.26347032', 'Z = 0 のプレリリース');
+  assert.strictEqual(vscodeCanaryVersion('1.14.1', new Date('2026-12-12T15:47:00Z')), '1.14.126347032', 'Z = 1 のプレリリース');
+  const maxVscode = vscodeCanaryVersion('1.14.20', new Date('2099-12-31T14:59:59Z'));
+  assert.strictEqual(maxVscode, '1.14.2099365999', '2099 年末 Z = 20 の最大値');
+  assert.ok(parseVersion(maxVscode)[2] <= 2147483647, 'VS Code 拡張版の最大値も 32-bit 上限以内');
+  assert.ok(
+    parseVersion(vscodeVersion('1.14.0'))[2] < parseVersion(vscodeCanaryVersion('1.14.0', new Date('2026-12-12T15:47:00Z')))[2] &&
+    parseVersion(vscodeCanaryVersion('1.14.0', new Date('2026-12-12T15:47:00Z')))[2] < parseVersion(vscodeVersion('1.14.1'))[2] &&
+    parseVersion(vscodeVersion('1.14.1'))[2] < parseVersion(vscodeCanaryVersion('1.14.1', new Date('2026-12-12T15:47:00Z')))[2],
+    '正式版(Z) < プレリリース(Z) < 正式版(Z+1) の単調増加を満たす'
+  );
+  assert.throws(() => vscodeVersion('1.14.21'), /上限/, 'Z = 21 は PATCH 圧縮上限エラー');
+  assert.throws(() => vscodeCanaryVersion('1.14.21', new Date('2026-12-12T15:47:00Z')), /上限/, 'Z = 21 のプレリリースも上限エラー');
+  assert.throws(() => vscodeCanaryDateCode(new Date('2100-01-01T00:00:00Z')), /対応年/, '2100 年以降は対応年エラー');
+
   assert.throws(() => parseVersion('1.4'), /X\.Y\.Z/, 'X.Y.Z でない版は誤り');
   assert.throws(() => parseVersion('01.2.3'), /X\.Y\.Z/, '先頭の 0 は誤り');
   assert.throws(() => parseVersion('1.2.2147483648'), /上限/, '32 ビット符号付き整数の上限を超える版は誤り');
@@ -31,6 +61,12 @@ const run = (script, args, opts = {}) => spawnSync(process.execPath, [path.join(
   const canary = run('version.cjs', ['--canary', '--at', '2026-12-12T15:47:00Z', '-'], { input: '{"version":"1.4.0"}' });
   assert.strictEqual(canary.status, 0);
   assert.strictEqual(canary.stdout.trim(), '1.4.261213032', '標準入力の版から Canary の版を出す');
+  const vscodeOfficial = run('version.cjs', ['--vscode', '-'], { input: '{"version":"1.4.1"}' });
+  assert.strictEqual(vscodeOfficial.status, 0);
+  assert.strictEqual(vscodeOfficial.stdout.trim(), '1.4.100000000', '--vscode は正式版の圧縮版を出す');
+  const vscodeCanary = run('version.cjs', ['--vscode', '--canary', '--at', '2026-12-12T15:47:00Z', '-'], { input: '{"version":"1.4.1"}' });
+  assert.strictEqual(vscodeCanary.status, 0);
+  assert.strictEqual(vscodeCanary.stdout.trim(), '1.4.126347032', '--vscode --canary はプレリリース版の圧縮版を出す');
   const bad = run('version.cjs', ['-'], { input: '{"version":"1.4"}' });
   assert.notStrictEqual(bad.status, 0, 'X.Y.Z でない版は終了コードが 0 でない');
   const unknownFlag = run('version.cjs', ['--unknown']);

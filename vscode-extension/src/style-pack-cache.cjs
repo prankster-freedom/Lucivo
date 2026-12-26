@@ -6,6 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+const { isCanaryId, isVscodePreReleaseVersion } = require('./channel.cjs');
+
 const OFFICIAL_BASE_URL = 'https://prankster-freedom.github.io/Lucivo/';
 const CANARY_BASE_URL = 'https://prankster-freedom.github.io/Lucivo/preview/';
 const INDEX_FILE = 'cache-index.json';
@@ -14,8 +16,8 @@ const STYLE_ID_RE = /^[a-z0-9-]+$/;
 const DEFAULT_MAX_SIZE_MB = 50;
 const MANIFEST_TTL_MS = 5 * 60 * 1000;
 
-function resolveStylePackBaseUrl(extensionId) {
-  return typeof extensionId === 'string' && extensionId.endsWith('-canary')
+function resolveStylePackBaseUrl(extensionId, version) {
+  return isCanaryId(extensionId) || isVscodePreReleaseVersion(version)
     ? CANARY_BASE_URL
     : OFFICIAL_BASE_URL;
 }

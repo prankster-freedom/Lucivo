@@ -8,7 +8,6 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { buildWebviewHtml } = require('./webview-html.cjs');
-const { conflictingExtensionId } = require('./channel.cjs');
 const { createStageZenController } = require('./stage-zen.cjs');
 const { convertPdfViaWebview } = require('./pdf2md-webview-host.cjs');
 const {
@@ -416,22 +415,18 @@ class LucivoCustomEditorProvider {
 }
 
 function activate(context) {
-  // Canary は正式版と同時に有効にしない前提。コマンド登録の重複例外を起こさず正式版を優先させるため、警告して中断する（FR-WORKSPACE-015）
-  const conflicting = conflictingExtensionId(context.extension.id);
-  if (conflicting && vscode.extensions.getExtension(conflicting)) {
-    vscode.window.showWarningMessage(vscode.l10n.t('Lucivo Canary: The official Lucivo extension is also enabled. Disable one of them, because their commands conflict.'));
-    return { preview: null, customEditorProvider: null, stageZen: null };
-  }
-
   const styleCacheDir = context.globalStorageUri && context.globalStorageUri.fsPath
     ? path.join(context.globalStorageUri.fsPath, 'style-packs')
     : path.join(os.tmpdir(), 'lucivo-style-packs');
   const styleCacheRoot = vscode.Uri && typeof vscode.Uri.file === 'function'
     ? vscode.Uri.file(styleCacheDir)
     : null;
+  const extVersion = context.extension && context.extension.packageJSON
+    ? context.extension.packageJSON.version
+    : '';
   const stylePackCache = createStylePackCache({
     cacheDir: styleCacheDir,
-    baseUrl: resolveStylePackBaseUrl(context.extension.id)
+    baseUrl: resolveStylePackBaseUrl(context.extension.id, extVersion)
   });
 
   const stageZen = createStageZenController(command => vscode.commands.executeCommand(command));

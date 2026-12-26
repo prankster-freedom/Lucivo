@@ -4,8 +4,8 @@ name: Canary Release
 # - 版は X.Y.P（X.Y は main の正式版、P はビルド日時 JST の YYMMDDttt。tools/version.cjs）、表示は X.Y.P-canary (build id: <run_id>)
 # - 既定ではテスト用 URL（/preview/）の Web 版（アーティファクト lucivo-web-canary → deploy.yml が使い回す）と
 #   スタンドアロン版 Lucivo-canary-vX.Y.P.zip（GitHub Release のプレリリース）のみをビルド・公開する
-# - VS Code 拡張版 Lucivo-canary-vscode-vX.Y.P.vsix（拡張 ID lucivo-canary）とストア公開は、
-#   workflow_dispatch で publish_vscode=true を指定したときのみ行う
+# - VS Code 拡張版 Lucivo-canary-vscode-vX.Y.P.vsix（単一拡張 ID miyabitones.lucivo の --pre-release、
+#   manifest version は X.Y.(Z * 10^8 + YYDDDttt)）とストア公開は、workflow_dispatch で publish_vscode=true を指定したときのみ行う
 # - canary への push のほか、正式版の公開（Release の完了）の後にも main から作り、Canary の利用者を正式版の内容に追いつかせる
 on:
   push:
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_vscode:
-        description: "VS Code 拡張版（Lucivo Canary）もビルド・公開する"
+        description: "VS Code 拡張版（Pre-Release）もビルド・公開する"
         type: boolean
         required: false
         default: false
@@ -86,22 +86,26 @@ jobs:
           fi
         fi
         echo "active_canary=false" >> "$GITHUB_OUTPUT"
-        # 版の刻み（86.4 秒）の中で 2 回目の Canary を作ると、同じ版のタグ・Open VSX の版と重複して公開に失敗する。
+        # 版の刻み（86.4 秒）の中で 2 回目の Canary を作ると、同じ版のタグ・拡張ストアの版と重複して公開に失敗する。
         # 同じ版のタグが既にあれば、次の刻みまで待って版を付け直す（versioning.md「同じ刻みの中での再ビルド」）
         for attempt in 1 2 3; do
-          VERSION="$(git show origin/main:package.json | node tools/version.cjs --canary -)"
+          BUILD_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          VERSION="$(git show origin/main:package.json | node tools/version.cjs --canary --at "$BUILD_AT" -)"
+          VSCODE_VERSION="$(git show origin/main:package.json | node tools/version.cjs --vscode --canary --at "$BUILD_AT" -)"
           git ls-remote --exit-code --tags origin "refs/tags/lucivo-canary-v${VERSION}" >/dev/null || break
           [ "$attempt" = 3 ] && { echo "::error::同じ版のタグ lucivo-canary-v${VERSION} があり、版を付け直せませんでした。"; exit 1; }
           echo "同じ版のタグ lucivo-canary-v${VERSION} があるため、次の刻みまで待って版を付け直します。"
           sleep 87
         done
         echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        echo "vscode_version=$VSCODE_VERSION" >> "$GITHUB_OUTPUT"
         echo "label=${VERSION}-canary (build id: ${{ github.run_id }})" >> "$GITHUB_OUTPUT"
         echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
     - name: Build and package
       if: steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false'
       env:
         LUCIVO_VERSION_OVERRIDE: ${{ steps.v.outputs.label }}
+        LUCIVO_VSCODE_VERSION: ${{ steps.v.outputs.vscode_version }}
         VERSION: ${{ steps.v.outputs.version }}
         SHA: ${{ steps.v.outputs.sha }}
         PUBLISH_VSCODE: ${{ steps.gate.outputs.publish_vscode }}
@@ -163,16 +167,16 @@ jobs:
         name: lucivo-web-canary
         path: public/
         retention-days: 30
-    # Canary は正式版と別の拡張（lucivo-canary）として出す（publish_vscode=true 指定時のみ）。
+    # VS Code 拡張は単一拡張 ID（miyabitones.lucivo）の --pre-release として出す（publish_vscode=true 指定時のみ）。
     # 版の重複や設定不備を握り潰さず顕在化させるため continue-on-error は使わず、片方が失敗しても他方を試みる
     # （deploy.yml は前段のアーティファクト保存成功を見て起動する）
-    - name: Publish Lucivo Canary to Marketplace
+    - name: Publish Lucivo Pre-Release to Marketplace
       if: steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false' && steps.gate.outputs.publish_vscode == 'true'
       env:
         VERSION: ${{ steps.v.outputs.version }}
-      run: node node_modules/@vscode/vsce/vsce publish --oidc --packagePath "Lucivo-canary-vscode-v${VERSION}.vsix"
-    - name: Publish Lucivo Canary to Open VSX
+      run: node node_modules/@vscode/vsce/vsce publish --oidc --pre-release --packagePath "Lucivo-canary-vscode-v${VERSION}.vsix"
+    - name: Publish Lucivo Pre-Release to Open VSX
       if: ${{ !cancelled() && steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false' && steps.gate.outputs.publish_vscode == 'true' }}
       env:
         VERSION: ${{ steps.v.outputs.version }}
-      run: node node_modules/ovsx/bin/ovsx publish "Lucivo-canary-vscode-v${VERSION}.vsix" --trusted-publishing
+      run: node node_modules/ovsx/bin/ovsx publish "Lucivo-canary-vscode-v${VERSION}.vsix" --pre-release --trusted-publishing

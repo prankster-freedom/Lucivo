@@ -46,7 +46,7 @@
 
 `release` スキルの標準構成（`.claude/skills/release/SKILL.md`・`standard-setup.md`・`versioning.md`・`vscode-publishing.md`）に従う。本リポジトリの具体値と標準からの例外は次のとおり。
 
-- **具体値**: 単位名は `lucivo`（製品名 `Lucivo` / `Lucivo Canary`、版注入環境変数 `LUCIVO_VERSION_OVERRIDE`、VS Code 拡張 Publisher `miyabitones`、拡張 ID `lucivo` / `lucivo-canary`）。配布先は GitHub Release（ZIP・`.vsix`）、GitHub Pages（本番 `/`・Canary `/preview/`）、VS Code Marketplace・Open VSX。`release/*` PR の E2E 自動スキップ判定は `tools/check-ci-changes.cjs` で行う。
+- **具体値**: 単位名は `lucivo`（製品名 `Lucivo` / `Lucivo Canary`、版注入環境変数 `LUCIVO_VERSION_OVERRIDE`、VS Code 拡張 Publisher `miyabitones`、拡張 ID `lucivo`（正式版・プレリリース共通））。配布先は GitHub Release（ZIP・`.vsix`）、GitHub Pages（本番 `/`・Canary `/preview/`）、VS Code Marketplace・Open VSX。`release/*` PR の E2E 自動スキップ判定は `tools/check-ci-changes.cjs` で行う。
 - **例外 1（PR 検証ワークフロー名・段階ゲート）**: 標準の `ci.yml` に当たるファイル名は `e2e.yml`（名前 `E2E Tests`）とし、`changes`・`lint`（L0）→ `unit-integration`（L1→L2）→ `test`（Chromium）・`test-webkit`（WebKit）の 4 段階 Fail-Fast 構成とする（必須ステータスチェック名は `lint`・`test` を維持）。
 - **例外 2（配布ファイル名）**: 公開済みの名前との後方互換を保つため、正式版は `Lucivo-vX.Y.Z.zip`・`Lucivo-vscode-vX.Y.Z.vsix`、Canary は `Lucivo-canary-vX.Y.P.zip`・`Lucivo-canary-vscode-vX.Y.P.vsix` とする。
 - **例外 3（Canary の既定配布対象）**: Canary（`canary-release.yml`）は既定（`canary` push・正式版リリース後の自動作り直し・通常の手動実行）では Web 版（`/preview/`）とスタンドアロン版（ZIP）のみをビルド・公開する。VS Code 拡張版（`.vsix` の添付および Marketplace・Open VSX への公開）は、`workflow_dispatch` で `publish_vscode=true` を指定したときのみ実行する。
