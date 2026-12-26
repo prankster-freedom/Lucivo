@@ -37,7 +37,7 @@
 
 | 種類               | 格納先                                                      |
 | :----------------- | :---------------------------------------------------------- |
-| テスト結果         | `<プロジェクト>/work/test_result/yyyy-mm-dd-<feature名>.md` |
+| テスト結果（作業中の一時記録。最終結果は PR 本文・GitHub Actions Artifact で共有） | `<プロジェクト>/work/test_result/yyyy-mm-dd-<feature名>.md` |
 | テストの出力       | `<プロジェクト>/work/test/`                                 |
 | DTP 校正結果・赤字 | `<プロジェクト>/work/dtp_review/yyyy-mm-dd-<feature名>.md`  |
 | DTP 校正ゲラ出力   | `<プロジェクト>/work/dtp_review/galley/`                    |
