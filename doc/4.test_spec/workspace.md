@@ -26,9 +26,9 @@ tags: ["Lucivo", "テスト仕様", "WORKSPACE"]
 
 | レベル | 目的 | コマンド |
 | :----- | :--- | :------- |
-| `Static` | 静的検証・トーン整合・Lint・型検査・単体一括 | `npm run lint` |
-| `Unit` | `WORKSPACE` ドメイン単体テストの部分実行 | `node tests/run-unit.cjs --domain=WORKSPACE`（個別: `node tests/run-unit.cjs analytics editor-features themes-and-cache`） |
-| `E2E` | `WORKSPACE` 主要スイートの部分実行 | `node tests/e2e.cjs testEditFollow testStyleBar testStyleDefaultAppearance testResponsiveAndWebUi testInteractionDetails testWebAnalytics testEditorHighlightAndColorPicker` |
+| `Static` | 静的検証・トーン整合・Lint・型検査・L0 検査 | `npm run test:static`（エイリアス: `npm run lint`） |
+| `Unit` | `WORKSPACE` ドメイン単体テスト（L1） | `node tests/run-unit.cjs --stage=L1 --domain=WORKSPACE`（一括: `npm run test:unit`） |
+| `E2E` | `WORKSPACE` 主要スイートの部分実行 | `node tests/e2e.cjs testEditFollow testStyleBar testStyleDefaultAppearance testResponsiveAndWebUi testInteractionDetails testWebAnalytics testEditorHighlightAndColorPicker`（ドメイン指定: `node tests/e2e.cjs --domain=WORKSPACE`） |
 | `E2E` | 横断収録 TC を含む部分実行（例） | `node tests/e2e.cjs TC-WORKSPACE-030 TC-WORKSPACE-035` |
 | `Manual` | 目視ゲラ取得（必要時） | `E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs testStyleBar testResponsiveAndWebUi` |
 

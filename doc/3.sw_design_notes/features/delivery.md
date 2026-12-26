@@ -6,7 +6,7 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 
 # DELIVERY（配布とオフライン動作）の詳細設計
 
-要求: `NFR-008`, `NFR-009`（[1.SRS.md](../../1.SRS.md) 5 章）、`FR-WORKSPACE-014`・`015`／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-001`〜`016`）／主なソース: `tools/build-vendor.cjs`, `public/vendor/`, `tools/build-app.cjs`, `tools/build-vscode-extension.cjs`, `tools/version.cjs`, `tools/release-body.cjs`, `vscode-extension/`, `src/ts/ui/vscode-bridge.ts`, `tools/check-ci-changes.cjs`, `tools/check-doc-quality.cjs`, `tools/check-traceability.cjs`, `tools/doc-id-refs.cjs`
+要求: `NFR-008`, `NFR-009`（[1.SRS.md](../../1.SRS.md) 5 章）、`FR-WORKSPACE-014`・`015`／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 6.1（`ARC-DELIVERY-001`〜`016`）／主なソース: `tools/build-vendor.cjs`, `public/vendor/`, `tools/build-app.cjs`, `tools/build-vscode-extension.cjs`, `tools/version.cjs`, `tools/release-body.cjs`, `vscode-extension/`, `src/ts/ui/vscode-bridge.ts`, `tools/check-ci-changes.cjs`, `tools/check-scheduled-gate.cjs`, `tools/check-architecture-health.cjs`, `tools/quality-patrol-brief.cjs`, `tools/check-doc-quality.cjs`, `tools/check-traceability.cjs`, `tools/doc-id-refs.cjs`
 
 `DELIVERY` は 9 ドメインに属さない横断領域で、アーキテクチャ設計書の識別子と同じにしている。テストは [delivery.md](../../4.test_spec/delivery.md) を参照する。
 
@@ -50,7 +50,7 @@ tags: ["Lucivo", "詳細設計", "DELIVERY", "オフライン"]
 | DD-DELIVERY-012 | HTML エクスポート     | 書き出した HTML はアプリの外へ持ち出すため、同梱ファイルの相対パスを、同じ版の CDN の URL に置き換える（`EXPORT_URLS`）。書き出した HTML の表示にはインターネット接続が必要 |
 | DD-DELIVERY-013 | 第三者のライセンス    | 同梱するライブラリとフォントのライセンスを、`tools/build-vendor.cjs` で `public/THIRD_PARTY_LICENSES.txt` にまとめる |
 | DD-DELIVERY-014 | HTML の書き出しの停止 | 0.2.0 では、ヘッダーに `HTML` ボタン（`#btn-export-html`）を置かない。書き出しの処理（`DD-DELIVERY-012`）は、作り直す（`CR-001`）まで `app.js` に残し、ボタンがあるときだけつなぐ |
-| DD-DELIVERY-015 | Chromium・WebKit 両エンジン互換と CI 検証 | `tools/build-vendor.cjs` は KaTeX 同梱対象外の `.woff`・`.ttf` 参照を `katex.min.css` から除去し、Safari / WebKit の `file://` 実行で未同梱フォントへのローカル読込エラーが出ないようにする。E2E ランナー（`tests/e2e.cjs`, `tests/e2e/helpers.cjs`）は `E2E_BROWSER`（`chromium` / `webkit`）と `E2E_WEBKIT_SUITES_ONLY=1` を受け付け、CI の `test` と `test-webkit` の双方の成功を自動マージ・変更検知（`tools/check-ci-changes.cjs`）の必須条件とする（`NFR-009`, `ARC-DELIVERY-013`） |
+| DD-DELIVERY-015 | Chromium・WebKit 両エンジン互換と 4 トラック CI 検証 | `tools/build-vendor.cjs` は KaTeX 同梱対象外の `.woff`・`.ttf` 参照を `katex.min.css` から除去し、Safari / WebKit の `file://` 実行で未同梱フォントへのローカル読込エラーが出ないようにする。E2E ランナー（`tests/e2e.cjs`, `tests/e2e/helpers.cjs`）は環境変数とクロスプラットフォーム引数（`--browser=chromium` / `webkit`, `--webkit-suites-only`, `--out-dir=...`, `--domain=...`, `--affected`, `--list`）を受け付け、`e2e.yml` は `changes`・`lint`（L0）→ `unit-integration`（L1→L2）→ `test`・`test-webkit`（L3）の 4 段階 Fail-Fast とブランチ別ゲート（`tools/check-ci-changes.cjs`: `canary` 影響部分、`main`/`maintenance/*` 影響部分＋主要スモーク 2 エンジン、基盤変更・ラベル時全件）を行う。`canary-auto-merge.yml`・`self-approve.yml` は 4 チェックを確認し、日次変更規模ゲート（`tools/check-scheduled-gate.cjs`）付きの `scheduled-regression.yml`（Track 2）と `scheduled-quality.yml`（Track 3）で低リスク全体回帰とアーキテクチャ健全性を定期検証する（`NFR-009`, `ARC-DELIVERY-013`） |
 
 - **背景（DD-DELIVERY-014）**: `DD-DELIVERY-012` の書き出しはアプリの画面（`document.documentElement.outerHTML`）をそのまま保存するため、アプリ自身の CSS・JS・ロゴの相対パスが残り、持ち出した先でスタイルが外れる。CSS と JS が読める場所に置いても `app.js` が起動し直して書き出した誌面を消す。`file://` で開いたアプリは自分の CSS の中身を読み出せない（`cssRules` は SecurityError、`fetch` は失敗）ため、すぐには直せない。動かない機能を出さないよう、ボタンだけを外した。
   - 採らなかった案: アプリの CSS・JS も CDN の URL に置き換える案。`app.js` が書き出した誌面を消す問題が残る。

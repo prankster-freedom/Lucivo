@@ -26,16 +26,16 @@ tags: ["Lucivo", "テスト仕様", "DELIVERY", "オフライン", "配布"]
 
 | レベル | 目的 | コマンド |
 | :----- | :--- | :------- |
-| `Static` | 静的検証・Lint・型検査・単体一括 | `npm run lint` |
-| `Unit` / `Integration` | `DELIVERY` ドメイン単体・結合の部分実行 | `node tests/run-unit.cjs --domain=DELIVERY` |
+| `Static` | 静的検証・Lint・型検査・L0 検査 | `npm run test:static`（エイリアス: `npm run lint`） |
+| `Unit` / `Integration` | `DELIVERY` ドメイン単体・結合（L0→L1→L2） | `node tests/run-unit.cjs --domain=DELIVERY`（段階別: `--stage=L0` / `--stage=L1` / `--stage=L2`、一括: `npm run test:gate`） |
 | `E2E` | オフライン・模擬 Webview スイートの部分実行 | `node tests/e2e.cjs testOffline testVscodeWebview` |
-| `E2E` | WebKit オフライン検証（Safari 相当） | `E2E_BROWSER=webkit E2E_OUT_DIR=work/test-webkit node tests/e2e.cjs testOffline` |
+| `E2E` | WebKit オフライン検証（Safari 相当） | `node tests/e2e.cjs --browser=webkit --webkit-suites-only --out-dir=work/test-webkit`（個別: `node tests/e2e.cjs --browser=webkit --out-dir=work/test-webkit testOffline`） |
 | `E2E` | VS Code 実機テスト（CI 外） | `npm run test:vscode`（画面なし Linux は `xvfb-run -a npm run test:vscode`） |
 | `Manual` | 目視ゲラ取得（必要時） | `E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs testOffline testVscodeWebview` |
 
 ## 1. オフライン動作・同梱資産・書き出し制限
 
-ブラウザをオフラインにして `dist/index.html` を `file://` で開き、`notation_sample.md` を読み込んで確かめる（Chromium の `test` ジョブおよび WebKit の `test-webkit` ジョブの双方で実行する）。
+ブラウザをオフラインにして `dist/index.html` を `file://` で開き、`notation_sample.md` を読み込んで確かめる（Chromium の `test` ジョブは `canary` 向け PR で影響範囲を実行し、WebKit の `test-webkit` ジョブは `canary` → `main` / `maintenance/*` 昇格ゲート・ラベル `ci:webkit` / `ci:full-e2e` 付与時・日次判定付きの定期全体リグレッション `scheduled-regression.yml` で実行する）。
 
 | ID | レベル | 観点 | 前提・手順（Given / When） | 期待結果（Then） | 確認方法 | 対応 ID |
 | :-- | :----- | :--- | :------------------------- | :--------------- | :------- | :------ |
@@ -50,13 +50,13 @@ tags: ["Lucivo", "テスト仕様", "DELIVERY", "オフライン", "配布"]
 | :-- | :----- | :--- | :------------------------- | :--------------- | :------- | :------ |
 | `TC-DELIVERY-020` | `Unit` | トーン設定のラウンドトリップとコントラスト比検証 | `node tests/build-color-tone-tables.test.cjs` により、トーン設定の読み取り・表書き出し・再読み取りの一致、コントラスト比計算、必須行欠落時の例外送出を検証する | 再読み取り・2 回目書き出しが完全一致し、不正データで適切なエラーが送出される | 自動（単体: `tests/build-color-tone-tables.test.cjs`） | `FR-WORKSPACE-004`, `NFR-008`, `DTP-003` |
 | `TC-DELIVERY-021` | `Unit` | トーン一覧表・Markdown/HTML 表行解析・見本強調 | `node tests/build-color-tone-tables.test.cjs` により、基本色一覧の上下セル分割、Markdown/HTML 両形式からのセル抽出、「基にした配色」一致見本の強調表示を検証する | 基本色数・上下セル分割・強調スタイルが仕様どおりに出力される | 自動（単体: `tests/build-color-tone-tables.test.cjs`） | `FR-WORKSPACE-004`, `DTP-003` |
-| `TC-DELIVERY-022` | `Unit` | 文書の静的検査（表の列の分裂・コードスパンの崩れ・リンク切れ・アンカー切れ・DD の ID） | `node tests/check-doc-quality.test.cjs` により、検査の各関数へ文字列を渡して、検出する不備と許す書き方（表の見出しの 1 列め（左上）が空、`<…>` で囲んだリンク先、コードフェンスの中、4 つのバッククォートのフェンス）、検査から外すファイルを検証する | 不備の例だけが検出され、許す書き方・コードフェンスの中・対応表のファイルの旧 ID は検出されない。リポジトリ全体では `node tools/check-doc-quality.cjs` が不備 0 件で終わる（`npm run lint`） | 自動（単体: `tests/check-doc-quality.test.cjs`） | `DD-DELIVERY-020`, `DD-DELIVERY-021`, `ARC-DELIVERY-011` |
+| `TC-DELIVERY-022` | `Unit` | 文書の静的検査（表の列の分裂・コードスパンの崩れ・リンク切れ・アンカー切れ・DD の ID） | `node tests/check-doc-quality.test.cjs` により、検査の各関数へ文字列を渡して、検出する不備と許す書き方（表の見出しの 1 列め（左上）が空、`<…>` で囲んだリンク先、コードフェンスの中、4 つのバッククォートのフェンス）、検査から外すファイルを検証する | 不備の例だけが検出され、許す書き方・コードフェンスの中・対応表のファイルの旧 ID は検出されない。リポジトリ全体では `node tools/check-doc-quality.cjs` が不備 0 件で終わる（`npm run test:static`） | 自動（単体: `tests/check-doc-quality.test.cjs`） | `DD-DELIVERY-020`, `DD-DELIVERY-021`, `ARC-DELIVERY-011` |
 | `TC-DELIVERY-023` | `Unit` | ID のつながりの検査（定義と参照の集め方・構造上の誤り・つながりの欠け） | `node tests/check-traceability.test.cjs` により、参照の集め方（「・」「、」で続く 3 つめ以降の番号、範囲、NFR、別の種類・領域の ID、旧い形の ID）と、小さな文書とテストコードの一式に対する検査を検証する | 定義のない参照・二重定義・逆転した範囲・仕様にない TC が誤りとして、TC から参照されない FR・NFR・DD、DD から参照されない ARC、tests/ に書かれていない自動の TC が欠けとして検出される。確認方法が手動の TC は突き合わせから外れ、概要と詳細の 2 か所にある表の行は二重にならない。`--strict` の種類の指定（全種類・選んだ種類・不正な種類は例外）が読め、`ARC-PERFORMANCE-*` は `arc-no-dd` にならない | 自動（単体: `tests/check-traceability.test.cjs`） | `DD-DELIVERY-022`, `DD-DELIVERY-023`, `ARC-DELIVERY-012` |
 | `TC-DELIVERY-024` | `Static` | 第三者ライセンス集約ファイル（`public/THIRD_PARTY_LICENSES.txt`）の網羅性と版一致 | `node tests/third-party-licenses.test.cjs` により、`public/vendor/` 同梱資産および `js/formatter.js` に束ねられる全パッケージを列挙し、`public/THIRD_PARTY_LICENSES.txt` の収録節・版番号・本文有無を検証する | 同梱対象すべてのパッケージが `node_modules` の版番号と完全一致して漏れ・重複なく収録され、各ライセンス本文が空でないこと | 自動（単体: `tests/third-party-licenses.test.cjs`） | `NFR-008`, `DD-DELIVERY-013` |
 
 ## 3. VS Code 拡張版
 
-単体テスト（`TC-DELIVERY-025`・`026`・`031`〜`035`）は `npm run lint`、模擬 Webview の E2E（`027`・`028`・`036`）は `npm test`、VS Code の実機（`029`・`030`）は `npm run test:vscode`（VS Code を取得・起動する。画面のない Linux では `xvfb-run -a` を付ける。CI 外）で確かめる。模擬 Webview は、実際の Webview と同じく `https:` の URL からアセットと文書を配り、拡張と同じ HTML（`<base>`・CSP）で開き、`acquireVsCodeApi` を送ったメッセージを記録する代わりのものにする。
+単体・結合テスト（`TC-DELIVERY-025`・`026`・`031`〜`035`）は `npm run test:gate`（L2 のみ: `npm run test:integration`）、模擬 Webview の E2E（`027`・`028`・`036`）は `npm test`、VS Code の実機（`029`・`030`）は `npm run test:vscode`（VS Code を取得・起動する。画面のない Linux では `xvfb-run -a` を付ける。CI 外）で確かめる。模擬 Webview は、実際の Webview と同じく `https:` の URL からアセットと文書を配り、拡張と同じ HTML（`<base>`・CSP）で開き、`acquireVsCodeApi` を送ったメッセージを記録する代わりのものにする。
 
 | ID | レベル | 観点 | 前提・手順（Given / When） | 期待結果（Then） | 確認方法 | 対応 ID |
 | :-- | :----- | :--- | :------------------------- | :--------------- | :------- | :------ |

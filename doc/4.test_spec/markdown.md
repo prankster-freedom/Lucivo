@@ -26,9 +26,9 @@ tags: ["Lucivo", "テスト仕様", "MARKDOWN"]
 
 | レベル | 目的 | コマンド |
 | :----- | :--- | :------- |
-| `Static` | 静的検証・Lint・型検査・単体一括 | `npm run lint` |
-| `Unit` / `Integration` | `MARKDOWN` ドメイン単体・結合の部分実行 | `node tests/run-unit.cjs --domain=MARKDOWN`（個別: `node tests/run-unit.cjs document-model markdown-extensions`） |
-| `E2E` | `MARKDOWN` 全スイートの部分実行 | `node tests/e2e.cjs testMarkdownTypography testLocalImages testTree testFootnotes testEmojiShortcodes testMathRendering testFrontMatter testFitWidthAlways testCalloutsGlossaryPrint` |
+| `Static` | 静的検証・Lint・型検査・L0 検査 | `npm run test:static`（エイリアス: `npm run lint`） |
+| `Unit` / `Integration` | `MARKDOWN` ドメイン単体・結合（L1+L2 → 排他ステージ L2） | `node tests/run-unit.cjs --stage=L2 --domain=MARKDOWN`（全段階: `node tests/run-unit.cjs --domain=MARKDOWN`） |
+| `E2E` | `MARKDOWN` 全スイートの部分実行 | `node tests/e2e.cjs testMarkdownTypography testLocalImages testTree testFootnotes testEmojiShortcodes testMathRendering testFrontMatter testFitWidthAlways testCalloutsGlossaryPrint`（ドメイン指定: `node tests/e2e.cjs --domain=MARKDOWN`） |
 | `Manual` | 記法・数式・フロントマター・コールアウトの目視ゲラ取得 | `E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs testMarkdownTypography testFrontMatter testCalloutsGlossaryPrint` |
 
 E2E TC は、特記のない限り `dist/index.html` を `file://` で開き、`notation_sample.md` 等を読み込んで実施する。
