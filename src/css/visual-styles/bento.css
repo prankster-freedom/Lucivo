@@ -243,6 +243,9 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-bento[data-style-pack="bento"]:n
   border: 0;
   background: none;
 }
+.exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2:not(:has(.exhibition-num-badge)) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 > * {
   display: flex;
   align-items: center;
@@ -255,7 +258,7 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-bento[data-style-pack="bento"]:n
 }
 .exhibition-wrap.vs-theme-bento[data-style-pack="bento"] .exhibition-slab h2 .exhibition-num-badge {
   justify-content: center;
-  min-width: 6.5rem;
+  min-width: 3.25rem;
   border-color: transparent;
   background-color: var(--bt-c1);
   color: var(--vs-c1-ink, #FFFFFF);

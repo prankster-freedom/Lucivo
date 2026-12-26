@@ -273,8 +273,12 @@ html[data-page-ratio] .exhibition-wrap.vs-theme-minimalism[data-style-pack="mini
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
+.exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 > span:not(.exhibition-num-badge):not(.page-no-pill) {
+  grid-column: 2;
+}
 /* 章番号の札は、索引段の頭に置く 24×2px の短い線にする（文字は読み上げ用に残し、見た目の番号は大きな細字が担う） */
 .exhibition-wrap.vs-theme-minimalism[data-style-pack="minimalism"] .exhibition-slab h2 .exhibition-num-badge {
+  grid-column: 1;
   justify-self: start;
   width: 24px;
   height: 2px;

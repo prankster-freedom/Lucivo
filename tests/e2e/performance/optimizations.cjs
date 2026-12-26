@@ -848,11 +848,11 @@ async function testPerfOptimizations(browser) {
   // (3) 高速モード往復で非表示中は #visual-stage-container が空になり、Visual 復帰時に未変更スラブ参照が再利用されること
   const modeRoundTrip = await p18.evaluate(() => {
     const vis = document.getElementById('visual-stage-container');
-    const slabsBefore = Array.from(vis.querySelectorAll('.exhibition-wrap > .exhibition-slab[data-stage-no]'));
+    const slabsBefore = Array.from(vis.querySelectorAll('.exhibition-wrap > .exhibition-slab[data-stage-id]'));
     document.getElementById('btn-mode-fast').click();
     const hiddenVisChildren = vis.children.length;
     document.getElementById('btn-visual-mode').click();
-    const slabsAfter = Array.from(vis.querySelectorAll('.exhibition-wrap > .exhibition-slab[data-stage-no]'));
+    const slabsAfter = Array.from(vis.querySelectorAll('.exhibition-wrap > .exhibition-slab[data-stage-id]'));
     const sameSlabs = slabsBefore.length === 3 && slabsBefore.length === slabsAfter.length
       && slabsBefore.every((el, idx) => el === slabsAfter[idx]);
     return { hiddenVisChildren, sameSlabs };
