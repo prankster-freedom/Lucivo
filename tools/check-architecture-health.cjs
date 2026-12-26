@@ -31,13 +31,6 @@ const DOCUMENTED_BOUNDARY_ALLOWLIST = new Set([
   'src/ts/markdown/math-and-headings.ts->src/ts/ui/state.ts'
 ]);
 
-// 既存 main 上の既知循環依存（新規循環のみ --strict で停止し、Track 3 / Track 4 Part 4 で解消対象として可視化する）
-const DOCUMENTED_CYCLE_ALLOWLIST = new Set([
-  'src/ts/diagram/svg-layout-fixes.ts->src/ts/diagram/svg-postprocess.ts->src/ts/diagram/svg-layout-fixes.ts',
-  'src/ts/diagram/styles/diagram-decorators.ts->src/ts/diagram/styles/style-profiles.ts->src/ts/diagram/svg-postprocess.ts->src/ts/diagram/svg-visual-styles.ts->src/ts/diagram/styles/diagram-decorators.ts',
-  'src/ts/diagram/styles/diagram-decorators.ts->src/ts/diagram/svg-postprocess.ts->src/ts/diagram/svg-visual-styles.ts->src/ts/diagram/styles/diagram-decorators.ts'
-]);
-
 const WEB_ONLY_DIST_PATHS = [
   'dist/js/structurizr.js',
   'dist/js/pdf2md.js',
@@ -254,17 +247,7 @@ function collectOutdatedDeps(rootDir = ROOT_DIR) {
 
 function analyzeArchitecture(rootDir = ROOT_DIR, options = {}) {
   const graph = buildImportGraph(rootDir);
-  const allCycles = detectCycles(graph.deps);
-  const cycleAllowlist = options.cycleAllowlist || DOCUMENTED_CYCLE_ALLOWLIST;
-  const cycles = [];
-  const knownBaselineCycles = [];
-  for (const cycle of allCycles) {
-    if (cycleAllowlist.has(cycle.join('->'))) {
-      knownBaselineCycles.push(cycle);
-    } else {
-      cycles.push(cycle);
-    }
-  }
+  const cycles = detectCycles(graph.deps);
   const boundary = checkBoundaryViolations(graph.deps, options.allowlist || DOCUMENTED_BOUNDARY_ALLOWLIST);
   const distCheck = checkDistWebOnlyLeaks(rootDir);
   const metrics = computeMetrics(graph);
@@ -273,7 +256,6 @@ function analyzeArchitecture(rootDir = ROOT_DIR, options = {}) {
   return {
     measuredAt: new Date().toISOString(),
     cycles,
-    knownBaselineCycles,
     boundaryViolations: boundary.violations,
     knownBaselineEdges: boundary.knownBaseline,
     distCheck,
@@ -283,25 +265,19 @@ function analyzeArchitecture(rootDir = ROOT_DIR, options = {}) {
 }
 
 function formatHealthMarkdown(report) {
-  const knownCycleCount = Array.isArray(report.knownBaselineCycles) ? report.knownBaselineCycles.length : 0;
   const lines = [
     '## アーキテクチャ健全性レポート（Track 3）',
     '',
     `- 検査対象: \`src/ts/\` **${report.metrics.totalFiles}** ファイル`,
-    `- 新規循環依存: **${report.cycles.length}** 件（既知ベースライン: ${knownCycleCount} 件）`,
+    `- 循環依存: **${report.cycles.length}** 件`,
     `- 新規境界違反: **${report.boundaryViolations.length}** 件（既知ベースライン Risk 4 等: ${report.knownBaselineEdges.length} 件）`,
     `- スタンドアロン \`dist/\` WEB_ONLY 漏れ: ${report.distCheck.checked ? `**${report.distCheck.leaks.length}** 件` : '未ビルド（スキップ）'}`,
     ''
   ];
 
   if (report.cycles.length > 0) {
-    lines.push('### 新規循環依存（要修正）', '');
+    lines.push('### 循環依存（要修正）', '');
     for (const c of report.cycles) lines.push(`- ${c.join(' → ')}`);
-    lines.push('');
-  }
-  if (knownCycleCount > 0) {
-    lines.push('### 既知の循環依存（解消候補・Track 3 / Track 4 Part 4）', '');
-    for (const c of report.knownBaselineCycles) lines.push(`- ${c.join(' → ')}`);
     lines.push('');
   }
   if (report.boundaryViolations.length > 0) {
@@ -401,7 +377,6 @@ if (require.main === module) {
 
 module.exports = {
   DOCUMENTED_BOUNDARY_ALLOWLIST,
-  DOCUMENTED_CYCLE_ALLOWLIST,
   WEB_ONLY_DIST_PATHS,
   buildImportGraph,
   detectCycles,
