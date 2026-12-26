@@ -1,6 +1,6 @@
 // Stage 0: PDF to Markdown パイプライン Orchestrator（進捗管理・キャンセル・仮想ファイル構築、DD-PDF2MD-020）
 
-import { evaluatePage } from './evaluator';
+import { evaluatePage, postProcessDocumentPages } from './evaluator';
 import { buildMarkdownAndMetadata } from './markdown-builder';
 import { resolveTargetPages } from './page-range';
 import type {
@@ -239,6 +239,8 @@ export class Pdf2MdOrchestrator {
         currentPage: targetTotal,
         totalPages: targetTotal,
       });
+
+      postProcessDocumentPages(resolvedPages);
 
       const { markdown, metadata } = buildMarkdownAndMetadata(resolvedPages, {
         sourceName,

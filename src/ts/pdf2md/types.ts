@@ -16,7 +16,7 @@ export type FallbackReason =
   | 'raster_figure'
   | 'vector_figure';
 
-export type SemanticType = 'heading' | 'paragraph' | 'list_item';
+export type SemanticType = 'heading' | 'paragraph' | 'list_item' | 'toc_item';
 
 export interface RgbaBitmap {
   width: number;
@@ -78,8 +78,14 @@ export interface ParserBlockMeta {
 export interface TextBlockEvaluation {
   extraction_mode: 'text';
   semantic_type: SemanticType;
-  heading_level?: 1 | 2 | 3;
+  heading_level?: 1 | 2 | 3 | 4 | 5 | 6;
   list_ordered?: boolean;
+  /** 番号付きリストの元の開始番号（未指定時は 1 始まりの連番） */
+  list_start?: number;
+  /** リスト・目次項目のネスト階層（0 始まり） */
+  indent_level?: number;
+  /** 目次項目の最上位レベル（CHAPTER 等）強調フラグ */
+  toc_emphasis?: boolean;
 }
 
 export interface ImageBlockEvaluation {

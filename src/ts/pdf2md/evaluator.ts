@@ -24,8 +24,72 @@ export interface EvaluatorOptions {
 }
 
 const BULLET_PREFIX_RE = /^(?:[•●▪▫◦‣⁃・]|[-*+]\s+)\s*/u;
-const ORDERED_PREFIX_RE = /^(?:\d{1,3}[.)]|\(\d{1,3}\))\s+/u;
-const SECTION_NUM_RE = /^(?:第\s*\d+\s*[章節項条]|\d+(?:\.\d+)+\s+)/u;
+const ORDERED_PREFIX_RE = /^(?:([0-9０-９]{1,3})[.)．）]|[（(]([0-9０-９]{1,3})[)）])\s+/u;
+const CHAPTER_PREFIX_RE =
+  /^(?:(?:CHAPTER|PART|APPENDIX)\s+[0-9A-Za-z]+(?:[\s:：.-]|$)|第\s*[0-9０-９一二三四五六七八九十百]+\s*[章部編](?:[\s:：.-]|$))/iu;
+const SECTION_NUM_RE = /^(?:第\s*[0-9０-９]+\s*[章節項条]|[0-9０-９]+(?:\.[0-9０-９]+)+\.?\s+)/u;
+const MULTI_LEVEL_NUM_RE = /^([0-9０-９]+(?:\.[0-9０-９]+)+)\.?\s+/u;
+const ANY_LEVEL_NUM_RE = /^([0-9０-９]+(?:\.[0-9０-９]+)*)\.?\s+/u;
+const TOC_LEADER_RE =
+  /^(.*?)\s*(?:(?:\.\s*){3,}|_{3,}|…{2,}|・{3,}|─{3,}|―{3,})\s*([A-Za-z]?\s*-?\s*\d{1,5}|[ivxlcdmIVXLCDM]{1,7})\s*$/u;
+const TOC_SHORT_LEADER_TAIL_RE =
+  /^(.*?)(?:\s*[.・…]{1,2}\s*|\s+|(?<=[)）]))(\d{1,5})\s*$/u;
+const TOC_PAGE_NUM_ONLY_RE = /^(?:[A-Za-z]?\s*-?\s*\d{1,5}|[ivxlcdmIVXLCDM]{1,7})$/u;
+const TOC_ENTRY_START_RE =
+  /^(?:(?:CHAPTER|PART|SECTION|APPENDIX)\s+[0-9A-Za-z]+(?:[\s:：.-]|$)|第\s*[0-9０-９一二三四五六七八九十百]+\s*[章節部編]|[0-9０-９]+(?:\.[0-9０-９]+)*\.?\s+)/iu;
+const CJK_CHAR_RE =
+  /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff01-\uff60]/u;
+
+const HEADER_BAND_RATIO = 0.095;
+const HEADER_EXTENDED_BAND_RATIO = 0.11;
+const FOOTER_BAND_RATIO = 0.91;
+const DECORATIVE_ONLY_LINE_RE = /^[_\-─―=.\s]+$/u;
+
+function toHalfWidthDigits(text: string): string {
+  return text.replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+}
+
+function parseOrderedListPrefix(text: string): { num: number; stripped: string } | null {
+  const match = text.match(ORDERED_PREFIX_RE);
+  if (!match) return null;
+  const rawNum = match[1] || match[2];
+  if (!rawNum) return null;
+  const num = Number.parseInt(toHalfWidthDigits(rawNum), 10);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return { num, stripped: text.slice(match[0].length).trim() };
+}
+
+function joinTwoLineTexts(prev: string, next: string): string {
+  const left = prev.trimEnd();
+  const right = next.trimStart();
+  if (!left) return right;
+  if (!right) return left;
+  const lastChar = left[left.length - 1];
+  const firstChar = right[0];
+  if (CJK_CHAR_RE.test(lastChar) && CJK_CHAR_RE.test(firstChar)) {
+    return `${left}${right}`;
+  }
+  return `${left} ${right}`;
+}
+
+function joinLinesNaturally(lines: string[]): string {
+  let acc = '';
+  for (const raw of lines) {
+    const part = raw.replace(/\s+/g, ' ').trim();
+    if (!part) continue;
+    acc = acc ? joinTwoLineTexts(acc, part) : part;
+  }
+  return acc;
+}
+
+function getTocNumberDepth(text: string): 'chapter' | number | null {
+  const trimmed = text.trim();
+  if (CHAPTER_PREFIX_RE.test(trimmed)) return 'chapter';
+  const numMatch = trimmed.match(ANY_LEVEL_NUM_RE);
+  if (!numMatch) return null;
+  const segments = toHalfWidthDigits(numMatch[1]).split('.');
+  return segments.length;
+}
 
 export function roundCoord(n: number): number {
   return Math.round(n * 10) / 10;
@@ -132,6 +196,10 @@ export function computeMathSymbolRatio(text: string): { ratio: number; operatorC
 interface CandidateTextCluster {
   lines: RawTextLine[];
   bbox: BBox;
+  isTocEntry?: boolean;
+  tocTitle?: string;
+  tocPageNum?: string;
+  tocComplete?: boolean;
 }
 
 function sortTextLines(lines: RawTextLine[]): RawTextLine[] {
@@ -146,7 +214,149 @@ function sortTextLines(lines: RawTextLine[]): RawTextLine[] {
   });
 }
 
-function clusterTextLines(lines: RawTextLine[]): CandidateTextCluster[] {
+function getPageVerticalBand(bbox: BBox, pageHeight: number): 'header' | 'body' | 'footer' {
+  if (bbox[3] <= pageHeight * HEADER_BAND_RATIO) return 'header';
+  if (bbox[1] >= pageHeight * FOOTER_BAND_RATIO) return 'footer';
+  return 'body';
+}
+
+function isTocPageLines(lines: RawTextLine[], pageHeight: number): boolean {
+  const bodyLines = lines.filter(l => {
+    const t = l.text.trim();
+    return t.length > 0 && getPageVerticalBand(l.bbox, pageHeight) === 'body';
+  });
+  if (bodyLines.length < 2) return false;
+  let leaderCount = 0;
+  for (const ln of bodyLines) {
+    if (TOC_LEADER_RE.test(ln.text.trim())) {
+      leaderCount += 1;
+    }
+  }
+  return leaderCount >= 3 || (leaderCount >= 2 && leaderCount / bodyLines.length >= 0.35);
+}
+
+function clusterTocPageLines(
+  lines: RawTextLine[],
+  pageWidth: number,
+  pageHeight: number,
+  baseFontSize: number
+): CandidateTextCluster[] {
+  const nonEmpty = lines.filter(l => l.text.trim().length > 0);
+  const sorted = sortTextLines(nonEmpty);
+  const clusters: CandidateTextCluster[] = [];
+
+  for (const line of sorted) {
+    const trimmed = line.text.trim();
+    const leaderMatch = trimmed.match(TOC_LEADER_RE);
+    const band = getPageVerticalBand(line.bbox, pageHeight);
+
+    // ヘッダー・フッター帯は独立クラスタに保ち、目次行と混ぜない
+    // ただし明確な目次リーダー行や下端の目次項目開始行（次ページへ折り返す行）は目次として扱う
+    if (
+      (band === 'header' && !leaderMatch) ||
+      (band === 'footer' && !leaderMatch && !TOC_ENTRY_START_RE.test(trimmed))
+    ) {
+      clusters.push({ lines: [line], bbox: [...line.bbox] });
+      continue;
+    }
+
+    // 負論理オーバーバーや罫線相当の記号のみ行（"_______" 等）は目次項目にしない
+    if (!leaderMatch && DECORATIVE_ONLY_LINE_RE.test(trimmed)) {
+      continue;
+    }
+
+    // ページ先頭付近の大フォント見出し（「目次」「Table of Contents」等）は通常見出しとして扱う
+    if (
+      !leaderMatch &&
+      line.bbox[1] <= pageHeight * 0.25 &&
+      line.fontSize >= Math.max(14, baseFontSize * 1.3) &&
+      trimmed.length <= 40 &&
+      !TOC_ENTRY_START_RE.test(trimmed)
+    ) {
+      clusters.push({ lines: [line], bbox: [...line.bbox] });
+      continue;
+    }
+
+    // 長いタイトルでリーダーが 0〜2 文字しか入らなかった右端到達行もページ番号付き目次行として認識する
+    const shortTailMatch =
+      !leaderMatch && line.bbox[2] >= pageWidth * 0.78 && trimmed.length >= 20
+        ? trimmed.match(TOC_SHORT_LEADER_TAIL_RE)
+        : null;
+    const effectiveMatch = leaderMatch || shortTailMatch;
+
+    const prev = clusters[clusters.length - 1];
+    const canContinuePrev = Boolean(prev && prev.isTocEntry && !prev.tocComplete);
+
+    if (canContinuePrev && prev) {
+      const lastLine = prev.lines[prev.lines.length - 1];
+      const avgFont = (line.fontSize + lastLine.fontSize) / 2;
+      const verticalGap = line.bbox[1] - lastLine.bbox[3];
+
+      if (effectiveMatch) {
+        const titlePart = effectiveMatch[1].trim();
+        const pageNum = effectiveMatch[2].trim();
+        if (!titlePart || !TOC_ENTRY_START_RE.test(titlePart)) {
+          prev.lines.push(line);
+          prev.bbox = mergeBBoxes(prev.bbox, line.bbox);
+          if (titlePart) {
+            prev.tocTitle = joinTwoLineTexts(prev.tocTitle || '', titlePart);
+          }
+          prev.tocPageNum = pageNum;
+          prev.tocComplete = true;
+          continue;
+        }
+      } else if (TOC_PAGE_NUM_ONLY_RE.test(trimmed) && verticalGap <= avgFont * 1.8) {
+        prev.lines.push(line);
+        prev.bbox = mergeBBoxes(prev.bbox, line.bbox);
+        prev.tocPageNum = trimmed;
+        prev.tocComplete = true;
+        continue;
+      } else if (
+        !TOC_ENTRY_START_RE.test(trimmed) &&
+        verticalGap >= -avgFont * 0.4 &&
+        verticalGap <= avgFont * 1.3
+      ) {
+        prev.lines.push(line);
+        prev.bbox = mergeBBoxes(prev.bbox, line.bbox);
+        prev.tocTitle = joinTwoLineTexts(prev.tocTitle || '', trimmed);
+        continue;
+      }
+    }
+
+    // リーダーのみ行（"..... 120"）が直前の未完以外の直後に来た場合も、直前 TOC にページ番号が無ければ結合
+    if (leaderMatch && !leaderMatch[1].trim() && prev && prev.isTocEntry && !prev.tocPageNum) {
+      prev.lines.push(line);
+      prev.bbox = mergeBBoxes(prev.bbox, line.bbox);
+      prev.tocPageNum = leaderMatch[2].trim();
+      prev.tocComplete = true;
+      continue;
+    }
+
+    if (effectiveMatch) {
+      clusters.push({
+        lines: [line],
+        bbox: [...line.bbox],
+        isTocEntry: true,
+        tocTitle: effectiveMatch[1].trim(),
+        tocPageNum: effectiveMatch[2].trim(),
+        tocComplete: true,
+      });
+    } else {
+      clusters.push({
+        lines: [line],
+        bbox: [...line.bbox],
+        isTocEntry: true,
+        tocTitle: trimmed,
+        tocPageNum: '',
+        tocComplete: false,
+      });
+    }
+  }
+
+  return clusters;
+}
+
+function clusterTextLines(lines: RawTextLine[], pageHeight: number): CandidateTextCluster[] {
   const nonEmpty = lines.filter(l => l.text.trim().length > 0);
   const sorted = sortTextLines(nonEmpty);
   const clusters: CandidateTextCluster[] = [];
@@ -154,6 +364,7 @@ function clusterTextLines(lines: RawTextLine[]): CandidateTextCluster[] {
   for (const line of sorted) {
     const trimmed = line.text.trim();
     const startsNewList = BULLET_PREFIX_RE.test(trimmed) || ORDERED_PREFIX_RE.test(trimmed);
+    const startsNewSection = CHAPTER_PREFIX_RE.test(trimmed) || SECTION_NUM_RE.test(trimmed);
     const prev = clusters[clusters.length - 1];
 
     if (!prev) {
@@ -162,23 +373,49 @@ function clusterTextLines(lines: RawTextLine[]): CandidateTextCluster[] {
     }
 
     const lastLine = prev.lines[prev.lines.length - 1];
+    const firstLine = prev.lines[0];
+    const prevBand = getPageVerticalBand(lastLine.bbox, pageHeight);
+    const currBand = getPageVerticalBand(line.bbox, pageHeight);
+    if (prevBand !== currBand) {
+      clusters.push({ lines: [line], bbox: [...line.bbox] });
+      continue;
+    }
+
     const verticalGap = line.bbox[1] - lastLine.bbox[3];
     const avgFont = (line.fontSize + lastLine.fontSize) / 2;
     const fontRatio = Math.max(line.fontSize, lastLine.fontSize) / Math.max(1, Math.min(line.fontSize, lastLine.fontSize));
     const sameRow = Math.abs(line.bbox[1] - lastLine.bbox[1]) <= Math.max(2, avgFont * 0.45);
     const closeVertically = verticalGap >= -avgFont * 0.4 && verticalGap <= avgFont * 0.95;
     const alignedHorizontally = Math.abs(line.bbox[0] - prev.bbox[0]) <= avgFont * 3.0;
+    const prevIsList =
+      BULLET_PREFIX_RE.test(firstLine.text.trim()) || ORDERED_PREFIX_RE.test(firstLine.text.trim());
+    const prevIsSection =
+      CHAPTER_PREFIX_RE.test(firstLine.text.trim()) || SECTION_NUM_RE.test(firstLine.text.trim());
     const isTableLikeContinuation =
       ((lastLine.columnGaps || 0) >= 1 || (line.columnGaps || 0) >= 1 || sameRow) &&
-      verticalGap <= avgFont * 1.4;
+      verticalGap <= avgFont * 1.4 &&
+      !startsNewList &&
+      !startsNewSection;
 
-    if (isTableLikeContinuation) {
+    // 複数行に折り返された箇条書き／番号付きリストの継続行を親リスト項目へ結合する
+    const isListContinuation =
+      prevIsList &&
+      !startsNewList &&
+      !startsNewSection &&
+      fontRatio <= 1.12 &&
+      avgFont < 15 &&
+      closeVertically &&
+      line.bbox[0] >= firstLine.bbox[0] - avgFont * 1.8 &&
+      line.bbox[0] <= firstLine.bbox[0] + avgFont * 4.5;
+
+    if (isTableLikeContinuation || isListContinuation) {
       prev.lines.push(line);
       prev.bbox = mergeBBoxes(prev.bbox, line.bbox);
     } else if (
       !startsNewList &&
-      !BULLET_PREFIX_RE.test(lastLine.text.trim()) &&
-      !ORDERED_PREFIX_RE.test(lastLine.text.trim()) &&
+      !startsNewSection &&
+      !prevIsList &&
+      !prevIsSection &&
       fontRatio <= 1.12 &&
       avgFont < 15 &&
       closeVertically &&
@@ -211,6 +448,17 @@ function formatBlockId(page: number, blockIndex: number): string {
   return `p${String(page).padStart(3, '0')}_b${String(blockIndex).padStart(3, '0')}`;
 }
 
+function adjustHeadingLevelBySectionNumber(
+  text: string,
+  baseLevel: 1 | 2 | 3 | 4 | 5 | 6
+): 1 | 2 | 3 | 4 | 5 | 6 {
+  const multiMatch = text.match(MULTI_LEVEL_NUM_RE);
+  if (!multiMatch) return baseLevel;
+  const depth = toHalfWidthDigits(multiMatch[1]).split('.').length;
+  const target = Math.min(6, Math.max(baseLevel, depth + 1));
+  return target as 1 | 2 | 3 | 4 | 5 | 6;
+}
+
 function classifyHeadingOrText(
   text: string,
   fontSize: number,
@@ -221,29 +469,51 @@ function classifyHeadingOrText(
   if (BULLET_PREFIX_RE.test(trimmed)) {
     return { extraction_mode: 'text', semantic_type: 'list_item', list_ordered: false };
   }
-  if (ORDERED_PREFIX_RE.test(trimmed) && fontSize < baseFontSize * 1.25) {
-    return { extraction_mode: 'text', semantic_type: 'list_item', list_ordered: true };
+  const orderedPrefix = parseOrderedListPrefix(trimmed);
+  if (orderedPrefix && fontSize < baseFontSize * 1.25) {
+    return {
+      extraction_mode: 'text',
+      semantic_type: 'list_item',
+      list_ordered: true,
+      list_start: orderedPrefix.num,
+    };
   }
   if (lineCount <= 3 && trimmed.length <= 120) {
     if (fontSize >= Math.max(17.5, baseFontSize * 1.55)) {
+      return {
+        extraction_mode: 'text',
+        semantic_type: 'heading',
+        heading_level: adjustHeadingLevelBySectionNumber(trimmed, 1),
+      };
+    }
+    if (CHAPTER_PREFIX_RE.test(trimmed) && lineCount <= 2 && fontSize >= baseFontSize * 1.15) {
       return { extraction_mode: 'text', semantic_type: 'heading', heading_level: 1 };
     }
     if (fontSize >= Math.max(13.8, baseFontSize * 1.26)) {
-      return { extraction_mode: 'text', semantic_type: 'heading', heading_level: 2 };
+      return {
+        extraction_mode: 'text',
+        semantic_type: 'heading',
+        heading_level: adjustHeadingLevelBySectionNumber(trimmed, 2),
+      };
     }
     if (fontSize >= baseFontSize * 1.13 && SECTION_NUM_RE.test(trimmed)) {
-      return { extraction_mode: 'text', semantic_type: 'heading', heading_level: 3 };
+      return {
+        extraction_mode: 'text',
+        semantic_type: 'heading',
+        heading_level: adjustHeadingLevelBySectionNumber(trimmed, 3),
+      };
     }
   }
   return { extraction_mode: 'text', semantic_type: 'paragraph' };
 }
 
-function normalizeExtractedContent(text: string, evaluation: BlockEvaluation): string {
-  const collapsed = text.replace(/\s+/g, ' ').trim();
+function normalizeExtractedContent(lineTexts: string[], evaluation: BlockEvaluation): string {
+  const collapsed = joinLinesNaturally(lineTexts);
   if (evaluation.extraction_mode !== 'text') return collapsed;
   if (evaluation.semantic_type === 'list_item') {
     if (evaluation.list_ordered) {
-      return collapsed.replace(ORDERED_PREFIX_RE, '').trim();
+      const parsed = parseOrderedListPrefix(collapsed);
+      return parsed ? parsed.stripped : collapsed.replace(ORDERED_PREFIX_RE, '').trim();
     }
     return collapsed.replace(BULLET_PREFIX_RE, '').trim();
   }
@@ -319,7 +589,11 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
     };
   }
 
-  const textClusters = clusterTextLines(raw.textLines);
+  const baseFontSize = estimateBaseFontSize(raw.textLines);
+  const tocPage = isTocPageLines(raw.textLines, pageHeight);
+  const textClusters = tocPage
+    ? clusterTocPageLines(raw.textLines, pageWidth, pageHeight, baseFontSize)
+    : clusterTextLines(raw.textLines, pageHeight);
   const consumedClusterIndices = new Set<number>();
 
   interface DraftBlock {
@@ -446,7 +720,16 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
   }
 
   // 2. 残りのテキストクラスタの確実性評価
-  const baseFontSize = estimateBaseFontSize(raw.textLines);
+  const tocHasChapterTop =
+    tocPage &&
+    textClusters.some(
+      c => c.isTocEntry && CHAPTER_PREFIX_RE.test((c.tocTitle || '').trim())
+    );
+  const tocMinX = tocPage
+    ? textClusters
+        .filter(c => c.isTocEntry)
+        .reduce((min, c) => Math.min(min, c.bbox[0]), Infinity)
+    : 0;
 
   textClusters.forEach((cluster, idx) => {
     if (consumedClusterIndices.has(idx)) return;
@@ -508,6 +791,55 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
           reason: 'garbled_text',
           preferred_format: options.defaultImageFormat,
         },
+      });
+      return;
+    }
+
+    // 目次エントリの専用分類（表・数式誤検知を回避し、階層付き toc_item として出力）
+    if (cluster.isTocEntry) {
+      const titleText = (cluster.tocTitle || '').replace(/\s+/g, ' ').trim();
+      const pageNum = (cluster.tocPageNum || '').replace(/\s+/g, ' ').trim();
+      const formatted = titleText && pageNum ? `${titleText} ... ${pageNum}` : titleText || pageNum;
+      if (!formatted) return;
+
+      const depth = getTocNumberDepth(titleText);
+      let indentLevel = 0;
+      let tocEmphasis = false;
+      if (depth === 'chapter') {
+        indentLevel = 0;
+        tocEmphasis = true;
+      } else if (typeof depth === 'number') {
+        if (tocHasChapterTop) {
+          indentLevel = Math.min(5, depth);
+        } else {
+          indentLevel = Math.min(5, Math.max(0, depth - 1));
+          tocEmphasis = depth === 1;
+        }
+      } else if (Number.isFinite(tocMinX)) {
+        const dx = Math.max(0, bbox[0] - tocMinX);
+        indentLevel = Math.min(4, Math.floor(dx / 14));
+        if (indentLevel === 0 && maxLineFont >= baseFontSize * 1.2) {
+          tocEmphasis = true;
+        }
+      }
+
+      drafts.push({
+        bbox,
+        parser_meta: {
+          type: 'text',
+          font_size: roundCoord(maxLineFont),
+          font_name: primaryFontName,
+          has_tounicode: hasToUnicode,
+          garbled_ratio: garbledRatio,
+          line_count: lineTexts.length,
+        },
+        evaluation: {
+          extraction_mode: 'text',
+          semantic_type: 'toc_item',
+          indent_level: indentLevel,
+          ...(tocEmphasis ? { toc_emphasis: true } : {}),
+        },
+        content: formatted,
       });
       return;
     }
@@ -574,7 +906,7 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
         line_count: lineTexts.length,
       },
       evaluation,
-      content: normalizeExtractedContent(joined, evaluation),
+      content: normalizeExtractedContent(lineTexts, evaluation),
     });
   });
 
@@ -783,4 +1115,239 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
     page_size: { width: roundCoord(pageWidth), height: roundCoord(pageHeight) },
     blocks,
   };
+}
+
+function normalizeHeaderFooterKey(text: string, band: 'header' | 'footer'): string {
+  let normalized = toHalfWidthDigits(text).replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+  if (band === 'footer') {
+    // フッター末尾・単独のローマ数字ページ番号（i, ii, iii, iv, xl 等）を正規化
+    normalized = normalized.replace(/(?:^|\s)[ivxlcdm]{1,7}(?=\s|$)/gi, match =>
+      match.startsWith(' ') ? ' #' : '#'
+    );
+  } else {
+    normalized = normalized.replace(/\s[ivxlcdm]{1,7}$/i, ' #');
+  }
+  return normalized.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * 複数ページに反復出現するランニングヘッダー／フッターをページ横断で検出し除去する。
+ */
+export function removeRepeatedHeadersFooters(pages: PageIr[]): void {
+  if (pages.length < 2) return;
+
+  interface CandidateRef {
+    pageIdx: number;
+    blockIdx: number;
+    band: 'header' | 'footer';
+    y1Ratio: number;
+    groupKey: string;
+    slotKey: string;
+    fontSize: number;
+  }
+
+  const candidates: CandidateRef[] = [];
+  const groupPages = new Map<string, Set<number>>();
+  const groupStrictHeader = new Map<string, boolean>();
+
+  for (let pIdx = 0; pIdx < pages.length; pIdx += 1) {
+    const pageIr = pages[pIdx];
+    const pageH = pageIr.page_size.height || 842;
+
+    for (let bIdx = 0; bIdx < pageIr.blocks.length; bIdx += 1) {
+      const block = pageIr.blocks[bIdx];
+      if (block.evaluation.extraction_mode !== 'text') continue;
+      if (block.evaluation.semantic_type === 'toc_item') continue;
+      const content = (block.content || '').trim();
+      if (!content || content.length > 120) continue;
+      if ((block.parser_meta.line_count ?? 1) > 2) continue;
+
+      const y0Ratio = block.bbox[1] / pageH;
+      const y1Ratio = block.bbox[3] / pageH;
+      let band: 'header' | 'footer' | null = null;
+      if (y1Ratio <= HEADER_BAND_RATIO || (y0Ratio <= 0.08 && y1Ratio <= HEADER_EXTENDED_BAND_RATIO)) {
+        band = 'header';
+      } else if (y0Ratio >= FOOTER_BAND_RATIO) {
+        band = 'footer';
+      }
+      if (!band) continue;
+
+      const normKey = normalizeHeaderFooterKey(content, band);
+      if (!normKey) continue;
+      const yBucket = Math.round(y0Ratio * 40);
+      const groupKey = `${band}:${yBucket}:${normKey}`;
+      const fontSize = block.parser_meta.font_size ?? 10;
+      const slotKey = `${band}:${Math.round(block.bbox[0] / 8)}:${Math.round(block.bbox[1] / 6)}:${Math.round(fontSize)}`;
+
+      candidates.push({
+        pageIdx: pIdx,
+        blockIdx: bIdx,
+        band,
+        y1Ratio,
+        groupKey,
+        slotKey,
+        fontSize,
+      });
+
+      let set = groupPages.get(groupKey);
+      if (!set) {
+        set = new Set<number>();
+        groupPages.set(groupKey, set);
+      }
+      set.add(pIdx);
+      if (band === 'header' && y1Ratio <= HEADER_BAND_RATIO) {
+        groupStrictHeader.set(groupKey, true);
+      }
+    }
+  }
+
+  const repeatedGroupKeys = new Set<string>();
+  for (const [groupKey, pageSet] of groupPages.entries()) {
+    const sortedPages = Array.from(pageSet).sort((a, b) => a - b);
+    const uniqueCount = sortedPages.length;
+    if (uniqueCount < 2) continue;
+
+    if (groupKey.startsWith('footer:')) {
+      repeatedGroupKeys.add(groupKey);
+      continue;
+    }
+
+    // ヘッダー帯は隣接・交互ページでの反復、または高頻度出現のみ除去し、各章冒頭の本文見出しを守る
+    let adjacentPairs = 0;
+    for (let i = 1; i < sortedPages.length; i += 1) {
+      if (sortedPages[i] - sortedPages[i - 1] <= 2) {
+        adjacentPairs += 1;
+      }
+    }
+    const isStrict = Boolean(groupStrictHeader.get(groupKey));
+    if (
+      (adjacentPairs >= 1 && (isStrict || uniqueCount >= 3)) ||
+      (uniqueCount >= 3 && uniqueCount / pages.length >= 0.35)
+    ) {
+      repeatedGroupKeys.add(groupKey);
+    }
+  }
+
+  // 反復確定した柱から「章柱・節柱スロット」を学習し、1 ページだけの節の柱も統一除去する
+  const slotConfirmedPages = new Map<string, Set<number>>();
+  for (const c of candidates) {
+    if (!repeatedGroupKeys.has(c.groupKey)) continue;
+    if (c.band !== 'header' || c.y1Ratio > HEADER_BAND_RATIO || c.fontSize > 12.5) continue;
+    let set = slotConfirmedPages.get(c.slotKey);
+    if (!set) {
+      set = new Set<number>();
+      slotConfirmedPages.set(c.slotKey, set);
+    }
+    set.add(c.pageIdx);
+  }
+  const confirmedHeaderSlots = new Set<string>();
+  for (const [slotKey, pageSet] of slotConfirmedPages.entries()) {
+    if (pageSet.size >= 3 && pageSet.size / pages.length >= 0.2) {
+      confirmedHeaderSlots.add(slotKey);
+    }
+  }
+
+  const removeByPage = new Map<number, Set<number>>();
+  for (const c of candidates) {
+    const shouldRemove =
+      repeatedGroupKeys.has(c.groupKey) ||
+      (c.band === 'header' &&
+        c.y1Ratio <= HEADER_BAND_RATIO &&
+        c.fontSize <= 12.5 &&
+        confirmedHeaderSlots.has(c.slotKey));
+    if (!shouldRemove) continue;
+    let set = removeByPage.get(c.pageIdx);
+    if (!set) {
+      set = new Set<number>();
+      removeByPage.set(c.pageIdx, set);
+    }
+    set.add(c.blockIdx);
+  }
+
+  for (const [pIdx, removeIndices] of removeByPage.entries()) {
+    const pageIr = pages[pIdx];
+    pageIr.blocks = pageIr.blocks.filter((_, idx) => !removeIndices.has(idx));
+  }
+}
+
+/**
+ * 複数ページにまたがる目次（toc_item）の階層統一とページ跨ぎ折り返しの結合を行う。
+ */
+export function harmonizeTocPages(pages: PageIr[]): void {
+  // 1. ページをまたいだ目次項目の折り返し（前ページ末尾がページ番号なし＋次ページ先頭が継続行）を結合
+  for (let i = 0; i + 1 < pages.length; i += 1) {
+    const currBlocks = pages[i].blocks;
+    const nextBlocks = pages[i + 1].blocks;
+    if (currBlocks.length === 0 || nextBlocks.length === 0) continue;
+
+    const lastBlock = currBlocks[currBlocks.length - 1];
+    const firstNext = nextBlocks[0];
+    if (
+      lastBlock.evaluation.extraction_mode === 'text' &&
+      lastBlock.evaluation.semantic_type === 'toc_item' &&
+      firstNext.evaluation.extraction_mode === 'text' &&
+      firstNext.evaluation.semantic_type === 'toc_item'
+    ) {
+      const prevContent = (lastBlock.content || '').trim();
+      const nextContent = (firstNext.content || '').trim();
+      const prevHasPageNum = /\s+\.\.\.\s+\S+$/.test(prevContent);
+      if (!prevHasPageNum && nextContent && !TOC_ENTRY_START_RE.test(nextContent)) {
+        lastBlock.content = joinTwoLineTexts(prevContent, nextContent);
+        nextBlocks.shift();
+      }
+    }
+  }
+
+  // 2. 全目次ページ横断で CHAPTER トップレベルの有無を揃え、ページ間でインデントがずれないようにする
+  let docHasChapterTop = false;
+  for (const pageIr of pages) {
+    for (const block of pageIr.blocks) {
+      if (
+        block.evaluation.extraction_mode === 'text' &&
+        block.evaluation.semantic_type === 'toc_item' &&
+        getTocNumberDepth(block.content || '') === 'chapter'
+      ) {
+        docHasChapterTop = true;
+        break;
+      }
+    }
+    if (docHasChapterTop) break;
+  }
+
+  for (const pageIr of pages) {
+    for (const block of pageIr.blocks) {
+      if (
+        block.evaluation.extraction_mode !== 'text' ||
+        block.evaluation.semantic_type !== 'toc_item'
+      ) {
+        continue;
+      }
+      const content = (block.content || '').trim();
+      const depth = getTocNumberDepth(content);
+      if (depth === 'chapter') {
+        block.evaluation.indent_level = 0;
+        block.evaluation.toc_emphasis = true;
+      } else if (typeof depth === 'number') {
+        if (docHasChapterTop) {
+          block.evaluation.indent_level = Math.min(5, depth);
+          delete block.evaluation.toc_emphasis;
+        } else {
+          block.evaluation.indent_level = Math.min(5, Math.max(0, depth - 1));
+          if (depth === 1) {
+            block.evaluation.toc_emphasis = true;
+          } else {
+            delete block.evaluation.toc_emphasis;
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+ * 全ページ分の PageIr 配列に対するドキュメント横断の後処理（反復ヘッダー／フッター除去・目次階層統一）。
+ */
+export function postProcessDocumentPages(pages: PageIr[]): void {
+  removeRepeatedHeadersFooters(pages);
+  harmonizeTocPages(pages);
 }
