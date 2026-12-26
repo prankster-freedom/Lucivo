@@ -768,7 +768,149 @@ function loadPdf2MdNodeModule() {
     );
   }
 
-  console.log('pdf2md-core tests passed (TC-PDF2MD-010〜015)');
+  // TC-PDF2MD-017: 目次階層化・折り返し結合・番号付きリスト開始番号維持・見出し階層補正・反復ヘッダー/フッター除去
+  {
+    // 1. 目次ページ（CHAPTER + 1. + 1.1. + 1.1.1. + 2行折り返し + ページ跨ぎ + 中間ページ階層統一）
+    const tocPage1 = pdf2md.evaluatePage(
+      {
+        page: 5,
+        pageSize: { width: 595, height: 842 },
+        textLines: [
+          { text: 'MB9D560 Series', bbox: [400, 44, 524, 61], fontSize: 16, fontName: 'F1', hasToUnicode: true },
+          { text: '目次', bbox: [71, 85, 107, 104], fontSize: 18, fontName: 'F1', hasToUnicode: true },
+          { text: 'CHAPTER 4: リセット........................................... 63', bbox: [71, 121, 524, 133], fontSize: 11, fontName: 'F1', hasToUnicode: true },
+          { text: '1. 概要 ...................................................... 64', bbox: [93, 140, 524, 151], fontSize: 10.6, fontName: 'F1', hasToUnicode: true },
+          { text: '3. 動作説明 .................................................. 69', bbox: [93, 158, 524, 169], fontSize: 10.6, fontName: 'F1', hasToUnicode: true },
+          { text: '3.1. リセット要因 ............................................ 70', bbox: [116, 174, 524, 184], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: '3.1.1. パワーオンリセット .................................... 71', bbox: [130, 188, 524, 198], fontSize: 9.5, fontName: 'F1', hasToUnicode: true },
+          { text: '4.7. ウォッチドッグリセット監視起動 CPU 選択レジスタ (SYSC_WRBOOTCPUSEL)', bbox: [116, 204, 520, 214], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: '............................................................. 120', bbox: [146, 216, 524, 226], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: '6.49. 現在値バッファレジスタ(MVAIDUTHB)/現在値', bbox: [116, 760, 520, 770], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: 'MN708-00001-1v0-J FUJITSU SEMICONDUCTOR LIMITED iii', bbox: [71, 788, 524, 799], fontSize: 10, fontName: 'F1', hasToUnicode: true }
+        ],
+        visualRegions: []
+      },
+      { sourceName: 'manual.pdf', defaultImageFormat: 'webp', enableSvgExtraction: true }
+    );
+    const tocPage2 = pdf2md.evaluatePage(
+      {
+        page: 6,
+        pageSize: { width: 595, height: 842 },
+        textLines: [
+          { text: 'MB9D560 Series', bbox: [400, 44, 524, 61], fontSize: 16, fontName: 'F1', hasToUnicode: true },
+          { text: 'しきい値レジスタ(MVAIDUTH) ................................. 2916', bbox: [130, 74, 524, 84], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: '3.1.8. ソフトウェアウォッチドッグ ............................ 78', bbox: [130, 90, 524, 100], fontSize: 9.5, fontName: 'F1', hasToUnicode: true },
+          { text: '_______', bbox: [112, 102, 140, 107], fontSize: 5, fontName: 'F1', hasToUnicode: true },
+          { text: '4. レジスタ一覧 ............................................. 103', bbox: [93, 112, 524, 123], fontSize: 10.6, fontName: 'F1', hasToUnicode: true },
+          { text: 'MN708-00001-1v0-J FUJITSU SEMICONDUCTOR LIMITED iv', bbox: [71, 788, 524, 799], fontSize: 10, fontName: 'F1', hasToUnicode: true }
+        ],
+        visualRegions: []
+      },
+      { sourceName: 'manual.pdf', defaultImageFormat: 'webp', enableSvgExtraction: true }
+    );
+    const bodyPage1 = pdf2md.evaluatePage(
+      {
+        page: 43,
+        pageSize: { width: 595, height: 842 },
+        textLines: [
+          { text: 'CHAPTER 1: 概要', bbox: [71, 39, 156, 49], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: 'MB9D560 Series', bbox: [400, 44, 524, 61], fontSize: 16, fontName: 'F1', hasToUnicode: true },
+          { text: 'CHAPTER 1: 概要', bbox: [71, 82, 233, 101], fontSize: 18, fontName: 'F1', hasToUnicode: true },
+          { text: '１． 最初のリスト項目の 1 行目であり、', bbox: [71, 140, 480, 151], fontSize: 10.5, fontName: 'F1', hasToUnicode: true },
+          { text: '２行目に折り返された継続テキストです。', bbox: [86, 154, 420, 165], fontSize: 10.5, fontName: 'F1', hasToUnicode: true },
+          { text: '途中に挟まる説明段落です。', bbox: [71, 190, 320, 201], fontSize: 10.5, fontName: 'F1', hasToUnicode: true },
+          { text: '4. 途切れた後の番号維持リスト', bbox: [71, 220, 360, 231], fontSize: 10.5, fontName: 'F1', hasToUnicode: true },
+          { text: 'MN708-00001-1v0-J FUJITSU SEMICONDUCTOR LIMITED 1', bbox: [71, 788, 524, 799], fontSize: 10, fontName: 'F1', hasToUnicode: true }
+        ],
+        visualRegions: []
+      },
+      { sourceName: 'manual.pdf', defaultImageFormat: 'webp', enableSvgExtraction: true }
+    );
+    const bodyPage2 = pdf2md.evaluatePage(
+      {
+        page: 44,
+        pageSize: { width: 595, height: 842 },
+        textLines: [
+          { text: 'CHAPTER 1: 概要', bbox: [71, 39, 156, 49], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: '1. 概要', bbox: [71, 53, 105, 63], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: 'MB9D560 Series', bbox: [400, 44, 524, 61], fontSize: 16, fontName: 'F1', hasToUnicode: true },
+          { text: '1. 概要', bbox: [71, 78, 131, 95], fontSize: 16, fontName: 'F1', hasToUnicode: true },
+          { text: '1.1. 機能概要', bbox: [71, 120, 178, 137], fontSize: 16, fontName: 'F1', hasToUnicode: true },
+          { text: '1.1.1. 詳細仕様', bbox: [71, 160, 198, 177], fontSize: 16, fontName: 'F1', hasToUnicode: true },
+          { text: '32 ビットマ', bbox: [71, 200, 150, 211], fontSize: 11, fontName: 'F1', hasToUnicode: true },
+          { text: 'イクロコントローラです。', bbox: [71, 214, 240, 225], fontSize: 11, fontName: 'F1', hasToUnicode: true },
+          { text: 'MN708-00001-1v0-J FUJITSU SEMICONDUCTOR LIMITED 2', bbox: [71, 788, 524, 799], fontSize: 10, fontName: 'F1', hasToUnicode: true }
+        ],
+        visualRegions: []
+      },
+      { sourceName: 'manual.pdf', defaultImageFormat: 'webp', enableSvgExtraction: true }
+    );
+    const bodyPage3 = pdf2md.evaluatePage(
+      {
+        page: 45,
+        pageSize: { width: 595, height: 842 },
+        textLines: [
+          { text: 'CHAPTER 1: 概要', bbox: [71, 39, 156, 49], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: '1. 概要', bbox: [71, 53, 105, 63], fontSize: 10, fontName: 'F1', hasToUnicode: true },
+          { text: 'MB9D560 Series', bbox: [400, 44, 524, 61], fontSize: 16, fontName: 'F1', hasToUnicode: true },
+          { text: '次ページの本文です。', bbox: [71, 110, 240, 121], fontSize: 11, fontName: 'F1', hasToUnicode: true },
+          { text: 'MN708-00001-1v0-J FUJITSU SEMICONDUCTOR LIMITED 3', bbox: [71, 788, 524, 799], fontSize: 10, fontName: 'F1', hasToUnicode: true }
+        ],
+        visualRegions: []
+      },
+      { sourceName: 'manual.pdf', defaultImageFormat: 'webp', enableSvgExtraction: true }
+    );
+
+    const docPages = [tocPage1, tocPage2, bodyPage1, bodyPage2, bodyPage3];
+    pdf2md.postProcessDocumentPages(docPages);
+    const { markdown } = pdf2md.buildMarkdownAndMetadata(docPages, {
+      sourceName: 'manual.pdf',
+      markdownFileName: 'manual.md',
+      defaultImageFormat: 'webp'
+    });
+
+    // 反復ヘッダー・フッターが除去されていること（本文見出し ## 1. 概要 は残る）
+    assert.ok(!markdown.includes('MB9D560 Series'), '毎ページのランニングヘッダーが自動除去される');
+    assert.ok(!markdown.includes('FUJITSU SEMICONDUCTOR LIMITED'), '毎ページのランニングフッターが自動除去される');
+    assert.strictEqual(
+      (markdown.match(/CHAPTER 1: 概要/g) || []).length,
+      1,
+      '章柱の CHAPTER 1: 概要 は除去され、本文の # CHAPTER 1: 概要 だけが残る'
+    );
+
+    // 目次が案 A の階層リスト・CommonMark エスケープ・折り返し結合・装飾除去で出力されること
+    assert.ok(markdown.includes('- **CHAPTER 4: リセット** ... 63'), '目次の CHAPTER が強調トップ階層になる');
+    assert.ok(markdown.includes('  - 1\\. 概要 ... 64'), '目次の 1. 項目が CommonMark ネスト <ol> 回避でエスケープされる');
+    assert.ok(markdown.includes('    - 3.1. リセット要因 ... 70\n      - 3.1.1. パワーオンリセット ... 71'), '目次小項目が 1 段落に潰れず階層改行される');
+    assert.ok(
+      markdown.includes('    - 4.7. ウォッチドッグリセット監視起動 CPU 選択レジスタ (SYSC_WRBOOTCPUSEL) ... 120'),
+      '目次 2 行目のリーダー・ページ番号が親項目に結合される'
+    );
+    assert.ok(
+      markdown.includes('    - 6.49. 現在値バッファレジスタ(MVAIDUTHB)/現在値しきい値レジスタ(MVAIDUTH) ... 2916'),
+      'ページ跨ぎの目次折り返しが結合される'
+    );
+    assert.ok(
+      markdown.includes('      - 3.1.8. ソフトウェアウォッチドッグ ... 78\n  - 4\\. レジスタ一覧 ... 103'),
+      'CHAPTER を含まない中間目次ページでも階層インデントが統一され、装飾記号のみ行が除外される'
+    );
+
+    // 番号付きリストの折り返し結合・開始番号維持
+    assert.ok(
+      markdown.includes('1. 最初のリスト項目の 1 行目であり、２行目に折り返された継続テキストです。'),
+      '全角番号付きリストの 2 行折り返しが 1 項目に結合される'
+    );
+    assert.ok(markdown.includes('\n\n4. 途切れた後の番号維持リスト'), '段落を挟んだ後でも元の番号 4. が維持される');
+
+    // 本文見出しの階層補正と CJK 改行結合
+    assert.ok(markdown.includes('# CHAPTER 1: 概要'), '章扉が H1 になる');
+    assert.ok(markdown.includes('## 1. 概要'), '本文の 1. 見出しが除去されず H2 で残る');
+    assert.ok(markdown.includes('### 1.1. 機能概要'), '同フォントサイズでも 1.1. が H3 に補正される');
+    assert.ok(markdown.includes('#### 1.1.1. 詳細仕様'), '同フォントサイズでも 1.1.1. が H4 に補正される');
+    assert.ok(markdown.includes('32 ビットマイクロコントローラです。'), 'CJK 改行連結で不要な半角スペースが入らない');
+  }
+
+  console.log('pdf2md-core tests passed (TC-PDF2MD-010〜014, 017)');
 })().catch(err => {
   console.error(err);
   process.exit(1);

@@ -46,6 +46,27 @@ function renderImageTag(page: number, block: IrBlock): string {
   );
 }
 
+function escapeTocListPrefix(text: string): string {
+  // CommonMark では "- 1. foo" がネストした <ol> になるため "1\. foo" にエスケープする
+  return text.replace(/^(\d{1,3})\.(\s+)/, '$1\\.$2');
+}
+
+function formatTocItemContent(content: string, emphasis: boolean): string {
+  const trimmed = content.trim();
+  if (!emphasis) {
+    return escapeTocListPrefix(trimmed);
+  }
+  const leaderMatch = trimmed.match(/^(.*?)(\s+\.\.\.\s+\S.*)$/);
+  if (leaderMatch) {
+    const title = leaderMatch[1].trim();
+    const tail = leaderMatch[2];
+    if (title) {
+      return `**${title}**${tail}`;
+    }
+  }
+  return `**${trimmed}**`;
+}
+
 /**
  * 解決済み PageIr 配列から FR-FILEIO-006 の整形規則に準拠した Markdown 文字列と metadata.json 用データを構築する。
  */
@@ -65,14 +86,14 @@ export function buildMarkdownAndMetadata(
   const ocrTargets: OcrTargetEntry[] = [];
 
   let activeListBuffer: string[] = [];
-  let activeListOrdered: boolean | null = null;
+  let activeListKind: 'ordered' | 'unordered' | 'toc' | null = null;
   let orderedCounter = 1;
 
   const flushList = (): void => {
     if (activeListBuffer.length > 0) {
       sections.push(activeListBuffer.join('\n'));
       activeListBuffer = [];
-      activeListOrdered = null;
+      activeListKind = null;
       orderedCounter = 1;
     }
   };
@@ -84,17 +105,33 @@ export function buildMarkdownAndMetadata(
         const content = (block.content || '').trim();
         if (!content) continue;
 
-        if (block.evaluation.semantic_type === 'list_item') {
-          const isOrdered = Boolean(block.evaluation.list_ordered);
-          if (activeListOrdered !== null && activeListOrdered !== isOrdered) {
+        if (block.evaluation.semantic_type === 'toc_item') {
+          if (activeListKind !== null && activeListKind !== 'toc') {
             flushList();
           }
-          activeListOrdered = isOrdered;
+          activeListKind = 'toc';
+          const indentLevel = Math.min(5, Math.max(0, block.evaluation.indent_level ?? 0));
+          const indent = '  '.repeat(indentLevel);
+          const formatted = formatTocItemContent(content, Boolean(block.evaluation.toc_emphasis));
+          activeListBuffer.push(`${indent}- ${formatted}`);
+        } else if (block.evaluation.semantic_type === 'list_item') {
+          const isOrdered = Boolean(block.evaluation.list_ordered);
+          const nextKind = isOrdered ? 'ordered' : 'unordered';
+          if (activeListKind !== null && activeListKind !== nextKind) {
+            flushList();
+          }
+          activeListKind = nextKind;
           if (isOrdered) {
+            const explicitStart = block.evaluation.list_start;
+            if (typeof explicitStart === 'number' && Number.isFinite(explicitStart) && explicitStart > 0) {
+              orderedCounter = explicitStart;
+            }
             activeListBuffer.push(`${orderedCounter}. ${content}`);
             orderedCounter += 1;
           } else {
-            activeListBuffer.push(`- ${content}`);
+            const indentLevel = Math.min(5, Math.max(0, block.evaluation.indent_level ?? 0));
+            const indent = '  '.repeat(indentLevel);
+            activeListBuffer.push(`${indent}- ${content}`);
           }
         } else {
           flushList();
@@ -129,8 +166,12 @@ export function buildMarkdownAndMetadata(
         }
       }
     }
-    flushList();
+    // 目次リストは複数ページにまたがって連続するためフラッシュしない
+    if (activeListKind !== 'toc') {
+      flushList();
+    }
   }
+  flushList();
 
   const body = sections.join('\n\n').trim();
   const markdown = body.length > 0 ? `${body}\n` : '';
