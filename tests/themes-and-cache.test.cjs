@@ -134,4 +134,58 @@ const loader = loadTsModule('src/ts/ui/library-loader.ts', {
   assert.deepStrictEqual(log, ['top-noop', 'high'], 'Escape 優先順位スタックが降順で消費されること');
 }
 
+// ---- 5. visual-stage.ts: 見出し番号パースと表紙スペック・目次 ----
+{
+  const visualStage = loadTsModule('src/ts/ui/visual-stage.ts', {
+    globals: {
+      window: { location: { pathname: '/', search: '', hash: '' } },
+      navigator: { language: 'ja' },
+      document: {
+        documentElement: {
+          dataset: {},
+          style: { setProperty() {} },
+          getAttribute: () => null,
+          setAttribute() {}
+        }
+      },
+      localStorage: { getItem: () => null, setItem() {} }
+    }
+  });
+  assert.deepStrictEqual(
+    visualStage.parseVisualHeadingNumber('1. 見出しの詳細構文（ATX と Setext）'),
+    { headingNo: '1', title: '見出しの詳細構文（ATX と Setext）' },
+    '先頭番号ありの見出しは元の数字そのまま抽出すること'
+  );
+  assert.deepStrictEqual(
+    visualStage.parseVisualHeadingNumber('01. 序章'),
+    { headingNo: '01', title: '序章' },
+    'ゼロ埋め表記も書いた通り保持すること'
+  );
+  assert.deepStrictEqual(
+    visualStage.parseVisualHeadingNumber('レベル 2 見出し（##）'),
+    { headingNo: null, title: 'レベル 2 見出し（##）' },
+    '先頭番号がない見出しは headingNo=null にすること'
+  );
+  assert.deepStrictEqual(
+    visualStage.parseVisualHeadingNumber('1.'),
+    { headingNo: null, title: '1.' },
+    'タイトルが空になる場合は番号として分離しないこと'
+  );
+
+  const coverHtml = visualStage.buildCoverHtml(
+    'テスト文書',
+    { title: '', description: '', tags: [], author: '', date: '', closing: '', url: '' },
+    [
+      { target: '01', no: '1', title: '番号あり' },
+      { target: '02', no: null, title: '番号なし' },
+      { target: '03', no: '3', title: '番号あり3' }
+    ],
+    2
+  );
+  assert.ok(coverHtml.includes('data-spec-label="3 SECTIONS"'), '表紙スペックに SECTIONS が表示されること');
+  assert.ok(!coverHtml.includes('STAGE'), '表紙に STAGE 表記が含まれないこと');
+  assert.ok(coverHtml.includes('data-stage-target="01"><span class="vs-cover-agenda-no">1</span>'), '番号あり目次は元の番号を表示すること');
+  assert.ok(coverHtml.includes('data-stage-target="02"><span class="vs-cover-agenda-title">番号なし</span>'), '番号なし目次は番号要素を出力しないこと');
+}
+
 console.log('themes-and-cache.test.cjs: all assertions passed');

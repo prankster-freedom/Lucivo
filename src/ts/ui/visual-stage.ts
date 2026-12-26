@@ -283,7 +283,7 @@ export function buildCoverHtml(title, meta, agenda, figureCount = 0) {
   const specItems = [];
   if (meta.author) specItems.push({ kind: 'author', label: meta.author });
   if (meta.date) specItems.push({ kind: 'date', label: meta.date });
-  if (agenda.length > 0) specItems.push({ kind: 'stages', label: `${agenda.length} ${agenda.length === 1 ? 'STAGE' : 'STAGES'}` });
+  if (agenda.length > 0) specItems.push({ kind: 'stages', label: `${agenda.length} ${agenda.length === 1 ? 'SECTION' : 'SECTIONS'}` });
   if (figureCount > 0) specItems.push({ kind: 'figures', label: `${figureCount} ${figureCount === 1 ? 'FIGURE' : 'FIGURES'}` });
   const specsHtml = specItems.length
     ? `<div class="vs-cover-specs" aria-label="${escapeHtml(t('render.coverSpecsAria'))}">${specItems.map(item =>
@@ -296,9 +296,11 @@ export function buildCoverHtml(title, meta, agenda, figureCount = 0) {
     // 印刷物の目次と同じく、列の上から下へ読む順に並べる（DTP-VTPL-100）
     const cols = agenda.length <= 6 ? 2 : 3;
     const rows = Math.ceil(agenda.length / cols);
-    agendaHtml = `<ol class="vs-cover-agenda" style="--vs-rows: ${rows};" aria-label="${escapeHtml(t('render.coverAgendaAria'))}">${agenda.map(a =>
-      `<li><button type="button" class="vs-cover-agenda-item" data-stage-target="${a.no}"><span class="vs-cover-agenda-no">${a.no}</span><span class="vs-cover-agenda-title">${escapeHtml(a.title)}</span></button></li>`
-    ).join('')}</ol>`;
+    agendaHtml = `<ol class="vs-cover-agenda" style="--vs-rows: ${rows};" aria-label="${escapeHtml(t('render.coverAgendaAria'))}">${agenda.map(a => {
+      const target = a.target ?? a.no ?? '';
+      const noHtml = a.no ? `<span class="vs-cover-agenda-no">${escapeHtml(a.no)}</span>` : '';
+      return `<li><button type="button" class="vs-cover-agenda-item" data-stage-target="${escapeHtml(target)}">${noHtml}<span class="vs-cover-agenda-title">${escapeHtml(a.title)}</span></button></li>`;
+    }).join('')}</ol>`;
   }
   return `
       <div class="exhibition-hero vs-cover">
@@ -397,6 +399,15 @@ export function decorateCodeBlocks(container) {
   });
 }
 
+// Visualモードの H2 見出し先頭番号（例: "1. 題名", "01. 題名"）を抽出する。
+// 番号がある見出しだけバッジ・透かし番号を出し、元の表記のまま（ゼロ埋めや "STAGE" 付与なし）表示する
+export function parseVisualHeadingNumber(text: string): { headingNo: string | null; title: string } {
+  const trimmed = (text || '').trim();
+  const match = /^(\d+)\.\s*(.+)$/.exec(trimmed);
+  if (!match) return { headingNo: null, title: trimmed };
+  return { headingNo: match[1], title: match[2].trim() };
+}
+
 // 単一のスラブ（章）ノード列を <section class="exhibition-slab ..."> の HTML に組み上げる共通関数（#251 で全体・差分共通化）
 function buildVisualSlabSection(nodes, stageNo) {
   const wrapper = document.createElement('div');
@@ -409,11 +420,13 @@ function buildVisualSlabSection(nodes, stageNo) {
   let agendaItem = null;
   let stageAttr = '';
   if (h2 && stageNo !== null && stageNo !== undefined) {
-    const numStr = String(stageNo).padStart(2, '0');
-    const rawTitle = h2.textContent.replace(/^\d+\.\s*/, '');
-    h2.innerHTML = `<span class="exhibition-num-badge">STAGE ${numStr}</span><span>${escapeHtml(rawTitle)}</span>`;
-    agendaItem = { no: numStr, title: rawTitle };
-    stageAttr = ` data-stage-no="${numStr}"`;
+    const targetStr = String(stageNo).padStart(2, '0');
+    const { headingNo, title } = parseVisualHeadingNumber(h2.textContent || '');
+    h2.innerHTML = headingNo
+      ? `<span class="exhibition-num-badge">${escapeHtml(headingNo)}</span><span>${escapeHtml(title)}</span>`
+      : `<span>${escapeHtml(title)}</span>`;
+    agendaItem = { target: targetStr, no: headingNo, title };
+    stageAttr = ` data-stage-id="${targetStr}"${headingNo ? ` data-stage-no="${escapeHtml(headingNo)}"` : ''}`;
   }
   const slots = wrapper.querySelectorAll('.lucivo-slot');
   const children = Array.from(wrapper.children);
@@ -534,11 +547,15 @@ export function buildVisualSlabElementFromContainer(
   if (footnotesEl) footnotesEl.remove();
 
   const h2 = temp.querySelector('h2');
-  let numStr = '';
+  let stageId = '';
+  let headingNo: string | null = null;
   if (h2 && stageNo !== null && stageNo !== undefined) {
-    numStr = String(stageNo).padStart(2, '0');
-    const rawTitle = (h2.textContent || '').replace(/^\d+\.\s*/, '');
-    h2.innerHTML = `<span class="exhibition-num-badge">STAGE ${numStr}</span><span>${escapeHtml(rawTitle)}</span>`;
+    stageId = String(stageNo).padStart(2, '0');
+    const parsed = parseVisualHeadingNumber(h2.textContent || '');
+    headingNo = parsed.headingNo;
+    h2.innerHTML = headingNo
+      ? `<span class="exhibition-num-badge">${escapeHtml(headingNo)}</span><span>${escapeHtml(parsed.title)}</span>`
+      : `<span>${escapeHtml(parsed.title)}</span>`;
   }
 
   const slots = temp.querySelectorAll('.lucivo-slot');
@@ -552,7 +569,8 @@ export function buildVisualSlabElementFromContainer(
 
   if (slots.length === 1 && proseEls.length >= 1 && !hasComplexBlock) {
     section.className = 'exhibition-slab exhibition-slab-split vs-tpl-split';
-    if (numStr) section.setAttribute('data-stage-no', numStr);
+    if (stageId) section.setAttribute('data-stage-id', stageId);
+    if (headingNo) section.setAttribute('data-stage-no', headingNo);
     const fm = temp.querySelector(':scope > .front-matter');
     const slotEl = children.find(el => el.classList.contains('lucivo-slot') || el.querySelector('.lucivo-slot'));
     if (fm) section.appendChild(fm);
@@ -590,7 +608,8 @@ export function buildVisualSlabElementFromContainer(
       wrapTwoColumnProse(temp, h2);
     }
     section.className = `exhibition-slab vs-tpl-${template}${isLongProse ? ' vs-long-prose' : ''}`;
-    if (numStr) section.setAttribute('data-stage-no', numStr);
+    if (stageId) section.setAttribute('data-stage-id', stageId);
+    if (headingNo) section.setAttribute('data-stage-no', headingNo);
     while (temp.firstChild) section.appendChild(temp.firstChild);
   }
 

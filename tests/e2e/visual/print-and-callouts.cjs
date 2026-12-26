@@ -77,7 +77,7 @@ async function testCalloutsGlossaryPrint(browser) {
   // コールアウトだけの章は、ステートメント型にしない
   await setMode(page, { style: 'cards', appearance: 'light' });
   await setDocument(page, '# 題名\n\n## 注意\n\n> [!WARNING]\n> 電源を切ってから作業します。\n');
-  const onlyAlertTpl = await page.evaluate(() => document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="01"]').className);
+  const onlyAlertTpl = await page.evaluate(() => document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="01"]').className);
   const expectedTypes = ['note', 'tip', 'important', 'warning', 'caution'];
   const alertOk = alertModes.every(m => JSON.stringify(m.types) === JSON.stringify(expectedTypes)
     && JSON.stringify(m.labels) === JSON.stringify(['Note', 'Tip', 'Important', 'Warning', 'Caution'])
@@ -95,7 +95,7 @@ async function testCalloutsGlossaryPrint(browser) {
   ].join('\n');
   await setDocument(page, glossaryMd);
   const inspectGlossary = () => {
-    const slabs = Array.from(document.querySelectorAll('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no]'));
+    const slabs = Array.from(document.querySelectorAll('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id]'));
     const tpl = s => Array.from(s.classList).find(c => c.startsWith('vs-tpl-')).slice(7);
     const dl = slabs[0].querySelector('dl.vs-glossary');
     const dl8 = slabs[2].querySelector('dl.vs-glossary');
@@ -116,7 +116,7 @@ async function testCalloutsGlossaryPrint(browser) {
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await page.waitForTimeout(300);
   const glossaryWide = await page.evaluate(inspectGlossary);
-  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="03"]'), 'vtpl-glossary-two-up.png');
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="03"]'), 'vtpl-glossary-two-up.png');
   await page.click('.view-mode-btn[data-view-mode="split"]');
   // Split 表示（版面 52rem 未満）は 1 段、スマートフォンの幅（版面 36rem 未満）は用語の下に説明を置く 1 列
   await page.setViewportSize({ width: 1200, height: 900 });
@@ -277,8 +277,8 @@ async function testCalloutsGlossaryPrint(browser) {
   await waitRendered(page);
 
   const splitScreenState = await page.evaluate(() => {
-    const s9 = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="09"]');
-    const s10 = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="10"]');
+    const s9 = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="09"]');
+    const s10 = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="10"]');
     return {
       s9ScreenStacked: s9 ? s9.classList.contains('is-stacked') : false,
       s9PrintStacked: s9 ? s9.hasAttribute('data-print-stacked') : null,
@@ -299,19 +299,19 @@ async function testCalloutsGlossaryPrint(browser) {
       el.style.minHeight = prev;
       return mm;
     };
-    const s9Body = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="09"] .exhibition-slab-body');
-    const s10Body = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="10"] .exhibition-slab-body');
+    const s9Body = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="09"] .exhibition-slab-body');
+    const s10Body = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="10"] .exhibition-slab-body');
     return {
-      stage05Mm: measureMm('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="05"]'),
-      stage09Mm: measureMm('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="09"]'),
-      stage10Mm: measureMm('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="10"]'),
+      stage05Mm: measureMm('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="05"]'),
+      stage09Mm: measureMm('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="09"]'),
+      stage10Mm: measureMm('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="10"]'),
       s9Cols: s9Body ? getComputedStyle(s9Body).gridTemplateColumns.split(/\s+/).length : 0,
       s10Cols: s10Body ? getComputedStyle(s10Body).gridTemplateColumns.split(/\s+/).length : 0
     };
   });
-  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="05"]'), 'vtpl-print-stage05.png');
-  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="09"]'), 'vtpl-print-stage09.png');
-  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="10"]'), 'vtpl-print-stage10.png');
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="05"]'), 'vtpl-print-stage05.png');
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="09"]'), 'vtpl-print-stage09.png');
+  await captureShot(page.locator('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="10"]'), 'vtpl-print-stage10.png');
   await page.emulateMedia({ media: null });
 
   const vsPdfSplit = inspectPdf(await page.pdf({ preferCSSPageSize: true }));
@@ -382,7 +382,7 @@ async function extractVisualFingerprint(page) {
     const hero = document.querySelector('#visual-stage-container .exhibition-hero');
     if (hero) targets.push(['hero', hero]);
     for (const no of stageNos) {
-      const el = document.querySelector(`#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="${no}"]`);
+      const el = document.querySelector(`#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="${no}"]`);
       if (el) targets.push([`STAGE_${no}`, el]);
     }
 

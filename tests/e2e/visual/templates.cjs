@@ -40,7 +40,7 @@ function inspectSlabTemplates() {
   return Array.from(root.querySelectorAll('.exhibition-slab')).map(s => {
     const h2 = s.querySelector('h2');
     return {
-      title: h2 ? h2.textContent.replace(/^STAGE \d+/, '') : '(冒頭)',
+      title: h2 ? (h2.querySelector('span:not(.exhibition-num-badge):not(.page-no-pill)')?.textContent ?? h2.textContent) : '(冒頭)',
       tpl: Array.from(s.classList).filter(c => c.startsWith('vs-tpl-')).map(c => c.slice(7)),
       vertical: !!s.querySelector('.vs-steps.is-vertical'),
       empty: s.children.length === 0
@@ -62,7 +62,7 @@ function inspectSlabContent(isVisual) {
   if (isVisual) {
     document.querySelectorAll('#visual-stage-container .exhibition-slab').forEach(s => {
       const h2 = s.querySelector('h2');
-      out.push(summarize(h2 ? h2.textContent.replace(/^STAGE \d+/, '') : '(冒頭)', [s]));
+      out.push(summarize(h2 ? (h2.querySelector('span:not(.exhibition-num-badge):not(.page-no-pill)')?.textContent ?? h2.textContent) : '(冒頭)', [s]));
     });
   } else {
     let title = '(冒頭)', nodes = [];
@@ -87,7 +87,7 @@ function inspectTemplateLayout() {
   const cs = (el, pseudo) => getComputedStyle(el, pseudo || null);
   const slab = title => Array.from(root.querySelectorAll('.exhibition-slab')).find(s => {
     const h2 = s.querySelector('h2');
-    return title === '(冒頭)' ? !h2 : h2 && h2.textContent.replace(/^STAGE \d+/, '') === title;
+    return title === '(冒頭)' ? !h2 : h2 && (h2.querySelector('span:not(.exhibition-num-badge):not(.page-no-pill)')?.textContent ?? h2.textContent) === title;
   });
   // rgb() / rgba() / color(srgb …) を [r, g, b, a]（0〜255, 0〜1）にする
   const parse = c => {
@@ -325,7 +325,7 @@ async function testVisualTemplates(browser) {
     const isOpaque = c => !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c);
     const slab = title => Array.from(root.querySelectorAll('.exhibition-slab')).find(s => {
       const h2 = s.querySelector('h2');
-      return h2 && h2.textContent.replace(/^STAGE \d+/, '') === title;
+      return h2 && (h2.querySelector('span:not(.exhibition-num-badge):not(.page-no-pill)')?.textContent ?? h2.textContent) === title;
     });
     const emblem = root.querySelector('.exhibition-hero-emblem');
     const eb = emblem ? emblem.getBoundingClientRect() : { width: 0, height: 0 };
@@ -461,7 +461,7 @@ async function testVisualTemplates(browser) {
       if (CAPTURE_SHOTS && appearance === 'light') {
         const handle = await page.evaluateHandle(t => Array.from(document.querySelectorAll('#visual-stage-container .exhibition-slab')).find(sl => {
           const h2 = sl.querySelector('h2');
-          return h2 && h2.textContent.replace(/^STAGE \d+/, '') === t;
+          return h2 && (h2.querySelector('span:not(.exhibition-num-badge):not(.page-no-pill)')?.textContent ?? h2.textContent) === t;
         }), '要点のカード');
         const el = handle.asElement();
         if (el) await captureShot(el, `vtpl-${style}-${appearance}-s26.png`);

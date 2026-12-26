@@ -31,10 +31,17 @@ export function buildSlabActionsHtml() {
   `;
 }
 
-export function getSlabFilename(slabEl) {
-  const stageNo = slabEl.dataset.stageNo || '00';
+function extractSlabHeadingTitle(slabEl: Element): string {
   const h2 = slabEl.querySelector('h2');
-  let title = h2 ? h2.textContent.replace(/^STAGE\s*\d+\s*/i, '').trim() : 'slab';
+  if (!h2) return '';
+  const clone = h2.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('.exhibition-num-badge, .page-no-pill').forEach(el => el.remove());
+  return (clone.textContent || '').trim();
+}
+
+export function getSlabFilename(slabEl) {
+  const stageNo = slabEl.dataset.stageNo || slabEl.dataset.stageId || '00';
+  let title = extractSlabHeadingTitle(slabEl) || 'slab';
   title = title.toLowerCase().replace(/[^a-z0-9\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF_-]+/g, '-').slice(0, 30);
   return `slab-${stageNo}-${title || 'card'}.png`;
 }
@@ -131,10 +138,9 @@ export function renderSlabToBlob(slabEl) {
   const wrapComputed = wrapEl ? window.getComputedStyle(wrapEl) : computed;
   const vsC1 = wrapComputed.getPropertyValue('--vs-c1') || '#3B82F6';
 
-  const h2 = slabEl.querySelector('h2');
   const stageBadge = slabEl.querySelector('.exhibition-num-badge');
-  const stageText = stageBadge ? stageBadge.textContent.trim() : (slabEl.dataset.stageNo ? `STAGE ${slabEl.dataset.stageNo}` : '');
-  const titleText = h2 ? h2.textContent.replace(/^STAGE\s*\d+\s*/i, '').replace(/コピー|PNG/g, '').trim() : 'Lucivo Card';
+  const stageText = stageBadge ? stageBadge.textContent.trim() : (slabEl.dataset.stageNo || '');
+  const titleText = extractSlabHeadingTitle(slabEl).replace(/コピー|PNG/g, '').trim() || 'Lucivo Card';
 
   const leadEl = slabEl.querySelector('.vs-lead, p, .vs-quote, li');
   const leadText = leadEl ? leadEl.textContent.trim().slice(0, 120) : '';
@@ -246,7 +252,9 @@ export function setupVisualStageInteractions() {
     // 表紙の目次: 選んだ章の先頭までスクロールする（FR-VISUAL-003, DD-VISUAL-052）
     const agendaItem = event.target.closest('.vs-cover-agenda-item');
     if (agendaItem) {
-      const slab = visContainer.querySelector(`.exhibition-slab[data-stage-no="${agendaItem.dataset.stageTarget}"]`);
+      const target = agendaItem.dataset.stageTarget;
+      const slab = visContainer.querySelector(`.exhibition-slab[data-stage-id="${target}"]`)
+        || visContainer.querySelector(`.exhibition-slab[data-stage-no="${target}"]`);
       if (slab) {
         slab.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
         // content-visibility: auto 有効時はスクロール直後に実高さが確定してずれるため、1 フレーム後に微調整する（#251）

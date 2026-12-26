@@ -49,7 +49,7 @@ async function testEditFollow(browser) {
       editor.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
       await new Promise(r => { setTimeout(r, 250); });
       const top = el => Math.round(el.getBoundingClientRect().top - scroller.getBoundingClientRect().top);
-      const heads = Array.from(document.querySelectorAll('#standard-doc-container h2, #visual-stage-container .exhibition-slab[data-stage-no]'));
+      const heads = Array.from(document.querySelectorAll('#standard-doc-container h2, #visual-stage-container .exhibition-slab[data-stage-id]'));
       const visible = heads.find(h => Math.abs(top(h) - 16) <= 2);
       return { scrollTop: Math.round(scroller.scrollTop), at: visible ? visible.textContent.trim().slice(0, 24) : null };
     }, { needle, offset, scrollFirst });
@@ -84,7 +84,7 @@ async function testEditFollow(browser) {
   await page.evaluate(() => { currentSampleFile = 'notation_sample_extra1.md'; });
   await setDocument(page, extraMd);
   const inCodeBlock = await caretAt('# チルダによるコードブロック', 3);
-  record('TC-WORKSPACE-014', /STAGE 13/.test(toSlab13.at || '') && withinSlab.scrollTop === 0 && /STAGE 14/.test(toSlab14.at || '')
+  record('TC-WORKSPACE-014', /^13/.test(toSlab13.at || '') && withinSlab.scrollTop === 0 && /^14/.test(toSlab14.at || '')
     && /^6\./.test(inCodeBlock.at || '') && page.consoleErrors.length === 0,
   JSON.stringify({ toSlab13, withinSlab, toSlab14, inCodeBlock }));
 

@@ -508,7 +508,7 @@ async function testVisualStageQuality(browser) {
     };
     return {
       flow9: inspectSlab(findSlab(/フローチャート$/)),
-      state12: inspectSlab(findSlab(/^STAGE \d+状態遷移図$/)),
+      state12: inspectSlab(findSlab(/^\d*状態遷移図$/)),
       bigFlow23: inspectSlab(findSlab(/大きなフローチャート/)),
       bigState24: inspectSlab(findSlab(/大きな状態遷移図/)),
       textOnly1: inspectSlab(findSlab(/見出しと段落/)),
@@ -556,7 +556,7 @@ async function testVisualStageQuality(browser) {
       };
     };
     window.__measureSplitProse = title => measure(findSlab(new RegExp(title)));
-    return { rem, state12: measure(findSlab(/^STAGE \d+状態遷移図$/)), flow9: measure(findSlab(/フローチャート$/)), bigFlow23: measure(findSlab(/大きなフローチャート/)) };
+    return { rem, state12: measure(findSlab(/^\d*状態遷移図$/)), flow9: measure(findSlab(/フローチャート$/)), bigFlow23: measure(findSlab(/大きなフローチャート/)) };
   });
   // 画面より長い図（24 章）は、Canvas 表示の幅で 2 段組みになる。content-visibility: auto で画面外の間は 2 段組み再判定を省略するため、対象スラブへスクロールしてから確かめる
   await page.click('[data-view-mode="canvas"]');
