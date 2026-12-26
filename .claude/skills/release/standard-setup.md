@@ -4,7 +4,7 @@
 
 ## 1. 版の表記・注入・更新確認
 
-版番号・表示・識別子（`build id`）・環境変数による版注入・手動更新確認のチャネル分離は [versioning.md](versioning.md) に従う（要点: 正式版は人が決めた `X.Y.Z`、Canary は CI が日時から決める単調増加整数 `X.Y.P`。正式版と Canary はアプリの名称を分け、版表記は CI 環境変数 `<単位名大文字>_VERSION_OVERRIDE` で注入しソースにコミットしない。`run_number` は使わない）。版の算出は [version.cjs](version.cjs)（ひな形。リポジトリの `tools/version.cjs` へ写す）で行い、ワークフローに式を書かない。CI はビルドの後に、成果物が表示する版が埋め込んだ表記と一致することを確かめる。
+版番号・表示・識別子（`build id`）・環境変数による版注入・手動更新確認のチャネル分離は [versioning.md](versioning.md) に従う（要点: 正式版は人が決めた `X.Y.Z`、Canary は CI が日時から決める単調増加整数 `X.Y.P`、VS Code 拡張は単一 ID・`--pre-release` 運用のため PATCH 圧縮 `Z * 10^8 + YYDDDttt` を用いる。版表記は CI 環境変数 `<単位名大文字>_VERSION_OVERRIDE` で注入しソースにコミットしない。`run_number` は使わない）。版の算出は [version.cjs](version.cjs)（ひな形。リポジトリの `tools/version.cjs` へ写す）で行い、ワークフローに式を書かない。CI はビルドの後に、成果物が表示する版が埋め込んだ表記と一致することを確かめる。
 
 ## 2. 配布形式とストア公開
 
@@ -16,7 +16,7 @@
 - `<種別・対象>`（例: `cli`、`windows-x64`）は、複数の配布物や対象 OS を区別するときだけ付ける（[versioning.md](versioning.md) 2 章）。
 - Canary のプレリリースは常に最新の 1 件だけを残し、「Latest」にしない（古い検証用ビルドとの取り違えと、正式版の案内への影響を防ぐため）。
 - Canary のタグを版付きにするのは、Immutable Releases が有効な環境では削除したリリースのタグ名を再利用できず、固定タグ `<単位名>-canary` の作り直しが失敗するため（Immutable Releases の有無によらず同じ方式で動く）。
-- ストア（VS Code Marketplace・Open VSX 等）へは、正式版と Canary を別のアプリ（拡張 ID `<単位名>` と `<単位名>-canary`）として出す。VS Code 拡張の Canary 包装・Trusted Publishing（OIDC）・ストア再公開・初回準備の標準は [vscode-publishing.md](vscode-publishing.md) に従う。
+- VS Code 拡張ストア（VS Code Marketplace・Open VSX）へは、正式版とプレリリース（Canary）を単一の拡張 ID（`<単位名>`）の `--pre-release` として出す。包装・PATCH 圧縮・Trusted Publishing（OIDC）・ストア再公開・初回準備の標準は [vscode-publishing.md](vscode-publishing.md) に従う。
 - **Immutable releases は、版が 1.0.0 に達してから適用する**（初期開発の間は、Release の作り直しや配布ファイルの差し替えができる状態を保つため）。
 - **過去系列（N-2）のパッチリリース**: メンテナンスブランチ（`maintenance/vX.Y`）から発行する過去系列のパッチリリースは、GitHub Release で「Latest」を最新系列から奪わない（`gh release create --latest=false`）。また、`canary-release.yml` や本番 Web デプロイ（`deploy.yml`）を古い系列で上書きしない（[maintenance-policy.md](maintenance-policy.md)）。
 
