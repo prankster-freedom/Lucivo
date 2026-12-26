@@ -142,6 +142,73 @@ async function testVscodeWebview(browser) {
     record('TC-DELIVERY-036',
       stageMessages.length === 2 && stageMessages[0].active === true && stageMessages[1].active === false,
       JSON.stringify({ stageMessages }));
+
+    // TC-DELIVERY-038: エディタ行追従（revealLine）、プレビュークリック逆方向通知（revealEditorLine）、syncConfig=off 抑止（#653）
+    const longMd = [
+      '# 位置連動テスト',
+      '',
+      ...Array.from({ length: 18 }, (_, i) => `導入の段落 ${i + 1}。スクロール検証のための本文テキストです。`),
+      '',
+      '## 第2章 見出し',
+      '',
+      ...Array.from({ length: 18 }, (_, i) => `第2章の段落 ${i + 1}。スクロール検証のための本文テキストです。`),
+      '',
+      '## 第3章 見出し',
+      '',
+      ...Array.from({ length: 18 }, (_, i) => `第3章の段落 ${i + 1}。スクロール検証のための本文テキストです。`)
+    ].join('\n');
+    await page.evaluate(([text, baseUrl]) => {
+      window.postMessage({ type: 'document', text, fileName: 'sync-test.md', baseUrl }, '*');
+    }, [longMd, `${ORIGIN}/docs/sync-test.md`]);
+    await page.waitForFunction(() => window.__vscodeMessages.some(m => m.type === 'rendered' && m.fileName === 'sync-test.md'), null, { timeout: 10000 });
+
+    const syncInfo = await page.evaluate(() => {
+      const headings = Array.from(document.querySelectorAll('#preview-scroll [data-src-line]'));
+      const scroller = document.getElementById('preview-scroll');
+      return {
+        initialTop: scroller ? scroller.scrollTop : -1,
+        lines: headings.map(h => Number(h.dataset.srcLine))
+      };
+    });
+    const lastHeadingLine = syncInfo.lines[syncInfo.lines.length - 1];
+    await page.evaluate(line => {
+      window.postMessage({ type: 'revealLine', line, source: 'selection' }, '*');
+    }, lastHeadingLine);
+    await page.waitForFunction(() => {
+      const scroller = document.getElementById('preview-scroll');
+      return scroller && scroller.scrollTop > 100;
+    }, null, { timeout: 5000 }).catch(() => {});
+    const scrolledTop = await page.evaluate(() => document.getElementById('preview-scroll')?.scrollTop ?? -1);
+
+    // プレビューの第2章見出し（先頭スラブ見出し）をクリックすると revealEditorLine が送信される
+    const firstChapterLine = syncInfo.lines[0];
+    await page.click(`#preview-scroll [data-src-line="${firstChapterLine}"]`);
+    await page.waitForFunction(() => window.__vscodeMessages.some(m => m.type === 'revealEditorLine'), null, { timeout: 5000 }).catch(() => {});
+    const clickMsg = await page.evaluate(() => window.__vscodeMessages.filter(m => m.type === 'revealEditorLine').pop() || null);
+
+    // syncConfig: off にすると revealLine・クリックともに反応しない
+    await page.evaluate(() => {
+      window.postMessage({ type: 'syncConfig', mode: 'off' }, '*');
+    });
+    const beforeOffCount = await page.evaluate(() => window.__vscodeMessages.filter(m => m.type === 'revealEditorLine').length);
+    const beforeOffTop = await page.evaluate(() => document.getElementById('preview-scroll')?.scrollTop ?? -1);
+    await page.evaluate(() => {
+      window.postMessage({ type: 'revealLine', line: 0, source: 'selection', force: true }, '*');
+    });
+    await page.click(`#preview-scroll [data-src-line="${lastHeadingLine}"]`);
+    await page.waitForTimeout(150);
+    const afterOff = await page.evaluate(() => ({
+      count: window.__vscodeMessages.filter(m => m.type === 'revealEditorLine').length,
+      top: document.getElementById('preview-scroll')?.scrollTop ?? -1
+    }));
+
+    record('TC-DELIVERY-038',
+      syncInfo.lines.length >= 2
+        && scrolledTop > 100
+        && Boolean(clickMsg && clickMsg.line === firstChapterLine)
+        && afterOff.count === beforeOffCount
+        && afterOff.top === beforeOffTop,
+      JSON.stringify({ syncInfo, scrolledTop, clickMsg, beforeOffCount, beforeOffTop, afterOff }));
   } finally {
     await ctx.close();
   }

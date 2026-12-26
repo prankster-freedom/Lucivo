@@ -361,7 +361,96 @@ const template = readTemplate();
       reason: 'block-not-found'
     });
 
-    console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031, TC-DELIVERY-035, TC-PDF2MD-015, TC-PDF2MD-016, TC-MERMAID-079)');
+    // TC-DELIVERY-037: VS Code 拡張ホスト側の表示位置連動設定・転送判定・逆方向移動と呼び返し抑止（#653）
+    {
+      const syncProp = extPackage.contributes.configuration.properties['lucivo.syncScroll'];
+      assert.ok(syncProp, 'lucivo.syncScroll 設定項目がある');
+      assert.strictEqual(syncProp.default, 'cursor', '既定はカーソル移動連動のみ');
+      assert.deepStrictEqual(syncProp.enum, ['cursor', 'cursorAndScroll', 'off']);
+      for (const file of ['package.nls.json', 'package.nls.ja.json']) {
+        const nls = stagedNls(file);
+        assert.ok(nls['config.syncScroll'], `${file} に config.syncScroll がある`);
+        assert.ok(nls['config.syncScroll.cursor'], `${file} に config.syncScroll.cursor がある`);
+        assert.ok(nls['config.syncScroll.cursorAndScroll'], `${file} に config.syncScroll.cursorAndScroll がある`);
+        assert.ok(nls['config.syncScroll.off'], `${file} に config.syncScroll.off がある`);
+      }
+
+      const {
+        normalizeSyncScrollMode,
+        createEditorSyncController
+      } = require('../vscode-extension/src/editor-sync-host.cjs');
+
+      assert.strictEqual(normalizeSyncScrollMode('cursor'), 'cursor');
+      assert.strictEqual(normalizeSyncScrollMode('cursorAndScroll'), 'cursorAndScroll');
+      assert.strictEqual(normalizeSyncScrollMode('off'), 'off');
+      assert.strictEqual(normalizeSyncScrollMode('invalid'), 'cursor');
+      assert.strictEqual(normalizeSyncScrollMode(undefined), 'cursor');
+
+      let currentMode = 'cursor';
+      let currentTime = 1000;
+      const syncCtrl = createEditorSyncController({
+        getSyncMode: () => currentMode,
+        now: () => currentTime,
+        suppressMs: 400
+      });
+      const uriKey = 'file:///demo.md';
+
+      // 既定（cursor）: カーソル移動は転送、ホイールスクロールは転送しない
+      assert.strictEqual(syncCtrl.shouldForwardSelection(uriKey), true);
+      assert.strictEqual(syncCtrl.shouldForwardVisibleRange(uriKey), false);
+
+      // cursorAndScroll: 両方転送
+      currentMode = 'cursorAndScroll';
+      assert.strictEqual(syncCtrl.shouldForwardSelection(uriKey), true);
+      assert.strictEqual(syncCtrl.shouldForwardVisibleRange(uriKey), true);
+
+      // off: 両方転送しない
+      currentMode = 'off';
+      assert.strictEqual(syncCtrl.shouldForwardSelection(uriKey), false);
+      assert.strictEqual(syncCtrl.shouldForwardVisibleRange(uriKey), false);
+
+      // 逆方向移動（プレビュー → エディタ）と呼び返し抑止
+      const revealed = [];
+      const mockEditor = {
+        document: { uri: { toString: () => uriKey }, lineCount: 20 },
+        selection: null,
+        revealRange(range, revealType) { revealed.push({ range, revealType }); }
+      };
+      const mockSyncVscode = {
+        Position: class Position {
+          constructor(line, character) { this.line = line; this.character = character; }
+        },
+        Selection: class Selection {
+          constructor(anchor, active) { this.anchor = anchor; this.active = active; }
+        },
+        Range: class Range {
+          constructor(start, end) { this.start = start; this.end = end; }
+        },
+        TextEditorRevealType: { AtTop: 3 },
+        window: { visibleTextEditors: [mockEditor] }
+      };
+
+      // off のときは移動しない
+      assert.strictEqual(syncCtrl.handleRevealEditorLine(mockEditor.document, 10, mockSyncVscode), false);
+      assert.strictEqual(revealed.length, 0);
+
+      // cursor モードで逆方向移動（行番号は [0, lineCount-1] にクランプ）
+      currentMode = 'cursor';
+      assert.strictEqual(syncCtrl.handleRevealEditorLine(mockEditor.document, 99, mockSyncVscode), true);
+      assert.strictEqual(mockEditor.selection.active.line, 19);
+      assert.strictEqual(revealed.length, 1);
+      assert.strictEqual(revealed[0].range.start.line, 19);
+      assert.strictEqual(revealed[0].revealType, 3);
+
+      // 抑止期間（400ms 未満）はエディタ→プレビューへの呼び返しを抑止し、経過後に解除される
+      assert.strictEqual(syncCtrl.shouldForwardSelection(uriKey), false);
+      currentTime += 399;
+      assert.strictEqual(syncCtrl.shouldForwardSelection(uriKey), false);
+      currentTime += 1;
+      assert.strictEqual(syncCtrl.shouldForwardSelection(uriKey), true);
+    }
+
+    console.log('vscode-extension tests passed (TC-DELIVERY-025, TC-DELIVERY-026, TC-DELIVERY-031, TC-DELIVERY-035, TC-DELIVERY-037, TC-PDF2MD-015, TC-PDF2MD-016, TC-MERMAID-079)');
   })().catch(err => {
     console.error(err);
     process.exit(1);

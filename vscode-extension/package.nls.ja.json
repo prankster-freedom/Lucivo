@@ -8,5 +8,9 @@
   "command.clearStyleCache": "デザインスタイルのキャッシュをクリア",
   "config.styleCacheMaxSizeMB": "動的にダウンロードする Visual デザインスタイルのキャッシュ上限サイズ（MB、0 で無制限）。",
   "config.pdf2mdImageFormat": "PDF to Markdown 変換時に切り出すフォールバック画像の形式（jxl: JPEG XL、webp: 可逆 WebP）。",
+  "config.syncScroll": "Markdown テキストエディタと Lucivo プレビューの表示位置を連動させます。",
+  "config.syncScroll.cursor": "エディタのカーソル移動でプレビューを追従し、プレビューのクリックでエディタへ移動します（既定）。",
+  "config.syncScroll.cursorAndScroll": "カーソル移動に加え、エディタのホイールスクロールでもプレビューを追従します。",
+  "config.syncScroll.off": "エディタとプレビューの表示位置連動を無効にします。",
   "customEditor.displayName": "Lucivo プレビュー"
 }

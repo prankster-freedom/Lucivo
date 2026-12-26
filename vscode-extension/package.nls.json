@@ -8,5 +8,9 @@
   "command.clearStyleCache": "Clear Design Style Cache",
   "config.styleCacheMaxSizeMB": "Maximum cache size in MB for dynamically downloaded Visual design styles (0 = unlimited).",
   "config.pdf2mdImageFormat": "Image format for fallback regions extracted during PDF to Markdown conversion (jxl: JPEG XL, webp: lossless WebP).",
+  "config.syncScroll": "Synchronize position between the Markdown text editor and Lucivo preview.",
+  "config.syncScroll.cursor": "Sync preview on editor cursor movement and jump to editor on preview click (default).",
+  "config.syncScroll.cursorAndScroll": "Also sync preview when scrolling the editor without moving the cursor.",
+  "config.syncScroll.off": "Disable position synchronization between editor and preview.",
   "customEditor.displayName": "Lucivo Preview"
 }

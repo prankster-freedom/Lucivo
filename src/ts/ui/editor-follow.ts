@@ -120,20 +120,20 @@ function firstSlabOf(slab: Element | null): HTMLElement | null {
   return cur;
 }
 
-function followEditorCaret() {
-  runtime.followFrame = 0;
-  if (state.viewMode !== 'split' || document.documentElement.classList.contains('is-stage-show')) return;
-  const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement;
+// 指定した 0 始まり行番号に対応する見出し（Visual モードではスラブ先頭）へプレビューを追従させる
+export function followPreviewLine(line: number, options?: { force?: boolean; behavior?: ScrollBehavior }): boolean {
+  if (document.documentElement.classList.contains('is-stage-show')) return false;
   const scroller = document.getElementById('preview-scroll');
-  const target = findFollowTarget(getCaretLine(editor));
+  if (!scroller) return false;
+  const target = findFollowTarget(line);
   // Visualモードは章（先頭スラブ）の上端へ送る。継続ページを含め同じ章の中の小見出しの間を動いても送り直さない
   const slab = target && state.isVisualMode ? firstSlabOf(target.closest('.exhibition-slab')) : null;
   const anchor = slab || target;
   const keyEl = slab ? (slab.querySelector('[data-src-line]') || target) : target;
   const key = keyEl ? (keyEl as HTMLElement).dataset.srcLine : 'top';
-  if (key === runtime.followedKey) return;
+  if (!options?.force && key === runtime.followedKey) return false;
   runtime.followedKey = key;
-  const behavior = scrollBehavior();
+  const behavior = options?.behavior ?? scrollBehavior();
   scroller.scrollTo({ top: anchor ? previewScrollTopOf(anchor, scroller) : 0, behavior });
   // content-visibility: auto 有効時はスクロール直後に実高さが確定してずれるため、1 フレーム後に微調整する（#238, #251）
   const hasCv = state.isVisualMode
@@ -149,6 +149,14 @@ function followEditorCaret() {
       }
     });
   }
+  return true;
+}
+
+function followEditorCaret() {
+  runtime.followFrame = 0;
+  if (state.viewMode !== 'split' || document.documentElement.classList.contains('is-stage-show')) return;
+  const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement;
+  followPreviewLine(getCaretLine(editor));
 }
 
 // カーソルの移動・入力のたびに呼ぶ。スクロールは表示更新 1 回にまとめる
@@ -207,13 +215,13 @@ export function measureEditorLineTop(editor: HTMLTextAreaElement, prefix: string
   return top;
 }
 
-// プレビューのクリック位置に対応する見出しへエディタを合わせる（FR-WORKSPACE-003 逆向き追従、DD-WORKSPACE-063）
-export function followPreviewClick(e: MouseEvent) {
-  if (state.viewMode !== 'split' || document.documentElement.classList.contains('is-stage-show')) return;
+// プレビューのクリック位置から対応する見出しの 0 始まり行番号と区間キーを解決する（対象外クリックは null）
+export function resolvePreviewClickTarget(e: MouseEvent): { targetLine: number; key: string } | null {
+  if (document.documentElement.classList.contains('is-stage-show')) return null;
   const sel = window.getSelection();
-  if (sel && !sel.isCollapsed && sel.toString().length > 0) return;
+  if (sel && !sel.isCollapsed && sel.toString().length > 0) return null;
   const targetEl = e.target as HTMLElement | null;
-  if (!targetEl || targetEl.closest('a, button, summary, input, select, textarea, .diagram-controls')) return;
+  if (!targetEl || targetEl.closest('a, button, summary, input, select, textarea, .diagram-controls')) return null;
 
   const followIndex = runtime.followIndex;
   let headingEl: HTMLElement | null = null;
@@ -242,6 +250,16 @@ export function followPreviewClick(e: MouseEvent) {
 
   const targetLine = headingEl ? Number(headingEl.dataset.srcLine) : 0;
   const key = headingEl ? (headingEl.dataset.srcLine || 'top') : 'top';
+  return { targetLine, key };
+}
+
+// プレビューのクリック位置に対応する見出しへエディタを合わせる（FR-WORKSPACE-003 逆向き追従、DD-WORKSPACE-063）
+export function followPreviewClick(e: MouseEvent) {
+  if (state.viewMode !== 'split') return;
+  const resolved = resolvePreviewClickTarget(e);
+  if (!resolved) return;
+
+  const { targetLine, key } = resolved;
   const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement;
   const text = editor.value;
   const offset = lineStartOffset(text, targetLine);

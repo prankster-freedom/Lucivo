@@ -24,11 +24,18 @@ const {
   findMermaidBlockReplacement,
   handleApplyDiagramLayoutMessage: handleApplyDiagramLayoutMessageCore
 } = require('./diagram-layout-host.cjs');
+const {
+  createEditorSyncController,
+  normalizeSyncScrollMode,
+  DEFAULT_SYNC_SCROLL_MODE
+} = require('./editor-sync-host.cjs');
 
 const VIEW_TYPE = 'lucivo.preview';
 const CUSTOM_VIEW_TYPE = 'lucivo.customPreview';
 // 打鍵のたびに描き直さず、書き換えが止まってから送る
 const UPDATE_DELAY_MS = 300;
+const SELECTION_SYNC_DELAY_MS = 30;
+const SCROLL_SYNC_DELAY_MS = 80;
 
 function isMarkdown(document) {
   return Boolean(document) && document.languageId === 'markdown';
@@ -49,6 +56,14 @@ function getStyleCacheMaxSizeMB() {
     : null;
   const val = cfg ? Number(cfg.get('styleCacheMaxSizeMB', DEFAULT_MAX_SIZE_MB)) : DEFAULT_MAX_SIZE_MB;
   return Number.isFinite(val) && val >= 0 ? val : DEFAULT_MAX_SIZE_MB;
+}
+
+function getSyncScrollMode() {
+  const cfg = vscode.workspace && typeof vscode.workspace.getConfiguration === 'function'
+    ? vscode.workspace.getConfiguration('lucivo')
+    : null;
+  const raw = cfg ? cfg.get('syncScroll', DEFAULT_SYNC_SCROLL_MODE) : DEFAULT_SYNC_SCROLL_MODE;
+  return normalizeSyncScrollMode(raw);
 }
 
 // 拡張の同梱ファイル・スタイルキャッシュに加えて、ワークスペースと文書のフォルダの画像を読めるようにする
@@ -237,16 +252,18 @@ async function handleStylePackMessage(webview, stylePackCache, message) {
 }
 
 class LucivoPreview {
-  constructor(context, stageZen, stylePackCache, styleCacheRoot) {
+  constructor(context, stageZen, stylePackCache, styleCacheRoot, editorSync) {
     this.context = context;
     this.stageZen = stageZen;
     this.stylePackCache = stylePackCache;
     this.styleCacheRoot = styleCacheRoot;
+    this.editorSync = editorSync;
     this.appRoot = vscode.Uri.joinPath(context.extensionUri, 'media', 'app');
     this.panel = null;
     this.document = null;
     this.ready = false;
     this.timer = null;
+    this.syncTimer = null;
     this.rootsKey = '';
     // Webview が最後に描いた結果（{ fileName, headingCount }）
     this.lastRendered = null;
@@ -289,9 +306,38 @@ class LucivoPreview {
     this.postDocument();
   }
 
+  postSyncConfig() {
+    if (!this.panel || !this.ready || !this.editorSync) return;
+    try {
+      void this.panel.webview.postMessage({ type: 'syncConfig', mode: this.editorSync.getSyncMode() });
+    } catch (_) {
+      // パネル破棄後の送信は無視する
+    }
+  }
+
   postDocument() {
     if (!this.panel || !this.ready || !this.document) return;
     postDocumentToWebview(this.panel.webview, this.document);
+  }
+
+  scheduleRevealLine(document, line, source) {
+    if (!this.panel || !this.ready || !this.document || !document || !this.editorSync) return;
+    const uriKey = document.uri.toString();
+    if (uriKey !== this.document.uri.toString()) return;
+    const allowed = source === 'scroll'
+      ? this.editorSync.shouldForwardVisibleRange(uriKey)
+      : this.editorSync.shouldForwardSelection(uriKey);
+    if (!allowed) return;
+    const delay = source === 'scroll' ? SCROLL_SYNC_DELAY_MS : SELECTION_SYNC_DELAY_MS;
+    clearTimeout(this.syncTimer);
+    this.syncTimer = setTimeout(() => {
+      if (!this.panel || !this.ready || !this.document || this.document.uri.toString() !== uriKey) return;
+      try {
+        void this.panel.webview.postMessage({ type: 'revealLine', line, source });
+      } catch (_) {
+        // パネル破棄後の送信は無視する
+      }
+    }, delay);
   }
 
   scheduleUpdate(document) {
@@ -304,11 +350,16 @@ class LucivoPreview {
     if (!message || typeof message !== 'object') return;
     if (message.type === 'ready') {
       this.ready = true;
+      this.postSyncConfig();
       this.postDocument();
       return;
     }
     if (message.type === 'rendered') {
       this.lastRendered = { fileName: String(message.fileName || ''), headingCount: Number(message.headingCount) || 0 };
+      return;
+    }
+    if (message.type === 'revealEditorLine' && this.editorSync && this.document) {
+      this.editorSync.handleRevealEditorLine(this.document, message.line, vscode);
       return;
     }
     if (message.type === 'stageShow') {
@@ -333,6 +384,7 @@ class LucivoPreview {
 
   dispose() {
     clearTimeout(this.timer);
+    clearTimeout(this.syncTimer);
     this.panel = null;
     this.document = null;
     this.ready = false;
@@ -342,20 +394,28 @@ class LucivoPreview {
 }
 
 class LucivoCustomEditorProvider {
-  constructor(context, stageZen, stylePackCache, styleCacheRoot) {
+  constructor(context, stageZen, stylePackCache, styleCacheRoot, editorSync) {
     this.context = context;
     this.stageZen = stageZen;
     this.stylePackCache = stylePackCache;
     this.styleCacheRoot = styleCacheRoot;
+    this.editorSync = editorSync;
     this.appRoot = vscode.Uri.joinPath(context.extensionUri, 'media', 'app');
     this.seq = 0;
     this.lastRendered = null;
+    this.activeSyncSenders = new Set();
+  }
+
+  broadcastSyncConfig() {
+    for (const send of this.activeSyncSenders) send();
   }
 
   resolveCustomTextEditor(document, webviewPanel) {
     const panelId = `${CUSTOM_VIEW_TYPE}:${++this.seq}`;
     let ready = false;
     let timer = null;
+    let syncTimer = null;
+    const docUriKey = document.uri.toString();
 
     webviewPanel.webview.options = {
       enableScripts: true,
@@ -363,26 +423,77 @@ class LucivoCustomEditorProvider {
     };
     webviewPanel.webview.html = buildHtml(webviewPanel.webview, this.appRoot);
 
+    const postSyncConfig = () => {
+      if (!ready || !this.editorSync) return;
+      try {
+        void webviewPanel.webview.postMessage({ type: 'syncConfig', mode: this.editorSync.getSyncMode() });
+      } catch (_) {
+        // パネル破棄後の送信は無視する
+      }
+    };
+    this.activeSyncSenders.add(postSyncConfig);
+
     const post = () => {
       if (!ready) return;
       postDocumentToWebview(webviewPanel.webview, document);
     };
 
+    const scheduleRevealLine = (line, source) => {
+      if (!ready || !this.editorSync) return;
+      const allowed = source === 'scroll'
+        ? this.editorSync.shouldForwardVisibleRange(docUriKey)
+        : this.editorSync.shouldForwardSelection(docUriKey);
+      if (!allowed) return;
+      const delay = source === 'scroll' ? SCROLL_SYNC_DELAY_MS : SELECTION_SYNC_DELAY_MS;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        if (!ready) return;
+        try {
+          void webviewPanel.webview.postMessage({ type: 'revealLine', line, source });
+        } catch (_) {
+          // パネル破棄後の送信は無視する
+        }
+      }, delay);
+    };
+
     const changeSub = vscode.workspace.onDidChangeTextDocument(event => {
-      if (event.document.uri.toString() !== document.uri.toString()) return;
+      if (event.document.uri.toString() !== docUriKey) return;
       clearTimeout(timer);
       timer = setTimeout(post, UPDATE_DELAY_MS);
     });
+
+    const selectionSub = typeof vscode.window.onDidChangeTextEditorSelection === 'function'
+      ? vscode.window.onDidChangeTextEditorSelection(event => {
+        if (!event || !event.textEditor || !event.textEditor.document) return;
+        if (event.textEditor.document.uri.toString() !== docUriKey) return;
+        const activeLine = event.selections && event.selections[0] ? event.selections[0].active.line : null;
+        if (Number.isFinite(activeLine)) scheduleRevealLine(activeLine, 'selection');
+      })
+      : null;
+
+    const visibleRangeSub = typeof vscode.window.onDidChangeTextEditorVisibleRanges === 'function'
+      ? vscode.window.onDidChangeTextEditorVisibleRanges(event => {
+        if (!event || !event.textEditor || !event.textEditor.document) return;
+        if (event.textEditor.document.uri.toString() !== docUriKey) return;
+        const startLine = event.visibleRanges && event.visibleRanges[0] ? event.visibleRanges[0].start.line : null;
+        if (Number.isFinite(startLine)) scheduleRevealLine(startLine, 'scroll');
+      })
+      : null;
 
     const msgSub = webviewPanel.webview.onDidReceiveMessage(async message => {
       if (!message || typeof message !== 'object') return;
       if (message.type === 'ready') {
         ready = true;
+        postSyncConfig();
         post();
         return;
       }
       if (message.type === 'rendered') {
         this.lastRendered = { fileName: String(message.fileName || ''), headingCount: Number(message.headingCount) || 0 };
+        return;
+      }
+      if (message.type === 'revealEditorLine' && this.editorSync) {
+        this.editorSync.handleRevealEditorLine(document, message.line, vscode);
         return;
       }
       if (message.type === 'stageShow') {
@@ -407,7 +518,11 @@ class LucivoCustomEditorProvider {
 
     webviewPanel.onDidDispose(() => {
       clearTimeout(timer);
+      clearTimeout(syncTimer);
+      this.activeSyncSenders.delete(postSyncConfig);
       changeSub.dispose();
+      if (selectionSub) selectionSub.dispose();
+      if (visibleRangeSub) visibleRangeSub.dispose();
       msgSub.dispose();
       void this.stageZen.release(panelId);
     });
@@ -430,8 +545,9 @@ function activate(context) {
   });
 
   const stageZen = createStageZenController(command => vscode.commands.executeCommand(command));
-  const preview = new LucivoPreview(context, stageZen, stylePackCache, styleCacheRoot);
-  const customEditorProvider = new LucivoCustomEditorProvider(context, stageZen, stylePackCache, styleCacheRoot);
+  const editorSync = createEditorSyncController({ getSyncMode: getSyncScrollMode });
+  const preview = new LucivoPreview(context, stageZen, stylePackCache, styleCacheRoot, editorSync);
+  const customEditorProvider = new LucivoCustomEditorProvider(context, stageZen, stylePackCache, styleCacheRoot, editorSync);
 
   const targetDocument = async uri => {
     if (uri instanceof vscode.Uri) return vscode.workspace.openTextDocument(uri);
@@ -668,11 +784,33 @@ function activate(context) {
       if (preview.panel && editor && isMarkdown(editor.document)) preview.setDocument(editor.document);
     })
   ];
+  if (typeof vscode.window.onDidChangeTextEditorSelection === 'function') {
+    disposables.push(
+      vscode.window.onDidChangeTextEditorSelection(event => {
+        if (!preview.panel || !event || !event.textEditor || !isMarkdown(event.textEditor.document)) return;
+        const activeLine = event.selections && event.selections[0] ? event.selections[0].active.line : null;
+        if (Number.isFinite(activeLine)) preview.scheduleRevealLine(event.textEditor.document, activeLine, 'selection');
+      })
+    );
+  }
+  if (typeof vscode.window.onDidChangeTextEditorVisibleRanges === 'function') {
+    disposables.push(
+      vscode.window.onDidChangeTextEditorVisibleRanges(event => {
+        if (!preview.panel || !event || !event.textEditor || !isMarkdown(event.textEditor.document)) return;
+        const startLine = event.visibleRanges && event.visibleRanges[0] ? event.visibleRanges[0].start.line : null;
+        if (Number.isFinite(startLine)) preview.scheduleRevealLine(event.textEditor.document, startLine, 'scroll');
+      })
+    );
+  }
   if (typeof vscode.workspace.onDidChangeConfiguration === 'function') {
     disposables.push(
       vscode.workspace.onDidChangeConfiguration(event => {
         if (event.affectsConfiguration('lucivo.styleCacheMaxSizeMB')) {
           stylePackCache.enforceLimit(getStyleCacheMaxSizeMB(), []);
+        }
+        if (event.affectsConfiguration('lucivo.syncScroll')) {
+          preview.postSyncConfig();
+          customEditorProvider.broadcastSyncConfig();
         }
       })
     );
@@ -680,7 +818,7 @@ function activate(context) {
   context.subscriptions.push(...disposables);
 
   // 拡張のテスト（tests/vscode-extension/）から、プレビューの状態を確かめるための入口
-  return { preview, customEditorProvider, stageZen, stylePackCache };
+  return { preview, customEditorProvider, stageZen, stylePackCache, editorSync };
 }
 
 function handleApplyDiagramLayoutMessage(webview, document, message) {

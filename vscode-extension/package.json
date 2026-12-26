@@ -117,6 +117,17 @@
           "enum": ["jxl", "webp"],
           "default": "jxl",
           "description": "%config.pdf2mdImageFormat%"
+        },
+        "lucivo.syncScroll": {
+          "type": "string",
+          "enum": ["cursor", "cursorAndScroll", "off"],
+          "default": "cursor",
+          "description": "%config.syncScroll%",
+          "enumDescriptions": [
+            "%config.syncScroll.cursor%",
+            "%config.syncScroll.cursorAndScroll%",
+            "%config.syncScroll.off%"
+          ]
         }
       }
     },
