@@ -107,7 +107,7 @@ async function testCoverAndTables(browser) {
       deck: (hero.querySelector('.vs-cover-deck') || {}).textContent,
       imgs: hero.querySelectorAll('img').length,
       xss: !!window.__cxss,
-      agenda: items.map(b => [b.querySelector('.vs-cover-agenda-no').textContent, b.querySelector('.vs-cover-agenda-title').textContent]),
+      agenda: items.map(b => [b.querySelector('.vs-cover-agenda-no')?.textContent || '', b.querySelector('.vs-cover-agenda-title').textContent]),
       // 4 項目は 2 列 × 2 行。列の上から下へ読む（1 の下に 2、1 の右に 3）
       columnMajor: items.length === 4 && Math.abs(rect(items[1]).left - rect(items[0]).left) < 2 && rect(items[1]).top > rect(items[0]).top
         && rect(items[2]).left > rect(items[0]).right && Math.abs(rect(items[2]).top - rect(items[0]).top) < 2,
@@ -117,7 +117,7 @@ async function testCoverAndTables(browser) {
   // 目次の 3 番目を押すと 3 章の先頭までスクロールする
   await page.click('#visual-stage-container .vs-cover-agenda-item[data-stage-target="03"]');
   await page.waitForFunction(() => {
-    const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="03"]');
+    const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="03"]');
     const scroller = document.getElementById('preview-scroll');
     if (!slab || !scroller) return false;
     const offset = Math.round(slab.getBoundingClientRect().top - scroller.getBoundingClientRect().top);
@@ -125,7 +125,7 @@ async function testCoverAndTables(browser) {
     return scroller.scrollTop > 0 && (Math.abs(offset) <= 40 || atBottom);
   }, null, { timeout: 10000 }).catch(() => {});
   const jump = await page.evaluate(() => {
-    const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="03"]');
+    const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="03"]');
     const scroller = document.getElementById('preview-scroll');
     // 短い文書では最下部までしかスクロールできないため、その場合は最下部に着いていればよい
     return {
@@ -159,7 +159,7 @@ async function testCoverAndTables(browser) {
   const c16 = await agendaCount(`---\ntitle: 題\n---\n\n# 本文の題名\n\n${coverChapters(16)}`);
   const coverOk = cover.title === '表紙の題名' && /Alpha.*Beta.*Gamma.*Delta/.test(cover.eyebrow || '') && !/Epsilon/.test(cover.eyebrow)
     && /<img src=x/.test(cover.deck || '') && cover.imgs === 0 && !cover.xss
-    && JSON.stringify(cover.agenda) === JSON.stringify([['01', '章 1'], ['02', '章 2'], ['03', '章 3'], ['04', '章 4']])
+    && JSON.stringify(cover.agenda) === JSON.stringify([['1', '章 1'], ['2', '章 2'], ['3', '章 3'], ['4', '章 4']])
     && cover.columnMajor && cover.titleRatio >= 1.3 && jump.scrolled && (Math.abs(jump.offset) <= 40 || jump.atBottom)
     && inShow.agenda === 'none' && inShow.deck !== 'none'
     && c2.items === 0 && c15.items === 15 && c16.items === 0 && c16.title.trim() === '本文の題名';
@@ -469,7 +469,7 @@ async function testCoverAndTables(browser) {
     };
   });
   const vtpl20Ok = vtpl20Before.textureMask
-    && JSON.stringify(vtpl20Before.pills) === JSON.stringify([['author', 'Lucivo Design Team'], ['date', '2026-11-08'], ['stages', '5 STAGES'], ['figures', '1 FIGURE']])
+    && JSON.stringify(vtpl20Before.pills) === JSON.stringify([['author', 'Lucivo Design Team'], ['date', '2026-11-08'], ['stages', '5 SECTIONS'], ['figures', '1 FIGURE']])
     && vtpl20Before.codeLang === 'JS' && vtpl20Before.caretMask && vtpl20Before.copyLabelBefore === 'Copy'
     && vtpl20LightCode.bgLum > 0.7 && vtpl20LightCode.ratio >= 7
     && vtpl20DarkCode.preBg === 'rgb(15, 23, 42)' && vtpl20DarkCode.preColor === 'rgb(226, 232, 240)'
@@ -1294,7 +1294,7 @@ async function testVisualTones(browser) {
           const l1 = lum(a), l2 = lum(b);
           return +(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
         };
-        const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="01"]');
+        const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="01"]');
         const slabBg = getComputedStyle(slab).backgroundColor;
         const slabRgb = toRgb(slabBg);
         const items = Array.from(slab.querySelectorAll('.vs-steps > li'));

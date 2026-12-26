@@ -40,7 +40,8 @@ import {
   buildVisualSlabElementFromContainer,
   buildVisualHeroAndEndCard,
   buildVisualStageHtml,
-  enhanceSingleSvgHero
+  enhanceSingleSvgHero,
+  parseVisualHeadingNumber
 } from './visual-stage';
 import {
   sanitizeMarkdownHtml,
@@ -432,9 +433,9 @@ function buildVisSlabGroups(
   linksSig: string,
   generation: number,
   modeTag: string
-): { groups: VisSlabGroup[]; h1Title: string; agenda: { no: string; title: string }[] } | null {
+): { groups: VisSlabGroup[]; h1Title: string; agenda: { target: string; no: string | null; title: string }[] } | null {
   const groups: VisSlabGroup[] = [];
-  const agenda: { no: string; title: string }[] = [];
+  const agenda: { target: string; no: string | null; title: string }[] = [];
   let h1Title = '';
   let seenFirstH1 = false;
   let sectionCounter = 0;
@@ -483,9 +484,9 @@ function buildVisSlabGroups(
       flush();
       sectionCounter++;
       curStageNo = sectionCounter;
-      const numStr = String(sectionCounter).padStart(2, '0');
-      const rawTitle = headingTokenText(token, links, linksSig).replace(/^\d+\.\s*/, '');
-      agenda.push({ no: numStr, title: rawTitle });
+      const targetStr = String(sectionCounter).padStart(2, '0');
+      const { headingNo, title } = parseVisualHeadingNumber(headingTokenText(token, links, linksSig));
+      agenda.push({ target: targetStr, no: headingNo, title });
     }
 
     if (token.type === 'space' && htmlDepth === 0 && curTokens.length === 0 && !curFrontMatter) {
@@ -801,7 +802,7 @@ export function renderApp() {
       const envKey = `${state.appearance}|${state.palette}|${state.tone}|${state.infographicStyle}|${state.ambientEffectsEnabled ? 1 : 0}|${state.showFrontMatter ? 1 : 0}|${folderSig}|${runtime.currentRemoteFetchUrl ?? ''}|${runtime.currentFileName}|${getLang()}`;
       const { heroHtml, endCardHtml } = buildVisualHeroAndEndCard(h1Title, yaml, agenda, mermaidBlocks.length);
       const heroKey = heroHtml;
-      const heroStructKey = `${h1Title}\0${yaml || ''}\0${agenda.length}\0${mermaidBlocks.length}`;
+      const heroStructKey = `${h1Title}\0${yaml || ''}\0${agenda.map(a => a.no ?? '').join(',')}\0${mermaidBlocks.length}`;
       const endCardKey = endCardHtml;
       const prevVisCache = runtime.prevVisCache;
       const canPatchVis = Boolean(

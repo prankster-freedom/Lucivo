@@ -318,7 +318,7 @@ async function testFolder(browser) {
     && fastJumpState.selectedText === 'REQ-ALPHA-101'
     && fastJumpState.scrollTop > 0
     && visualJumpState.markCount === 2
-    && visualJumpState.slabStageNo === '02'
+    && visualJumpState.slabStageNo === '2'
     && clearedState.inputVal === ''
     && clearedState.listVisible && clearedState.resultsHidden && clearedState.remainingMarks === 0,
     JSON.stringify({ searchListState, fastJumpState, visualJumpState, clearedState })

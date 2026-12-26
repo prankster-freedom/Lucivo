@@ -538,6 +538,7 @@ function buildContinuation(page: HTMLElement): HTMLElement {
   cont.className = page.className;
   ['is-stage-focused', 'is-scene', 'is-scene-in', 'is-ov-selected', 'is-ov-zooming'].forEach(c => cont.classList.remove(c));
   cont.classList.add('is-continuation');
+  if (page.dataset.stageId) cont.dataset.stageId = page.dataset.stageId;
   if (page.dataset.stageNo) cont.dataset.stageNo = page.dataset.stageNo;
   const h2 = page.querySelector(':scope > h2');
   if (h2) {

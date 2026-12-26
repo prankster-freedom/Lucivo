@@ -157,14 +157,6 @@ export function setupVscodeBridge(): void {
     });
   }));
 
-  // 文書は VS Code のエディタで書くため、Lucivo 側はプレビューだけ（既定: Visualモード・縦スクロール）を出す
-  applyBatchDisplayState({
-    viewMode: 'canvas',
-    isVisualMode: true,
-    visualLayout: 'scroll',
-    skipUrlSync: true
-  });
-
   window.addEventListener('message', event => {
     const data = event.data;
     if (!data || typeof data !== 'object') return;
@@ -239,6 +231,15 @@ export function setupVscodeBridge(): void {
         headingCount: document.querySelectorAll('#preview-scroll h1, #preview-scroll h2, #preview-scroll h3').length
       });
     });
+  });
+
+  // 文書は VS Code のエディタで書くため、Lucivo 側はプレビューだけ（既定: Visualモード・縦スクロール）を出す
+  // message リスナー登録後に呼ぶことで、初回スタイルパック取得の応答を取りこぼさないようにする
+  applyBatchDisplayState({
+    viewMode: 'canvas',
+    isVisualMode: true,
+    visualLayout: 'scroll',
+    skipUrlSync: true
   });
 
   // 文書の中の相対パスの .md へのリンクは、VS Code のエディタで開く（開くとプレビューも追従する）。
