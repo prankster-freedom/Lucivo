@@ -98,7 +98,7 @@ jobs:
         # 導入時に置き換える:
         # 1. BUILD_VERSION を埋め込んでビルドする
         # 2. 成果物が表示する版が BUILD_VERSION と一致することを確かめる
-        # 3. 配布ファイルを "$FILE" の名前で作る（Canary は別アプリ。VS Code 拡張なら拡張 ID を <単位名>-canary にする）
+        # 3. 配布ファイルを "$FILE" の名前で作る（VS Code 拡張は単一拡張 ID の --pre-release として version.cjs --vscode --canary の版で包装する）
         [ -f "$FILE" ] || { echo "::error::配布ファイル $FILE がありません（ビルド手順が未設定です）。"; exit 1; }
     - name: Publish canary prerelease
       if: steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false'
