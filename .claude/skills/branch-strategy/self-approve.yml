@@ -45,8 +45,16 @@ jobs:
         [ "$COMMENTER" = "$OWNER" ] || reject "コメントできるのはリポジトリの所有者だけです。"
         [ "$author" = "$OWNER" ] || reject "所有者自身の PR だけが対象です。他の開発者の PR は Approve で承認します。"
         [ "$state" = "open" ] || reject "PR がオープンではありません。"
-        [ "$base" = "main" ] || reject "main に対する PR ではありません。"
+        case "$base" in
+          main|maintenance/v*) ;;
+          *) reject "main または maintenance/v* に対する PR ではありません（base=$base）。" ;;
+        esac
 
+        lint_res=$(gh api "$api/commits/$head/check-runs?check_name=lint" \
+          --jq '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion')
+        [ "$lint_res" = "success" ] || reject "$head の lint が完了していないか、失敗しています（$lint_res）。"
+
+        # L1/L2 を別ジョブ（例: unit-integration）に分けた場合は同様に success|skipped を検証する
         result=$(gh api "$api/commits/$head/check-runs?check_name=test" \
           --jq '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion')
         case "$result" in
@@ -56,9 +64,9 @@ jobs:
 
         git fetch origin "pull/$PR/head"
         [ "$(git rev-parse FETCH_HEAD)" = "$head" ] || reject "PR の先頭コミットが変わりました。もう一度コメントしてください。"
-        git merge-base --is-ancestor origin/main "$head" || reject "PR が最新の main の上にありません。リベースしてください。"
+        git merge-base --is-ancestor "origin/$base" "$head" || reject "PR が最新の $base の上にありません。リベースしてください。"
 
-        git push origin "$head:refs/heads/main" || reject "main への push が拒否されました。Actions のログを確認してください。"
+        git push origin "$head:refs/heads/$base" || reject "$base への push が拒否されました。Actions のログを確認してください。"
 
         # fast-forward の反映では、マージ後のブランチの自動削除が働かない
         branch=$(gh api "$api/pulls/$PR" --jq '.head.ref')

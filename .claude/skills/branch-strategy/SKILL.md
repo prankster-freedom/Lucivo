@@ -22,37 +22,33 @@ Canary リリースおよび Official リリースの 2 段階運用を前提と
 | [references/history-cleanup.md](references/history-cleanup.md)       | Phase 2 の詳細（履歴整理、非対話実行、ツリー完全一致検証、`main` 昇格前チェック） |
 | [references/official-release.md](references/official-release.md)     | Phase 4 の詳細（リリースブランチ作成、Official 版更新、PR とマージ） |
 | [references/maintenance-branch.md](references/maintenance-branch.md) | 既存サポート系列向けメンテナンスブランチ（`maintenance/vX.Y`）の時限運用 |
+| [references/ci-test-gates.md](references/ci-test-gates.md) | ブランチ別 CI ゲートと 4 トラック品質保証（適時・定期回帰・構成・巡回） |
 | [github.md](github.md)                                               | GitHub の設定と手順          |
 | [canary-auto-merge.yml](canary-auto-merge.yml)・[self-approve.yml](self-approve.yml) | マージ用ワークフローのひな形 |
 
 ## 1. 基本方針（大原則）
 
 1. **完全な直線履歴（Linear History）の維持**
-   - リポジトリ全体で **マージコミット（Merge Commit）の作成を禁止** する。
-   - ブランチの統合はすべて Rebase のうえ **Fast-Forward（`--ff-only`）** で行う（PR マージ時も Fast-Forward または Rebase and merge のみ）。
+   - リポジトリ全体で **マージコミットの作成を禁止** し、統合は Rebase のうえ **Fast-Forward（`--ff-only`）** で行う（PR マージ時も Fast-Forward または Rebase and merge のみ）。
 2. **意味のない往復履歴（試行錯誤・Revert）の排除**
-   - カナリー検証中の「ボツ機能の追加と Revert」や「微修正の連続コミット」は、`main` 昇格前に必ず履歴整理（Rebase / Drop / Squash）を行い、`main` には確定した論理単位のコミットのみを残す。
+   - カナリー検証中の「ボツ機能の追加と Revert」や微修正の連続は、`main` 昇格前に履歴整理（Rebase / Drop / Squash）して論理単位のコミットのみを残す。
 3. **長期ブランチの最小化**
-   - 永続的なブランチは `main` のみとする。
-   - `canary` および `release/vX.Y.Z` は短期（使い捨て）ブランチとして扱い、マージ後に削除する。
-   - 既存サポート系列へのパッチ提供が必要なときだけ、該当タグから時限の `maintenance/vX.Y` を作成し、サポート終了後に削除する（[references/maintenance-branch.md](references/maintenance-branch.md)）。
+   - 永続ブランチは `main` のみ。`canary`・`release/vX.Y.Z` は短期ブランチとしてマージ後に削除し、既存系列パッチ時のみ時限の `maintenance/vX.Y` を作成する（[references/maintenance-branch.md](references/maintenance-branch.md)）。
 4. **公開版と Canary 版の分離・Canary 経由の厳守**
-   - Canary 運用リポジトリでは、**`feature/*` / `fix/*` から `main` へ直接 PR を作成・マージすることを禁止**する。変更はまず `canary` へ統合・Push して検証し、正式リリース時に履歴整理して `main` へ統合後、`release/vX.Y.Z` でリリースする。
-   - Canary 版は `canary` への Push で自動リリース・デプロイし、本番公開は `release/vX.Y.Z` の PR 承認・マージ（またはタグ付与）で発動する。
-5. **検証とテストの原則**
-   - **必要なテストを迂回させない**: 必須チェックを外したり結果が残らない形でスキップしたりしない。判定できないときは実行する。
-   - **不要なテストを回さない**: 無関係な変更では省き、同じ内容の重複実行を避ける。
-   - **PR 作成後の完了確認**: 非同期の CI・自動マージ・デプロイ監視は `AGENTS.md` 1.2 に従う。
+   - Canary 運用リポジトリでは **`feature/*` / `fix/*` から `main` への直接 PR を禁止**する。`canary` へ統合・Push して検証し、正式リリース時に履歴整理して `main` へ統合後、`release/vX.Y.Z` でリリースする。
+5. **検証とテストの原則（4 トラック連携）**
+   - 必要なテストを迂回させず、不要な重複テストを回さない。ブランチ別 CI ゲートと定期検証（Track 1〜4）は [references/ci-test-gates.md](references/ci-test-gates.md) に従う。
+   - 非同期の CI・自動マージ・デプロイ監視は `AGENTS.md` 1.2 に従う。
 
 ## 2. ブランチ構成とデプロイトリガー
 
-| ブランチ名                | 役割                   | 分岐元 / マージ先                                                                    | CI/CD デプロイ先・トリガー |
-| :------------------------ | :--------------------- | :----------------------------------------------------------------------------------- | :------------------------- |
-| **`main`**                | 確定コードおよび Official リリースの基点 | 永続ブランチ（昇格元は `canary` と `release/vX.Y.Z` のみ）         | `release/vX.Y.Z` 統合（またはタグ付与）で **Official Release** |
-| **`canary`**              | 次期バージョンのカナリー検証・統合用 | `main` から分岐 / 履歴整理後に `main` へ `--ff-only`                   | Push で **Canary リリース / Canary URL** へ自動デプロイ |
-| **`release/vX.Y.Z`**      | Official / パッチリリース準備用（版・文書更新） | 統合後の `main`（または `maintenance/vX.Y`）から分岐 / 元のブランチへ PR 統合 | PR 承認＆統合で **Release** 発動 |
-| **`maintenance/vX.Y`**    | 既存サポート系列のパッチ提供用（時限） | 該当系列タグから必要時に分岐 / 修正を `cherry-pick -x`（サポート終了で削除） | `release/vX.Y.Z` 統合で **パッチ Release** 発動 |
-| **`feature/*` / `fix/*`** | 個別機能開発・バグ修正 | 進行中の `canary`（なければ `main`） / 統合先は `canary` のみ（`main` 直接 PR 禁止） | なし（`canary` へ統合）    |
+| ブランチ名 | 役割 | 分岐元 / マージ先 | CI/CD・デプロイ |
+| :--------- | :--- | :---------------- | :-------------- |
+| **`main`** | 確定コード・Official 基点 | 永続（昇格元は `canary`・`release/vX.Y.Z`） | `release/vX.Y.Z` 統合（またはタグ）で Official Release |
+| **`canary`** | カナリー検証・統合用 | `main` から分岐 / 整理後 `main` へ FF | Push で Canary 配布（PR 時は影響部分ゲート） |
+| **`release/vX.Y.Z`** | リリース準備（版・文書更新） | 統合後 `main`（または `maintenance/vX.Y`）から分岐 | L0〜L2 のみ検証、承認統合で Release |
+| **`maintenance/vX.Y`** | 既存系列パッチ用（時限） | 該当タグから分岐 / `cherry-pick -x` | 昇格相当ゲート後、パッチ Release |
+| **`feature/*` / `fix/*`** | 個別開発・バグ修正 | `canary`（なければ `main`） / 統合先は `canary` | なし（`canary` へ PR 統合） |
 
 ## 3. 4 フェーズの標準ワークフロー
 

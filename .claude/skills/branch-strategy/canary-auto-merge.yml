@@ -74,7 +74,8 @@ jobs:
           exit 0
         fi
 
-        # 4. 必須チェックの結果を確かめる（lint は成功、test は成功またはスキップ）
+        # 4. 必須チェックの結果を確かめる（lint は成功、test は成功またはスキップ）。
+        #    L1/L2 を別ジョブ（例: unit-integration）に分けた場合は同様に success|skipped を検証する
         lint_res=$(gh api "$api/commits/$head/check-runs?check_name=lint" \
           --jq '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion')
         if [ "$lint_res" != "success" ]; then
