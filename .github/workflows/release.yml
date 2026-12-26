@@ -16,16 +16,12 @@ on:
   workflow_dispatch:
     inputs:
       republish_tag:
-        description: "ストア公開だけやり直す既存のタグ（例: lucivo-v1.4.0。通常リリース時は空欄）"
+        description: "VS Code Marketplace 公開だけやり直す既存のタグ（例: lucivo-v1.4.0。通常リリース時は空欄。Open VSX 再公開は Publish Open VSX を使用）"
         required: false
         default: ""
-      republish_store:
-        description: "republish_tag 指定時の公開先（both / marketplace / openvsx）"
-        required: false
-        default: "both"
 permissions:
   contents: write
-  # VS Code Marketplace・Open VSX の Trusted Publishing（OIDC）で、Secrets を置かずに短命の公開用トークンを得るため
+  # VS Code Marketplace の Trusted Publishing（OIDC）で、Secrets を置かずに短命の公開用トークンを得るため
   id-token: write
 concurrency:
   group: release
@@ -51,24 +47,18 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         REPUBLISH_TAG: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.republish_tag || '' }}
-        REPUBLISH_STORE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.republish_store || 'both' }}
       run: |
         if [ -n "$REPUBLISH_TAG" ]; then
-          case "$REPUBLISH_STORE" in
-            both|marketplace|openvsx) ;;
-            *) echo "::error::republish_store は both / marketplace / openvsx のいずれかを指定してください: $REPUBLISH_STORE"; exit 1 ;;
-          esac
           VERSION="${REPUBLISH_TAG#lucivo-v}"
           [ "$REPUBLISH_TAG" = "lucivo-v${VERSION}" ] || { echo "::error::republish_tag は lucivo-vX.Y.Z の形式で指定してください: $REPUBLISH_TAG"; exit 1; }
           printf '{"version":"%s"}\n' "$VERSION" | node tools/version.cjs - > /dev/null
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$REPUBLISH_TAG" >> "$GITHUB_OUTPUT"
           echo "exists=true" >> "$GITHUB_OUTPUT"
-          # 再ビルドせず GitHub Release 上の既存の .vsix（同じ build id）を取得して、失敗したストアだけ公開し直す
+          # 再ビルドせず GitHub Release 上の既存の .vsix（同じ build id）を取得して、Marketplace 公開だけやり直す
           gh release download "$REPUBLISH_TAG" -p "Lucivo-vscode-v${VERSION}.vsix" --clobber
           npm ci
-          [ "$REPUBLISH_STORE" != "openvsx" ] && echo "publish_marketplace=true" >> "$GITHUB_OUTPUT" || echo "publish_marketplace=false" >> "$GITHUB_OUTPUT"
-          [ "$REPUBLISH_STORE" != "marketplace" ] && echo "publish_openvsx=true" >> "$GITHUB_OUTPUT" || echo "publish_openvsx=false" >> "$GITHUB_OUTPUT"
+          echo "publish_marketplace=true" >> "$GITHUB_OUTPUT"
           exit 0
         fi
         VERSION="$(node tools/version.cjs)"
@@ -79,12 +69,10 @@ jobs:
         if git rev-parse -q --verify "refs/tags/${TAG}" > /dev/null; then
           echo "exists=true" >> "$GITHUB_OUTPUT"
           echo "publish_marketplace=false" >> "$GITHUB_OUTPUT"
-          echo "publish_openvsx=false" >> "$GITHUB_OUTPUT"
           echo "タグ ${TAG} は作成済みのため、リリースしない。"
         else
           echo "exists=false" >> "$GITHUB_OUTPUT"
           echo "publish_marketplace=true" >> "$GITHUB_OUTPUT"
-          echo "publish_openvsx=true" >> "$GITHUB_OUTPUT"
           echo "タグ ${TAG} がないため、リリースする。"
         fi
     # リリースノートの書き忘れを、ビルドの前に止める（DD-DELIVERY-031）
@@ -141,16 +129,10 @@ jobs:
         name: lucivo-web-prod-${{ steps.check.outputs.tag }}
         path: public/
         retention-days: 90
-    # VS Code Marketplace・Open VSX へ Trusted Publishing（OIDC）で公開する（ARC-DELIVERY-015）。
-    # 版の重複や設定不備を握り潰さず顕在化させるため continue-on-error は使わず、片方が失敗しても他方の公開を試みる。
-    # deploy.yml と canary-release.yml は前段の Release / アーティファクト作成ステップの成功を見て起動するため、ストア障害に巻き込まれない
+    # VS Code Marketplace へ Trusted Publishing（OIDC）で公開する（ARC-DELIVERY-015）。
+    # Open VSX への公開は 1 拡張 1 ワークフロー制約のため、後続の publish-openvsx.yml が本ワークフロー完了を受けて実行する
     - name: Publish VS Code extension to Marketplace
       if: steps.check.outputs.publish_marketplace == 'true'
       env:
         VERSION: ${{ steps.check.outputs.version }}
       run: node node_modules/@vscode/vsce/vsce publish --oidc --packagePath "Lucivo-vscode-v${VERSION}.vsix"
-    - name: Publish VS Code extension to Open VSX
-      if: ${{ !cancelled() && steps.check.outputs.publish_openvsx == 'true' }}
-      env:
-        VERSION: ${{ steps.check.outputs.version }}
-      run: node node_modules/ovsx/bin/ovsx publish "Lucivo-vscode-v${VERSION}.vsix" --trusted-publishing

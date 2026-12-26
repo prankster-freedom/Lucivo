@@ -1,0 +1,111 @@
+name: Publish Open VSX
+# Open VSX の Trusted Publishing（OIDC）は 1 拡張につき 1 ワークフローのみ登録可能なため、
+# 正式版（Release）とプレリリース版（Canary Release）の両方を本ワークフロー 1 本から公開する。
+# 規則: release スキルの vscode-publishing.md 2 章、doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-015・016。
+on:
+  workflow_run:
+    workflows: [ "Release", "Canary Release" ]
+    types: [ completed ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "公開する既存の GitHub Release タグ（例: lucivo-v1.13.0 または lucivo-canary-v1.13.261226764）"
+        type: string
+        required: true
+      pre_release:
+        description: "プレリリース版（--pre-release）として公開する"
+        type: boolean
+        required: false
+        default: false
+permissions:
+  contents: read
+  actions: read
+  # Open VSX Trusted Publishing（OIDC）のため
+  id-token: write
+concurrency:
+  group: publish-openvsx
+  cancel-in-progress: false
+jobs:
+  publish-openvsx:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+    - name: Resolve release target
+      id: target
+      env:
+        GH_TOKEN: ${{ github.token }}
+        EVENT_NAME: ${{ github.event_name }}
+        RUN_WORKFLOW: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name || '' }}
+        RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || '' }}
+        INPUT_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '' }}
+        INPUT_PRERELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.pre_release || false }}
+      run: |
+        if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          echo "pre_release=$INPUT_PRERELEASE" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if [ "$RUN_WORKFLOW" = "Release" ]; then
+          STEP_RES="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" \
+            --jq '[.jobs[].steps[] | select(.name == "Create tag and GitHub Release")][0].conclusion // empty')"
+          if [ "$STEP_RES" != "success" ]; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "Release（run ${RUN_ID}）で新規リリースが作られていないため（conclusion=${STEP_RES:-none}）、Open VSX 公開を省略します。"
+            exit 0
+          fi
+          TAG="$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+          [ -n "$TAG" ] || { echo "::error::最新の正式版リリースタグを取得できませんでした。"; exit 1; }
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "pre_release=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if [ "$RUN_WORKFLOW" = "Canary Release" ]; then
+          PUB_RES="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" \
+            --jq '[.jobs[].steps[] | select(.name == "Publish canary prerelease")][0].conclusion // empty')"
+          if [ "$PUB_RES" != "success" ]; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "Canary Release（run ${RUN_ID}）でプレリリースが作られていないため、Open VSX 公開を省略します。"
+            exit 0
+          fi
+          TAG="$(gh release list --limit 20 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease and (.tagName | startswith("lucivo-canary-v")))][0].tagName // empty')"
+          [ -n "$TAG" ] || { echo "should_run=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          HAS_VSIX="$(gh release view "$TAG" --json assets --jq '[.assets[].name | select(endswith(".vsix"))] | length')"
+          if [ "${HAS_VSIX:-0}" -eq 0 ]; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "Canary プレリリース ${TAG} に .vsix が添付されていないため（publish_vscode=false）、Open VSX 公開を省略します。"
+            exit 0
+          fi
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "pre_release=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        echo "should_run=false" >> "$GITHUB_OUTPUT"
+    - uses: actions/checkout@v7.0.1
+      if: steps.target.outputs.should_run == 'true'
+    - uses: actions/setup-node@v7.2.0
+      if: steps.target.outputs.should_run == 'true'
+      with:
+        node-version: 26
+        check-latest: true
+        cache: npm
+    - name: Download VSIX and publish to Open VSX
+      if: steps.target.outputs.should_run == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ steps.target.outputs.tag }}
+        PRE_RELEASE: ${{ steps.target.outputs.pre_release }}
+      run: |
+        rm -f ./*.vsix
+        gh release download "$TAG" -p "*.vsix" --clobber
+        VSIX="$(ls -1 ./*.vsix | head -n 1)"
+        [ -n "$VSIX" ] && [ -f "$VSIX" ] || { echo "::error::タグ ${TAG} から .vsix を取得できませんでした。"; exit 1; }
+        npm ci
+        if [ "$PRE_RELEASE" = "true" ]; then
+          node node_modules/ovsx/bin/ovsx publish "$VSIX" --pre-release --trusted-publishing
+        else
+          node node_modules/ovsx/bin/ovsx publish "$VSIX" --trusted-publishing
+        fi
