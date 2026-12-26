@@ -1,6 +1,6 @@
 ---
 title: <サービス名> テスト結果 <feature 名>（yyyy-mm-dd）
-description: <feature 名> のテスト結果。git 管理外の作業ファイル。
+description: <feature 名> のテスト結果。作業中は work/test_result/ に記録し、最終版は PR 本文・GitHub Actions Artifact で共有する。
 tags: ["<サービス名>", "テスト結果", "<feature 名>"]
 ---
 
@@ -8,7 +8,10 @@ tags: ["<サービス名>", "テスト結果", "<feature 名>"]
 
 - テスト仕様: `<プロジェクト>/doc/5.test_spec/<サービス>/<feature 名>.md`
 - 実施した版・ブランチ: <版またはコミット>
-- 出力の保存先: `<プロジェクト>/work/test/`
+- 出力の保存先（作業中・git 管理外）: `<プロジェクト>/work/test/`
+- CI / Actions Artifact（CI 実行時）: <ワークフロー実行 URL・Artifact 名>
+
+※作業中は `<プロジェクト>/work/test_result/yyyy-mm-dd-<feature 名>.md` に記録し、最終レビュー時は下表のサマリー・不合格詳細・所見/残リスク・再テスト・Actions Artifact リンクを **PR 本文**へ転記する。
 
 ## サマリー（レベル別）
 

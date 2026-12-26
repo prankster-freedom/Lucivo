@@ -9,7 +9,7 @@ metadata:
 
 # test（工程 4: テスト）
 
-外部品質を最大化するテスト戦略に沿って、テスト仕様の作成・更新、段階的なテスト実施、結果の記録とレビューを行う。テスト仕様書は `doc/` で管理し、テスト結果と出力は作業ディレクトリ（`work/`、git 管理外）に置く。格納先と ID 体系は `doc` スキルの [格納先](../doc/references/storage.md)・[ID 体系](../doc/references/id-scheme.md) に従う。
+外部品質を最大化するテスト戦略に沿って、テスト仕様の作成・更新、段階的なテスト実施、結果の記録とレビューを行う。テスト仕様書は `doc/` で管理し、作業中のテスト結果と出力は作業ディレクトリ（`work/`、git 管理外）に置き、最終的な結果は GitHub 上（PR 本文・Actions Artifact）で参照可能にする。格納先と ID 体系は `doc` スキルの [格納先](../doc/references/storage.md)・[ID 体系](../doc/references/id-scheme.md) に従う。
 
 対象: $ARGUMENTS
 
@@ -29,7 +29,7 @@ metadata:
 | [references/test-strategy.md](references/test-strategy.md) | 外部品質 4 軸、L0〜L4 テストレベル定義・配置原則、レベル別影響分析、段階ゲート実行とレベル見直し | テスト戦略・レベル配分・影響分析・実行範囲を決めるとき |
 | [references/quality-guidelines.md](references/quality-guidelines.md) | 外部品質 4 軸ごとの設計・自動確認・安定化・レビュー容易性の具体基準 | テスト仕様を作成・更新するとき、自動テストを実装・修正するとき |
 | [spec_template.md](spec_template.md) | テスト仕様書のひな形（レベル配分・影響分析・TC 表・廃止履歴） | テスト仕様書を新規作成・見直しするとき |
-| [template.md](template.md) | テスト結果のひな形（レベル別サマリー・省略根拠・切り分け・再テスト） | テスト結果を `work/test_result/` に記録するとき |
+| [template.md](template.md) | テスト結果のひな形（レベル別サマリー・省略根拠・切り分け・再テスト） | テスト結果を記録し PR 本文へまとめるとき |
 
 ## 手順
 
@@ -49,8 +49,8 @@ metadata:
      - **ソフトウェア本体を修正**: 下位レベル（L0〜L2）と不合格テストを先に部分実行し、通過後、構造的に影響なしと言い切れる範囲を除いた回帰テストを実行する
    - **自動確認・安定化の具体基準**: 独立性・非決定要素の制御・境界余裕（10% 以上）・タイムアウト・視認性・等値性・出力内容と後片付け・目視発見不具合の自動化は [references/quality-guidelines.md](references/quality-guidelines.md) 1〜3 章に従う
    - **依存の版の適合確認（結合・リリース前テスト）**: 利用中の依存（パッケージ、同梱ライブラリ、CI アクション等）の現在版・最新版を確認し、`swe2` スキルの [依存関係の版の管理](../swe2/references/dependency-versions.md) の上限超過・非推奨・保守終了がないかを結果に記録する。上限超過時は `swe2` への戻しを提案する
-3. **結果の記録**: `<プロジェクト>/work/test_result/yyyy-mm-dd-<feature名>.md`（git 管理外）に保存する。ひな形は [template.md](template.md)。
+3. **結果の記録と共有**: 作業中は `<プロジェクト>/work/test_result/yyyy-mm-dd-<feature名>.md`（git 管理外）に記録し、修正後の再テストも同じファイルに「再テスト」の節を追加する（ひな形は [template.md](template.md)）。
    - 冒頭にレベル別の合否件数・実行時間・省略範囲と根拠のサマリーを置き、TC ID ごとに結果と失敗時の診断情報（期待値・実測値・切り分け結果）を簡潔に記録する（[references/quality-guidelines.md](references/quality-guidelines.md) 4 章）
-   - 修正後の再テストは、同じファイルに「再テスト」の節を追加する
-4. **【承認】結果のレビュー**: テスト結果をユーザーとレビューし、明示的に承認を得たら完了とする。不合格がある場合は、前工程（swe3 や swe2）に戻るか、変更要求（`AGENTS.md` 2 章）として登録するかを提案する。
-   - 不合格ではない所見（テストレベルの移管候補、ノイズ・フレーク・実行時間の改善余地など）は git 管理外のテスト結果だけに残さず、ユーザーと合意したうえで変更要求（`AGENTS.md` 2 章）として登録するか、単位の `README.md` の「既知の課題」に記載する
+   - **GitHub 上での参照性確保**: `work/test_result/` は作業中の一時記録にとどめ、最終的には **PR 本文**へレベル別サマリー・省略根拠・失敗切り分け・残リスクを記載し、CI 実行時の詳細レポート・ログ・スクリーンショット等の証跡は **GitHub Actions Artifact**（・Job Summary）から参照可能にする（`AGENTS.md` 1.2・[references/quality-guidelines.md](references/quality-guidelines.md) 4 章）
+4. **【承認】結果のレビュー**: PR 本文・Actions Artifact 等から参照できる最終テスト結果をユーザーとレビューし、明示的に承認を得たら完了とする。不合格がある場合は、前工程（swe3 や swe2）に戻るか、変更要求（`AGENTS.md` 2 章）として登録するかを提案する。
+   - 不合格ではない所見（テストレベルの移管候補、ノイズ・フレーク・実行時間の改善余地など）は作業ファイルだけに残さず、ユーザーと合意したうえで変更要求（`AGENTS.md` 2 章）として登録するか、単位の `README.md` の「既知の課題」に記載する

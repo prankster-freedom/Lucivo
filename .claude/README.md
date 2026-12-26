@@ -158,6 +158,7 @@ flowchart LR
 
 #### 未リリース
 
+- doc: `test` スキル（`SKILL.md`・`references/quality-guidelines.md`・`template.md`）および `doc` スキル（`references/storage.md`）で、テスト結果の `work/test_result/` への記録を作業中の一時記録と位置づけ、最終的なレビュー容易性確保のため GitHub 上の PR 本文（レベル別サマリー・省略根拠・失敗切り分け・残リスク）および GitHub Actions Artifact（・Job Summary）から参照可能にする規則を明記する
 - doc: `branch-strategy`（`references/ci-test-gates.md` 新設、`SKILL.md`・`github.md`・`canary-auto-merge.yml`・`self-approve.yml` 更新）と `test`（`references/test-strategy.md` 5 章追加）に、4 トラック品質保証（適時 Fail-Fast ゲート・日次変更規模ゲート付き定期フル回帰／アーキテクチャ健全性計測・巡回内部品質チェック）と `maintenance/v*` 対応・必須チェック素通り防止ガードを反映する
 - doc: `AGENTS.md` 1.1 の記載量原則に、プロンプト画面の応答文（最終報告・途中経過・確認質問を含む）も必要十分な記載のみとする旨を明記する
 - doc: ID ありきの影響分析による読込コスト・過剰テスト選定を防ぐため、`swe2` の ADS「ファイル・モジュール・テスト間の依存関係と責務の概要」に各テストレベルのテストファイル・スイートとの対応・依存関係を含め、`modern-dev-style`・`swe3`・`test`・`cr` で同マップを影響分析・調査の 1 次起点として活用・追従更新し、`doc` で実ファイルとのずれを検査するよう改定する
