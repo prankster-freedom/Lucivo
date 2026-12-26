@@ -12,10 +12,15 @@ const path = require('path');
 const { execSync } = require('child_process');
 const {
   GATE_SUITES,
+  PURE_DOC_PATTERNS,
   DOC_PATTERNS,
+  SMOKE_SUITES,
   FORCE_ALL_EXACT,
   FORCE_ALL_PATTERNS,
   UNIT_TEST_ENTRIES,
+  normalizeLevelToken,
+  getUnitTestStage,
+  hasUnitTestLevel,
   createDirectSuiteMap
 } = require('./test-impact-map.cjs');
 
@@ -29,8 +34,32 @@ function toPosix(p) {
   return p.replace(/\\/g, '/');
 }
 
+function isPureDocFile(filePath) {
+  return PURE_DOC_PATTERNS.some(re => re.test(toPosix(filePath)));
+}
+
 function isDocFile(filePath) {
-  return DOC_PATTERNS.some(re => re.test(filePath));
+  return DOC_PATTERNS.some(re => re.test(toPosix(filePath)));
+}
+
+function expandBraces(pattern) {
+  const m = pattern.match(/\{([^{}]+)\}/);
+  if (!m) return [pattern];
+  const alts = m[1].split(',').map(s => s.trim()).filter(Boolean);
+  return alts.flatMap(alt => expandBraces(pattern.slice(0, m.index) + alt + pattern.slice(m.index + m[0].length)));
+}
+
+function matchesUnitTarget(normFile, targetSpec) {
+  const tokens = String(targetSpec || '').split(',').map(s => s.trim()).filter(Boolean);
+  for (const tok of tokens) {
+    for (const expanded of expandBraces(tok)) {
+      const escaped = expanded
+        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*');
+      if (new RegExp(`^${escaped}$`).test(normFile)) return true;
+    }
+  }
+  return false;
 }
 
 function extractSuiteNamesFromSource(filePath) {
@@ -109,7 +138,7 @@ function getDirectUnitTestsForFile(filePath) {
     }
   }
   for (const u of UNIT_TEST_ENTRIES) {
-    if (u.target.includes(norm)) {
+    if (matchesUnitTarget(norm, u.target)) {
       matched.push(u.file);
     }
   }
@@ -178,25 +207,79 @@ function isForceAllFile(norm) {
   return FORCE_ALL_PATTERNS.some(re => re.test(norm));
 }
 
+function filterUnitEntriesByOptions(entries, options = {}) {
+  const stageFilter = options.stage
+    ? (Array.isArray(options.stage) ? options.stage : String(options.stage).split(','))
+      .map(normalizeLevelToken)
+      .filter(Boolean)
+    : null;
+  const levelFilter = options.level
+    ? (Array.isArray(options.level) ? options.level : String(options.level).split(','))
+      .map(normalizeLevelToken)
+      .filter(Boolean)
+    : null;
+  return entries.filter(entry => {
+    if (stageFilter && stageFilter.length > 0 && !stageFilter.includes(getUnitTestStage(entry.level))) {
+      return false;
+    }
+    if (levelFilter && levelFilter.length > 0 && !levelFilter.some(lv => hasUnitTestLevel(entry.level, lv))) {
+      return false;
+    }
+    return true;
+  });
+}
+
 /**
- * 変更ファイル一覧から影響を受ける単体テスト（L1/L2）を算出する。
+ * ドメイン名一覧から対応する E2E スイート名を解決する。
+ * @param {string[]|string} domains
+ * @returns {string[]}
+ */
+function resolveSuitesByDomain(domains) {
+  const list = (Array.isArray(domains) ? domains : String(domains || '').split(','))
+    .map(d => d.trim().toUpperCase())
+    .filter(Boolean);
+  if (list.length === 0) return [];
+  const selected = new Set();
+  for (const entry of DIRECT_SUITE_MAP) {
+    if (list.includes(entry.domain)) {
+      for (const s of entry.suites()) selected.add(s);
+    }
+  }
+  if (list.includes('PRESENTMODE')) {
+    for (const s of getAllModeSuites()) selected.add(s);
+    for (const s of GATE_SUITES) selected.add(s);
+  }
+  return Array.from(selected);
+}
+
+/**
+ * 変更ファイル一覧から影響を受ける単体テスト（L0/L1/L2）を算出する。
  * @param {string[]} changedFiles
+ * @param {{ stage?: string|string[], level?: string|string[] }} [options]
  * @returns {{ mode: 'all'|'partial'|'none', tests: string[] }}
  */
-function resolveAffectedUnitTests(changedFiles) {
+function resolveAffectedUnitTests(changedFiles, options = {}) {
   const normFiles = changedFiles.map(toPosix).filter(Boolean);
   if (normFiles.length === 0) return { mode: 'none', tests: [] };
+  const entryMap = new Map(UNIT_TEST_ENTRIES.map(e => [e.file, e]));
   const selected = new Set();
   for (const file of normFiles) {
     if (isForceAllFile(file)) {
-      return { mode: 'all', tests: UNIT_TEST_ENTRIES.map(e => e.file) };
+      return {
+        mode: 'all',
+        tests: filterUnitEntriesByOptions(UNIT_TEST_ENTRIES, options).map(e => e.file)
+      };
     }
     for (const u of getDirectUnitTestsForFile(file)) {
       selected.add(u);
     }
   }
   if (selected.size === 0) return { mode: 'none', tests: [] };
-  return { mode: 'partial', tests: Array.from(selected) };
+  const matchedEntries = Array.from(selected)
+    .map(file => entryMap.get(file) || { file, level: 'L1' });
+  const filtered = filterUnitEntriesByOptions(matchedEntries, options).map(e => e.file);
+  if (filtered.length === 0) return { mode: 'none', tests: [] };
+  return { mode: 'partial', tests: filtered };
 }
 
 /**
@@ -299,11 +382,17 @@ if (require.main === module) {
 }
 
 module.exports = {
+  PURE_DOC_PATTERNS,
   DOC_PATTERNS,
+  SMOKE_SUITES,
   DIRECT_SUITE_MAP,
   GATE_SUITES,
   MAX_AFFECTED_MODULES,
+  isPureDocFile,
+  isDocFile,
+  matchesUnitTarget,
   buildReverseDependencyGraph,
+  resolveSuitesByDomain,
   resolveAffectedSuites,
   resolveAffectedUnitTests
 };

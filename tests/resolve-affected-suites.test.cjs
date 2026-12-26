@@ -6,7 +6,16 @@
 'use strict';
 
 const assert = require('assert');
-const { resolveAffectedSuites, buildReverseDependencyGraph, DOC_PATTERNS } = require('../tools/resolve-affected-suites.cjs');
+const { execFileSync } = require('child_process');
+const path = require('path');
+const {
+  isPureDocFile,
+  resolveSuitesByDomain,
+  resolveAffectedSuites,
+  resolveAffectedUnitTests,
+  buildReverseDependencyGraph,
+  DOC_PATTERNS
+} = require('../tools/resolve-affected-suites.cjs');
 const { isDocPath } = require('../tools/check-ci-changes.cjs');
 
 const graph = buildReverseDependencyGraph();
@@ -133,6 +142,38 @@ const graph = buildReverseDependencyGraph();
   const res = resolveAffectedSuites(['src/ts/ui/unmapped-helper.ts'], mockGraph);
   assert.strictEqual(res.mode, 'all');
   assert.ok(res.reason.startsWith('reaches-core:'));
+}
+
+// 12. 純文書判定と非配布ツールの E2E スキップ・単体テスト紐付け
+{
+  assert.strictEqual(isPureDocFile('doc/1.SRS.md'), true);
+  assert.strictEqual(isPureDocFile('tools/version.cjs'), false);
+  assert.strictEqual(isDocPath('tools/version.cjs'), true);
+  assert.strictEqual(isDocPath('tools/check-doc-quality.cjs'), true);
+  assert.strictEqual(isDocPath('tools/check-scheduled-gate.cjs'), true);
+  assert.strictEqual(resolveAffectedSuites(['tools/version.cjs'], graph).reason, 'no-code-files');
+  assert.deepStrictEqual(resolveAffectedUnitTests(['tools/version.cjs']).tests, ['tests/release-tools.test.cjs']);
+  assert.deepStrictEqual(resolveAffectedUnitTests(['tools/check-doc-quality.cjs']).tests, ['tests/check-doc-quality.test.cjs']);
+  assert.deepStrictEqual(resolveAffectedUnitTests(['tools/check-scheduled-gate.cjs']).tests, ['tests/check-scheduled-gate.test.cjs']);
+}
+
+// 13. stage / level フィルタとドメイン別スイート解決
+{
+  const l1Only = resolveAffectedUnitTests(['src/ts/diagram/plantuml/parser.ts'], { stage: 'L1' });
+  assert.strictEqual(l1Only.mode, 'none');
+  const l2Stage = resolveAffectedUnitTests(['src/ts/diagram/plantuml/parser.ts'], { stage: 'L2' });
+  assert.deepStrictEqual(l2Stage.tests, ['tests/plantuml-core.test.cjs']);
+  const l1Inclusive = resolveAffectedUnitTests(['src/ts/diagram/plantuml/parser.ts'], { level: 'L1' });
+  assert.deepStrictEqual(l1Inclusive.tests, ['tests/plantuml-core.test.cjs']);
+  assert.deepStrictEqual(resolveSuitesByDomain('PLANTUML'), ['testPlantUml']);
+}
+
+// 14. tests/e2e.cjs --list --domain=PLANTUML がビルドなしでも動作すること
+{
+  const out = execFileSync(process.execPath, [path.resolve(__dirname, 'e2e.cjs'), '--list', '--domain=PLANTUML'], {
+    encoding: 'utf8'
+  });
+  assert.ok(out.includes('testPlantUml'), `testPlantUml が含まれること: ${out}`);
 }
 
 console.log('resolve-affected-suites.test.cjs: all assertions passed');
