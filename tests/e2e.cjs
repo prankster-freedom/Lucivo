@@ -1,9 +1,62 @@
 // Lucivo のブラウザ動作確認スクリプト（テスト仕様: doc/4.test_spec/）
-// 使い方: node tests/e2e.cjs [スイート名またはTC-ID...]
+// 使い方: node tests/e2e.cjs [--browser=chromium|webkit] [--webkit-suites-only] [--out-dir=<path>] [--domain=<DOMAINS>] [--affected <base> [head]] [--list] [スイート名またはTC-ID...]
 // 出力: work/test/（結果 JSON と図の画像。git 管理外）
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { execSync } = require('child_process');
+const { resolveAffectedSuites, resolveSuitesByDomain } = require('../tools/resolve-affected-suites.cjs');
+
+function parseCliArgs(argv) {
+  const opts = {
+    listOnly: false,
+    browser: null,
+    webkitSuitesOnly: false,
+    outDir: null,
+    domains: null,
+    affected: null,
+    positional: []
+  };
+  const skip = new Set();
+  for (let i = 0; i < argv.length; i += 1) {
+    if (skip.has(i)) continue;
+    const arg = argv[i];
+    if (arg === '--list') {
+      opts.listOnly = true;
+    } else if (arg === '--webkit-suites-only') {
+      opts.webkitSuitesOnly = true;
+    } else if (arg.startsWith('--browser=')) {
+      opts.browser = arg.slice('--browser='.length).trim();
+    } else if (arg.startsWith('--out-dir=')) {
+      opts.outDir = arg.slice('--out-dir='.length).trim();
+    } else if (arg.startsWith('--domain=')) {
+      opts.domains = arg.slice('--domain='.length).split(',').map(s => s.trim()).filter(Boolean);
+    } else if (arg === '--affected') {
+      const base = argv[i + 1];
+      if (!base || base.startsWith('--')) {
+        console.error('Usage: node tests/e2e.cjs --affected <base> [head]');
+        process.exit(2);
+      }
+      skip.add(i + 1);
+      let head = 'HEAD';
+      if (argv[i + 2] && !argv[i + 2].startsWith('--')) {
+        head = argv[i + 2];
+        skip.add(i + 2);
+      }
+      opts.affected = { base, head };
+    } else if (!arg.startsWith('--')) {
+      opts.positional.push(arg);
+    }
+  }
+  return opts;
+}
+
+const CLI_OPTS = parseCliArgs(process.argv.slice(2));
+if (CLI_OPTS.browser) process.env.E2E_BROWSER = CLI_OPTS.browser;
+if (CLI_OPTS.webkitSuitesOnly) process.env.E2E_WEBKIT_SUITES_ONLY = '1';
+if (CLI_OPTS.outDir) process.env.E2E_OUT_DIR = CLI_OPTS.outDir;
+if (CLI_OPTS.listOnly) process.env.E2E_LIST_ONLY = '1';
+
 const { OUT_DIR, SHOT_DIR, E2E_BROWSER, isWebKit, chromium, webkit, results, record, suiteContext } = require('./e2e/helpers.cjs');
 
 const {
@@ -262,20 +315,60 @@ const WEBKIT_SUITE_NAMES = new Set([
 ]);
 
 (async () => {
-  const filters = process.argv.slice(2).map(s => s.toLowerCase());
   const webkitOnly = isWebKit && process.env.E2E_WEBKIT_SUITES_ONLY === '1';
-  const matched = filters.length === 0
+  let activeFilters = CLI_OPTS.positional.map(s => s.toLowerCase());
+  let filterModeLabel = CLI_OPTS.positional.join(', ');
+
+  if (CLI_OPTS.affected) {
+    const diffOut = execSync(`git diff --name-only "${CLI_OPTS.affected.base}" "${CLI_OPTS.affected.head}"`, {
+      cwd: path.resolve(__dirname, '..'),
+      encoding: 'utf8'
+    });
+    const changed = diffOut.split('\n').map(s => s.trim()).filter(Boolean);
+    const resolved = resolveAffectedSuites(changed);
+    console.log(`E2E affected selection: mode=${resolved.mode} (${resolved.reason})`);
+    if (resolved.reason === 'no-code-files') {
+      console.log('E2E: 影響対象のコード変更なし（スキップ）');
+      process.exitCode = 0;
+      return;
+    }
+    if (resolved.mode === 'partial' && resolved.suites.length > 0) {
+      const affectedLower = resolved.suites.map(s => s.toLowerCase());
+      activeFilters = Array.from(new Set([...activeFilters, ...affectedLower]));
+      filterModeLabel = `--affected(${resolved.suites.join(', ')})`;
+    }
+  }
+
+  if (CLI_OPTS.domains && CLI_OPTS.domains.length > 0) {
+    const domainSuites = resolveSuitesByDomain(CLI_OPTS.domains).map(s => s.toLowerCase());
+    if (domainSuites.length === 0) {
+      console.error(`No test suite mapped for domain: ${CLI_OPTS.domains.join(', ')}`);
+      process.exitCode = 1;
+      return;
+    }
+    activeFilters = Array.from(new Set([...activeFilters, ...domainSuites]));
+    filterModeLabel = filterModeLabel ? `${filterModeLabel} + --domain(${CLI_OPTS.domains.join(',')})` : `--domain(${CLI_OPTS.domains.join(',')})`;
+  }
+
+  const matched = activeFilters.length === 0
     ? SUITES
-    : SUITES.filter(s => filters.some(f =>
+    : SUITES.filter(s => activeFilters.some(f =>
       s.name.toLowerCase().includes(f) ||
       s.tcPrefix.some(p => p.toLowerCase().includes(f) || f.startsWith(p.toLowerCase()))
     ));
   if (matched.length === 0) {
-    console.error(`No test suite matched filter: ${process.argv.slice(2).join(', ')}`);
+    console.error(`No test suite matched filter: ${filterModeLabel || process.argv.slice(2).join(', ')}`);
     process.exitCode = 1;
     return;
   }
   const selected = webkitOnly ? matched.filter(s => WEBKIT_SUITE_NAMES.has(s.name)) : matched;
+  if (CLI_OPTS.listOnly) {
+    for (const s of selected) {
+      console.log(`${s.serial ? 'serial' : 'parallel'}\t${s.name}\t${s.tcPrefix.join(',')}`);
+    }
+    console.log(`Total (${E2E_BROWSER}${webkitOnly ? '/webkit-only' : ''}): ${selected.length}`);
+    return;
+  }
   if (selected.length === 0) {
     console.log(`E2E (${E2E_BROWSER}): 影響スイートはすべて Chromium 専用のためスキップします`);
     process.exitCode = 0;
@@ -383,7 +476,7 @@ const WEBKIT_SUITE_NAMES = new Set([
   for (const r of results) delete r.suite;
   const resultsPath = path.join(OUT_DIR, 'results.json');
   let mergedResults = results;
-  if (filters.length > 0 && fs.existsSync(resultsPath)) {
+  if (activeFilters.length > 0 && fs.existsSync(resultsPath)) {
     try {
       const prev = JSON.parse(fs.readFileSync(resultsPath, 'utf8'));
       if (Array.isArray(prev)) {
@@ -406,7 +499,7 @@ const WEBKIT_SUITE_NAMES = new Set([
   const summaryLines = [
     `# E2E テストサマリー（${E2E_BROWSER}）`,
     '',
-    `- 実行対象: ${filters.length ? filters.join(', ') : '全スイート'}（${selected.length} スイート / workers=${workers} / E2E_CAPTURE_SHOTS=${process.env.E2E_CAPTURE_SHOTS === '1' ? '1' : '0'}）`,
+    `- 実行対象: ${activeFilters.length ? filterModeLabel : '全スイート'}（${selected.length} スイート / workers=${workers} / E2E_CAPTURE_SHOTS=${process.env.E2E_CAPTURE_SHOTS === '1' ? '1' : '0'}）`,
     `- 結果: 合格 ${results.length - failed} 件 / 不合格 ${failed} 件 / 所要時間 ${totalSec}s`,
     '',
     '## 不合格診断',

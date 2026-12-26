@@ -1,18 +1,37 @@
 name: E2E Tests
 # main へは検証済みのコミットだけが入るため、push では実行しない。
-# canary は、次期リリースのカナリー検証・統合用ブランチ。main の履歴を書き換えずに済むよう、そこへの PR でも実行する
+# ブランチ遷移（canary / main / maintenance/*）と差分・PR ラベルに応じて
+# 4 段階 Fail-Fast ゲート（changes + lint [L0] → unit-integration [L1→L2] → test / test-webkit [L3]）を実行する。
 on:
   pull_request:
-    branches: [ main, canary ]
+    branches: [ main, canary, 'maintenance/*' ]
+  workflow_dispatch:
+    inputs:
+      level:
+        description: "実行するテストレベル"
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - static
+          - unit-integration
+          - e2e-chromium
+          - e2e-webkit
+      suites:
+        description: "対象スイート名または TC ID（空白区切り・任意）"
+        type: string
+        required: false
+        default: ""
 permissions:
   contents: read
 # 同じ PR に push を重ねたとき、古いコミットの実行を取り消す。取り消された実行は conclusion が cancelled になり、
 # canary-auto-merge.yml は success のときだけ動くため、古いコミットが main へ入ることはない
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  # 壊れた文字列（制御文字、正規表現の中の制御文字、見えない空白）を検出する。ドキュメントも対象なので常に実行する
+  # Stage 0: L0 静的検証（制御文字・文書・ID整合・依存マップ・モード/トーン・ESLint・型検査・L0単体）
   lint:
     timeout-minutes: 5
     runs-on: ubuntu-latest
@@ -27,9 +46,10 @@ jobs:
         cache: npm
     - name: Install dependencies
       run: npm ci
-    - name: Lint
-      run: npm run lint
-  # ワークフローやジョブをスキップすると必須チェック test が待機のままになるため、ステップ単位でスキップする
+    - name: Static checks (L0)
+      run: npm run test:static
+
+  # Stage 0: 変更影響・ブランチ別テスト計画の判定（必須チェックが待機にならないようジョブ単位ではなくステップ単位でスキップ）
   changes:
     timeout-minutes: 5
     runs-on: ubuntu-latest
@@ -37,35 +57,120 @@ jobs:
       contents: read
       checks: read
     outputs:
+      tier: ${{ steps.filter.outputs.tier }}
+      unit: ${{ steps.filter.outputs.unit }}
       e2e: ${{ steps.filter.outputs.e2e }}
+      e2e_mode: ${{ steps.filter.outputs.e2e_mode }}
       suites: ${{ steps.filter.outputs.suites }}
+      webkit: ${{ steps.filter.outputs.webkit }}
+      webkit_suites: ${{ steps.filter.outputs.webkit_suites }}
+      reason: ${{ steps.filter.outputs.reason }}
     steps:
     - uses: actions/checkout@v7.0.1
+      if: ${{ github.event_name == 'pull_request' }}
       with:
         fetch-depth: 0
     - uses: actions/setup-node@v7.2.0
+      if: ${{ github.event_name == 'pull_request' }}
       with:
         node-version: 26
         check-latest: true
         cache: npm
     - id: filter
       env:
+        EVENT_NAME: ${{ github.event_name }}
+        DISPATCH_LEVEL: ${{ github.event_name == 'workflow_dispatch' && inputs.level || '' }}
+        DISPATCH_SUITES: ${{ github.event_name == 'workflow_dispatch' && inputs.suites || '' }}
         BASE: ${{ github.event.pull_request.base.sha }}
         HEAD: ${{ github.sha }}
         BEFORE: ${{ github.event.before }}
+        BASE_REF: ${{ github.event.pull_request.base.ref }}
+        HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
         GITHUB_REPOSITORY: ${{ github.repository }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: node tools/check-ci-changes.cjs
+      run: |
+        if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          UNIT=false
+          E2E=false
+          WEBKIT=false
+          E2E_MODE=skip
+          case "$DISPATCH_LEVEL" in
+            all)
+              UNIT=true; E2E=true; WEBKIT=true; E2E_MODE=manual ;;
+            static)
+              ;;
+            unit-integration)
+              UNIT=true ;;
+            e2e-chromium)
+              E2E=true; E2E_MODE=manual ;;
+            e2e-webkit)
+              WEBKIT=true ;;
+          esac
+          {
+            echo "tier=manual-dispatch"
+            echo "unit=$UNIT"
+            echo "e2e=$E2E"
+            echo "e2e_mode=$E2E_MODE"
+            echo "suites=$DISPATCH_SUITES"
+            echo "webkit=$WEBKIT"
+            echo "webkit_suites=$DISPATCH_SUITES"
+            echo "reason=workflow_dispatch:$DISPATCH_LEVEL"
+          } >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        node tools/check-ci-changes.cjs
+
+  # Stage 1: L1 Unit → L2 Integration（Fail-Fast。上流失敗時は skipped で素通りさせず即失敗させる）
+  unit-integration:
+    needs: [changes, lint]
+    if: ${{ !cancelled() }}
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+    - name: Fail-fast if upstream stage failed
+      if: ${{ needs.changes.result != 'success' || needs.lint.result != 'success' }}
+      run: |
+        echo "::error::Upstream stage failed (changes=${{ needs.changes.result }}, lint=${{ needs.lint.result }})."
+        exit 1
+    - name: Skip L1/L2 if only pure docs changed
+      if: ${{ needs.changes.outputs.unit == 'false' }}
+      run: echo "Skipping L1/L2 tests (reason=${{ needs.changes.outputs.reason }})."
+    - uses: actions/checkout@v7.0.1
+      if: ${{ needs.changes.outputs.unit != 'false' }}
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-node@v7.2.0
+      if: ${{ needs.changes.outputs.unit != 'false' }}
+      with:
+        node-version: 26
+        check-latest: true
+        cache: npm
+    - name: Install dependencies
+      if: ${{ needs.changes.outputs.unit != 'false' }}
+      run: npm ci
+    - name: Run unit tests (L1)
+      if: ${{ needs.changes.outputs.unit != 'false' }}
+      run: npm run test:unit
+    - name: Run integration tests (L2)
+      if: ${{ needs.changes.outputs.unit != 'false' }}
+      run: npm run test:integration
+
+  # Stage 2: L3 Chromium E2E（上流失敗時は skipped で必須チェックを素通りさせず即失敗させる）
   test:
-    needs: changes
-    # changes の成否にかかわらず test ジョブを実行して必須チェックを満たす
+    needs: [changes, lint, unit-integration]
     if: ${{ !cancelled() }}
     timeout-minutes: 60
     runs-on: ubuntu-latest
     steps:
-    - name: Skip E2E if only docs changed
+    - name: Fail-fast if upstream stage failed
+      if: ${{ needs.changes.result != 'success' || needs.lint.result != 'success' || needs.unit-integration.result != 'success' }}
+      run: |
+        echo "::error::Upstream stage failed (changes=${{ needs.changes.result }}, lint=${{ needs.lint.result }}, unit-integration=${{ needs.unit-integration.result }})."
+        exit 1
+    - name: Skip Chromium E2E if not required
       if: ${{ needs.changes.outputs.e2e == 'false' }}
-      run: echo "Skipping E2E tests because only documentation was changed."
+      run: echo "Skipping Chromium E2E (tier=${{ needs.changes.outputs.tier }}, reason=${{ needs.changes.outputs.reason }})."
     - uses: actions/checkout@v7.0.1
       if: ${{ needs.changes.outputs.e2e != 'false' }}
     - uses: actions/setup-node@v7.2.0
@@ -93,46 +198,65 @@ jobs:
     - name: Report performance budget
       if: ${{ !cancelled() && needs.changes.outputs.e2e != 'false' }}
       run: node tools/report-perf-budget.cjs
+    - name: Publish E2E summary
+      if: ${{ !cancelled() && needs.changes.outputs.e2e != 'false' }}
+      run: |
+        if [ -f work/test/summary.md ]; then
+          cat work/test/summary.md >> "$GITHUB_STEP_SUMMARY"
+        fi
     - uses: actions/upload-artifact@v7.0.2
       if: ${{ !cancelled() && needs.changes.outputs.e2e != 'false' }}
       with:
         name: e2e-results
         path: work/test/
         retention-days: 30
+
+  # Stage 2: L3 WebKit E2E（canary 向け PR は既定スキップ、main / maintenance/* 向け PR・ラベル・手動実行で検証）
   test-webkit:
-    needs: changes
+    needs: [changes, lint, unit-integration]
     if: ${{ !cancelled() }}
     timeout-minutes: 60
     runs-on: ubuntu-latest
     steps:
-    - name: Skip WebKit E2E if only docs changed
-      if: ${{ needs.changes.outputs.e2e == 'false' }}
-      run: echo "Skipping WebKit E2E tests because only documentation was changed."
+    - name: Fail-fast if upstream stage failed
+      if: ${{ needs.changes.result != 'success' || needs.lint.result != 'success' || needs.unit-integration.result != 'success' }}
+      run: |
+        echo "::error::Upstream stage failed (changes=${{ needs.changes.result }}, lint=${{ needs.lint.result }}, unit-integration=${{ needs.unit-integration.result }})."
+        exit 1
+    - name: Skip WebKit E2E if not required
+      if: ${{ needs.changes.outputs.webkit == 'false' }}
+      run: echo "Skipping WebKit E2E (tier=${{ needs.changes.outputs.tier }}, reason=${{ needs.changes.outputs.reason }})."
     - uses: actions/checkout@v7.0.1
-      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      if: ${{ needs.changes.outputs.webkit != 'false' }}
     - uses: actions/setup-node@v7.2.0
-      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      if: ${{ needs.changes.outputs.webkit != 'false' }}
       with:
         node-version: 26
         check-latest: true
         cache: npm
     - name: Install dependencies
-      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      if: ${{ needs.changes.outputs.webkit != 'false' }}
       run: npm ci
     - name: Cache Playwright WebKit browser
-      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      if: ${{ needs.changes.outputs.webkit != 'false' }}
       uses: actions/cache@v6.1.0
       with:
         path: ~/.cache/ms-playwright
         key: ${{ runner.os }}-playwright-webkit-${{ hashFiles('package-lock.json') }}
     - name: Install WebKit
-      if: ${{ needs.changes.outputs.e2e != 'false' }}
+      if: ${{ needs.changes.outputs.webkit != 'false' }}
       run: npx playwright install --with-deps webkit
     - name: Run WebKit E2E tests
-      if: ${{ needs.changes.outputs.e2e != 'false' }}
-      run: npm run pretest && E2E_BROWSER=webkit E2E_WEBKIT_SUITES_ONLY=1 E2E_OUT_DIR=work/test-webkit node tests/e2e.cjs ${{ needs.changes.outputs.suites }}
+      if: ${{ needs.changes.outputs.webkit != 'false' }}
+      run: npm run pretest && node tests/e2e.cjs --browser=webkit --webkit-suites-only --out-dir=work/test-webkit ${{ needs.changes.outputs.webkit_suites }}
+    - name: Publish WebKit E2E summary
+      if: ${{ !cancelled() && needs.changes.outputs.webkit != 'false' }}
+      run: |
+        if [ -f work/test-webkit/summary.md ]; then
+          cat work/test-webkit/summary.md >> "$GITHUB_STEP_SUMMARY"
+        fi
     - uses: actions/upload-artifact@v7.0.2
-      if: ${{ !cancelled() && needs.changes.outputs.e2e != 'false' }}
+      if: ${{ !cancelled() && needs.changes.outputs.webkit != 'false' }}
       with:
         name: e2e-results-webkit
         path: work/test-webkit/

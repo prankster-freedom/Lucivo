@@ -1,0 +1,99 @@
+name: Scheduled Architecture Health
+# Track 3: 日次変更規模ゲート付き定期アーキテクチャ健全性計測（循環依存・境界違反・結合度・肥大化・WEB_ONLY漏れ）。
+# 機械計測のみを AI トークン 0 で実行し、異常値があるときだけレビュー・Issue 通知を行う。
+on:
+  schedule:
+    # 毎日 04:15 JST (19:15 UTC) に軽量な変更規模ゲートを実行
+    - cron: '15 19 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "変更規模閾値を無視して強制実行する"
+        type: boolean
+        required: false
+        default: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: scheduled-quality
+  cancel-in-progress: false
+jobs:
+  gate:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.eval.outputs.should_run }}
+      reason: ${{ steps.eval.outputs.reason }}
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        ref: main
+        fetch-depth: 0
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version: 26
+        check-latest: true
+    - id: eval
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}
+      run: node tools/check-scheduled-gate.cjs --track=quality
+
+  architecture-health:
+    needs: gate
+    if: needs.gate.outputs.should_run == 'true'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        ref: main
+        fetch-depth: 0
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version: 26
+        check-latest: true
+        cache: npm
+    - name: Install dependencies
+      run: npm ci
+    - name: Run L0 static checks
+      run: npm run test:static
+    - name: Build production and standalone bundles
+      run: npm run build:prod && npm run build:standalone
+    - name: Run architecture health check
+      run: node tools/check-architecture-health.cjs --strict --report-deps --out work/arch-health.json
+    - name: Summarize patrol parts (Track 4 index)
+      if: ${{ !cancelled() }}
+      run: node tools/quality-patrol-brief.cjs --list >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@v7.0.2
+      if: ${{ !cancelled() }}
+      with:
+        name: architecture-health-report
+        path: work/arch-health.json
+        retention-days: 30
+
+  notify-failure:
+    needs: [gate, architecture-health]
+    if: ${{ !cancelled() && needs.architecture-health.result == 'failure' }}
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+    - name: Create or update failure issue
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        REASON: ${{ needs.gate.outputs.reason }}
+      run: |
+        TITLE="[Architecture Health] 定期アーキテクチャ健全性チェック異常"
+        ISSUE_NUM=$(gh issue list --state open --search "in:title \"[Architecture Health]\"" --json number,title --jq '.[0].number // empty')
+        printf '定期アーキテクチャ健全性チェックで異常（循環依存・境界違反・dist 漏れ等）を検出しました。\n\n- 実行ログ: %s\n- 起動根拠: `%s`\n' \
+          "$RUN_URL" "$REASON" > "$RUNNER_TEMP/issue-body.md"
+        if [ -n "$ISSUE_NUM" ]; then
+          gh issue comment "$ISSUE_NUM" --body-file "$RUNNER_TEMP/issue-body.md"
+        else
+          gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/issue-body.md"
+        fi
