@@ -16,7 +16,7 @@ const ROOT_DIR = path.resolve(__dirname, '../..');
 // file:// で開く E2E はスタンドアロン版（dist/）を検査し、Web 版のテストは public/ をサーバーで配る（doc/2.ARCHITECTURE.md 6.1）
 const APP_DIR = path.join(ROOT_DIR, 'dist');
 const WEB_DIR = path.join(ROOT_DIR, 'public');
-if (!fs.existsSync(path.join(APP_DIR, 'index.html'))) {
+if (process.env.E2E_LIST_ONLY !== '1' && !fs.existsSync(path.join(APP_DIR, 'index.html'))) {
   console.error('dist/index.html がありません。先に npm run build:standalone を実行してください。');
   process.exit(1);
 }

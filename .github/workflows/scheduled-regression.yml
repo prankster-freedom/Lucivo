@@ -1,0 +1,189 @@
+name: Scheduled Full Regression
+# Track 2: 日次変更規模ゲート付き定期フルリグレッション（低リスク領域・影響分析の死角・長期ドリフト検知）。
+# 前回「実際に実行成功した回（スキップ回を除く）」以降の累積差分が閾値を超えたとき、または手動実行時に
+# L0〜L3 全スイート（Chromium + WebKit）・500 ページ級ベンチマーク・依存版点検を実行する。
+on:
+  schedule:
+    # 毎日 04:00 JST (19:00 UTC) に軽量な変更規模ゲートを実行
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "変更規模閾値を無視して強制実行する"
+        type: boolean
+        required: false
+        default: true
+      include_bench:
+        description: "500 ページ級ベンチマーク（tools/bench-long-doc.cjs）を実行する"
+        type: boolean
+        required: false
+        default: true
+      all_styles:
+        description: "全 34 モード（E2E_ALL_STYLES=1）で図表描画を検証する"
+        type: boolean
+        required: false
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: scheduled-regression
+  cancel-in-progress: false
+jobs:
+  gate:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.eval.outputs.should_run }}
+      reason: ${{ steps.eval.outputs.reason }}
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        ref: main
+        fetch-depth: 0
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version: 26
+        check-latest: true
+    - id: eval
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}
+      run: node tools/check-scheduled-gate.cjs --track=regression
+
+  full-regression:
+    needs: gate
+    if: needs.gate.outputs.should_run == 'true'
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        ref: main
+        fetch-depth: 0
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version: 26
+        check-latest: true
+        cache: npm
+    - name: Install dependencies
+      run: npm ci
+    - name: Run L0/L1/L2 gates
+      run: npm run test:gate
+    - name: Cache Playwright browsers
+      uses: actions/cache@v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+    - name: Install Chromium
+      run: npx playwright install --with-deps chromium
+    - name: Run full Chromium E2E
+      env:
+        E2E_ALL_STYLES: ${{ (github.event_name == 'workflow_dispatch' && inputs.all_styles) && '1' || '0' }}
+      run: npm run pretest && node tests/e2e.cjs
+    - name: Report performance budget
+      if: ${{ !cancelled() }}
+      run: node tools/report-perf-budget.cjs
+    - name: Run 500-page benchmark
+      if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.include_bench) }}
+      run: node tools/bench-long-doc.cjs --out work/test/bench-long-doc.json
+    - name: Publish E2E summary
+      if: ${{ !cancelled() }}
+      run: |
+        if [ -f work/test/summary.md ]; then
+          cat work/test/summary.md >> "$GITHUB_STEP_SUMMARY"
+        fi
+    - uses: actions/upload-artifact@v7.0.2
+      if: ${{ !cancelled() }}
+      with:
+        name: scheduled-regression-chromium
+        path: work/test/
+        retention-days: 30
+
+  full-regression-webkit:
+    needs: gate
+    if: needs.gate.outputs.should_run == 'true'
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        ref: main
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version: 26
+        check-latest: true
+        cache: npm
+    - name: Install dependencies
+      run: npm ci
+    - name: Cache Playwright WebKit browser
+      uses: actions/cache@v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-playwright-webkit-${{ hashFiles('package-lock.json') }}
+    - name: Install WebKit
+      run: npx playwright install --with-deps webkit
+    - name: Run full WebKit E2E
+      run: npm run pretest && npm run test:e2e:webkit
+    - name: Publish WebKit E2E summary
+      if: ${{ !cancelled() }}
+      run: |
+        if [ -f work/test-webkit/summary.md ]; then
+          cat work/test-webkit/summary.md >> "$GITHUB_STEP_SUMMARY"
+        fi
+    - uses: actions/upload-artifact@v7.0.2
+      if: ${{ !cancelled() }}
+      with:
+        name: scheduled-regression-webkit
+        path: work/test-webkit/
+        retention-days: 30
+
+  dependency-audit:
+    needs: gate
+    if: needs.gate.outputs.should_run == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        ref: main
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version: 26
+        check-latest: true
+        cache: npm
+    - name: Install dependencies
+      run: npm ci
+    - name: Check outdated dependencies (advisory)
+      run: |
+        echo "## 依存パッケージ更新状況（参考点検）" >> "$GITHUB_STEP_SUMMARY"
+        echo '```text' >> "$GITHUB_STEP_SUMMARY"
+        (npm outdated || true) >> "$GITHUB_STEP_SUMMARY"
+        echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  notify-failure:
+    needs: [gate, full-regression, full-regression-webkit]
+    if: ${{ !cancelled() && (needs.full-regression.result == 'failure' || needs.full-regression-webkit.result == 'failure') }}
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+    - name: Create or update failure issue
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        REASON: ${{ needs.gate.outputs.reason }}
+        REG_RES: ${{ needs.full-regression.result }}
+        WK_RES: ${{ needs.full-regression-webkit.result }}
+      run: |
+        TITLE="[Scheduled Regression] 定期フルリグレッション失敗"
+        ISSUE_NUM=$(gh issue list --state open --search "in:title \"[Scheduled Regression]\"" --json number,title --jq '.[0].number // empty')
+        printf '定期フルリグレッションで不合格が発生しました。\n\n- 実行ログ: %s\n- 起動根拠: `%s`\n- Chromium (`full-regression`): `%s`\n- WebKit (`full-regression-webkit`): `%s`\n' \
+          "$RUN_URL" "$REASON" "$REG_RES" "$WK_RES" > "$RUNNER_TEMP/issue-body.md"
+        if [ -n "$ISSUE_NUM" ]; then
+          gh issue comment "$ISSUE_NUM" --body-file "$RUNNER_TEMP/issue-body.md"
+        else
+          gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/issue-body.md"
+        fi

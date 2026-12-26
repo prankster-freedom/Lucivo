@@ -77,6 +77,16 @@ jobs:
           exit 0
         fi
 
+        unit_res=$(gh api "$api/commits/$head/check-runs?check_name=unit-integration" \
+          --jq '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion')
+        case "$unit_res" in
+          success|skipped) ;;
+          *)
+            echo "unit-integration check is not success/skipped ($unit_res). Skipping."
+            exit 0
+            ;;
+        esac
+
         test_res=$(gh api "$api/commits/$head/check-runs?check_name=test" \
           --jq '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion')
         case "$test_res" in

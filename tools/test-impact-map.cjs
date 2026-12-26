@@ -11,17 +11,44 @@
 
 const GATE_SUITES = ['testPresentModeGateWeb', 'testPresentModeGateStandalone'];
 
-// 変更しても E2E を走らせないファイル（ドキュメント・単体テスト・配布物非依存ツール）。
-// tools/check-ci-changes.cjs もこの一覧を共有する
-const DOC_PATTERNS = [
+// 純粋ドキュメント（L0 Static のみ実行し、L1/L2/L3 をスキップしてよいファイル）
+const PURE_DOC_PATTERNS = [
   /^doc\//,
   /^\.claude\//,
   /^\.agent\//,
   /^\.github\/(?!workflows\/)/,
-  /^[^/]+\.md$/,
-  /^tools\/build-color-tone-tables\.cjs$/,
+  /^[^/]+\.md$/
+];
+
+// E2E（L3）のみスキップし、L0〜L2（単体・結合）は実行するファイル（単体テスト・配布物非依存ツール）
+const E2E_SKIP_ONLY_PATTERNS = [
   /^tests\/[^/]+\.test\.cjs$/,
-  /^tests\/helpers\//
+  /^tests\/helpers\//,
+  /^tests\/run-unit\.cjs$/,
+  /^tools\/build-color-tone-tables\.cjs$/,
+  /^tools\/check-(?:control-chars|doc-quality|traceability|test-map|modes|tones|scheduled-gate|architecture-health)\.cjs$/,
+  /^tools\/quality-patrol-brief\.cjs$/,
+  /^tools\/doc-id-refs\.cjs$/,
+  /^tools\/(?:version|release-body)\.cjs$/,
+  /^agents-support-tools\//
+];
+
+// 変更しても E2E を走らせないファイル（互換用: PURE_DOC_PATTERNS + E2E_SKIP_ONLY_PATTERNS）。
+// tools/check-ci-changes.cjs もこの一覧を共有する
+const DOC_PATTERNS = [
+  ...PURE_DOC_PATTERNS,
+  ...E2E_SKIP_ONLY_PATTERNS
+];
+
+// 昇格ゲート（canary → main / * → maintenance/*）で影響スイートと併走する主要スモーク（2 エンジン共通）
+const SMOKE_SUITES = [
+  'testFileLoading',
+  'testMarkdownTypography',
+  'testVisualLayoutAndFonts',
+  'testOffline',
+  'testVscodeWebview',
+  'testPresentModeGateWeb',
+  'testPresentModeGateStandalone'
 ];
 
 // 変更時に全 E2E スイート実行（mode: 'all'）へ倒す共通基盤・安全対象
@@ -31,6 +58,9 @@ const FORCE_ALL_EXACT = new Set([
   'package-lock.json',
   'tsconfig.json',
   '.github/workflows/e2e.yml',
+  'tools/check-ci-changes.cjs',
+  'tools/resolve-affected-suites.cjs',
+  'tools/test-impact-map.cjs',
   'tests/e2e/helpers.cjs',
   'tests/e2e.cjs',
   'src/ts/app.ts',
@@ -122,7 +152,215 @@ const UNIT_TEST_ENTRIES = [
   { file: 'tests/plot-core.test.cjs', domain: 'VISUAL', level: 'L1', target: 'src/ts/math/plot-{parser,renderer}.ts' },
   { file: 'tests/themes-and-cache.test.cjs', domain: 'WORKSPACE', level: 'L1', target: 'src/ts/utils/color.ts, src/ts/ui/{themes,library-loader,keymap}.ts' },
   { file: 'tests/folder-logic.test.cjs', domain: 'FILEIO', level: 'L1', target: 'src/ts/ui/{folder-store,folder-search}.ts' },
-  { file: 'tests/museum-walk-core.test.cjs', domain: 'PRESENTMODE', level: 'L1', target: 'src/ts/ui/museum-light-setting.ts, src/ts/modes/museum-walk/{layout,camera}.ts' }
+  { file: 'tests/museum-walk-core.test.cjs', domain: 'PRESENTMODE', level: 'L1', target: 'src/ts/ui/museum-light-setting.ts, src/ts/modes/museum-walk/{layout,camera}.ts' },
+  { file: 'tests/check-scheduled-gate.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-scheduled-gate.cjs' },
+  { file: 'tests/check-architecture-health.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-architecture-health.cjs' },
+  { file: 'tests/quality-patrol-brief.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/quality-patrol-brief.cjs' }
+];
+
+const LEVEL_ALIAS_MAP = {
+  l0: 'L0',
+  static: 'L0',
+  l1: 'L1',
+  unit: 'L1',
+  l2: 'L2',
+  integration: 'L2'
+};
+
+const LEVEL_ORDER = ['L0', 'L1', 'L2'];
+
+function normalizeLevelToken(token) {
+  const key = String(token || '').trim().toLowerCase();
+  return LEVEL_ALIAS_MAP[key] || null;
+}
+
+function parseUnitTestLevels(levelStr) {
+  const parts = String(levelStr || '').split(/[+,]/).map(normalizeLevelToken).filter(Boolean);
+  return Array.from(new Set(parts));
+}
+
+/**
+ * 排他的 Fail-Fast 実行ステージ（L0 / L1 / L2）を返す。
+ * 複数レベルを含むファイル（例: L1+L2）は最も上位のステージに 1 回だけ配分し、二重実行を防ぐ。
+ */
+function getUnitTestStage(levelStr) {
+  const levels = parseUnitTestLevels(levelStr);
+  for (let i = LEVEL_ORDER.length - 1; i >= 0; i -= 1) {
+    if (levels.includes(LEVEL_ORDER[i])) return LEVEL_ORDER[i];
+  }
+  return 'L1';
+}
+
+function hasUnitTestLevel(levelStr, level) {
+  const norm = normalizeLevelToken(level);
+  if (!norm) return false;
+  return parseUnitTestLevels(levelStr).includes(norm);
+}
+
+/**
+ * Track 4 定期・巡回内部品質チェック用の 9 パート定義。
+ * 各パートがソースと対応文書を均等に担当する。
+ */
+const PATROL_PARTS = [
+  {
+    id: 1,
+    name: 'WORKSPACE + I18N',
+    domains: ['WORKSPACE', 'I18N'],
+    sourceMatchers: [
+      /^src\/ts\/app\.ts$/,
+      /^src\/ts\/globals\.d\.ts$/,
+      /^src\/ts\/ui\/(?:state|render-pipeline|fragment-renderer|view-controls|themes|style-packs|keymap|editor-.*|analytics|library-loader|empty-guide|sample-source|asset-url|update-check|toast|display-settings)\.ts$/,
+      /^src\/ts\/i18n\//,
+      /^src\/css\/(?:tokens|style|shell|components)\.css$/
+    ],
+    docPaths: [
+      'doc/1.SRS/features/workspace.md',
+      'doc/3.sw_design_notes/features/workspace.md',
+      'doc/4.test_spec/workspace.md',
+      'doc/1.SRS/features/i18n.md',
+      'doc/3.sw_design_notes/features/i18n.md',
+      'doc/4.test_spec/i18n.md'
+    ]
+  },
+  {
+    id: 2,
+    name: 'FILEIO + DELIVERY',
+    domains: ['FILEIO', 'DELIVERY', 'TOOLS'],
+    sourceMatchers: [
+      /^src\/ts\/ui\/(?:file-menu|document-session|file-watch|folder-.*|url-loader|vscode-bridge)\.ts$/,
+      /^src\/ts\/formatter\//,
+      /^src\/ts\/utils\//,
+      /^src\/css\/channel-vscode\.css$/,
+      /^vscode-extension\/src\//,
+      /^tools\//
+    ],
+    docPaths: [
+      'doc/1.SRS/features/file-io.md',
+      'doc/3.sw_design_notes/features/file-io.md',
+      'doc/4.test_spec/file-io.md',
+      'doc/3.sw_design_notes/features/delivery.md',
+      'doc/4.test_spec/delivery.md'
+    ]
+  },
+  {
+    id: 3,
+    name: 'MARKDOWN + PERFORMANCE',
+    domains: ['MARKDOWN', 'PERFORMANCE'],
+    sourceMatchers: [
+      /^src\/ts\/markdown\//,
+      /^src\/ts\/emoji\//,
+      /^src\/ts\/jxl\//,
+      /^src\/css\/typography\.css$/
+    ],
+    docPaths: [
+      'doc/1.SRS/features/markdown.md',
+      'doc/3.sw_design_notes/features/markdown.md',
+      'doc/4.test_spec/markdown.md',
+      'doc/4.test_spec/performance.md'
+    ]
+  },
+  {
+    id: 4,
+    name: 'MERMAID（描画・装飾・GitGraph）',
+    domains: ['MERMAID'],
+    sourceMatchers: [
+      /^src\/ts\/diagram\/(?:core|styles|gitgraph)\//,
+      /^src\/ts\/diagram\/(?:mermaid-config|scope|scale-mode|pan-zoom|svg-.*)\.ts$/,
+      /^src\/ts\/ui\/split-term-links\.ts$/,
+      /^src\/css\/diagrams\.css$/
+    ],
+    docPaths: [
+      'doc/1.SRS/features/mermaid.md',
+      'doc/3.sw_design_notes/features/mermaid.md',
+      'doc/3.sw_design_notes/features/mermaid/rendering.md',
+      'doc/3.sw_design_notes/features/mermaid/styles.md',
+      'doc/3.sw_design_notes/features/mermaid/edge-style.md',
+      'doc/3.sw_design_notes/features/mermaid/scale-and-columns.md',
+      'doc/4.test_spec/mermaid.md'
+    ]
+  },
+  {
+    id: 5,
+    name: 'MERMAID（手動配置）+ PLANTUML',
+    domains: ['MERMAID', 'PLANTUML'],
+    sourceMatchers: [
+      /^src\/ts\/diagram\/(?:layout-core|mermaid|plantuml)\//
+    ],
+    docPaths: [
+      'doc/3.sw_design_notes/features/mermaid/manual-layout.md',
+      'doc/1.SRS/features/plantuml.md',
+      'doc/3.sw_design_notes/features/plantuml.md',
+      'doc/4.test_spec/plantuml.md'
+    ]
+  },
+  {
+    id: 6,
+    name: 'STRUCTURIZR',
+    domains: ['STRUCTURIZR'],
+    sourceMatchers: [
+      /^src\/ts\/diagram\/structurizr\//
+    ],
+    docPaths: [
+      'doc/1.SRS/features/structurizr.md',
+      'doc/3.sw_design_notes/features/structurizr.md',
+      'doc/4.test_spec/structurizr.md'
+    ]
+  },
+  {
+    id: 7,
+    name: 'VISUAL',
+    domains: ['VISUAL'],
+    sourceMatchers: [
+      /^src\/ts\/ui\/(?:visual-stage|slab-export|style-fonts|page-fit)\.ts$/,
+      /^src\/ts\/math\//,
+      /^src\/css\/visual-(?:base|templates|themes|widgets|page)\.css$/,
+      /^src\/css\/visual-styles\//,
+      /^src\/css\/print\.css$/
+    ],
+    docPaths: [
+      'doc/1.SRS/features/visual.md',
+      'doc/3.sw_design_notes/features/visual.md',
+      'doc/3.sw_design_notes/features/visual/cover-and-tables.md',
+      'doc/3.sw_design_notes/features/visual/page-fit.md',
+      'doc/3.sw_design_notes/features/visual/templates.md',
+      'doc/3.sw_design_notes/features/visual/math-plot.md',
+      'doc/3.sw_design_notes/features/visual/export-and-print.md',
+      'doc/4.test_spec/visual.md'
+    ]
+  },
+  {
+    id: 8,
+    name: 'STAGE + PRESENTMODE',
+    domains: ['STAGE', 'PRESENTMODE'],
+    sourceMatchers: [
+      /^src\/ts\/stage\//,
+      /^src\/ts\/ui\/(?:stage-host|present-modes|museum-light-setting)\.ts$/,
+      /^src\/ts\/modes\//,
+      /^src\/css\/visual-stage\.css$/
+    ],
+    docPaths: [
+      'doc/1.SRS/features/stage.md',
+      'doc/3.sw_design_notes/features/stage.md',
+      'doc/4.test_spec/stage.md',
+      'doc/1.SRS/features/modes/README.md',
+      'doc/3.sw_design_notes/features/modes/README.md',
+      'doc/4.test_spec/modes/README.md',
+      'doc/4.test_spec/modes/museum-walk.md'
+    ]
+  },
+  {
+    id: 9,
+    name: 'PDF2MD',
+    domains: ['PDF2MD'],
+    sourceMatchers: [
+      /^src\/ts\/pdf2md\//
+    ],
+    docPaths: [
+      'doc/1.SRS/features/pdf2md.md',
+      'doc/3.sw_design_notes/features/pdf2md.md',
+      'doc/4.test_spec/pdf2md.md'
+    ]
+  }
 ];
 
 /**
@@ -416,7 +654,10 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
 
 module.exports = {
   GATE_SUITES,
+  PURE_DOC_PATTERNS,
+  E2E_SKIP_ONLY_PATTERNS,
   DOC_PATTERNS,
+  SMOKE_SUITES,
   FORCE_ALL_EXACT,
   FORCE_ALL_PATTERNS,
   MERMAID_RENDER_SUITES,
@@ -424,5 +665,10 @@ module.exports = {
   VISUAL_CORE_SUITES,
   STAGE_SUITES,
   UNIT_TEST_ENTRIES,
+  PATROL_PARTS,
+  normalizeLevelToken,
+  parseUnitTestLevels,
+  getUnitTestStage,
+  hasUnitTestLevel,
   createDirectSuiteMap
 };
