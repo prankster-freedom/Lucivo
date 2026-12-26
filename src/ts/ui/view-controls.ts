@@ -632,8 +632,10 @@ export function applyBatchDisplayState(target: {
   if (modeChanged) {
     state.isVisualMode = nextIsVisual;
     syncStageModeUi(nextIsVisual);
-    if (nextIsVisual) {
-      void ensureStyleFont(state.infographicStyle);
+  }
+  if (state.isVisualMode) {
+    void ensureStyleFont(state.infographicStyle);
+    if (modeChanged || !isStylePackLoaded(state.infographicStyle)) {
       ensureStylePackWithReflow(state.infographicStyle);
     }
   }
