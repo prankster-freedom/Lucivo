@@ -2,6 +2,13 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.13.0 (2026-12-26)
+
+- feat(pdf2md): Added an option to choose between document page labels and physical page numbers when specifying a page range for PDFs with front matter
+- feat(pdf2md): Moved the extracted PDF image format option (JPEG XL / WebP) into the conversion dialog and added matching support in the VS Code Extension settings
+- fix(pdf2md): Fixed missing pages and excessive full-page image fallbacks during PDF conversion, and improved stability for large PDFs
+- fix(ui): Pinned modal headers and close buttons while scrolling and fixed line wrapping in conversion progress counters
+
 ## 1.12.1 (2026-12-24)
 
 - perf(pdf2md): Significantly accelerated PDF to Markdown conversion on both the Web Edition and VS Code Extension by optimizing lossless image encoding and page rendering and introducing parallel multi-worker processing, reducing wait times for multi-page and figure-rich PDFs

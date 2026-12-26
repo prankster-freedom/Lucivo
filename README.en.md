@@ -259,10 +259,13 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.13.0 (2026-12-26)
+
+- feat(pdf2md): Added an option to choose between document page labels and physical page numbers when specifying a page range for PDFs with front matter
+- feat(pdf2md): Moved the extracted PDF image format option (JPEG XL / WebP) into the conversion dialog and added matching support in the VS Code Extension settings
+- fix(pdf2md): Fixed missing pages and excessive full-page image fallbacks during PDF conversion, and improved stability for large PDFs
+- fix(ui): Pinned modal headers and close buttons while scrolling and fixed line wrapping in conversion progress counters
+
 ### 1.12.1 (2026-12-24)
 
 - perf(pdf2md): Significantly accelerated PDF to Markdown conversion on both the Web Edition and VS Code Extension by optimizing lossless image encoding and page rendering and introducing parallel multi-worker processing, reducing wait times for multi-page and figure-rich PDFs
-
-### 1.12.0 (2026-12-23)
-
-- feat(pdf2md): You can now specify which pages to convert in PDF to Markdown conversion on both the Web Edition and VS Code Extension. After selecting or dropping a PDF, enter a single page, range (`1-3`), or comma-separated selection (`1, 3-5`) in the prompt—or leave it empty to convert all pages—while preserving original page numbers
