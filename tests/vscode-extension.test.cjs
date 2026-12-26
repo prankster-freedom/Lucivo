@@ -4,9 +4,17 @@
 const assert = require('assert');
 const { buildVscodePage, VSCODE_HEAD_MARKER, readTemplate } = require('../tools/build-html-pages.cjs');
 const { buildWebviewHtml, VSCODE_HEAD_MARKER: EXT_MARKER } = require('../vscode-extension/src/webview-html.cjs');
-const { stagedManifest, stagedNls, stagedReadme, vsixName, canaryExtensionVersion, STAGE_ITEMS } = require('../tools/build-vscode-extension.cjs');
-const { conflictingExtensionId } = require('../vscode-extension/src/channel.cjs');
-const Module = require('module');
+const {
+  stagedManifest,
+  stagedNls,
+  stagedReadme,
+  vsixName,
+  canaryExtensionVersion,
+  vscodePreReleaseVersion,
+  STAGE_ITEMS
+} = require('../tools/build-vscode-extension.cjs');
+const { vscodeVersion } = require('../tools/version.cjs');
+const { isCanaryId, isVscodePreReleaseVersion } = require('../vscode-extension/src/channel.cjs');
 const rootPackage = require('../package.json');
 const extPackage = require('../vscode-extension/package.json');
 
@@ -34,11 +42,11 @@ const template = readTemplate();
   assert.throws(() => buildWebviewHtml('<html></html>', { baseUri: 'x', cspSource: 'y' }), /差し込み位置/, '印のないひな形は誤りにする');
 }
 
-// TC-DELIVERY-026: 包装の manifest。版は本体の package.json にそろえ、Marketplace の必須項目を持つ
+// TC-DELIVERY-026: 包装の manifest。版は本体の package.json から PATCH 圧縮した版にそろえ、Marketplace の必須項目を持つ
 {
   const manifest = stagedManifest();
-  assert.strictEqual(manifest.version, rootPackage.version, '拡張の版は本体と同じ');
-  assert.strictEqual(stagedManifest('9.8.7').version, '9.8.7', '指定した版を入れる');
+  assert.strictEqual(manifest.version, vscodeVersion(rootPackage.version), '拡張の版は本体の PATCH 圧縮版と一致する');
+  assert.strictEqual(stagedManifest('9.8.700000000').version, '9.8.700000000', '指定した版を入れる');
   assert.strictEqual(vsixName('1.2.3'), 'Lucivo-vscode-v1.2.3.vsix', '.vsix の名前');
   assert.ok(manifest.publisher && manifest.name && manifest.engines && manifest.engines.vscode, 'publisher・name・engines.vscode がある');
   assert.ok(manifest.repository && manifest.license === 'MIT' && manifest.icon === 'images/icon.png', 'repository・license・icon がある');
@@ -70,70 +78,44 @@ const template = readTemplate();
   for (const item of ['out', 'media', 'images', 'README.md']) assert.ok(STAGE_ITEMS.includes(item), `${item} を包む`);
 }
 
-// TC-DELIVERY-031: Canary の拡張の包装と、同時に有効にしてはいけない正式版の ID
+// TC-DELIVERY-031: 単一拡張 ID プレリリース版の包装と版番号によるプレリリース判定
 {
   const label = '1.4.261213032-canary (build id: 42)';
-  const ver = canaryExtensionVersion(label);
-  assert.strictEqual(ver, '1.4.261213032', '版は表示の版の X.Y.P（Marketplace の版と一致）');
+  const fileVer = canaryExtensionVersion(label);
+  assert.strictEqual(fileVer, '1.4.261213032', 'ファイル名用の版は表示の版の X.Y.P');
   assert.throws(() => canaryExtensionVersion('1.4.0 (build id: 42)'), /Canary/, 'Canary でない表記は誤り');
   assert.throws(() => canaryExtensionVersion(''), /Canary/, '表記がなければ誤り');
-  const manifest = stagedManifest(ver, { canary: true });
-  assert.strictEqual(manifest.name, `${extPackage.name}-canary`, '拡張 ID の name に -canary を付ける');
-  assert.strictEqual(manifest.preview, true, 'Canary は Marketplace の Preview バッジを有効にする');
-  assert.strictEqual(manifest.version, ver);
+
+  const manifestVer = vscodePreReleaseVersion('1.4.26347032');
+  assert.strictEqual(manifestVer, '1.4.26347032', 'manifest 用の版は X.Y.(Z * 10^8 + YYDDDttt)');
+  assert.throws(() => vscodePreReleaseVersion(''), /LUCIVO_VSCODE_VERSION/, '未指定は誤り');
+  assert.throws(() => vscodePreReleaseVersion('1.4.26347032-canary'), /X\.Y\.Z/, 'サフィックス付きは誤り');
+
+  const manifest = stagedManifest(manifestVer);
+  assert.strictEqual(manifest.name, extPackage.name, '単一拡張 ID のため name は正式版と共通');
+  assert.strictEqual(manifest.preview, undefined, '--pre-release 運用のため preview は付けない');
+  assert.strictEqual(manifest.version, manifestVer);
   assert.strictEqual(manifest.publisher, extPackage.publisher, 'publisher は正式版と同じ');
-  assert.strictEqual(stagedManifest(ver).name, extPackage.name, '正式版の name は変えない');
-  assert.strictEqual(stagedManifest(ver).preview, undefined, '正式版に preview は付けない');
   for (const file of ['package.nls.json', 'package.nls.ja.json']) {
-    const official = stagedNls(file);
-    const canaryNls = stagedNls(file, { canary: true });
-    assert.strictEqual(canaryNls.displayName, `${official.displayName} Canary`, `${file} の表示名の末尾に Canary`);
-    assert.ok(canaryNls.description.includes('Canary') && canaryNls.description !== official.description, `${file} の説明文にも Canary の注意を付ける`);
-    assert.ok(official['customEditor.displayName'] && canaryNls['customEditor.displayName'], `${file} にカスタムエディターの表示名がある`);
-    assert.ok(official['command.convertPdfToMarkdown'] && canaryNls['command.convertPdfToMarkdown'], `${file} に PDF 変換コマンドの表示名がある`);
+    const nls = stagedNls(file);
+    assert.ok(nls.displayName && !nls.displayName.endsWith('Canary'), `${file} の表示名は単一拡張として共通`);
+    assert.ok(nls['customEditor.displayName'], `${file} にカスタムエディターの表示名がある`);
+    assert.ok(nls['command.convertPdfToMarkdown'], `${file} に PDF 変換コマンドの表示名がある`);
   }
   const officialReadme = stagedReadme({ canary: false });
   const canaryReadme = stagedReadme({ canary: true });
-  assert.ok(!officialReadme.includes('miyabitones.lucivo-canary'), '正式版の README に Canary の注意書きは入れない');
-  assert.ok(canaryReadme.startsWith('> **Note (Lucivo Canary)**') && canaryReadme.includes('miyabitones.lucivo'), 'Canary の README 冒頭に日英の注意書きを入れる');
-  assert.strictEqual(vsixName(ver, { canary: true }), 'Lucivo-canary-vscode-v1.4.261213032.vsix', 'Canary の .vsix の名前');
-  const officialId = `${extPackage.publisher}.${extPackage.name}`;
-  assert.strictEqual(conflictingExtensionId(`${officialId}-canary`), officialId, 'Canary からは正式版の ID');
-  assert.strictEqual(conflictingExtensionId(officialId), null, '正式版は警告しない');
-  assert.strictEqual(conflictingExtensionId(undefined), null, 'ID がなければ null');
+  assert.ok(!officialReadme.includes('Pre-Release'), '正式版の README にプレリリース注意書きは入れない');
+  assert.ok(canaryReadme.startsWith('> **Note (Pre-Release)**') && canaryReadme.includes('miyabitones.lucivo'), 'プレリリースの README 冒頭に日英の注意書きを入れる');
+  assert.strictEqual(vsixName(fileVer, { canary: true }), 'Lucivo-canary-vscode-v1.4.261213032.vsix', 'Canary の .vsix の名前');
 
-  // Canary の起動時に正式版が有効なら、警告を出してコマンド・カスタムエディター登録の前に中断する
-  const warnings = [];
-  const registered = [];
-  const origLoad = Module._load;
-  Module._load = (req, parent, isMain) => {
-    if (req === 'vscode') {
-      return {
-        extensions: { getExtension: id => (id === officialId ? { id } : undefined) },
-        window: {
-          showWarningMessage: msg => warnings.push(msg),
-          onDidChangeActiveTextEditor: () => ({ dispose() {} }),
-          registerCustomEditorProvider: id => { registered.push(id); return { dispose() {} }; }
-        },
-        commands: { registerCommand: id => { registered.push(id); return { dispose() {} }; } },
-        workspace: { onDidChangeTextDocument: () => ({ dispose() {} }) },
-        l10n: { t: msg => msg }
-      };
-    }
-    return origLoad(req, parent, isMain);
-  };
-  try {
-    delete require.cache[require.resolve('../vscode-extension/src/extension.cjs')];
-    const ext = require('../vscode-extension/src/extension.cjs');
-    const res = ext.activate({ extension: { id: `${officialId}-canary` }, subscriptions: [] });
-    assert.strictEqual(warnings.length, 1, '競合の警告を 1 回出す');
-    assert.strictEqual(registered.length, 0, '正式版のコマンド・カスタムエディター登録を妨げないよう中断する');
-    assert.strictEqual(res.preview, null);
-    assert.strictEqual(res.customEditorProvider, null);
-  } finally {
-    Module._load = origLoad;
-    delete require.cache[require.resolve('../vscode-extension/src/extension.cjs')];
-  }
+  assert.strictEqual(isVscodePreReleaseVersion('1.4.26347032'), true, 'Z = 0 のプレリリース版を判定する');
+  assert.strictEqual(isVscodePreReleaseVersion('1.4.126347032'), true, 'Z = 1 のプレリリース版を判定する');
+  assert.strictEqual(isVscodePreReleaseVersion('1.4.0'), false, 'Z = 0 の正式版は false');
+  assert.strictEqual(isVscodePreReleaseVersion('1.4.100000000'), false, 'Z = 1 の正式版は false');
+  assert.strictEqual(isVscodePreReleaseVersion('1.13.1'), false, '旧未圧縮の正式版を誤認しない');
+  assert.strictEqual(isVscodePreReleaseVersion('0.0.0-dev'), false, '開発版文字列は false');
+  assert.strictEqual(isCanaryId('miyabitones.lucivo-canary'), true, '旧 -canary ID の後方互換判定');
+  assert.strictEqual(isCanaryId('miyabitones.lucivo'), false);
 }
 
 // TC-DELIVERY-035: 発表モードと VS Code Zen モードの連動制御（重複通知・複数パネル・パネル破棄）

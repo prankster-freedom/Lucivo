@@ -58,7 +58,7 @@ Lucivo（ルシーヴォ）は、Markdown 文書・Mermaid ダイアグラム・
 
 - **Web 版**: 正式リリース版（Web 版）のリンクをブラウザで開きます。インストール不要でそのまま使えます。
 - **スタンドアロン版（ZIP）**: GitHub Releases の最新版から `Lucivo-v<版>.zip` をダウンロードして展開し、フォルダ内の `index.html` をブラウザで開きます。
-- **プレビュー版（Lucivo Canary）**: リリース前の変更を反映した検証用の版です。Web 版のほか、GitHub Releases のプレリリース `lucivo-canary` にスタンドアロン版と VS Code 拡張版があります。画面の版の表記は `X.Y.P-canary (build id: <run_id>)`（`P` はビルド日時から決まる 9 桁の番号）になります。VS Code 拡張版は、正式版と同時に有効にしないでください。
+- **プレビュー版（Lucivo Canary）**: リリース前の変更を反映した検証用の版です。Web 版のほか、GitHub Releases のプレリリース `lucivo-canary` にスタンドアロン版と VS Code 拡張版があります。画面の版の表記は `X.Y.P-canary (build id: <run_id>)`（`P` はビルド日時から決まる 9 桁の番号）になります。VS Code 拡張版は Marketplace・Open VSX の「プレリリース バージョンへ切り替え」から導入できます。
 
 > [!NOTE]
 > プレビュー版は動作が不安定なことがあるため、普段の利用には正式リリース版をお使いください。

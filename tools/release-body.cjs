@@ -72,7 +72,7 @@ function buildCanaryBody({ version, label, sha, includeVscode = false }) {
     `- Standalone Edition: \`${zip}\``
   ];
   if (includeVscode) {
-    enLines.push(`- VS Code extension (Lucivo Canary): \`${vsix}\`. Do not enable it together with the official extension.`);
+    enLines.push(`- VS Code extension (Pre-Release): \`${vsix}\` (also published to Marketplace / Open VSX via "Switch to Pre-Release Version").`);
   }
   enLines.push(`- Web Edition: ${PREVIEW_URL}`, '');
 
@@ -84,7 +84,7 @@ function buildCanaryBody({ version, label, sha, includeVscode = false }) {
     `- スタンドアロン版: \`${zip}\``
   ];
   if (includeVscode) {
-    jaLines.push(`- VS Code 拡張版（Lucivo Canary）: \`${vsix}\`。正式版の拡張と同時に有効にしないでください。`);
+    jaLines.push(`- VS Code 拡張版（プレリリース）: \`${vsix}\`（Marketplace・Open VSX では「プレリリース バージョンへ切り替え」から導入できます）。`);
   }
   jaLines.push(`- Web 版: ${PREVIEW_URL}`, '');
 

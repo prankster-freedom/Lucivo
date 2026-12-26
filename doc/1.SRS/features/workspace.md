@@ -189,11 +189,10 @@ tags: ["Lucivo", "SRS", "workspace"]
 
 ### FR-WORKSPACE-015: 正式版と Canary の区別
 
-- Canary（検証用のビルド）は、正式版と別のアプリとして配ること。VS Code 拡張版は拡張 ID を `lucivo-canary`、表示名の末尾を「Canary」とし、正式版と並んだときに誤って入れられないよう Preview バッジおよび説明文・同梱 `README.md` 冒頭の注意書きを付け、配布ファイルは `Lucivo-canary-…` とする。Web 版はテスト用 URL（`/preview/`）とする。
-- 版は、正式版は人が決めた `X.Y.Z`、Canary は直前の正式版の `X.Y` とビルド日時（JST）から単調増加に決まる整数版 `X.Y.P` とし、画面・配布ファイル名・GitHub Release・各ストアで同じ数字を示すこと。画面の表記は Canary に `-canary` を付け、スタンドアロン版の更新確認（`FR-WORKSPACE-009`）も正式版と Canary のそれぞれのリリースを参照すること（`ARC-DELIVERY-003`・`016`）。
-- VS Code 拡張版の Canary は、正式版の拡張も有効なときに、どちらかを無効にするよう起動時に警告して処理を中断すること（コマンド重複を防ぎ、正式版の動作を妨げない）。
-- **背景・根拠**: VS Code Marketplace に限らず、版が増分（単調増加）かつ整数のみで更新される配布サービス・更新機構全般において、同一アプリのまま Canary を出すと「正式版の版を `README.md` と一致させること」と「Canary 利用者に正式版の更新を届けること」を両立できない。別アプリにすれば各チャネルの利用者が増分で正しく更新され、設定・保存データも分離される。採番・包装規則の詳細は共有ルール（`release` スキルの `versioning.md`・`vscode-publishing.md`）による。
+- Web 版（テスト用 URL `/preview/`）およびスタンドアロン版・GitHub Release（`Lucivo-canary-…`・`lucivo-canary-v*`）は、正式版と別チャネルとして配ること。VS Code 拡張版は単一の拡張 ID（`miyabitones.lucivo`）とし、Marketplace・Open VSX の `--pre-release` 機能で正式版とプレリリース版を切り替えられるようにすること（プレリリース版の同梱 `README.md` 冒頭にプレリリースである旨と切替手順の注意書きを付ける）。
+- 版は、本体・Web 版・スタンドアロン版は正式版 `X.Y.Z`・Canary `X.Y.P`（`P` = JST の 9 桁 `YYMMDDttt`）、VS Code 拡張版は `release` スキルの `versioning.md` 3.3 節に従い PATCH 圧縮 `Z * 10^8 + D`（正式版 `D = 0`、プレリリース `D = YYDDDttt`）とすること。画面の表記は Canary に `-canary` を付け、スタンドアロン版の更新確認（`FR-WORKSPACE-009`）も正式版と Canary のそれぞれのリリースを参照すること（`ARC-DELIVERY-003`・`016`）。
+- **背景・根拠**: Web 版の SemVer（`X.Y.Z`）と連番管理不要の日時採番を両立しつつ、VS Code Marketplace・Open VSX の 32-bit 整数 3 パート制約下で `正式版(Z) < プレリリース(Z) < 正式版(Z+1)` を満たすため、VS Code 拡張のみ PATCH 圧縮を採用し単一拡張 ID の `--pre-release` 運用に統合する。採番・包装規則の詳細は共有ルール（`release` スキルの `versioning.md`・`vscode-publishing.md`）による。
 - **採らなかった案**:
-  - 同じ拡張 ID の Pre-release として出す案: 上記の両立ができないため不採用。
-  - Canary のビルドでコマンド ID を書き換えて同時利用可能にする案: ビルドが複雑になるため不採用（同時に使わない前提とする）。
+  - VS Code 拡張を別 ID（`lucivo-canary`）で分離し続ける案: 切替・設定引継ぎが煩雑で同時有効化競合対策が必要になるため、単一 ID 統合へ移行。
+  - MINOR の偶奇で正式版とプレリリースを分ける案: Web 版の SemVer と MINOR がずれるため不採用。
 

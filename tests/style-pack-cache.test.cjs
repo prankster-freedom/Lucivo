@@ -38,6 +38,11 @@ function makeMockFetch(filesMap) {
 (async () => {
   // 1. URL resolution & path safety
   assert.strictEqual(resolveStylePackBaseUrl('miyabitones.lucivo'), OFFICIAL_BASE_URL);
+  assert.strictEqual(resolveStylePackBaseUrl('miyabitones.lucivo', '1.14.0'), OFFICIAL_BASE_URL);
+  assert.strictEqual(resolveStylePackBaseUrl('miyabitones.lucivo', '1.14.100000000'), OFFICIAL_BASE_URL);
+  assert.strictEqual(resolveStylePackBaseUrl('miyabitones.lucivo', '1.13.1'), OFFICIAL_BASE_URL);
+  assert.strictEqual(resolveStylePackBaseUrl('miyabitones.lucivo', '1.14.26360764'), CANARY_BASE_URL);
+  assert.strictEqual(resolveStylePackBaseUrl('miyabitones.lucivo', '1.14.126360764'), CANARY_BASE_URL);
   assert.strictEqual(resolveStylePackBaseUrl('miyabitones.lucivo-canary'), CANARY_BASE_URL);
   assert.strictEqual(isAllowedPackFilePath('deco', 'css/styles/deco.css'), true);
   assert.strictEqual(isAllowedPackFilePath('deco', 'assets/styles/deco/motif.svg'), true);

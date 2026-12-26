@@ -58,7 +58,7 @@ Choose the edition that best fits your workflow:
 
 - **Web Edition**: Open the official Web Edition link directly in your browser—no installation needed.
 - **Standalone Edition (ZIP)**: Download `Lucivo-v<version>.zip` from the latest GitHub Release, extract it, and open `index.html` in your browser.
-- **Preview Edition (Lucivo Canary)**: A verification build reflecting pre-release changes. Besides the web build, the GitHub pre-release `lucivo-canary` offers the Standalone Edition and the VS Code extension. The version indicator displays `X.Y.P-canary (build id: <run_id>)`, where `P` is a 9-digit number derived from the build date and time. Do not enable the Canary VS Code extension together with the official one.
+- **Preview Edition (Lucivo Canary)**: A verification build reflecting pre-release changes. Besides the web build, the GitHub pre-release `lucivo-canary` offers the Standalone Edition and the VS Code extension. The version indicator displays `X.Y.P-canary (build id: <run_id>)`, where `P` is a 9-digit number derived from the build date and time. For VS Code, you can opt in via "Switch to Pre-Release Version" on the Marketplace or Open VSX.
 
 > [!NOTE]
 > Because the Preview Edition may be unstable, please use the Official Release for everyday work.
