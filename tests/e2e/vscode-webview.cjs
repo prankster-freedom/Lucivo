@@ -192,9 +192,14 @@ async function testVscodeWebview(browser) {
     });
     const beforeOffCount = await page.evaluate(() => window.__vscodeMessages.filter(m => m.type === 'revealEditorLine').length);
     const beforeOffTop = await page.evaluate(() => document.getElementById('preview-scroll')?.scrollTop ?? -1);
-    await page.evaluate(() => {
-      window.postMessage({ type: 'revealLine', line: 0, source: 'selection', force: true }, '*');
-    });
+    // 現在位置と異なる見出し行へ revealLine を送り、page.click() の自動スクロールと分離して無移動を確認する
+    const offTargetLine = beforeOffTop < 100 ? lastHeadingLine : 0;
+    await page.evaluate(line => {
+      window.postMessage({ type: 'revealLine', line, source: 'selection', force: true }, '*');
+    }, offTargetLine);
+    await page.waitForTimeout(150);
+    const afterRevealOffTop = await page.evaluate(() => document.getElementById('preview-scroll')?.scrollTop ?? -1);
+
     await page.click(`#preview-scroll [data-src-line="${lastHeadingLine}"]`);
     await page.waitForTimeout(150);
     const afterOff = await page.evaluate(() => ({
@@ -206,9 +211,9 @@ async function testVscodeWebview(browser) {
       syncInfo.lines.length >= 2
         && scrolledTop > 100
         && Boolean(clickMsg && clickMsg.line === firstChapterLine)
-        && afterOff.count === beforeOffCount
-        && afterOff.top === beforeOffTop,
-      JSON.stringify({ syncInfo, scrolledTop, clickMsg, beforeOffCount, beforeOffTop, afterOff }));
+        && afterRevealOffTop === beforeOffTop
+        && afterOff.count === beforeOffCount,
+      JSON.stringify({ syncInfo, scrolledTop, clickMsg, beforeOffCount, beforeOffTop, offTargetLine, afterRevealOffTop, afterOff }));
   } finally {
     await ctx.close();
   }
