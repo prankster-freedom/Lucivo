@@ -14,27 +14,30 @@ VS Code 拡張を配布し、VS Code Marketplace・Open VSX へ公開するリ�
 
 - **長期トークン（Secrets）の不使用**: VS Code Marketplace（正式版: `vsce publish --oidc`、プレリリース: `vsce publish --oidc --pre-release`）・Open VSX（正式版: `ovsx publish --trusted-publishing`、プレリリース: `ovsx publish --pre-release --trusted-publishing`）とも、GitHub Actions の OIDC（ジョブまたはワークフローに `permissions: id-token: write`）で短命トークンを取得して公開する。リポジトリの Secrets に長期の PAT（`VSCE_PAT`・`OVSX_PAT`）は置かない。
   - 背景: Azure DevOps のグローバル PAT 廃止および長期トークン漏洩時のサプライチェーンリスクを防ぐため。
+- **Open VSX の「1 拡張につき 1 ワークフロー」制約と専用ワークフロー分離**:
+  - Open VSX の Trusted Publisher は **1 つの拡張につき 1 つのワークフローファイルしか登録できない**（`An extension can have only one.`）。また、`workflow_call` の再利用ワークフローでは OIDC の `workflow_ref` が呼び出し元ワークフロー名になるため使えない。
+  - そのため、単一拡張 ID で正式版・プレリリース版の両方を公開する場合は、**Open VSX 公開専用の単一ワークフロー（`publish-openvsx.yml`）**を設け、`Release` / `Canary Release` の完了を `workflow_run` で受けて GitHub Release に添付済みの `.vsix` を取得・公開する構成を標準とする。
+  - 一方、VS Code Marketplace の Trusted Publishing は Publisher 単位で複数ポリシーを登録できるため、`release.yml` と `canary-release.yml` から直接公開してよい。
 - **失敗の顕在化と独立試行**:
   - 版の重複や設定不備を握り潰さないよう、`--skip-duplicate` も恒久的な `continue-on-error: true` も使わない。
-  - 2 つのストアへ直列で出すステップでは、2 つ目のステップに `if: ${{ !cancelled() && ... }}` を付け、片方のストアが一時障害で失敗しても他方の公開を試みる。
-  - 後続の `deploy.yml` や `canary-release.yml` は、ワークフロー全体の `conclusion` ではなく前段の「GitHub Release 作成」や「Web 版アーティファクト保存」ステップの `conclusion == 'success'` を見て起動させ、ストア側の未設定・一時障害に巻き込まれないようにする。
+  - 後続の `deploy.yml`・`canary-release.yml`・`publish-openvsx.yml` は、ワークフロー全体の `conclusion` ではなく前段の「GitHub Release 作成」や「Web 版アーティファクト保存」ステップの `conclusion == 'success'` を見て起動させ、片方のストア障害に巻き込まれないようにする。
 - **ストア公開のみ失敗したときの再公開**:
-  - 正式版で GitHub Release は作成済みだが片方のストア公開だけ失敗した場合、タグが既に存在するため通常の再実行ではスキップされ、また再ビルドすると `build id`（`run_id`）がずれる。
-  - `release.yml` の `workflow_dispatch` に既存タグと対象ストア（`both` / `marketplace` / `openvsx`）の入力を用意し、GitHub Release に添付済みの `.vsix`（同一 `build id`）を取得して再ビルドなしで OIDC 公開だけをやり直す。
+  - 正式版で GitHub Release は作成済みだがストア公開だけ失敗した場合、タグが既に存在するため通常の再実行ではスキップされ、また再ビルドすると `build id`（`run_id`）がずれる。
+  - Marketplace は `release.yml` の `workflow_dispatch`（`republish_tag`）、Open VSX は `publish-openvsx.yml` の `workflow_dispatch`（`tag`・`pre_release`）から、GitHub Release に添付済みの `.vsix`（同一 `build id`）を取得して再ビルドなしで OIDC 公開だけをやり直す。
 
 ## 3. 初回準備（リポジトリ・拡張ごとに 1 回だけ）
 
 Publisher ID・リポジトリ名・ワークフローファイル名の具体値は `AGENTS.repo.md` または運用資料に書く。初回準備が済むまでの間はストア公開ステップだけが失敗になり、GitHub Release（および Pages）は公開される。
 
 1. **VS Code Marketplace**:
-   - [Visual Studio Marketplace の管理画面](https://marketplace.visualstudio.com/manage) で対象の publisher を開き、**Trusted Publishing** > **Create** から、単一の拡張 `<publisher>.<単位名>` に対して次の 2 つの方針を登録する（Environment を設けない場合は空欄）。
+   - [Visual Studio Marketplace の管理画面](https://marketplace.visualstudio.com/manage) で対象の publisher を開き、**Trusted Publishing** > **Create** から次の 2 つの方針を登録する（Publisher 単位で有効。Environment を設けない場合は空欄）。
      - 正式版公開用: Repository owner、Repository、Workflow `release.yml`
      - プレリリース公開用: Repository owner、Repository、Workflow `canary-release.yml`
    - 初回の公開が CI から通らない場合は、初回の GitHub Release に添付された `.vsix` を管理画面から 1 回手動アップロードして拡張を作成し、次の版から CI 公開を確認する。
 2. **Open VSX**:
    - [open-vsx.org](https://open-vsx.org/) にログインして Publisher Agreement に同意し、Marketplace と同じ名前の namespace を作成する（`npx ovsx create-namespace <publisher> -p <一時トークン>`）。
-   - **前提制約**: Open VSX の Trusted Publisher は**拡張ごとに登録**する仕様であり、**少なくとも 1 つの有効な版が公開済みでない拡張には登録できない（未作成の拡張への登録は拒否される）**。
+   - **前提制約**: Open VSX の Trusted Publisher は**拡張ごとに 1 件のみ登録可能**であり、**少なくとも 1 つの有効な版が公開済みでない拡張には登録できない（未作成の拡張への登録は拒否される）**。
    - そのため、未公開の新設拡張は、先に手元から初回の `.vsix` を一時トークンで 1 回だけ公開して拡張を作成する（`npx ovsx publish <.vsix> -p <一時トークン>`）。
-   - 拡張が作成された状態で、Open VSX の Settings > Trusted Publishers から、`<publisher>.<単位名>` に `release.yml` と `canary-release.yml` を登録する。一時トークンは直後に失効させ、Secrets には保存しない。
+   - 拡張が作成された状態で、Open VSX の Settings > Trusted Publishers から、`<publisher>.<単位名>` に **`publish-openvsx.yml` の 1 件**を登録する。一時トークンは直後に失効させ、Secrets には保存しない。
 3. **旧別 ID 拡張（`<単位名>-canary`）からの移行時**:
-   - 旧拡張への新規公開を停止し、最終版の説明・README で `<publisher>.<単位名>` のプレリリース版へ切り替える案内を出したうえで非公開化（または Marketplace チームへ移行設定を依頼）する。
+   - 旧拡張への新規公開を停止する。Marketplace では既存利用者へ代替拡張（`<publisher>.<単位名>`）を案内できる **Deprecate**（非推奨化）または一覧から隠す **Unpublish**（公開停止）を使い分け、Open VSX では旧拡張の Trusted Publisher 登録を削除する。
