@@ -469,7 +469,7 @@ async function testCoverAndTables(browser) {
     };
   });
   const vtpl20Ok = vtpl20Before.textureMask
-    && JSON.stringify(vtpl20Before.pills) === JSON.stringify([['author', 'Lucivo Design Team'], ['date', '2026-11-08'], ['stages', '5 STAGES'], ['figures', '1 FIGURE']])
+    && JSON.stringify(vtpl20Before.pills) === JSON.stringify([['author', 'Lucivo Design Team'], ['date', '2026-11-08'], ['stages', '5 SECTIONS'], ['figures', '1 FIGURE']])
     && vtpl20Before.codeLang === 'JS' && vtpl20Before.caretMask && vtpl20Before.copyLabelBefore === 'Copy'
     && vtpl20LightCode.bgLum > 0.7 && vtpl20LightCode.ratio >= 7
     && vtpl20DarkCode.preBg === 'rgb(15, 23, 42)' && vtpl20DarkCode.preColor === 'rgb(226, 232, 240)'
@@ -1294,7 +1294,7 @@ async function testVisualTones(browser) {
           const l1 = lum(a), l2 = lum(b);
           return +(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
         };
-        const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-no="01"]');
+        const slab = document.querySelector('#visual-stage-container .exhibition-slab:not(.is-continuation)[data-stage-id="01"]');
         const slabBg = getComputedStyle(slab).backgroundColor;
         const slabRgb = toRgb(slabBg);
         const items = Array.from(slab.querySelectorAll('.vs-steps > li'));
