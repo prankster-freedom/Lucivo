@@ -1261,12 +1261,25 @@ async function testVisualTones(browser) {
         const btn = document.querySelector(`#tone-menu .tone-menu-item[data-tone-id="${id}"]`);
         if (btn) btn.click();
       }, tid);
-      await waitRendered(page);
+      try {
+        await waitRendered(page);
+      } catch (err) {
+        const diag = await page.evaluate(() => ({
+          status: document.getElementById('telemetry-status')?.textContent || '',
+          tone: typeof state !== 'undefined' ? state.tone : null,
+          appearance: typeof state !== 'undefined' ? state.appearance : null,
+          gen: typeof runtime !== 'undefined' ? runtime.renderGeneration : null
+        })).catch(e => ({ evalErr: String(e) }));
+        throw new Error(`${err.message} (appearance=${appearance}, tid=${tid}, diag=${JSON.stringify(diag)}, consoleErrors=${JSON.stringify(page.consoleErrors)})`);
+      }
       const metrics = await page.evaluate(() => {
-        const toRgb = (str, base = '#FFFFFF') => {
+        if (!window.__lucivoToneProbeCanvas) {
           const c = document.createElement('canvas');
           c.width = c.height = 1;
-          const ctx = c.getContext('2d');
+          window.__lucivoToneProbeCanvas = c;
+        }
+        const ctx = window.__lucivoToneProbeCanvas.getContext('2d', { willReadFrequently: true });
+        const toRgb = (str, base = '#FFFFFF') => {
           ctx.fillStyle = base;
           ctx.fillRect(0, 0, 1, 1);
           ctx.fillStyle = str;
