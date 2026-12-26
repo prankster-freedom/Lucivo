@@ -56,7 +56,7 @@ tags: ["Lucivo", "テスト仕様", "DELIVERY", "オフライン", "配布"]
 
 ## 3. VS Code 拡張版
 
-単体・結合テスト（`TC-DELIVERY-025`・`026`・`031`〜`035`）は `npm run test:gate`（L2 のみ: `npm run test:integration`）、模擬 Webview の E2E（`027`・`028`・`036`）は `npm test`、VS Code の実機（`029`・`030`）は `npm run test:vscode`（VS Code を取得・起動する。画面のない Linux では `xvfb-run -a` を付ける。CI 外）で確かめる。模擬 Webview は、実際の Webview と同じく `https:` の URL からアセットと文書を配り、拡張と同じ HTML（`<base>`・CSP）で開き、`acquireVsCodeApi` を送ったメッセージを記録する代わりのものにする。
+単体・結合テスト（`TC-DELIVERY-025`・`026`・`031`〜`035`・`037`）は `npm run test:gate`（L2 のみ: `npm run test:integration`）、模擬 Webview の E2E（`027`・`028`・`036`・`038`）は `npm test`、VS Code の実機（`029`・`030`）は `npm run test:vscode`（VS Code を取得・起動する。画面のない Linux では `xvfb-run -a` を付ける。CI 外）で確かめる。模擬 Webview は、実際の Webview と同じく `https:` の URL からアセットと文書を配り、拡張と同じ HTML（`<base>`・CSP）で開き、`acquireVsCodeApi` を送ったメッセージを記録する代わりのものにする。
 
 | ID | レベル | 観点 | 前提・手順（Given / When） | 期待結果（Then） | 確認方法 | 対応 ID |
 | :-- | :----- | :--- | :------------------------- | :--------------- | :------- | :------ |
@@ -72,6 +72,8 @@ tags: ["Lucivo", "テスト仕様", "DELIVERY", "オフライン", "配布"]
 | `TC-DELIVERY-034` | `Unit` | Canary スタンドアロン版の更新確認 | `update-check.ts` に Canary の版表記を埋め込んで `resolveReleaseApiUrl()`・`extractReleaseVersion()`・`compareVersions()` を検証する | 正式版は `releases/latest` と `X.Y.Z` を、Canary は `releases?per_page=10` から `lucivo-canary-v*` プレリリースと `X.Y.P-canary` を参照し、同一 Canary ビルドは最新、より大きい `X.Y.P-canary` は更新ありと判定する | 自動（単体: `tests/release-tools.test.cjs`） | `FR-WORKSPACE-009`, `FR-WORKSPACE-015`, `DD-WORKSPACE-032` |
 | `TC-DELIVERY-035` | `Integration` | Custom Editor 登録と Zen モード連動制御 | `vscode-extension/package.json` の `customEditors` と `package.nls*.json` の表示名、および `createStageZenController()` に対する開始・終了・重複通知・複数パネル・破棄時の動作を検証する | `lucivo.customPreview`（`*.md`、`priority: "option"`）が登録され、Zen モード切替は最初の発表開始時と最後の発表終了／パネル破棄時のみ 1 回ずつ実行される | 自動（単体: `tests/vscode-extension.test.cjs`） | `FR-WORKSPACE-014`, `DD-DELIVERY-033` |
 | `TC-DELIVERY-036` | `E2E` | Webview の発表モード開始・終了通知 | 028 の模擬 Webview でステージ発表を開始し、`Escape` で終了する | `window.__vscodeMessages` へ `{ type: 'stageShow', active: true }` と `{ type: 'stageShow', active: false }` が順に送られる | 自動（E2E: `tests/e2e/vscode-webview.cjs`） | `FR-WORKSPACE-014`, `DD-DELIVERY-033` |
+| `TC-DELIVERY-037` | `Unit` | VS Code 拡張ホスト側の表示位置連動設定と制御 | `vscode-extension/package.json` の `lucivo.syncScroll`・日英 NLS、および `createEditorSyncController()` の各モード（`cursor` / `cursorAndScroll` / `off`）転送判定・逆方向 `revealRange` 移動と呼び返し抑止を検証する | 既定は `"cursor"`（カーソル移動のみ転送・スクロールは転送しない）、`"cursorAndScroll"` で両方転送、`"off"` で双方向とも抑止される。逆方向移動時は行クランプと 400ms の呼び返し抑止が働く | 自動（単体: `tests/vscode-extension.test.cjs`） | `FR-WORKSPACE-003`, `FR-WORKSPACE-014`, `DD-DELIVERY-034` |
+| `TC-DELIVERY-038` | `E2E` | Webview の双方向位置連動と設定抑止 | 模擬 Webview へ複数章の文書を送り、`revealLine` 受信・見出しシングルクリック・`syncConfig: { mode: 'off' }` 適用後の挙動を確認する | `revealLine` で該当見出し位置へスクロールし、見出しシングルクリックで `{ type: 'revealEditorLine', line }` を送る。`mode: 'off'` では正逆とも反応しない | 自動（E2E: `tests/e2e/vscode-webview.cjs`） | `FR-WORKSPACE-003`, `FR-WORKSPACE-014`, `DD-DELIVERY-034` |
 
 ## 廃止・置き換えたテストケース
 

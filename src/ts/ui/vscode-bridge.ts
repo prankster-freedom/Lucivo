@@ -1,10 +1,14 @@
 // VS Code 拡張版（Webview）と拡張本体との受け渡し（FR-WORKSPACE-014、doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-014）。
 // 文書は VS Code のエディタから一方向に受け取り、Lucivo 側では編集しない。
-// 受け取る: { type: 'document', text, fileName, baseUrl }（baseUrl は文書そのものの Webview 用 URL。相対パスの画像の基準）
+// 受け取る: { type: 'document', text, fileName, baseUrl }（baseUrl は文書そのものの Webview 用 URL。相対パスの画像の基準）、
+//           { type: 'syncConfig', mode }（表示位置連動設定: 'cursor' | 'cursorAndScroll' | 'off'）、
+//           { type: 'revealLine', line, source }（エディタのカーソル／スクロール行への追従指示）
 // 送る: { type: 'ready' }（受け取る準備ができた）、{ type: 'rendered', fileName, headingCount }（描いた結果）、
 //       { type: 'openLink', href }（文書の中の相対パスの .md へのリンク）、
+//       { type: 'revealEditorLine', line }（プレビュークリック時のエディタ行移動指示）、
 //       { type: 'stageShow', active }（ステージ発表モードの開始・終了）
 import { applyLoadedMarkdown } from './document-session';
+import { followPreviewLine, resolvePreviewClickTarget } from './editor-follow';
 import { runtime, DROPPABLE_FILE_PATTERN } from './state';
 import { applyBatchDisplayState } from './view-controls';
 import { isRelativeSrc, setJxlFallbackDecoder } from '../markdown/local-images';
@@ -125,6 +129,7 @@ export function setupVscodeBridge(): void {
   const vscode = acquireVsCodeApi();
   vscodeApi = vscode;
   let jxlReqSeq = 0;
+  let syncScrollMode: 'cursor' | 'cursorAndScroll' | 'off' = 'cursor';
   const pendingJxl = new Map<number, (url: string | null) => void>();
 
   setVscodeStylePackRequester(styleId => new Promise(resolve => {
@@ -229,6 +234,17 @@ export function setupVscodeBridge(): void {
       }
       return;
     }
+    if (data.type === 'syncConfig') {
+      syncScrollMode = data.mode === 'cursorAndScroll' || data.mode === 'off' ? data.mode : 'cursor';
+      return;
+    }
+    if (data.type === 'revealLine') {
+      if (syncScrollMode === 'off') return;
+      const line = Number(data.line);
+      if (!Number.isFinite(line)) return;
+      followPreviewLine(Math.max(0, Math.floor(line)), { force: Boolean(data.force) });
+      return;
+    }
     if (data.type !== 'document') return;
     applyVscodeDocument(data as VscodeDocumentMessage);
     // 描いた結果（文書名と見出しの数）を返す。拡張は表示の状態を把握し、拡張のテストで確かめる
@@ -243,7 +259,8 @@ export function setupVscodeBridge(): void {
 
   // 文書の中の相対パスの .md へのリンクは、VS Code のエディタで開く（開くとプレビューも追従する）。
   // 既存のリンクの処理（folder-browser.ts）より先に受け取るため、キャプチャの段階で止める
-  document.getElementById('preview-scroll')?.addEventListener('click', event => {
+  const previewScroller = document.getElementById('preview-scroll');
+  previewScroller?.addEventListener('click', event => {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
     if (!link || event.button !== 0) return;
     const href = link.getAttribute('href') || '';
@@ -253,6 +270,15 @@ export function setupVscodeBridge(): void {
     event.stopPropagation();
     vscode.postMessage({ type: 'openLink', href });
   }, true);
+
+  // プレビューのシングルクリック位置に対応する見出し行へ VS Code のテキストエディタを合わせる（#653）
+  previewScroller?.addEventListener('click', event => {
+    if (event.button !== 0 || syncScrollMode === 'off') return;
+    const resolved = resolvePreviewClickTarget(event);
+    if (!resolved) return;
+    runtime.followedKey = resolved.key;
+    vscode.postMessage({ type: 'revealEditorLine', line: resolved.targetLine });
+  });
 
   vscode.postMessage({ type: 'ready' });
 }
