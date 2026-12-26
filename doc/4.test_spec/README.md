@@ -12,11 +12,19 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 
 | レベル | 識別 | 主な検証対象 | 実行コマンド（全体 / 部分） | 所要時間の目安 |
 | :----- | :--- | :----------- | :-------------------------- | :------------- |
-| **L0** | `Static` | 制御文字、文書品質、ID トレーサビリティ、テスト依存マップ整合、モード・トーン整合、ESLint、TypeScript 型検査 | `npm run lint`（静的検査部） | 約 10 秒 |
-| **L1** | `Unit` | 純粋ロジック、パーサー、変換、計算、設定解決、境界値・異常系 | `npm run test:unit` / `node tests/run-unit.cjs <キーワードまたは--domain=...>` | 約 5〜8 秒（4 並列） |
-| **L2** | `Integration` | モジュール間契約、バンドル内パイプライン（ELK・PDF.js・StageHost・VS Code 拡張ホスト）、疑似環境結合 | `npm run test:unit` / `node tests/run-unit.cjs <キーワードまたは--domain=...>` | L1 と一括実行 |
-| **L3** | `E2E` | 実ブラウザ（Chromium / WebKit）での主要導線、実ビルド成果物結合、実描画・レイアウト・印刷、VS Code 実機 | `npm test` / `node tests/e2e.cjs <スイート名またはTC ID>` / `npm run test:vscode` | 部分: 数秒〜1 分 / フル: 目視スクショ分離で大幅短縮 |
+| **L0** | `Static` | 制御文字、文書品質、ID トレーサビリティ、テスト依存マップ整合、モード・トーン整合、ESLint、TypeScript 型検査、L0 単体（ライセンス） | `npm run test:static`（エイリアス `npm run lint`） | 約 10 秒 |
+| **L1** | `Unit` | 純粋ロジック、パーサー、変換、計算、設定解決、境界値・異常系 | `npm run test:unit` / `node tests/run-unit.cjs --stage=L1 --domain=...` | 約 2〜3 秒（4 並列） |
+| **L2** | `Integration` | モジュール間契約、バンドル内パイプライン（ELK・PDF.js・StageHost・VS Code 拡張ホスト）、疑似環境結合 | `npm run test:integration` / `node tests/run-unit.cjs --stage=L2 --domain=...` | 約 2〜4 秒（4 並列） |
+| **L3** | `E2E` | 実ブラウザ（Chromium / WebKit）での主要導線、実ビルド成果物結合、実描画・レイアウト・印刷、VS Code 実機 | `npm test` / `node tests/e2e.cjs --affected <base> [head]` / `npm run test:e2e:webkit` / `npm run test:vscode` | 部分: 数秒〜2 分 / フル: 約 15〜18 分 |
 | **L4** | `Manual` | 自動判定困難な美的品質・操作感・実機印刷（目視ゲラは `E2E_CAPTURE_SHOTS=1` で取得） | `E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs <対象>` | 変更時のみ |
+
+## ブランチ別 CI ゲート・定期検証（Track 1〜4）
+
+- **Track 1（PR / リリース・`e2e.yml`）**: `changes`・`lint`（L0）→ `unit-integration`（L1→L2）→ `test`・`test-webkit`（L3）の 4 段階 Fail-Fast。
+  - `feature/*` / `fix/*` → `canary`: L0 → L1/L2 → Chromium 影響部分（WebKit は既定スキップ。必要時は PR ラベル `ci:webkit` / `ci:full-e2e`）。
+  - `canary` → `main` / `*` → `maintenance/*`: L0 → L1/L2 → 影響部分＋主要スモークの 2 エンジン（共通基盤・ビルド・依存変更や `ci:full-e2e` は全件）。
+  - `release/vX.Y.Z` → `main` / `maintenance/*`: L0 → L1/L2 のみ（L3 スキップ）。
+- **Track 2〜4（定期検証・健全性・巡回点検）**: `scheduled-regression.yml`・`scheduled-quality.yml`・9 パート巡回の閾値と運用手順は [doc/9.運用資料_定期品質チェック計画.md](../9.運用資料_定期品質チェック計画.md) を正とする。
 
 ## ドメイン別テスト仕様一覧
 
@@ -39,23 +47,27 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 - 旧 TC ID との対応表: [tc-id-migration.md](tc-id-migration.md)
 - 実行時コンソールエラーガード: 各 E2E スイートでは、`page.consoleErrors` を監視し、エラー検出時のみ `TC-<DOMAIN>-CONSOLE` として失敗を記録する（正常時は出力されないガード用識別子）。
 
-## 開発・CI ツールの単体テスト（`npm run test:unit` 対象）
+## 開発・CI ツールの単体テスト（`npm run test:unit` / `test:node` 対象）
 
-以下のファイルは、製品機能（`FR-*`）ではなく開発支援ツール・CI 制御の自己テストであるため、製品 TC ID（`TC-*`）を割り当てず、`npm run lint`（`npm run test:unit`）で常時検証する。
+以下のファイルは、製品機能（`FR-*`）ではなく開発支援ツール・CI 制御の自己テストであるため、製品 TC ID（`TC-*`）を割り当てず、`npm run test:unit`（L1）で常時検証する。
 
-| テストファイル                                                                         | 検証対象 |
-| :------------------------------------------------------------------------------------- | :------- |
-| [tests/align-tables.test.cjs](../../tests/align-tables.test.cjs)                       | Markdown 表整形ツール（`agents-support-tools/md-table-align/align-tables.cjs`）の列揃え・エスケープ・コードブロック保護 |
-| [tests/check-ci-changes.test.cjs](../../tests/check-ci-changes.test.cjs)               | CI 変更判定（`tools/check-ci-changes.cjs`）のドキュメントパス判定・リリース PR 判定 |
-| [tests/resolve-affected-suites.test.cjs](../../tests/resolve-affected-suites.test.cjs) | 影響スイート・単体テスト算出（`tools/resolve-affected-suites.cjs`）の部分実行・全実行フォールバック・モード対応 |
-| [tests/check-test-map.test.cjs](../../tests/check-test-map.test.cjs)                   | テスト依存マップ整合検査（`tools/check-test-map.cjs`・`tools/test-impact-map.cjs`）の単一正本・ADS 3.5 一致確認 |
+| テストファイル | 検証対象 |
+| :------------- | :------- |
+| [tests/align-tables.test.cjs](../../tests/align-tables.test.cjs) | Markdown 表整形ツール（`agents-support-tools/md-table-align/align-tables.cjs`）の列揃え・エスケープ・コードブロック保護 |
+| [tests/check-ci-changes.test.cjs](../../tests/check-ci-changes.test.cjs) | CI 計画判定（`tools/check-ci-changes.cjs`）の純文書判定・ブランチ別ゲート・ラベル・増分スキップ |
+| [tests/resolve-affected-suites.test.cjs](../../tests/resolve-affected-suites.test.cjs) | 影響スイート・単体テスト算出（`tools/resolve-affected-suites.cjs`）の純文書/非配布ツール判定・`--stage`/`--level`・ドメイン解決 |
+| [tests/check-test-map.test.cjs](../../tests/check-test-map.test.cjs) | テスト依存マップ整合検査（`tools/check-test-map.cjs`・`tools/test-impact-map.cjs`）の単一正本・ADS 3.5・L0〜L2 排他分割 |
+| [tests/check-scheduled-gate.test.cjs](../../tests/check-scheduled-gate.test.cjs) | Track 2/3 日次変更規模ゲート（`tools/check-scheduled-gate.cjs`）の累積差分・閾値・実実行 success 回探索 |
+| [tests/check-architecture-health.test.cjs](../../tests/check-architecture-health.test.cjs) | Track 3 アーキテクチャ健全性計測（`tools/check-architecture-health.cjs`）の循環依存・境界違反・既知ベースライン判定 |
+| [tests/quality-patrol-brief.test.cjs](../../tests/quality-patrol-brief.test.cjs) | Track 4 巡回ブリーフ（`tools/quality-patrol-brief.cjs`）の 9 パート生成・ソース網羅性・文書実在性 |
 
 ## 実行方法
 
 - 初期設定: リポジトリ直下で `npm install` と `npx playwright install chromium`（Safari 相当の WebKit も手元で回す場合は `npx playwright install webkit`）を実行する。
-- 自動確認（E2E）: リポジトリ直下で `npm test`（`node tests/e2e.cjs`）を実行する。`npm test` の前処理（`pretest`）が Web 版・スタンドアロン版・VS Code 拡張版をビルドし、`dist/index.html` を `file://` で開いて Chromium（Playwright）で確認する。Safari 相当（WebKit）の検証は `E2E_BROWSER=webkit E2E_WEBKIT_SUITES_ONLY=1 E2E_OUT_DIR=work/test-webkit node tests/e2e.cjs` で実行する（CI では `test` と `test-webkit` の 2 ジョブを並列実行する。`ARC-DELIVERY-013`）。Web 版のテストは `public/` を手元のサーバーで配る。`node tests/e2e.cjs` を直接実行するときは、先に `npm run pretest`（または必要なチャネルビルド）を実行する。
-- 部分実行: 特定の機能やテストケースだけを確かめるときは、`node tests/e2e.cjs <スイート名または TC ID>` を実行する（例: `node tests/e2e.cjs TC-WORKSPACE-035`、`E2E_BROWSER=webkit node tests/e2e.cjs testStructurizr`）。`work/test/results.json`（または `E2E_OUT_DIR` 配下）は、該当する TC の結果だけが差分更新される。
-- 単体テスト・静的検査: `npm run lint` で、制御文字・見えない空白の検査、文書の静的検査（`tools/check-doc-quality.cjs`。`TC-DELIVERY-022`）、ID のつながりの検査（`tools/check-traceability.cjs --strict=tc-no-impl,arc-no-dd,no-tc`。`TC-DELIVERY-023`）、テスト依存マップ整合検査（`tools/check-test-map.cjs`）、モード整合性検査、トーン整合性検査、ESLint、TypeScript 型検査、`npm run test:unit`（Node 単体・結合テスト）を一括実行する。
+- 下位ゲート（L0→L1→L2）: `npm run test:gate` で L0（`npm run test:static` / `npm run lint`）・L1（`npm run test:unit`）・L2（`npm run test:integration`）を Fail-Fast 順に実行する。Node テスト全件一括は `npm run test:node`、部分実行は `node tests/run-unit.cjs --stage=L1|L2 --domain=<DOMAIN>` または `--affected <base> [head]`（一覧確認は `--list`）。
+- 自動確認（E2E）: リポジトリ直下で `npm test`（`node tests/e2e.cjs`）を実行する。`pretest` が Web 版・スタンドアロン版・VS Code 拡張版をビルドし、`dist/index.html`（`file://`）および `public/`（ローカル HTTP サーバー）で検証する。Safari 相当（WebKit）は `npm run test:e2e:webkit`（`--browser=webkit --webkit-suites-only --out-dir=work/test-webkit`）で Windows / macOS / Linux 共通実行できる。
+- E2E 部分実行・一覧: `node tests/e2e.cjs --affected <base> [head]`、`node tests/e2e.cjs --domain=<DOMAIN>`、`node tests/e2e.cjs <スイート名または TC ID>`（未ビルドでの一覧確認は `--list`）。`work/test/results.json`（または `--out-dir` 先）は該当 TC の結果だけが差分更新される。
+- 健全性計測・巡回ブリーフ: `npm run check:arch -- --strict`（Track 3）、`npm run patrol:brief -- --list` / `--part <1..9>`（Track 4）。
 - 出力: `work/test/results.json`（TC ごとの合否と詳細）、`work/test/summary.md`（ブラウザ種別・合否集計・不合格診断・所要時間上位スイートの Markdown サマリー）、`work/test/shots/`（`E2E_CAPTURE_SHOTS=1` 指定時の図・ゲラ画像）。いずれも git 管理外。
 - 目視確認: 「確認方法」が目視の TC は、`E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs <対象>` で `work/test/shots/` の画像を生成して確認する（全 34 モードの図表描画を回す場合は `E2E_ALL_STYLES=1` を併用）。
 

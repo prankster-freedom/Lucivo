@@ -14,21 +14,21 @@ tags: ["Lucivo", "テスト仕様", "PERFORMANCE", "性能"]
 
 | レベル        | 担当する検証観点                                                                                                             | このレベルを選んだ根拠                                                                                     | 主なテストファイル                                                                                                     |
 | :------------ | :--------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
-| `Static`      | TypeScript 型検査、ESLint、文書品質、ID 整合                                                                                 | 実行前に構造的な不備や参照切れを最速で検出できるため                                                       | `npm run lint`                                                                                                         |
+| `Static`      | TypeScript 型検査、ESLint、文書品質、ID 整合                                                                                 | 実行前に構造的な不備や参照切れを最速で検出できるため                                                       | `npm run test:static`（エイリアス: `npm run lint`）                                                                    |
 | `Unit`        | 文書モデル層の増分字句解析、キャッシュ・カラー計算などの純粋ロジック（`MARKDOWN`・`WORKSPACE` 側で実施）                     | ブラウザ描画に依存しないアルゴリズム・データ構造は各ドメインの単体テストで高速検証するため（旧 `TC-PERF-016` は `TC-MARKDOWN-060` へ移管済み） | [tests/document-model.test.cjs](../../tests/document-model.test.cjs), [tests/themes-and-cache.test.cjs](../../tests/themes-and-cache.test.cjs) |
 | `Integration` | 該当なし（性能最適化の DOM 再利用・レイアウト省略・予算計測は実ブラウザのレンダリングエンジン上で検証）                      | ブラウザのレイアウト・描画パイプラインと切り離すと実測の意味が薄れるため                                   | —                                                                                                                      |
 | `E2E`         | 遅延ロード・キャッシュ挙動（`getComputedStyle`/`querySelectorAll` 回数）・可視領域優先描画・`content-visibility`・差分 DOM 再描画・性能予算計測・リサイズ集約・アニメーション停止・モード往復再利用 | 実ブラウザ（Chromium）の DOM・レイアウト・タイマー・性能予算（`NFR-006`/`NFR-007`）は実環境でのみ計測・検証できるため（負荷揺らぎ防止のため直列 `serial: true` で実行） | [tests/e2e/performance/startup-and-cache.cjs](../../tests/e2e/performance/startup-and-cache.cjs)（`testStartupAndCache`）, [tests/e2e/performance/budget.cjs](../../tests/e2e/performance/budget.cjs)（`testPerfBudget`）, [tests/e2e/performance/optimizations.cjs](../../tests/e2e/performance/optimizations.cjs)（`testPerfOptimizations`） |
-| `Manual`      | 大規模文書（500 ページ級）の定点ベンチマーク計測・予算レポート確認                                                           | CI の通常 E2E 予算外となる超長文の定点比較・体感確認を独立ベンチマークで行うため                           | `tools/bench-long-doc.cjs`, `tools/report-perf-budget.cjs`                                                             |
+| `Manual`      | 大規模文書（500 ページ級）の定点ベンチマーク計測・予算レポート確認                                                           | CI の通常 PR 予算外となる超長文の定点比較・体感確認を独立ベンチマークおよび定期全体リグレッション（`scheduled-regression.yml`）で行うため | `tools/bench-long-doc.cjs`, `tools/report-perf-budget.cjs`                                                             |
 
 ## 実行するコマンド
 
 | レベル   | 目的                                     | コマンド                                                                                                   |
 | :------- | :--------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `Static` | 静的検査・型検査・文書/ID 整合           | `npm run lint`                                                                                             |
-| `Unit`   | 関連ドメインの単体テスト（文書モデル・キャッシュ） | `node tests/run-unit.cjs document-model themes-and-cache`                                                  |
+| `Static` | 静的検査・型検査・文書/ID 整合（L0）     | `npm run test:static`（エイリアス: `npm run lint`）                                                        |
+| `Unit`   | 関連ドメインの単体テスト（文書モデル・キャッシュ） | `node tests/run-unit.cjs document-model themes-and-cache`（一括: `npm run test:unit` / `npm run test:integration`） |
 | `E2E`    | 起動・キャッシュ・構造最適化テスト       | `node tests/e2e.cjs testStartupAndCache testPerfOptimizations`（個別 TC 例: `node tests/e2e.cjs TC-PERFORMANCE-001`） |
 | `E2E`    | 性能予算計測と基準比較レポート           | `node tests/e2e.cjs testPerfBudget && node tools/report-perf-budget.cjs`                                   |
-| `Manual` | 大規模文書（500 ページ級）定点ベンチマーク（必要時） | `node tools/bench-long-doc.cjs`                                                                            |
+| `Manual` | 大規模文書（500 ページ級）定点ベンチマーク（定期: `scheduled-regression.yml`） | `node tools/bench-long-doc.cjs`                                                                            |
 
 ## テストケース
 

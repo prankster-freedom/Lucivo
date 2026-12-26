@@ -14,7 +14,7 @@ tags: ["Lucivo", "テスト仕様", "PLANTUML", "ユースケース図"]
 
 | レベル        | 担当する検証観点                                                                                                                                      | このレベルを選んだ根拠                                                                                     | 主なテストファイル                                                                  |
 | :------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| `Static`      | TypeScript 型検査、ESLint、文書品質、ID 整合                                                                                                          | 実行前に型不整合や参照切れを最速で検出できるため                                                           | `npm run lint`                                                                      |
+| `Static`      | TypeScript 型検査、ESLint、文書品質、ID 整合                                                                                                          | 実行前に型不整合や参照切れを最速で検出できるため                                                           | `npm run test:static`（エイリアス: `npm run lint`）                                 |
 | `Unit`        | 言語・図種判定、ユースケース図/パッケージ図パーサー、レイアウト算出、SVG 出力・色サニタイズ、シーケンス図→Mermaid 変換、手動レイアウト永続化            | 純粋ロジック・境界値・構文エラー・XSS 防止を実ブラウザなしでミリ秒単位に網羅検証できるため                 | [tests/plantuml-core.test.cjs](../../tests/plantuml-core.test.cjs)                  |
 | `Integration` | パーサー → レイアウト → SVG レンダラーのパイプライン結合、および `layout-core` との手動配置論理 ID・二層永続化契約                                     | 実ブラウザを起動せずにモジュール間の座標・論理 ID・永続化契約の不整合を安定検証できるため                  | [tests/plantuml-core.test.cjs](../../tests/plantuml-core.test.cjs)                  |
 | `E2E`         | Web 版・スタンドアロン版（`dist/` `file://`）での描画、非対応図フォールバック、警告バッジ、実色エクスポート、シーケンス図変換 UI、パッケージ図ドラッグ配置・Expand 同期 | 実 DOM のドラッグ操作・CSS 変数展開・`file://` 遅延ロード・UI モーダル連携は実ブラウザ環境でのみ検証できるため | [tests/e2e/plantuml.cjs](../../tests/e2e/plantuml.cjs)（`testPlantUml`）            |
@@ -24,8 +24,8 @@ tags: ["Lucivo", "テスト仕様", "PLANTUML", "ユースケース図"]
 
 | レベル                 | 目的                                             | コマンド                                                                                                    |
 | :--------------------- | :----------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `Static`               | 静的検査・型検査・文書/ID 整合                   | `npm run lint`                                                                                              |
-| `Unit` / `Integration` | PlantUML コア単体・パイプライン結合テスト        | `node tests/run-unit.cjs --domain=PLANTUML`（個別: `node tests/run-unit.cjs plantuml-core`）                |
+| `Static`               | 静的検査・型検査・文書/ID 整合（L0）             | `npm run test:static`（エイリアス: `npm run lint`）                                                         |
+| `Unit` / `Integration` | PlantUML コア単体・パイプライン結合（L1+L2 → 排他ステージ L2） | `node tests/run-unit.cjs --stage=L2 --domain=PLANTUML`（全段階: `node tests/run-unit.cjs --domain=PLANTUML`） |
 | `E2E`                  | PlantUML ブラウザ検証（Web 版 / スタンドアロン版） | `node tests/e2e.cjs testPlantUml`（個別 TC 例: `node tests/e2e.cjs TC-PLANTUML-010`）                       |
 
 ## 1. E2E 検証（描画・フォールバック・警告/エラー・実色エクスポート・スタンドアロン対応）

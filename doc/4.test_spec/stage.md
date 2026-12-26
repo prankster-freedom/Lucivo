@@ -26,9 +26,9 @@ tags: ["Lucivo", "テスト仕様", "STAGE"]
 
 | レベル | 目的 | コマンド |
 | :----- | :--- | :------- |
-| `Static` | 静的検証・Lint・型検査・単体一括 | `npm run lint` |
-| `Integration` | `StageHost` 契約・境界テストの部分実行 | `node tests/run-unit.cjs --domain=STAGE` |
-| `E2E` | `STAGE` スイートの部分実行 | `node tests/e2e.cjs testSignalLight testSignalLightDpr testStageShow testStageOverviewPointer` |
+| `Static` | 静的検証・Lint・型検査・L0 検査 | `npm run test:static`（エイリアス: `npm run lint`） |
+| `Integration` | `StageHost` 契約・境界テスト（L2） | `node tests/run-unit.cjs --stage=L2 --domain=STAGE` |
+| `E2E` | `STAGE` スイートの部分実行 | `node tests/e2e.cjs testSignalLight testSignalLightDpr testStageShow testStageOverviewPointer`（ドメイン指定: `node tests/e2e.cjs --domain=STAGE`） |
 | `E2E` | URL 自動起動（`TC-STAGE-048`）の部分実行 | `node tests/e2e.cjs TC-STAGE-048` |
 | `Manual` | シグナル・ライト／発表シーン／俯瞰／ポインター／拡大鏡の目視ゲラ取得 | `E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs testSignalLight testStageShow testStageOverviewPointer` |
 
