@@ -167,16 +167,10 @@ jobs:
         name: lucivo-web-canary
         path: public/
         retention-days: 30
-    # VS Code 拡張は単一拡張 ID（miyabitones.lucivo）の --pre-release として出す（publish_vscode=true 指定時のみ）。
-    # 版の重複や設定不備を握り潰さず顕在化させるため continue-on-error は使わず、片方が失敗しても他方を試みる
-    # （deploy.yml は前段のアーティファクト保存成功を見て起動する）
+    # VS Code Marketplace へ単一拡張 ID（miyabitones.lucivo）の --pre-release として公開する（publish_vscode=true 指定時のみ）。
+    # Open VSX への公開は 1 拡張 1 ワークフロー制約のため、後続の publish-openvsx.yml が本ワークフロー完了を受けて実行する
     - name: Publish Lucivo Pre-Release to Marketplace
       if: steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false' && steps.gate.outputs.publish_vscode == 'true'
       env:
         VERSION: ${{ steps.v.outputs.version }}
       run: node node_modules/@vscode/vsce/vsce publish --oidc --pre-release --packagePath "Lucivo-canary-vscode-v${VERSION}.vsix"
-    - name: Publish Lucivo Pre-Release to Open VSX
-      if: ${{ !cancelled() && steps.gate.outputs.should_run == 'true' && steps.v.outputs.active_canary == 'false' && steps.gate.outputs.publish_vscode == 'true' }}
-      env:
-        VERSION: ${{ steps.v.outputs.version }}
-      run: node node_modules/ovsx/bin/ovsx publish "Lucivo-canary-vscode-v${VERSION}.vsix" --pre-release --trusted-publishing
