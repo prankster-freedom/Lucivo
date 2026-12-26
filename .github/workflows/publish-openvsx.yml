@@ -55,7 +55,7 @@ jobs:
             echo "Release（run ${RUN_ID}）で新規リリースが作られていないため（conclusion=${STEP_RES:-none}）、Open VSX 公開を省略します。"
             exit 0
           fi
-          TAG="$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+          TAG="$(gh release list -R "${GITHUB_REPOSITORY}" --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
           [ -n "$TAG" ] || { echo "::error::最新の正式版リリースタグを取得できませんでした。"; exit 1; }
           echo "should_run=true" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -70,9 +70,9 @@ jobs:
             echo "Canary Release（run ${RUN_ID}）でプレリリースが作られていないため、Open VSX 公開を省略します。"
             exit 0
           fi
-          TAG="$(gh release list --limit 20 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease and (.tagName | startswith("lucivo-canary-v")))][0].tagName // empty')"
+          TAG="$(gh release list -R "${GITHUB_REPOSITORY}" --limit 20 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease and (.tagName | startswith("lucivo-canary-v")))][0].tagName // empty')"
           [ -n "$TAG" ] || { echo "should_run=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          HAS_VSIX="$(gh release view "$TAG" --json assets --jq '[.assets[].name | select(endswith(".vsix"))] | length')"
+          HAS_VSIX="$(gh release view "$TAG" -R "${GITHUB_REPOSITORY}" --json assets --jq '[.assets[].name | select(endswith(".vsix"))] | length')"
           if [ "${HAS_VSIX:-0}" -eq 0 ]; then
             echo "should_run=false" >> "$GITHUB_OUTPUT"
             echo "Canary プレリリース ${TAG} に .vsix が添付されていないため（publish_vscode=false）、Open VSX 公開を省略します。"
@@ -100,7 +100,7 @@ jobs:
         PRE_RELEASE: ${{ steps.target.outputs.pre_release }}
       run: |
         rm -f ./*.vsix
-        gh release download "$TAG" -p "*.vsix" --clobber
+        gh release download "$TAG" -R "${GITHUB_REPOSITORY}" -p "*.vsix" --clobber
         VSIX="$(ls -1 ./*.vsix | head -n 1)"
         [ -n "$VSIX" ] && [ -f "$VSIX" ] || { echo "::error::タグ ${TAG} から .vsix を取得できませんでした。"; exit 1; }
         npm ci
