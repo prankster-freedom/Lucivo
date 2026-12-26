@@ -6,7 +6,7 @@ tags: ["Lucivo", "詳細設計", "MERMAID", "Mermaid"]
 
 # MERMAID（Mermaid 図の描画）の詳細設計
 
-要求: [mermaid.md](../../1.SRS/features/mermaid.md)（`FR-MERMAID-001`〜`011`）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.4（`ARC-MERMAID-001`〜`009`）／主なソース: `src/ts/diagram/{core/*,layout-core/*,mermaid/*,styles/*,mermaid-config.ts,scope.ts,svg-postprocess.ts,svg-visual-styles.ts,svg-layout-fixes.ts,scale-mode.ts,pan-zoom.ts}`, `src/ts/ui/split-term-links.ts`
+要求: [mermaid.md](../../1.SRS/features/mermaid.md)（`FR-MERMAID-001`〜`011`）／アーキテクチャ: [2.ARCHITECTURE.md](../../2.ARCHITECTURE.md) 5.4（`ARC-MERMAID-001`〜`009`）／主なソース: `src/ts/diagram/{core/*,layout-core/*,mermaid/*,styles/*,mermaid-config.ts,scope.ts,svg-helpers.ts,svg-postprocess.ts,svg-visual-styles.ts,svg-layout-fixes.ts,scale-mode.ts,pan-zoom.ts}`, `src/ts/ui/split-term-links.ts`
 
 ## 設計の 5 要素
 
