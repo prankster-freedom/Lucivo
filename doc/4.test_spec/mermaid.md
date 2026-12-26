@@ -26,9 +26,9 @@ tags: ["Lucivo", "テスト仕様", "MERMAID"]
 
 | レベル | 目的 | コマンド |
 | :----- | :--- | :------- |
-| `Static` | 静的検証・Lint・型検査・単体一括 | `npm run lint` |
-| `Unit` / `Integration` | `MERMAID` ドメイン単体・結合の部分実行 | `node tests/run-unit.cjs --domain=MERMAID`（個別: `node tests/run-unit.cjs mermaid-layout gitgraph`） |
-| `E2E` | Mermaid 描画・操作・レイアウト全スイートの部分実行 | `node tests/e2e.cjs testDiagramRendering testEdgeStyle testDiagramScaleModes testSyntaxErrorCleanup testDiagramLongLabel testNodeLabelWrap testDiagramUserStyles testDiagramPanZoom testMermaidManualLayout testGitGraphRendering testGitCommandGraphPlayer` |
+| `Static` | 静的検証・Lint・型検査・L0 検査 | `npm run test:static`（エイリアス: `npm run lint`） |
+| `Unit` / `Integration` | `MERMAID` ドメイン単体・結合（L1→L2） | `node tests/run-unit.cjs --domain=MERMAID`（段階別: `--stage=L1` / `--stage=L2`） |
+| `E2E` | Mermaid 描画・操作・レイアウト全スイートの部分実行 | `node tests/e2e.cjs testDiagramRendering testEdgeStyle testDiagramScaleModes testSyntaxErrorCleanup testDiagramLongLabel testNodeLabelWrap testDiagramUserStyles testDiagramPanZoom testMermaidManualLayout testGitGraphRendering testGitCommandGraphPlayer`（ドメイン指定: `node tests/e2e.cjs --domain=MERMAID`） |
 | `E2E` | 図内数式（`TC-MERMAID-032`・`033`）の部分実行 | `node tests/e2e.cjs testMathRendering` |
 | `Manual` | 図表・矢印・図内数式の目視ゲラ取得 | `E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs testDiagramRendering testEdgeStyle testMathRendering`（全スタイルは `E2E_ALL_STYLES=1` 併用） |
 

@@ -26,8 +26,8 @@ tags: ["Lucivo", "テスト仕様", "VISUAL"]
 
 | レベル | 目的 | コマンド |
 | :----- | :--- | :------- |
-| `Static` | 静的検証・トーン整合・Lint・型検査・単体一括 | `npm run lint` |
-| `Unit` | `VISUAL` 関連単体テストの部分実行 | `node tests/run-unit.cjs --domain=VISUAL`（配色含む: `node tests/run-unit.cjs plot-core themes-and-cache`） |
+| `Static` | 静的検証・トーン整合・Lint・型検査・L0 検査 | `npm run test:static`（エイリアス: `npm run lint`） |
+| `Unit` | `VISUAL` 関連単体テスト（L1） | `node tests/run-unit.cjs --stage=L1 --domain=VISUAL`（配色含む: `node tests/run-unit.cjs plot-core themes-and-cache`） |
 | `E2E` | 誌面組版・テンプレート・指紋・書体スイートの部分実行 | `node tests/e2e.cjs testVisualStageQuality testVisualTemplates testVisualBaseline testCoverAndTables testVisualTones testVisualLayoutAndFonts testCalloutsGlossaryPrint` |
 | `E2E` | 5 種誌面用途・ページ割り・印刷スイートの部分実行 | `node tests/e2e.cjs testPageRatio testPageRatioPortrait testPageScale testPageLayoutConstant testModeStateTransitions testPageFill testSlowImageRefit testPageTuck testPrintBrandLink` |
 | `Manual` | 雛形・版面・用語集・数式プロット・印刷の目視ゲラ取得 | `E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs testVisualTemplates testCoverAndTables testPageRatio testPageRatioPortrait testCalloutsGlossaryPrint` |

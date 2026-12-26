@@ -26,10 +26,10 @@ tags: ["Lucivo", "テスト仕様", "FILEIO"]
 
 | レベル | 目的 | コマンド |
 | :----- | :--- | :------- |
-| `Static` | 静的検証・Lint・型検査・単体一括 | `npm run lint` |
-| `Unit` / `Integration` | `FILEIO` ドメイン単体・結合の部分実行 | `node tests/run-unit.cjs --domain=FILEIO`（個別: `node tests/run-unit.cjs url-loader text-decode-and-formatter folder-logic`） |
-| `E2E` | `FILEIO` 全スイートの部分実行 | `node tests/e2e.cjs testFileLoading testTitleAndDrop testEncoding testAutoReload testFormatter testFolder testSampleLinks testUrlLoading testUrlHistory` |
-| `E2E` | WebKit 非対応 API フォールバック検証（`TC-FILEIO-038` 等） | `E2E_BROWSER=webkit E2E_OUT_DIR=work/test-webkit node tests/e2e.cjs testAutoReload testFolder` |
+| `Static` | 静的検証・Lint・型検査・L0 検査 | `npm run test:static`（エイリアス: `npm run lint`） |
+| `Unit` / `Integration` | `FILEIO` ドメイン単体・結合（L1→L2） | `node tests/run-unit.cjs --domain=FILEIO`（段階別: `--stage=L1` / `--stage=L2`） |
+| `E2E` | `FILEIO` 全スイートの部分実行 | `node tests/e2e.cjs testFileLoading testTitleAndDrop testEncoding testAutoReload testFormatter testFolder testSampleLinks testUrlLoading testUrlHistory`（ドメイン指定: `node tests/e2e.cjs --domain=FILEIO`） |
+| `E2E` | WebKit 非対応 API フォールバック検証（`TC-FILEIO-038` 等） | `node tests/e2e.cjs --browser=webkit --out-dir=work/test-webkit testAutoReload testFolder` |
 | `Manual` | 目視ゲラ取得（必要時） | `E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs testFileLoading testFolder` |
 
 すべての E2E TC は、特記のない限り `dist/index.html` を `file://` で開いて実施する（Web 版試験は手元サーバー経由）。

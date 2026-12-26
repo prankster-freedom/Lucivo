@@ -6,7 +6,7 @@ tags: ["Lucivo", "テスト仕様", "PRESENTMODE", "発表モード"]
 
 # 発表モードのテスト仕様 目次（`PRESENTMODE`）
 
-モードの一覧は登録表（`src/ts/modes/modes.json`）で、本書の表は登録表と同じ行にする（`npm run lint` で確かめる）。
+モードの一覧は登録表（`src/ts/modes/modes.json`）で、本書の表は登録表と同じ行にする（`npm run test:static` で確かめる）。
 
 | モード                                  | テスト仕様                       | 対応する詳細設計                                                        |
 | :-------------------------------------- | :------------------------------- | :---------------------------------------------------------------------- |
@@ -18,7 +18,7 @@ tags: ["Lucivo", "テスト仕様", "PRESENTMODE", "発表モード"]
 
 | レベル        | 担当する検証観点                                                                                                             | このレベルを選んだ根拠                                                                                     | 主なテストファイル                                                                                                     |
 | :------------ | :--------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
-| `Static`      | 登録表（`src/ts/modes/modes.json`）とソース・テスト・文書・目次の過不足一致、TypeScript 型検査、文書品質・ID 整合            | モードの追加・廃止に伴う登録漏れや孤立ファイルを実行前に機械検出できるため                                 | `npm run lint`（[tools/check-modes.cjs](../../../tools/check-modes.cjs), `tsc --noEmit`）                              |
+| `Static`      | 登録表（`src/ts/modes/modes.json`）とソース・テスト・文書・目次の過不足一致、TypeScript 型検査、文書品質・ID 整合            | モードの追加・廃止に伴う登録漏れや孤立ファイルを実行前に機械検出できるため                                 | `npm run test:static`（[tools/check-modes.cjs](../../../tools/check-modes.cjs), `tsc --noEmit`）                       |
 | `Unit`        | 各発表モードの純粋ロジック（空間レイアウト、カメラ計算、描画設定保存・フォールバック等）                                     | 3D 描画や実ブラウザを起動せず数値計算・境界値・設定処理をミリ秒単位で検証できるため                        | [tests/museum-walk-core.test.cjs](../../../tests/museum-walk-core.test.cjs)                                            |
 | `Integration` | 該当なし（`ModeHost` 契約・遅延ロード・配布チャネル分離は実ビルド成果物に対する共通品質関門 `E2E` で一括検証）               | モード別バンドルの動的ロードとスタンドアロン版（`dist/`）非混入は実ビルド構成での結合検証が必要なため     | —                                                                                                                      |
 | `E2E`         | 全登録モード共通の品質関門（Web 版起動、コンソールエラー 0 件、390px 狭幅収容、`Esc` 復帰、`dist/` 隔離、`file://` 動作）と各モード体験 | メニュー操作・DOM/CSS 描画・`file://` 制約・状態復帰は実ブラウザと実ビルド成果物でのみ顕在化するため       | [tests/e2e/present-modes.cjs](../../../tests/e2e/present-modes.cjs)（`testPresentModeGateWeb`, `testPresentModeGateStandalone`）, `tests/e2e/modes/*.cjs` |
@@ -28,8 +28,8 @@ tags: ["Lucivo", "テスト仕様", "PRESENTMODE", "発表モード"]
 
 | レベル   | 目的                                     | コマンド                                                                                                                                   |
 | :------- | :--------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| `Static` | モード登録整合・型検査・文書/ID 整合     | `npm run lint`（個別: `node tools/check-modes.cjs`）                                                                                       |
-| `Unit`   | 発表モード単体テスト                     | `node tests/run-unit.cjs --domain=PRESENTMODE`（個別: `node tests/run-unit.cjs museum-walk-core`）                                         |
+| `Static` | モード登録整合・型検査・文書/ID 整合（L0） | `npm run test:static`（個別: `node tools/check-modes.cjs`）                                                                                |
+| `Unit`   | 発表モード単体テスト（L1）               | `node tests/run-unit.cjs --stage=L1 --domain=PRESENTMODE`（個別: `node tests/run-unit.cjs museum-walk-core`）                              |
 | `E2E`    | 共通品質関門（Web 版 / スタンドアロン版） | `node tests/e2e.cjs testPresentModeGateWeb testPresentModeGateStandalone`（個別 TC 例: `node tests/e2e.cjs TC-PRESENTMODE-001`）          |
 | `E2E`    | 個別モード全スイート（`museum-walk`）    | `node tests/e2e.cjs testMuseumWalk testMuseumWalkFeatures testMuseumWalkLook testMuseumWalkWorks testMuseumWalkPinch testMuseumWalkRamp` |
 

@@ -14,7 +14,7 @@ tags: ["Lucivo", "テスト仕様", "STRUCTURIZR", "C4モデル"]
 
 | レベル        | 担当する検証観点                                                                                                                                    | このレベルを選んだ根拠                                                                                     | 主なテストファイル                                                                     |
 | :------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
-| `Static`      | TypeScript 型検査、ESLint、文書品質、ID 整合                                                                                                        | 実行前に型不整合や参照切れを最速で検出できるため                                                           | `npm run lint`                                                                         |
+| `Static`      | TypeScript 型検査、ESLint、文書品質、ID 整合                                                                                                        | 実行前に型不整合や参照切れを最速で検出できるため                                                           | `npm run test:static`（エイリアス: `npm run lint`）                                    |
 | `Unit`        | Info String・Lexer・2 パス Parser（識別子・定数・未対応スキップ）、View Resolver・Implied Relationships・式フィルタ、補助ディレクティブ、`!include`/`!docs`/`!adrs` 前処理とパストラバーサル/循環検知、`workspace.json` 座標マッピング・往復シリアライズ | 複雑な DSL 文法・境界値・セキュリティ検査・座標計算を実ブラウザなしでミリ秒単位に網羅検証できるため        | [tests/structurizr-core.test.cjs](../../tests/structurizr-core.test.cjs)               |
 | `Integration` | 内蔵 `default` テーマ・スタイル統合および ELK レイアウトエンジン（`elkjs`）を含む静的・`dynamic`・`deployment` ビューの解析→解決→レイアウト→SVG 出力結合 | 実ブラウザを起動せず Node.js 上で `elkjs` を含む 4 段パイプライン全体の結合整合を安定検証できるため        | [tests/structurizr-core.test.cjs](../../tests/structurizr-core.test.cjs)               |
 | `E2E`         | Web 版での多ビュー切替・ドリルダウン・Expand 同期・全ビュー印刷・ステージ発表内ビュー切替・フォルダ開時の `workspace.json` / `!include` / `!docs` 連携・ノードドラッグ配置変更、およびスタンドアロン版（`dist/`）フォールバック | ブラウザ上のマウスドラッグ・印刷メディア切替・ステージ発表 HUD・仮想フォルダ連携・`file://` 隔離は実環境でのみ検証できるため | [tests/e2e/structurizr.cjs](../../tests/e2e/structurizr.cjs)（`testStructurizr`）      |
@@ -24,8 +24,8 @@ tags: ["Lucivo", "テスト仕様", "STRUCTURIZR", "C4モデル"]
 
 | レベル                 | 目的                                               | コマンド                                                                                                    |
 | :--------------------- | :------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `Static`               | 静的検査・型検査・文書/ID 整合                     | `npm run lint`                                                                                              |
-| `Unit` / `Integration` | Structurizr コア単体・ELK パイプライン結合テスト   | `node tests/run-unit.cjs --domain=STRUCTURIZR`（個別: `node tests/run-unit.cjs structurizr-core`）          |
+| `Static`               | 静的検査・型検査・文書/ID 整合（L0）               | `npm run test:static`（エイリアス: `npm run lint`）                                                         |
+| `Unit` / `Integration` | Structurizr コア単体・ELK パイプライン結合（L1+L2 → 排他ステージ L2） | `node tests/run-unit.cjs --stage=L2 --domain=STRUCTURIZR`（全段階: `node tests/run-unit.cjs --domain=STRUCTURIZR`） |
 | `E2E`                  | Structurizr ブラウザ検証（Web 版 / スタンドアロン版） | `node tests/e2e.cjs testStructurizr`（個別 TC 例: `node tests/e2e.cjs TC-STRUCTURIZR-010`）                 |
 
 ## 1. E2E 検証（Web 版描画・操作・印刷・発表連携・スタンドアロン版フォールバック）
