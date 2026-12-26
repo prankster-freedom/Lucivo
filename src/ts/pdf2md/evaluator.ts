@@ -267,10 +267,16 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
     if (v.kind === 'raster') {
       return w >= 12 && h >= 12;
     }
-    // ベクター図形は一定の幅・高さを持ち、ページ外周ほぼ100%の単なる枠線（パス数が極少）でないものを対象とする
+    // ベクター図形は一定の幅・高さを持ち、ページ外周の単なる枠線（パス数が極少）でないものを対象とする
     const areaRatio = bboxArea(v.bbox) / pageArea;
-    const pathCount = v.vectorPaths?.length ?? 0;
-    const isSimplePageFrame = areaRatio >= 0.92 && pathCount > 0 && pathCount <= 4;
+    const paths = v.vectorPaths ?? [];
+    const pathCount = paths.length;
+    const allUnfilled = pathCount > 0 && paths.every(p => p.fillColor === 'none');
+    const isSimplePageFrame =
+      pathCount > 0 &&
+      pathCount <= 4 &&
+      (areaRatio >= 0.92 ||
+        (allUnfilled && areaRatio >= 0.6 && w >= pageWidth * 0.7 && h >= pageHeight * 0.7));
     return w >= 24 && h >= 20 && !isSimplePageFrame;
   });
 

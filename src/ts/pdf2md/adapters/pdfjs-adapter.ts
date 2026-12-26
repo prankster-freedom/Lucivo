@@ -145,13 +145,15 @@ function getLoadedPdfObject(page: any, objId: string): any {
   return null;
 }
 
-function decodeDrawOpsPath(
+function decodeDrawOpsSubPaths(
   drawData: ArrayLike<number>,
   ctm: Matrix2D,
   pageW: number,
-  pageH: number
-): { commands: VectorPathCommand[]; bbox: BBox } | null {
-  const commands: VectorPathCommand[] = [];
+  pageH: number,
+  splitSubPaths: boolean
+): Array<{ commands: VectorPathCommand[]; bbox: BBox }> {
+  const results: Array<{ commands: VectorPathCommand[]; bbox: BBox }> = [];
+  let commands: VectorPathCommand[] = [];
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -166,10 +168,27 @@ function decodeDrawOpsPath(
     if (y > maxY) maxY = y;
   };
 
+  const flushSubPath = (): void => {
+    if (commands.length > 0 && Number.isFinite(minX)) {
+      results.push({
+        commands,
+        bbox: normalizeBBox([minX, minY, maxX, maxY], pageW, pageH),
+      });
+    }
+    commands = [];
+    minX = Infinity;
+    minY = Infinity;
+    maxX = -Infinity;
+    maxY = -Infinity;
+  };
+
   // PDF.js v5 DrawOPS: 0=moveTo, 1=lineTo, 2=curveTo, 3=quadraticCurveTo, 4=closePath
   for (let i = 0; i < drawData.length; ) {
     const op = drawData[i++];
     if (op === 0 && i + 1 < drawData.length) {
+      if (splitSubPaths && commands.length > 0) {
+        flushSubPath();
+      }
       const [x, y] = applyMatrix(ctm, drawData[i++], drawData[i++]);
       curX = x;
       curY = y;
@@ -212,13 +231,8 @@ function decodeDrawOpsPath(
     }
   }
 
-  if (commands.length === 0 || !Number.isFinite(minX)) {
-    return null;
-  }
-  return {
-    commands,
-    bbox: normalizeBBox([minX, minY, maxX, maxY], pageW, pageH),
-  };
+  flushSubPath();
+  return results;
 }
 
 function clusterVectorPaths(paths: VectorPathSpec[]): RawVisualRegion[] {
@@ -428,6 +442,16 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
       });
     }
 
+    // 同一行内で右→左（X降順）に出現するテキストが1文字ずつ分割されないよう、Y帯ごとに行内X昇順へ整列する
+    const orderedItems = [...rawItems];
+    orderedItems.sort((a, b) => {
+      const tol = Math.max(2.5, Math.min(a.fontSize, b.fontSize) * 0.45);
+      if (Math.abs(a.y0 - b.y0) <= tol) {
+        return a.x0 - b.x0;
+      }
+      return a.y0 - b.y0;
+    });
+
     // Y座標が近い連続アイテムを行にまとめる
     const textLines: RawTextLine[] = [];
     let currentLine: {
@@ -446,8 +470,9 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
       if (!currentLine) return;
       const fullText = currentLine.parts.join('');
       if (fullText.trim().length > 0) {
-        const fontObj = getLoadedPdfObject(page, currentLine.fontName);
-        const missingUnicode = Boolean(fontObj && fontObj.missingFile);
+        // 非埋め込み標準フォント（例: Adobe-Japan1 CID フォント）では fontObj.missingFile が true になるが、
+        // PDF.js の CMap により Unicode 文字列は正常抽出されるため、missingFile は ToUnicode 欠損とみなさない。
+        // 実際の文字化けは Evaluator 側の computeGarbledRatio で判定する。
         textLines.push({
           text: fullText,
           bbox: normalizeBBox(
@@ -457,14 +482,14 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
           ),
           fontSize: roundCoord(currentLine.fontSize),
           fontName: currentLine.fontName,
-          hasToUnicode: !missingUnicode,
+          hasToUnicode: true,
           columnGaps: currentLine.columnGaps,
         });
       }
       currentLine = null;
     };
 
-    for (const it of rawItems) {
+    for (const it of orderedItems) {
       if (!currentLine) {
         if (it.str.length > 0) {
           currentLine = {
@@ -478,7 +503,6 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
             fontName: it.fontName,
             columnGaps: 0,
           };
-          if (it.hasEOL) flushCurrentLine();
         }
         continue;
       }
@@ -505,7 +529,6 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
         currentLine.y1 = Math.max(currentLine.y1, it.y1);
         currentLine.lastX1 = Math.max(currentLine.lastX1, it.x1);
         currentLine.fontSize = Math.max(currentLine.fontSize, it.fontSize);
-        if (it.hasEOL) flushCurrentLine();
       } else {
         flushCurrentLine();
         if (it.str.length > 0) {
@@ -520,7 +543,6 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
             fontName: it.fontName,
             columnGaps: 0,
           };
-          if (it.hasEOL) flushCurrentLine();
         }
       }
     }
@@ -777,8 +799,10 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
         const drawBuf = Array.isArray(dataContainer) ? dataContainer[0] : dataContainer;
         if (!drawBuf || typeof drawBuf.length !== 'number') continue;
 
-        const decoded = decodeDrawOpsPath(drawBuf, state.ctm, pageW, pageH);
-        if (!decoded) continue;
+        // ストローク専用パス（塗りなし）は独立した線分（例: ヘッダー罫線とフッター罫線のまとめ描画）が
+        // 1 つの constructPath に入ることがあるため moveTo 単位でサブパス分割して正確な bbox を得る
+        const subPaths = decodeDrawOpsSubPaths(drawBuf, state.ctm, pageW, pageH, hasStroke && !hasFill);
+        if (subPaths.length === 0) continue;
 
         const strokeColor = hasStroke ? state.strokeColor : 'none';
         const fillColor = hasFill ? state.fillColor : 'none';
@@ -786,19 +810,24 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
           hasVisualContent = true;
         }
 
-        vectorPaths.push({
-          bbox: decoded.bbox,
-          commands: decoded.commands,
-          strokeColor,
-          fillColor,
-          lineWidth: state.lineWidth,
-        });
+        for (const decoded of subPaths) {
+          vectorPaths.push({
+            bbox: decoded.bbox,
+            commands: decoded.commands,
+            strokeColor,
+            fillColor,
+            lineWidth: state.lineWidth,
+          });
+        }
       }
     }
 
     // ページ上下の装飾用水平罫線（ヘッダー・フッター区切り線）が近傍図表と結合してページ全域へ膨張するのを防ぐ
     const headerRuleY = pageH * 0.14;
     const footerRuleY = pageH * 0.86;
+    const headerLogoY = pageH * 0.08;
+    const footerLogoY = pageH * 0.88;
+    const pageArea = Math.max(1, pageW * pageH);
     const figureVectorPaths = vectorPaths.filter(p => {
       const pw = p.bbox[2] - p.bbox[0];
       const ph = p.bbox[3] - p.bbox[1];
@@ -806,7 +835,15 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
       const isInHeaderOrFooter = p.bbox[3] <= headerRuleY || p.bbox[1] >= footerRuleY;
       return !(isThinWideRule && isInHeaderOrFooter);
     });
-    const vectorRegions = clusterVectorPaths(figureVectorPaths);
+    // ヘッダー最上部／フッター最下部帯に収まる小規模な装飾ベクター（社名ロゴ等）が
+    // 毎ページのヘッダー・フッターテキストと結合して画像化されるのを防ぐ
+    const vectorRegions = clusterVectorPaths(figureVectorPaths).filter(region => {
+      const rw = region.bbox[2] - region.bbox[0];
+      const rh = region.bbox[3] - region.bbox[1];
+      const inEdgeLogoBand = region.bbox[3] <= headerLogoY || region.bbox[1] >= footerLogoY;
+      const isSmallEdgeLogo = inEdgeLogoBand && rh <= 32 && (rw * rh) / pageArea < 0.02;
+      return !isSmallEdgeLogo;
+    });
 
     return {
       page: pageNumber,
