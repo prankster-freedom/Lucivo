@@ -234,7 +234,8 @@ export function setupVscodeBridge(): void {
       if (syncScrollMode === 'off') return;
       const line = Number(data.line);
       if (!Number.isFinite(line)) return;
-      followPreviewLine(Math.max(0, Math.floor(line)), { force: Boolean(data.force) });
+      // エディタ連動は即時スクロールとし、文書描画直後のレイアウト確定に伴う smooth スクロール中断を防ぐ（#690）
+      followPreviewLine(Math.max(0, Math.floor(line)), { force: Boolean(data.force), behavior: 'auto' });
       return;
     }
     if (data.type !== 'document') return;
