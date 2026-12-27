@@ -162,9 +162,9 @@ const graph = buildReverseDependencyGraph();
   const l1Only = resolveAffectedUnitTests(['src/ts/diagram/plantuml/parser.ts'], { stage: 'L1' });
   assert.strictEqual(l1Only.mode, 'none');
   const l2Stage = resolveAffectedUnitTests(['src/ts/diagram/plantuml/parser.ts'], { stage: 'L2' });
-  assert.deepStrictEqual(l2Stage.tests, ['tests/plantuml-core.test.cjs']);
+  assert.deepStrictEqual(l2Stage.tests, ['tests/plantuml-core.test.cjs', 'tests/plantuml-layout-and-math.test.cjs']);
   const l1Inclusive = resolveAffectedUnitTests(['src/ts/diagram/plantuml/parser.ts'], { level: 'L1' });
-  assert.deepStrictEqual(l1Inclusive.tests, ['tests/plantuml-core.test.cjs']);
+  assert.deepStrictEqual(l1Inclusive.tests, ['tests/plantuml-core.test.cjs', 'tests/plantuml-layout-and-math.test.cjs']);
   assert.deepStrictEqual(resolveSuitesByDomain('PLANTUML'), ['testPlantUml']);
 }
 
