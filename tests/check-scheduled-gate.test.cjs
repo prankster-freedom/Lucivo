@@ -15,18 +15,23 @@ const {
 } = require('../tools/check-scheduled-gate.cjs');
 
 async function runTests() {
-  // 1. parseNumstatOutput: 純粋文書・lock 除外・共通基盤検知
+  // 1. parseNumstatOutput: 純粋文書・lock 除外・共通基盤検知・regression の E2E 非対象除外
   {
     const sample = [
       '10\t2\tdoc/1.SRS.md',
       '500\t300\tpackage-lock.json',
       '30\t10\tsrc/ts/ui/analytics.ts',
+      '80\t20\ttests/i18n.test.cjs',
       '5\t0\tpackage.json'
     ].join('\n');
-    const parsed = parseNumstatOutput(sample);
-    assert.strictEqual(parsed.codeFiles, 3, 'doc は除外し lock/ts/package.json は数える');
-    assert.strictEqual(parsed.changedLines, 45, 'package-lock.json の行数は除外する');
-    assert.strictEqual(parsed.coreTouched, true, 'package.json は coreTouched');
+    const parsedQuality = parseNumstatOutput(sample, { ignoreNonE2E: false });
+    assert.strictEqual(parsedQuality.codeFiles, 4, 'quality では tests/*.test.cjs もコード変更として数える');
+    assert.strictEqual(parsedQuality.changedLines, 145, 'package-lock.json の行数は除外する');
+    assert.strictEqual(parsedQuality.coreTouched, true, 'package.json は coreTouched');
+
+    const parsedRegression = parseNumstatOutput(sample, { ignoreNonE2E: true });
+    assert.strictEqual(parsedRegression.codeFiles, 3, 'regression では push/PR で検証済みの tests/*.test.cjs を除外する');
+    assert.strictEqual(parsedRegression.changedLines, 45, 'regression では tests/*.test.cjs の行数を除外する');
   }
 
   // 2. parseNameStatusOutput: 構造変更検知

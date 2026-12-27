@@ -1,0 +1,74 @@
+name: Affected Unit Tests
+# 開発ブランチ（feature/*・fix/*）へのコミット push 時点および canary / maintenance/* 統合 push 時点で、
+# git diff から影響する L1/L2 単体・結合テストを毎回自動実行する（Ref #668）。
+# - feature/* / fix/* に OPEN PR が既に存在する場合は e2e.yml (pull_request) が実行するため重複スキップする。
+# - 影響する単体・結合テストが 0 件（純文書・E2E のみ対象の変更等）の場合は npm ci を待たず即スキップする。
+# - 共通基盤・単体テスト基盤・依存変更時は L1/L2 全件実行へフォールバックする。
+on:
+  push:
+    branches:
+      - 'feature/*'
+      - 'fix/*'
+      - 'canary'
+      - 'maintenance/*'
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  affected-unit:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version: 26
+        check-latest: true
+        cache: npm
+    - name: Plan affected unit/integration tests
+      id: plan
+      env:
+        BEFORE: ${{ github.event.before }}
+        HEAD: ${{ github.sha }}
+        REF_NAME: ${{ github.ref_name }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: node tools/check-ci-changes.cjs --push-unit
+    - name: Skip if no affected unit/integration tests or handled by open PR
+      if: ${{ steps.plan.outputs.run != 'true' }}
+      run: echo "Skipping push unit/integration tests (reason=${{ steps.plan.outputs.reason }})."
+    - name: Install dependencies
+      if: ${{ steps.plan.outputs.run == 'true' }}
+      run: npm ci
+    - name: Run affected unit tests (L1) with coverage
+      if: ${{ steps.plan.outputs.run == 'true' && steps.plan.outputs.mode == 'affected' }}
+      run: node tests/run-unit.cjs --stage=L1 --affected "${{ steps.plan.outputs.base }}" "${{ steps.plan.outputs.head }}" --coverage --report-dir=work/unit-push/l1
+    - name: Run affected integration tests (L2) with coverage
+      if: ${{ steps.plan.outputs.run == 'true' && steps.plan.outputs.mode == 'affected' }}
+      run: node tests/run-unit.cjs --stage=L2 --affected "${{ steps.plan.outputs.base }}" "${{ steps.plan.outputs.head }}" --coverage --report-dir=work/unit-push/l2
+    - name: Run full unit tests (L1) with coverage
+      if: ${{ steps.plan.outputs.run == 'true' && steps.plan.outputs.mode != 'affected' }}
+      run: node tests/run-unit.cjs --stage=L1 --coverage --report-dir=work/unit-push/l1
+    - name: Run full integration tests (L2) with coverage
+      if: ${{ steps.plan.outputs.run == 'true' && steps.plan.outputs.mode != 'affected' }}
+      run: node tests/run-unit.cjs --stage=L2 --coverage --report-dir=work/unit-push/l2
+    - name: Publish affected unit/integration summary
+      if: ${{ !cancelled() && steps.plan.outputs.run == 'true' }}
+      run: |
+        for f in work/unit-push/l1/summary.md work/unit-push/l2/summary.md; do
+          if [ -f "$f" ]; then
+            cat "$f" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        done
+    - uses: actions/upload-artifact@v7.0.2
+      if: ${{ !cancelled() && steps.plan.outputs.run == 'true' }}
+      with:
+        name: affected-unit-results
+        path: work/unit-push/
+        retention-days: 14

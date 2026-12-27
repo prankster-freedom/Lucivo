@@ -76,6 +76,27 @@ const FORCE_ALL_PATTERNS = [
   /^src\/ts\/ui\/render-pipeline-[^/]+\.ts$/
 ];
 
+// L1/L2 単体・結合テスト基盤の変更（全 L1/L2 は実行するが、L3 E2E 全件までは波及させない）
+const UNIT_FORCE_ALL_EXACT = new Set([
+  'tests/run-unit.cjs'
+]);
+
+const UNIT_FORCE_ALL_PATTERNS = [
+  /^tests\/helpers\//
+];
+
+// L1/L2 単体テストを持たないことを明示管理するファイル群（L0 静的検査・L3 E2E・開発専用補助ツール）。
+// tools/check-test-map.cjs が全ソースファイルのマップ漏れを検証する際に参照し、
+// #669 等で L1 テストを追加したファイルはここから外して単体テストへ紐付ける。
+const UNIT_TEST_EXEMPT_FILES = [
+  { match: /^src\/ts\/emoji\/index\.ts$/, reason: '絵文字辞書データ・L3 testEmojiShortcodes 対象' },
+  { match: /^src\/ts\/markdown\/emoji\.ts$/, reason: 'DOM/Markdown 絵文字変換・L3 testEmojiShortcodes 対象' },
+  { match: /^src\/ts\/modes\/museum-walk\/(?:figure|index|input|world)\.ts$/, reason: '3D 描画/入力 DOM アダプタ（L3 museum-walk スイート対象・#669 で純粋ロジック分離候補）' },
+  { match: /^src\/ts\/ui\/(?:display-settings|editor-follow|file-watch|present-modes|slab-export|split-term-links|style-fonts|visual-stage)\.ts$/, reason: 'DOM 操作中心モジュール（L3 E2E 対象・#669 で純粋ロジック分離候補）' },
+  { match: /^tools\/check-(?:control-chars|modes|tones)\.cjs$/, reason: 'L0 静的検証スクリプト本体（npm run test:static で毎回実行）' },
+  { match: /^tools\/(?:bench-long-doc|capture-readme-shots|capture-sample-thumbs|color-museum-art|color-museum-exhibit|diagnose-pdf2md|report-perf-budget|update-visual-baseline)\.cjs$/, reason: 'ベンチマーク・画像撮影・診断等の開発補助スクリプト（配布物非依存）' }
+];
+
 const MERMAID_RENDER_SUITES = [
   'testDiagramRendering',
   'testEdgeStyle',
@@ -668,6 +689,9 @@ module.exports = {
   SMOKE_SUITES,
   FORCE_ALL_EXACT,
   FORCE_ALL_PATTERNS,
+  UNIT_FORCE_ALL_EXACT,
+  UNIT_FORCE_ALL_PATTERNS,
+  UNIT_TEST_EXEMPT_FILES,
   MERMAID_RENDER_SUITES,
   PAGE_LAYOUT_SUITES,
   VISUAL_CORE_SUITES,
