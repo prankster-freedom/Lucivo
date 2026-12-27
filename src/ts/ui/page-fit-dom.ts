@@ -15,12 +15,12 @@ import {
   shouldCenterForLayout,
   stepZoomForLayout
 } from './page-fit-geometry';
-import { safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
+import { type PositiveNumber, safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
 
 let pfSeq = 0;
 let groupSeq = 0;
 let passPageScaleActive = false;
-let passPageScale: number | null = null;
+let passPageScale: PositiveNumber | null = null;
 // 一度でも段階変更・分割・2段グリッド化・追い込みを行ったページを追跡し、未加工スラブへの restoreGroup 走査を省く
 export const touchedPages = new WeakSet<HTMLElement>();
 
@@ -137,14 +137,14 @@ export function tuckedIn(page: HTMLElement): HTMLElement[] {
   return Array.from(page.querySelectorAll(`:scope > .exhibition-slab.${TUCKED}`)) as HTMLElement[];
 }
 
-export function pageScale(page: HTMLElement): number {
+export function pageScale(page: HTMLElement): PositiveNumber {
   const isTopPage = !page.classList.contains(TUCKED);
   if (passPageScaleActive && passPageScale !== null && isTopPage) {
     return passPageScale;
   }
   const w = page.offsetWidth;
   const rawK = safePositiveDiv(page.getBoundingClientRect().width, w, 1);
-  const k = Number.isFinite(rawK) && rawK > 0 ? rawK : 1;
+  const k = toPositiveNumber(rawK, 1);
   if (passPageScaleActive && passPageScale === null && w > 0 && Number.isFinite(rawK) && rawK > 0 && isTopPage) {
     passPageScale = k;
   }
@@ -155,11 +155,9 @@ export function stepOf(page: HTMLElement): number {
   return Number(page.dataset.fitStep || 0);
 }
 
-export function zoomOf(page: HTMLElement): number {
-  const raw = page.style.getPropertyValue('--page-zoom-extra').trim();
-  const parsed = raw ? Number(raw) : 1;
-  const extra = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
-  return stepZoom(stepOf(page)) * extra;
+export function zoomOf(page: HTMLElement): PositiveNumber {
+  const extra = toPositiveNumber(page.style.getPropertyValue('--page-zoom-extra'), 1);
+  return toPositiveNumber(stepZoom(stepOf(page)) * extra, 1);
 }
 
 export function applyStep(page: HTMLElement, step: number) {
