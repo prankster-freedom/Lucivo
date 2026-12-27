@@ -229,9 +229,15 @@ export function routeUseCaseRelations(
     const ny = dx / len;
 
     // 多重エッジまたは同一列で離れたユースケース同士はカーブで分離
+    // 双方向エッジ（A -> B と B -> A）は p1/p2 が反転するため、多重エッジ時は正規化方向の法線で分離する
     let bend = 0;
+    let bendNx = nx;
+    let bendNy = ny;
     if (count > 1) {
       bend = (idx - (count - 1) / 2) * 34;
+      const pairDirSign = rel.from <= rel.to ? 1 : -1;
+      bendNx = nx * pairDirSign;
+      bendNy = ny * pairDirSign;
     } else if (
       fromEl && toEl
       && fromEl.element.kind === 'usecase'
@@ -244,8 +250,8 @@ export function routeUseCaseRelations(
 
     const midX = (p1.x + p2.x) / 2;
     const midY = (p1.y + p2.y) / 2;
-    const cx = midX + nx * bend;
-    const cy = midY + ny * bend;
+    const cx = midX + bendNx * bend;
+    const cy = midY + bendNy * bend;
 
     // LR モードのアクター ⇔ ユースケース間は滑らかな S 字 3 次ベジェ曲線で描画
     let c1x: number | undefined;

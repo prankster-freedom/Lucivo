@@ -11,10 +11,11 @@ export const SECTION_NUM_RE = /^(?:第\s*[0-9０-９]+\s*[章節項条]|[0-9０-
 export const MULTI_LEVEL_NUM_RE = /^([0-9０-９]+(?:\.[0-9０-９]+)+)\.?\s+/u;
 export const ANY_LEVEL_NUM_RE = /^([0-9０-９]+(?:\.[0-9０-９]+)*)\.?\s+/u;
 export const TOC_LEADER_RE =
-  /^(.*?)\s*(?:(?:\.\s*){3,}|_{3,}|…{2,}|・{3,}|─{3,}|―{3,})\s*([A-Za-z]?\s*-?\s*\d{1,5}|[ivxlcdmIVXLCDM]{1,7})\s*$/u;
+  /^(.*?)\s*(?:(?:\.\s*){3,}|_{3,}|…{2,}|・{3,}|─{3,}|―{3,})\s*([A-Za-z]?\s*-?\s*\d{1,5}|(?=[ivxlc])c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\s*$/iu;
 export const TOC_SHORT_LEADER_TAIL_RE =
   /^(.*?)(?:\s*[.・…]{1,2}\s*|\s+|(?<=[)）]))(\d{1,5})\s*$/u;
-export const TOC_PAGE_NUM_ONLY_RE = /^(?:[A-Za-z]?\s*-?\s*\d{1,5}|[ivxlcdmIVXLCDM]{1,7})$/u;
+export const TOC_PAGE_NUM_ONLY_RE =
+  /^(?:[A-Za-z]?\s*-?\s*\d{1,5}|(?=[ivxlc])c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))$/iu;
 export const TOC_ENTRY_START_RE =
   /^(?:(?:CHAPTER|PART|SECTION|APPENDIX)\s+[0-9A-Za-z]+(?:[\s:：.-]|$)|第\s*[0-9０-９一二三四五六七八九十百]+\s*[章節部編]|[0-9０-９]+(?:\.[0-9０-９]+)*\.?\s+)/iu;
 export const CJK_CHAR_RE =
@@ -69,13 +70,20 @@ export function joinTwoLineTexts(prev: string, next: string): string {
 }
 
 export function joinLinesNaturally(lines: string[]): string {
-  let acc = '';
+  const out: string[] = [];
+  let lastChar = '';
   for (const raw of lines) {
     const part = raw.replace(/\s+/g, ' ').trim();
     if (!part) continue;
-    acc = acc ? joinTwoLineTexts(acc, part) : part;
+    if (lastChar) {
+      if (!(CJK_CHAR_RE.test(lastChar) && CJK_CHAR_RE.test(part[0]))) {
+        out.push(' ');
+      }
+    }
+    out.push(part);
+    lastChar = part[part.length - 1];
   }
-  return acc;
+  return out.join('');
 }
 
 export function getTocNumberDepth(text: string): 'chapter' | number | null {
@@ -379,29 +387,33 @@ export function assembleClusterLineMetrics(lines: RawTextLine[]): ClusterLineMet
   const lineTexts: string[] = [];
   let currentY: number | null = null;
   let currentRowParts: string[] = [];
+  let currentRowHasExplicitGap = false;
   let multiColumnRowCount = 0;
   let totalColumnGaps = 0;
+
+  const flushRow = (): void => {
+    if (currentRowParts.length === 0) return;
+    if (currentRowParts.length >= 2 || currentRowHasExplicitGap) {
+      multiColumnRowCount += 1;
+    }
+    lineTexts.push(currentRowParts.join(' '));
+  };
 
   for (const ln of lines) {
     const explicitGaps = ln.columnGaps || 0;
     totalColumnGaps += explicitGaps;
     if (currentY !== null && Math.abs(ln.bbox[1] - currentY) <= Math.max(2, ln.fontSize * 0.45)) {
       currentRowParts.push(ln.text.trim());
+      if (explicitGaps >= 1) currentRowHasExplicitGap = true;
       totalColumnGaps += 1;
     } else {
-      if (currentRowParts.length > 0) {
-        if (currentRowParts.length >= 2) multiColumnRowCount += 1;
-        lineTexts.push(currentRowParts.join(' '));
-      }
+      flushRow();
       currentY = ln.bbox[1];
       currentRowParts = [ln.text.trim()];
-      if (explicitGaps >= 1) multiColumnRowCount += 1;
+      currentRowHasExplicitGap = explicitGaps >= 1;
     }
   }
-  if (currentRowParts.length > 0) {
-    if (currentRowParts.length >= 2) multiColumnRowCount += 1;
-    lineTexts.push(currentRowParts.join(' '));
-  }
+  flushRow();
 
   return {
     lineTexts,

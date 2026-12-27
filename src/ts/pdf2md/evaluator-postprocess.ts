@@ -11,15 +11,20 @@ import {
 } from './evaluator-text';
 import type { PageIr } from './types';
 
+// 前付けローマ数字ページ番号（1〜399）の厳密パターン（mid/did/mix/dim/lid/civil/mild 等を誤置換しない）
+const STRICT_ROMAN_PAGE_NUM_SRC = '(?=[ivxlc])c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})';
+const FOOTER_ROMAN_PAGE_RE = new RegExp(`(?:^|\\s)${STRICT_ROMAN_PAGE_NUM_SRC}(?=\\s|$)`, 'gi');
+const HEADER_TRAILING_ROMAN_RE = new RegExp(`\\s${STRICT_ROMAN_PAGE_NUM_SRC}$`, 'i');
+
 export function normalizeHeaderFooterKey(text: string, band: 'header' | 'footer'): string {
   let normalized = toHalfWidthDigits(text).replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
   if (band === 'footer') {
     // フッター末尾・単独のローマ数字ページ番号（i, ii, iii, iv, xl 等）を正規化
-    normalized = normalized.replace(/(?:^|\s)[ivxlcdm]{1,7}(?=\s|$)/gi, match =>
+    normalized = normalized.replace(FOOTER_ROMAN_PAGE_RE, match =>
       match.startsWith(' ') ? ' #' : '#'
     );
   } else {
-    normalized = normalized.replace(/\s[ivxlcdm]{1,7}$/i, ' #');
+    normalized = normalized.replace(HEADER_TRAILING_ROMAN_RE, ' #');
   }
   return normalized.replace(/\s+/g, ' ').trim();
 }

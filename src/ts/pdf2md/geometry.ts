@@ -7,10 +7,12 @@ export function roundCoord(n: number): number {
 }
 
 export function normalizeBBox(bbox: BBox, pageWidth: number, pageHeight: number): BBox {
-  const x0 = Math.max(0, Math.min(pageWidth, Math.min(bbox[0], bbox[2])));
-  const y0 = Math.max(0, Math.min(pageHeight, Math.min(bbox[1], bbox[3])));
-  const x1 = Math.max(x0 + 1, Math.min(pageWidth, Math.max(bbox[0], bbox[2])));
-  const y1 = Math.max(y0 + 1, Math.min(pageHeight, Math.max(bbox[1], bbox[3])));
+  const safeW = Math.max(0, pageWidth);
+  const safeH = Math.max(0, pageHeight);
+  const x0 = Math.max(0, Math.min(Math.max(0, safeW - 1), Math.min(bbox[0], bbox[2])));
+  const y0 = Math.max(0, Math.min(Math.max(0, safeH - 1), Math.min(bbox[1], bbox[3])));
+  const x1 = Math.min(safeW, Math.max(x0 + 1, Math.max(bbox[0], bbox[2])));
+  const y1 = Math.min(safeH, Math.max(y0 + 1, Math.max(bbox[1], bbox[3])));
   return [roundCoord(x0), roundCoord(y0), roundCoord(x1), roundCoord(y1)];
 }
 

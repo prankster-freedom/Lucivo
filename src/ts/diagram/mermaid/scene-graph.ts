@@ -256,6 +256,7 @@ export function syncModalSceneInitialGeometry(cardScene: SvgSceneGraph, modalSce
     modalScene.edges[i].initialD = cardScene.edges[i].initialD;
     modalScene.edges[i].initialLabelTransform = cardScene.edges[i].initialLabelTransform;
   }
+  modalScene.initialViewBox = { ...cardScene.initialViewBox };
 }
 
 export function defaultSyncClusterDecorations(clusterEl: Element, rect: ClusterBoxRect): void {

@@ -42,6 +42,7 @@ export interface ClusterGeometrySnapshot {
   id: string;
   rect: { x: number; y: number; width: number; height: number };
   childNodeIds: string[];
+  childClusterIds?: string[];
 }
 
 export interface EdgeEndpointSnapshot {
@@ -219,7 +220,7 @@ export function resolveTargetPositions(
 }
 
 export function resolveClusterEdgeWaypoints(
-  clusters: Map<string, Pick<ClusterGeometrySnapshot, 'childNodeIds'>>,
+  clusters: Map<string, Pick<ClusterGeometrySnapshot, 'childNodeIds' | 'childClusterIds'>>,
   edges: EdgeEndpointSnapshot[],
   clusterId: string,
   baseEdges: Record<string, Point[]>,
@@ -228,10 +229,24 @@ export function resolveClusterEdgeWaypoints(
   const next = cloneEdgeWaypoints(baseEdges);
   const cluster = clusters.get(clusterId);
   if (!cluster) return next;
-  const childSet = new Set(cluster.childNodeIds);
+  const memberSet = new Set<string>();
+  const visitedClusters = new Set<string>();
+  const collectClusterMembers = (cid: string) => {
+    if (visitedClusters.has(cid)) return;
+    visitedClusters.add(cid);
+    memberSet.add(cid);
+    const c = clusters.get(cid);
+    if (!c) return;
+    for (const nid of c.childNodeIds) memberSet.add(nid);
+    for (const ccid of c.childClusterIds || []) {
+      memberSet.add(ccid);
+      collectClusterMembers(ccid);
+    }
+  };
+  collectClusterMembers(clusterId);
   for (const edge of edges) {
     if (!edge.srcId || !edge.dstId) continue;
-    if (childSet.has(edge.srcId) && childSet.has(edge.dstId) && next[edge.key]) {
+    if (memberSet.has(edge.srcId) && memberSet.has(edge.dstId) && next[edge.key]) {
       next[edge.key] = next[edge.key].map(p => ({ x: round1(p.x + delta.x), y: round1(p.y + delta.y) }));
     }
   }

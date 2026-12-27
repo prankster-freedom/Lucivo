@@ -64,7 +64,7 @@ export function resolveFilteredView(
     .map(n => ({
       ...n,
       boundaryId: undefined,
-      drillDownViewKey: findDrillDownViewKey(n.element, view.key, workspace.views, hiddenBaseKeys)
+      drillDownViewKey: findDrillDownViewKey(n.element, view.key, workspace.views, hiddenBaseKeys, workspace.elements)
     }));
 
   const keptNodeIds = new Set(keptNodes.map(n => n.element.id));
@@ -133,6 +133,7 @@ export function resolveDynamicView(
       destinationId: step.destinationId,
       description: step.description ?? baseRel?.description,
       technology: step.technology ?? baseRel?.technology,
+      url: step.url ?? baseRel?.url,
       tags: mergeStepTags(baseRel?.tags, step.tags),
       properties: mergedProps,
       implied: false,
@@ -164,7 +165,7 @@ export function resolveDynamicView(
     .map(element => ({
       element,
       external: isExternalInView(element, boundaryViewProxy),
-      drillDownViewKey: findDrillDownViewKey(element, view.key, workspace.views, hiddenBaseKeys)
+      drillDownViewKey: findDrillDownViewKey(element, view.key, workspace.views, hiddenBaseKeys, workspace.elements)
     }));
 
   const boundaries = buildBoundariesForNodes(nodes, boundaryViewProxy, workspace.elements);
@@ -294,7 +295,7 @@ export function resolveStructurizrView(
     .map(element => ({
       element,
       external: isExternalInView(element, view),
-      drillDownViewKey: findDrillDownViewKey(element, view.key, workspace.views, hiddenBaseKeys)
+      drillDownViewKey: findDrillDownViewKey(element, view.key, workspace.views, hiddenBaseKeys, workspace.elements)
     }));
 
   const boundaries = buildBoundariesForNodes(nodes, view, workspace.elements);

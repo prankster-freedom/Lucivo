@@ -106,6 +106,7 @@ export function parseDynamicViewBlock(
         || kwLower === 'properties'
         || kwLower === 'include'
         || kwLower === 'exclude'
+        || kwLower === 'url'
       )
     ) {
       const kw = state.next();
@@ -199,7 +200,7 @@ export function parseDynamicStepStatement(
     if (!dstTok) {
       state.addWarning(headTok.line, headTok.column, 'UNKNOWN_REFERENCE', 'dynamic ステップの先（destination）が指定されていません');
       if (hasBlock) state.skipBlockBody(headTok.line, headTok.column);
-      return counter;
+      return startCounter;
     }
     rawStep = {
       order,
@@ -278,11 +279,11 @@ export function parseDynamicStepTrailingBlock(
     const lower = tok.value.toLowerCase();
     if (
       next1.type !== 'ARROW'
-      && (lower === 'tags' || lower === 'description' || lower === 'technology' || lower === 'properties' || lower === 'url')
+      && (lower === 'tag' || lower === 'tags' || lower === 'description' || lower === 'technology' || lower === 'properties' || lower === 'url')
     ) {
       const kw = state.next();
       const { args, hasBlock } = state.readLineTokens();
-      if (lower === 'tags') {
+      if (lower === 'tag' || lower === 'tags') {
         step.tags = mergeTags(step.tags, splitTags(args.map(a => a.value)));
         if (hasBlock) state.skipBlockBody(kw.line, kw.column);
       } else if (lower === 'description' && args[0]) {
@@ -290,6 +291,9 @@ export function parseDynamicStepTrailingBlock(
         if (hasBlock) state.skipBlockBody(kw.line, kw.column);
       } else if (lower === 'technology' && args[0]) {
         step.technology = args[0].value;
+        if (hasBlock) state.skipBlockBody(kw.line, kw.column);
+      } else if (lower === 'url' && args[0]) {
+        step.url = args[0].value;
         if (hasBlock) state.skipBlockBody(kw.line, kw.column);
       } else if (lower === 'properties') {
         if (hasBlock) {

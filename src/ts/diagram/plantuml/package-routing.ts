@@ -377,11 +377,14 @@ export function routePackageRelations(
     const nx = -dy / len;
     const ny = dx / len;
 
+    const pairDirSign = rel.from <= rel.to ? 1 : -1;
+    const pairNx = nx * pairDirSign;
+    const pairNy = ny * pairDirSign;
     const offsetIndex = idxForPair - (totalForPair - 1) / 2;
     let curved = totalForPair > 1;
     const pairStep = Math.max(46, labelHeight + 24);
-    let cx = Math.round((midX + nx * (curved ? offsetIndex * pairStep : 0)) * 10) / 10;
-    let cy = Math.round((midY + ny * (curved ? offsetIndex * pairStep : 0)) * 10) / 10;
+    let cx = Math.round((midX + pairNx * (curved ? offsetIndex * pairStep : 0)) * 10) / 10;
+    let cy = Math.round((midY + pairNy * (curved ? offsetIndex * pairStep : 0)) * 10) / 10;
 
     // 端点およびその祖先以外のボックスを障害物として収集
     const ignored = new Set<string>([

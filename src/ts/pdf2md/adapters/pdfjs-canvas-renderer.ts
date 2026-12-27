@@ -81,6 +81,17 @@ export function computeBatchRegionRenderPlan(
 ): BatchRegionRenderPlan {
   const padPt = 6;
   const requestedScale = Math.max(1, dpi / 72);
+  if (bboxes.length === 0) {
+    return {
+      uMinX: 0,
+      uMinY: 0,
+      unionPxW: 0,
+      unionPxH: 0,
+      requestedScale,
+      fitsMaxDim: false,
+      rects: [],
+    };
+  }
 
   // 各ブロックのパディング込み矩形と和集合を計算
   let uMinX = Infinity;
@@ -151,7 +162,9 @@ export async function renderBatchRegionsOnCanvas(
   page: any,
   plan: BatchRegionRenderPlan
 ): Promise<RgbaBitmap[] | null> {
-  if (!plan.fitsMaxDim) return null;
+  if (!plan.fitsMaxDim || plan.rects.length === 0 || plan.unionPxW <= 0 || plan.unionPxH <= 0) {
+    return null;
+  }
   const surface = createBrowserCanvas2D(plan.unionPxW, plan.unionPxH);
   if (!surface) return null;
   try {
@@ -172,8 +185,10 @@ export async function renderBatchRegionsOnCanvas(
     return plan.rects.map(r => {
       const sx = Math.max(0, Math.min(plan.unionPxW - 1, Math.round((r.ox - plan.uMinX) * plan.requestedScale)));
       const sy = Math.max(0, Math.min(plan.unionPxH - 1, Math.round((r.oy - plan.uMinY) * plan.requestedScale)));
-      const sw = Math.max(8, Math.min(plan.unionPxW - sx, Math.round(r.pw * plan.requestedScale)));
-      const sh = Math.max(8, Math.min(plan.unionPxH - sy, Math.round(r.ph * plan.requestedScale)));
+      const maxSw = Math.max(1, plan.unionPxW - sx);
+      const maxSh = Math.max(1, plan.unionPxH - sy);
+      const sw = Math.min(maxSw, Math.max(8, Math.round(r.pw * plan.requestedScale)));
+      const sh = Math.min(maxSh, Math.max(8, Math.round(r.ph * plan.requestedScale)));
       const imgData = ctx.getImageData(sx, sy, sw, sh);
       return {
         width: imgData.width,

@@ -5,8 +5,10 @@
 // @ts-nocheck
 import { state } from '../../ui/state';
 import { styleSequenceDiagram } from '../svg-helpers';
+import { resolveContrastTextColor } from './theme-tokens';
 
 export function decorateVisualSequence(svg, styleMode, visualSpec, uid) {
+  const isDark = state.appearance === 'dark';
   const actorOrder = [];
   svg.querySelectorAll('rect.actor').forEach(rect => {
     const name = rect.getAttribute('name') || '';
@@ -62,13 +64,27 @@ export function decorateVisualSequence(svg, styleMode, visualSpec, uid) {
       rect.style.setProperty('stroke-width', '1.5px', 'important');
     }
   });
+  const onDarkBox = styleMode === 'circles' || styleMode === 'synthwave' || styleMode === 'cyberpunk';
+  const usesFixedLightBox = styleMode === 'shapes'
+    || styleMode === 'swiss'
+    || styleMode === 'pixel'
+    || styleMode === 'minimalism'
+    || styleMode === 'deco';
+  const specBg = visualSpec.nodeBg || (styleMode === 'cottagecore' ? '#FFFDF7' : '#FFFFFF');
+  const hasDarkSpecBg = !onDarkBox
+    && !usesFixedLightBox
+    && /^#[0-9a-fA-F]{6}$/.test(specBg)
+    && resolveContrastTextColor(specBg) === '#FFFFFF';
+  const actorTextColor = onDarkBox
+    ? '#FFFFFF'
+    : (styleMode === 'deco'
+      ? '#1B2A4A'
+      : (hasDarkSpecBg ? (visualSpec.nodeText || '#F1F5F9') : '#1E293B'));
   svg.querySelectorAll('text.actor, text.actor tspan').forEach(el => {
     if (el.closest('.actor-man')) return;
-    const onDarkBox = styleMode === 'circles' || styleMode === 'synthwave' || styleMode === 'cyberpunk';
-    el.style.setProperty('fill', onDarkBox ? '#FFFFFF' : (styleMode === 'deco' ? '#1B2A4A' : '#1E293B'), 'important');
+    el.style.setProperty('fill', actorTextColor, 'important');
     if (onDarkBox) el.style.setProperty('font-weight', '700', 'important');
   });
-  const isDark = state.appearance === 'dark';
   styleSequenceDiagram(svg, {
     lifeline: visualSpec.lifeline,
     activationBg: visualSpec.activationBg,

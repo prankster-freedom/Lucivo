@@ -50,20 +50,54 @@ export function projectUnitRect(ctm: Matrix2D, pageW: number, pageH: number): BB
   return normalizeBBox([minX, minY, maxX, maxY], pageW, pageH);
 }
 
+function formatRgbHex(r: number, g: number, b: number, isUnitScale: boolean): string {
+  const scale = isUnitScale ? 255 : 1;
+  return `#${[r, g, b]
+    .map(v => {
+      const n = Number.isFinite(v) ? Math.round(v * scale) : 0;
+      return Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+    })
+    .join('')}`;
+}
+
 export function normalizeColorArg(args: unknown[]): string {
   if (!args || args.length === 0) return '#000000';
   const first = args[0];
   if (typeof first === 'string') return first;
-  if (args.length >= 3 && typeof args[0] === 'number') {
-    const r = Number(args[0]) <= 1 ? Math.round(Number(args[0]) * 255) : Math.round(Number(args[0]));
-    const g = Number(args[1]) <= 1 ? Math.round(Number(args[1]) * 255) : Math.round(Number(args[1]));
-    const b = Number(args[2]) <= 1 ? Math.round(Number(args[2]) * 255) : Math.round(Number(args[2]));
-    return `#${[r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
+  if (
+    first &&
+    typeof first === 'object' &&
+    'length' in first &&
+    typeof (first as ArrayLike<unknown>).length === 'number'
+  ) {
+    const arr = first as ArrayLike<unknown>;
+    const isByteArray = first instanceof Uint8ClampedArray || first instanceof Uint8Array;
+    if (
+      arr.length >= 3 &&
+      typeof arr[0] === 'number' &&
+      typeof arr[1] === 'number' &&
+      typeof arr[2] === 'number'
+    ) {
+      const isUnitScale = !isByteArray && Math.max(arr[0], arr[1], arr[2]) <= 1;
+      return formatRgbHex(arr[0], arr[1], arr[2], isUnitScale);
+    }
+    if (arr.length >= 1 && typeof arr[0] === 'number') {
+      const isUnitScale = !isByteArray && arr[0] <= 1;
+      return formatRgbHex(arr[0], arr[0], arr[0], isUnitScale);
+    }
+    return '#000000';
+  }
+  if (
+    args.length >= 3 &&
+    typeof args[0] === 'number' &&
+    typeof args[1] === 'number' &&
+    typeof args[2] === 'number'
+  ) {
+    const isUnitScale = Math.max(args[0], args[1], args[2]) <= 1;
+    return formatRgbHex(args[0], args[1], args[2], isUnitScale);
   }
   if (typeof first === 'number') {
-    const gray = first <= 1 ? Math.round(first * 255) : Math.round(first);
-    const hex = Math.max(0, Math.min(255, gray)).toString(16).padStart(2, '0');
-    return `#${hex}${hex}${hex}`;
+    return formatRgbHex(first, first, first, first <= 1);
   }
   return '#000000';
 }
@@ -148,6 +182,8 @@ export function decodeDrawOpsSubPaths(
   let maxY = -Infinity;
   let curX = 0;
   let curY = 0;
+  let startX = 0;
+  let startY = 0;
 
   const track = (x: number, y: number): void => {
     if (x < minX) minX = x;
@@ -178,6 +214,8 @@ export function decodeDrawOpsSubPaths(
         flushSubPath();
       }
       const [x, y] = applyMatrix(ctm, drawData[i++], drawData[i++]);
+      startX = x;
+      startY = y;
       curX = x;
       curY = y;
       track(x, y);
@@ -213,6 +251,8 @@ export function decodeDrawOpsSubPaths(
       track(ex, ey);
       commands.push({ op: 'C', coords: [cp1x, cp1y, cp2x, cp2y, ex, ey] });
     } else if (op === 4) {
+      curX = startX;
+      curY = startY;
       commands.push({ op: 'Z', coords: [] });
     } else {
       break;
@@ -324,7 +364,9 @@ export function clusterVectorPaths(paths: VectorPathSpec[]): RawVisualRegion[] {
         const existing = merged.get(root);
         if (existing) {
           existing.bbox = mergeBBoxes(existing.bbox, clusters[i].bbox);
-          existing.paths.push(...clusters[i].paths);
+          for (const p of clusters[i].paths) {
+            existing.paths.push(p);
+          }
         } else {
           merged.set(root, clusters[i]);
         }

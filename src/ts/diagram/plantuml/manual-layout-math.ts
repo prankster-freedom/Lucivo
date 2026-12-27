@@ -236,7 +236,8 @@ export function computeExpandedViewBox(
   nodeRects: BoxRect[],
   noteRects: BoxRect[],
   clusterRects: BoxRect[],
-  pad = 28
+  pad = 28,
+  waypointPoints: Iterable<Point> = []
 ): ParsedViewBox {
   let minX = initialViewBox.x;
   let minY = initialViewBox.y;
@@ -260,6 +261,12 @@ export function computeExpandedViewBox(
     minY = Math.min(minY, r.y - pad);
     maxX = Math.max(maxX, r.x + r.width + pad);
     maxY = Math.max(maxY, r.y + r.height + pad);
+  }
+  for (const pt of waypointPoints) {
+    minX = Math.min(minX, pt.x - pad);
+    minY = Math.min(minY, pt.y - pad);
+    maxX = Math.max(maxX, pt.x + pad);
+    maxY = Math.max(maxY, pt.y + pad);
   }
 
   return {

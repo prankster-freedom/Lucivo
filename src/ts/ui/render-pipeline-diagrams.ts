@@ -30,6 +30,8 @@ import {
   mountMermaidLayoutForBlock
 } from './render-pipeline-layout';
 
+let mermaidRenderSeq = 0;
+
 function mountStage(container: Element | null) {
   if (!container) return;
   mountStageWithHost(container);
@@ -182,6 +184,10 @@ async function processDirtyBlocks(dirtyBlocks, target, onRerender: () => void) {
               stageViewport.innerHTML = fallback;
               applyReadableFit(stageViewport.querySelector(':scope > svg'));
               mountStage(stageViewport);
+              if (target.isVisual) {
+                linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+                requestPageFit(stageViewport);
+              }
               showToast('構文エラーのため直前の正常状態を表示');
             } else {
               stageViewport.innerHTML = block.gitGraphMode === 'commands'
@@ -219,7 +225,10 @@ async function processDirtyBlocks(dirtyBlocks, target, onRerender: () => void) {
               if (isStale()) return;
               applyReadableFit(svgEl, `${block.cacheKey}${wsSalt}:${viewKey}`);
               mountStage(stageViewport);
-              if (target.isVisual) linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+              if (target.isVisual) {
+                linkSplitTerms(stageViewport.closest('.exhibition-slab-split'));
+                requestPageFit(stageViewport);
+              }
               updatePannable(stageViewport);
             }
           });
@@ -294,7 +303,7 @@ async function processDirtyBlocks(dirtyBlocks, target, onRerender: () => void) {
         continue;
       }
 
-      const renderId = `mermaid-render-${block.index}-${Date.now()}`;
+      const renderId = `mermaid-render-${block.index}-${++mermaidRenderSeq}`;
       const lkgKey = `${block.index}-${block.modeTag}`;
       try {
         let externalLayoutJson: string | undefined;

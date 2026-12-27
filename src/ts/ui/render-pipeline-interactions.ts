@@ -39,6 +39,11 @@ function serializeDiagramSvgForExport(svgEl: SVGElement): string {
   return new XMLSerializer().serializeToString(svgEl);
 }
 
+function formatDiagramIndex(idx: string | null | undefined): string {
+  const n = Number.parseInt(String(idx ?? ''), 10);
+  return String(Number.isFinite(n) && n >= 0 ? n + 1 : 1).padStart(2, '0');
+}
+
 export function downloadDiagramPng(svgEl: SVGElement, idx: string) {
   const svgData = serializeDiagramSvgForExport(svgEl);
   const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
@@ -47,24 +52,33 @@ export function downloadDiagramPng(svgEl: SVGElement, idx: string) {
   const image = new Image();
 
   image.onload = () => {
-    const canvas = document.createElement('canvas');
-    const scale = 2;
-    const bbox = svgEl.getBoundingClientRect();
-    canvas.width = (bbox.width || 800) * scale;
-    canvas.height = (bbox.height || 600) * scale;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = state.appearance === 'dark' ? getDiagramSpec(state.isVisualMode).canvasBg : '#FFFFFF';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(blob => {
-      const dlUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = dlUrl;
-      a.download = `diagram-0${parseInt(idx, 10) + 1}.png`;
-      a.click();
-      URL.revokeObjectURL(dlUrl);
-      showToast(`Diagram 0${parseInt(idx, 10) + 1} PNG (高解像度) をダウンロード`);
-    });
+    try {
+      const canvas = document.createElement('canvas');
+      const scale = 2;
+      const bbox = svgEl.getBoundingClientRect();
+      canvas.width = (bbox.width || 800) * scale;
+      canvas.height = (bbox.height || 600) * scale;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.fillStyle = state.appearance === 'dark' ? getDiagramSpec(state.isVisualMode).canvasBg : '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const num = formatDiagramIndex(idx);
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const dlUrl = URLObj.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = `diagram-${num}.png`;
+        a.click();
+        URLObj.revokeObjectURL(dlUrl);
+        showToast(`Diagram ${num} PNG (高解像度) をダウンロード`);
+      });
+    } finally {
+      URLObj.revokeObjectURL(blobURL);
+    }
+  };
+  image.onerror = () => {
     URLObj.revokeObjectURL(blobURL);
   };
   image.src = blobURL;
@@ -161,8 +175,9 @@ export function bindViewportInteractionsWithRerender(
       const svgEl = vp && vp.querySelector('svg');
       if (!svgEl) return;
       const svgOut = serializeDiagramSvgForExport(svgEl);
-      downloadBlob(svgOut, `diagram-0${parseInt(idx, 10) + 1}.svg`, 'image/svg+xml');
-      showToast(`Diagram 0${parseInt(idx, 10) + 1} SVGをダウンロード`);
+      const num = formatDiagramIndex(idx);
+      downloadBlob(svgOut, `diagram-${num}.svg`, 'image/svg+xml');
+      showToast(`Diagram ${num} SVGをダウンロード`);
     };
   });
 

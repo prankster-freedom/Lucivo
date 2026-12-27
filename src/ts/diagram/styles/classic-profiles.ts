@@ -67,8 +67,9 @@ export function decorateVisualShapes(svg, uid) {
       }
       shadowNodes.add(g);
       if (!hasUserStyle(polygon, 'fill')) {
-        const points = polygon.getAttribute('points') || '';
-        if (points.split(' ').length <= 5) {
+        const points = (polygon.getAttribute('points') || '').trim();
+        const pointCount = points ? points.split(/\s+/).length : 0;
+        if (pointCount <= 5) {
           polygon.style.setProperty('fill', `url(#vis-g-aqua-${uid})`, 'important');
         } else {
           polygon.style.setProperty('fill', `url(#vis-g-coral-${uid})`, 'important');
@@ -118,7 +119,7 @@ export function decorateVisualCardNode(g: Element, _uid: string, capGradients: s
   const y = parseFloat(rect.getAttribute('y') || '0');
   const w = parseFloat(rect.getAttribute('width') || '0');
   const h = parseFloat(rect.getAttribute('height') || '0');
-  if (w <= 10 || h <= 10) return;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h) || w <= 10 || h <= 10) return;
   const idx = nextIdx();
 
   rect.setAttribute('rx', '12');
