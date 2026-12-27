@@ -2,6 +2,11 @@
    シェル・ナビゲーション・ファイルメニュー・フォルダ一覧
    ========================================================================== */
 
+/* HTML 標準の hidden 属性が Tailwind の .flex / .grid 等に上書きされないようにする（#602） */
+[hidden]:not([hidden="until-found"]) {
+  display: none !important;
+}
+
 /* ファイルメニュー（FR-FILEIO-003） */
 .file-menu {
   position: absolute;
