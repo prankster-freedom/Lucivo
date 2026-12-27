@@ -158,7 +158,8 @@ export function computeLineSplitLimit(
   rects: ArrayLike<RectBox>,
   containerHeight: number,
   limit: number,
-  minLines: number
+  minLines: number,
+  scale = 1
 ): number | null {
   const lines: { top: number; bottom: number }[] = [];
   for (let i = 0; i < rects.length; i++) {
@@ -189,7 +190,8 @@ export function computeLineSplitLimit(
   }
   if (n - fit < minLines) fit = n - minLines;
   if (fit < minLines) return null;
-  return lines[fit - 1].bottom + 0.5;
+  const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  return lines[fit - 1].bottom + 0.5 * k;
 }
 
 // ページ下に残る高さへ画像を縮めて収めるときの寸法を算出する（DD-VISUAL-104）
@@ -204,7 +206,7 @@ export function computeImageFitDimensions(
   if (!imgHeight || !imgWidth) return null;
   const k = scale || 1;
   const z = zoom || 1;
-  const room = limit - imgTop - 1;
+  const room = limit - imgTop - k;
   if (room < imgHeight * IMAGE_MIN_KEEP || room < IMAGE_MIN_PX * k) return null;
   const s = Math.min(1, room / imgHeight);
   return {

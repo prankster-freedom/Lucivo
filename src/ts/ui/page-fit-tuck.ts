@@ -112,12 +112,12 @@ function tryTuck(recv: HTMLElement, slab: HTMLElement, hooks: TuckHooks): boolea
 }
 
 // 待ち行列の章をすべて決め終えた後、決め直した章の前後で追い込みを見直す（文書の順）
-export function runTuckPass(wrap: HTMLElement, hooks: TuckHooks) {
-  if (!hooks.tuckDirty.size) return;
+export function runTuckPass(wrap: HTMLElement, hooks: TuckHooks, manageAnchor = true): boolean {
+  if (!hooks.tuckDirty.size) return false;
   const dirty = new Set(hooks.tuckDirty);
   hooks.tuckDirty.clear();
-  if (!isBooklet() || !isPageBoxActive()) return;
-  const anchor = captureScrollAnchor(wrap);
+  if (!isBooklet() || !isPageBoxActive()) return false;
+  const anchor = manageAnchor ? captureScrollAnchor(wrap) : null;
   let changed = false;
   const tops = Array.from(wrap.children).filter(isPage) as HTMLElement[];
   tops.forEach(page => {
@@ -133,6 +133,7 @@ export function runTuckPass(wrap: HTMLElement, hooks: TuckHooks) {
     }
   });
   if (changed && anchor) restoreScrollAnchor(anchor);
+  return changed;
 }
 
 // 差分描画で DOM を差し替える前に、指定の章にかかわる追い込みを戻す（ARC-VISUAL-014）

@@ -85,14 +85,14 @@ function balanceTwoColPage(page: HTMLElement, grid: HTMLElement): boolean {
   if (totalH <= bodyH * 2.05) {
     if (totalH > 52 * k) {
       const balLimit = Math.min(colLimit, colTop + totalH * 0.54);
-      splitIn(leftKids, balLimit, colRight, Math.max(1, balLimit - colTop), false);
+      splitIn(leftKids, balLimit, colRight, Math.max(1, balLimit - colTop), false, k);
       if (fits(page)) return true;
       resetTwoColSinglePage(page, grid);
     } else if (fits(page)) {
       return true;
     }
   }
-  splitIn(Array.from(colLeft.children) as HTMLElement[], colLimit, colRight, bodyH);
+  splitIn(Array.from(colLeft.children) as HTMLElement[], colLimit, colRight, bodyH, true, k);
   return fits(page);
 }
 
@@ -178,7 +178,7 @@ export function tryFitTwoColGroup(first: HTMLElement, onReleaseTucked?: (pages: 
         detachedFn.remove();
         resetTwoColSinglePage(page, grid);
         const lim = contentLimit(page);
-        splitIn(Array.from(colLeft.children) as HTMLElement[], lim, colRight, Math.max(1, lim - grid.getBoundingClientRect().top));
+        splitIn(Array.from(colLeft.children) as HTMLElement[], lim, colRight, Math.max(1, lim - grid.getBoundingClientRect().top), true, pageScale(page));
       } else {
         i++;
         continue;
@@ -195,18 +195,19 @@ export function tryFitTwoColGroup(first: HTMLElement, onReleaseTucked?: (pages: 
     const cGrid = createTwoColGrid();
     cont.appendChild(cGrid.grid);
     const limit = contentLimit(page);
+    const k = pageScale(page) || 1;
     const rKids = Array.from(colRight.children) as HTMLElement[];
     const rBodyH = Math.max(1, limit - colRight.getBoundingClientRect().top);
-    if (!splitIn(rKids, limit, cGrid.colLeft, rBodyH)) {
+    if (!splitIn(rKids, limit, cGrid.colLeft, rBodyH, true, k)) {
       // 右段の最後の画像を縮めて収めたとき（fitImageInto）は、送るものがない
-      if (rKids[rKids.length - 1].getBoundingClientRect().bottom <= limit + TOLERANCE) {
-        if (overflowOf(page) > TOLERANCE * pageScale(page)) shrinkToFit(page);
+      if (rKids[rKids.length - 1].getBoundingClientRect().bottom <= limit + TOLERANCE * k) {
+        if (overflowOf(page) > TOLERANCE * k) shrinkToFit(page);
         i++;
         continue;
       }
       moveFrom(rKids, 0, cGrid.colLeft);
     }
-    if (overflowOf(page) > TOLERANCE * pageScale(page)) {
+    if (overflowOf(page) > TOLERANCE * k) {
       shrinkToFit(page);
     }
     finishContinuation(page, cont);
@@ -250,11 +251,12 @@ export function layoutTuckedTwoCol(recv: HTMLElement, slab: HTMLElement, onRelea
     return;
   }
   setFigureAreas(recv);
+  const k = pageScale(recv) || 1;
   const leftKids = Array.from(colLeft.children) as HTMLElement[];
   const colTop = grid.getBoundingClientRect().top;
   const totalH = leftKids[leftKids.length - 1].getBoundingClientRect().bottom - colTop;
-  if (totalH > 52 * (pageScale(recv) || 1)) {
+  if (totalH > 52 * k) {
     const balLimit = colTop + totalH * 0.54;
-    splitIn(leftKids, balLimit, colRight, Math.max(1, balLimit - colTop), false);
+    splitIn(leftKids, balLimit, colRight, Math.max(1, balLimit - colTop), false, k);
   }
 }
