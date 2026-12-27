@@ -1,10 +1,10 @@
 # Issue #26 作業計画書：Markdown 差分表示・GitHub Commit Diff URL・VS Code 差分エディター
 
 - **対象 Issue**: [#26 2 つの Markdown ファイルの差分を表示できるようにする](https://github.com/prankster-freedom/Lucivo/issues/26)
-- **更新日時**: 2026-12-28 01:22 JST
-- **状態**: `実装・L0〜L3 ローカル検証完了（PR 発行・CI 監視・Canary リリース実行中）`
-- **起点ブランチ**: `origin/canary`（`dd05de2` / v1.14.0 反映済み）
-- **作業ブランチ**: `feature/Gemini-markdown-diff`（最終 PR 先: `canary`）
+- **更新日時**: 2026-12-28 01:41 JST
+- **状態**: `完了（PR #709 を canary へマージ・Canary リリース・/preview/ デプロイ完了）`
+- **起点ブランチ**: `origin/main`（`3474aff` / v1.15.0 反映済み。`PR #705`・`PR #708` 完了後に再作成した `canary` へ統合）
+- **作業ブランチ**: `feature/Gemini-markdown-diff`（`PR #709` で `canary` へ rebase マージ済み: `4d7a074`）
 - **作業計画永続化先**:
   - ローカル: `work/issue-26-diff/plan.md`
   - リモート Orphan ブランチ: `origin/agent-notes/issue-26-diff` の `plan.md`
@@ -71,4 +71,10 @@
 - [x] Phase 2 (SWE.2): アーキテクチャ設計（`ARC-DIFF-001`〜`006`）確定・反映
 - [x] Phase 3A〜3C (SWE.3): 差分エンジン・Web/Standalone UI・GitHub Diff URL・VS Code 拡張実装
 - [x] Phase 4 (Test): 詳細設計・テスト仕様・依存マップ・L0〜L3 検証・`.vsix` 包装完了
-- [ ] **進行中**: コミット・push・`canary` 向け PR 作成・CI 監視・マージ・Canary リリース完了見届け
+- [x] Phase 5: `origin/canary` 再作成・`v1.15.0`（`3474aff`）リベース・論理分割コミット（`3a87e72`, `f2e0066`, `3d41090`, `ef35b96`）・`PR #709`（`canary` 向け）作成
+- [x] CI / Canary リリース / デプロイ完了（2026-12-28 01:41 JST）:
+  - `E2E Tests`（run `52137226704`）: `lint` 24s / `unit-integration` 31s / `test`（Chromium 全 E2E）13m0s / `test-webkit` 4s（skip）全合格
+  - `PR #709` → `canary` rebase マージ（`4d7a074`）
+  - `Canary Release`（run `52139056098`）: 成功（34s）→ `lucivo-canary-v1.15.261228069`（`Lucivo Canary 1.15.261228069-canary (build id: 52139056098)`）公開
+  - `Deploy`（run `52139145562`）: 成功（`check` 5s / `deploy` 28s）→ `https://prankster-freedom.github.io/Lucivo/preview/` 反映完了
+  - ※ VS Code 拡張 Pre-Release ストア公開は `AGENTS.repo.md` 4 章により既定では未実行（必要時に `canary-release.yml` の `publish_vscode=true` を手動実行可能）。
