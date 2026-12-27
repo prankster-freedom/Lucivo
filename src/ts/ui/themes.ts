@@ -130,7 +130,7 @@ export interface VisualThemeSpec {
   canvasBg?: string;
 }
 
-// 起動時の既定デザインスタイル（メニュー先頭の新スタイル群より「ジャパンディ」）
+// 起動時の既定デザインスタイル（メニュー先頭より「ミニマリズム」）
 export const DEFAULT_VISUAL_STYLE = 'minimalism';
 
 // Visual Stage のカード背景はどのスタイルも明るい色のため、Light / Dark によらずこの配色で描画する
