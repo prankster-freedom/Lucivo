@@ -185,6 +185,7 @@ tags: ["Lucivo", "SRS", "workspace"]
 - VS Code の操作と重なるもの（ファイル・フォルダを開く、Markdown の保存、Lucivo 側のエディタと `Split`／`Code` 表示、最新版の確認）と、Webview で動かない印刷は表示しないこと。
 - 相対パスの画像は Markdown ファイルのフォルダを基準に表示し、相対パスの `.md` へのリンクは VS Code のエディタで開くこと。
 - 版番号は本体（Web 版・スタンドアロン版）と同じとし、GitHub Release・VS Code Marketplace・Open VSX で配布すること（`ARC-DELIVERY-015`）。
+- 差分エディタ（Git 差分・2 ファイル比較）における Lucivo 差分プレビュー表示は `FR-DIFF-007` で定める。
 - **背景・根拠**: Markdown を VS Code で書く利用者が、ブラウザとエディタを行き来せずに Lucivo の見せ方を確かめられるようにする。初版は利用者の判断で、機能の選び方をスタンドアロン版にそろえ（外部通信なし・同梱サイズを抑える）、プレビュー専用とした。
 - **採らなかった案**:
   - Lucivo 単体（スタンドアロン版の画面そのまま）を Webview に入れる案: Webview ではフォルダを開く機能（File System Access API）が動かず、エディタとも連動しないため不採用。
