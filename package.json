@@ -7,7 +7,7 @@
   "scripts": {
     "pretest": "node tools/build-app.cjs --prod && node tools/build-app.cjs --prod --channel standalone && node tools/build-app.cjs --prod --channel vscode",
     "test": "node tests/e2e.cjs",
-    "test:static": "node tools/check-control-chars.cjs && node tools/check-doc-quality.cjs && node tools/check-traceability.cjs --strict=tc-no-impl,arc-no-dd,no-tc && node tools/check-test-map.cjs && node tools/check-modes.cjs && node tools/check-tones.cjs && eslint && npm run typecheck && node tests/run-unit.cjs --stage=L0",
+    "test:static": "node tools/check-control-chars.cjs && node tools/check-doc-quality.cjs && node tools/check-traceability.cjs --strict=tc-no-impl,arc-no-dd,no-tc && node tools/check-test-map.cjs && node tools/check-modes.cjs && node tools/check-tones.cjs && node tools/check-safe-division.cjs && eslint && npm run typecheck && node tests/run-unit.cjs --stage=L0",
     "test:unit": "node tests/run-unit.cjs --stage=L1",
     "test:integration": "node tests/run-unit.cjs --stage=L2",
     "test:node": "node tests/run-unit.cjs",
