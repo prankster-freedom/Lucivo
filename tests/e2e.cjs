@@ -6,6 +6,10 @@ const fs = require('fs');
 const os = require('os');
 const { execSync } = require('child_process');
 const { resolveAffectedSuites, resolveSuitesByDomain } = require('../tools/resolve-affected-suites.cjs');
+const {
+  evaluateE2eReport,
+  renderEvaluationMarkdown
+} = require('./helpers/quality-gate-criteria.cjs');
 
 function parseCliArgs(argv) {
   const opts = {
@@ -546,9 +550,17 @@ const WEBKIT_SUITE_NAMES = new Set([
   }
   const featureRows = Array.from(featureStatsMap.values()).sort((a, b) => a.domain.localeCompare(b.domain));
 
-  // レビュー容易性向上のため、レベル別集計・Feature別観点内訳・失敗診断・遅いスイート上位を summary.md / metrics.json へ自動出力する
+  // レビュー容易性向上のため、レベル別集計・判定サマリー・Feature別観点内訳・失敗診断・遅いスイート上位を summary.md / metrics.json へ自動出力する
   const failed = failedItems.length;
+  const passed = results.length - failed;
   const slowTop = [...suiteStats].sort((a, b) => b.durationSec - a.durationSec).slice(0, 10);
+  const evaluation = evaluateE2eReport({
+    passed,
+    failed,
+    byFeature: featureRows,
+    suiteStats,
+    flakyCount: 0
+  });
   const metricsObj = {
     generatedAt: new Date().toISOString(),
     browser: E2E_BROWSER,
@@ -556,7 +568,8 @@ const WEBKIT_SUITE_NAMES = new Set([
     suitesExecuted: selected.length,
     workers,
     totalSec: Number(totalSec),
-    passed: results.length - failed,
+    evaluation,
+    passed,
     failed,
     byFeature: featureRows,
     slowTop
@@ -567,8 +580,9 @@ const WEBKIT_SUITE_NAMES = new Set([
     `# E2E テストサマリー（${E2E_BROWSER}）`,
     '',
     `- 実行対象: ${activeFilters.length ? filterModeLabel : '全スイート'}（${selected.length} スイート / workers=${workers} / E2E_CAPTURE_SHOTS=${process.env.E2E_CAPTURE_SHOTS === '1' ? '1' : '0'}）`,
-    `- 結果: 合格 ${results.length - failed} 件 / 不合格 ${failed} 件 / 所要時間 ${totalSec}s`,
+    `- 結果: 合格 ${passed} 件 / 不合格 ${failed} 件 / 所要時間 ${totalSec}s`,
     '',
+    ...renderEvaluationMarkdown(evaluation),
     '## Feature（ドメイン）別テスト観点カバレッジ（客観指標）',
     '',
     '| Feature / ドメイン | スイート数 | 要件ベース | 境界値 | 高負荷・性能 | TC 合格/不合格 | 所要時間 |',

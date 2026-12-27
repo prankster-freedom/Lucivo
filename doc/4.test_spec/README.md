@@ -60,6 +60,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 | [tests/check-scheduled-gate.test.cjs](../../tests/check-scheduled-gate.test.cjs) | Track 2/3 日次変更規模ゲート（`tools/check-scheduled-gate.cjs`）の累積差分・閾値・実実行 success 回探索 |
 | [tests/check-architecture-health.test.cjs](../../tests/check-architecture-health.test.cjs) | Track 3 アーキテクチャ健全性計測（`tools/check-architecture-health.cjs`）の循環依存・境界違反・既知ベースライン判定 |
 | [tests/quality-patrol-brief.test.cjs](../../tests/quality-patrol-brief.test.cjs) | Track 4 巡回ブリーフ（`tools/quality-patrol-brief.cjs`）の 9 パート生成・ソース網羅性・文書実在性 |
+| [tests/quality-gate-criteria.test.cjs](../../tests/quality-gate-criteria.test.cjs) | テストレベル別の客観メトリクス判定基準（`tests/helpers/quality-gate-criteria.cjs`）の `OK` / `WARN` / `要改善` / `FAIL` 判定・Markdown 出力 |
 
 ## 実行方法
 
@@ -68,7 +69,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 - 自動確認（E2E）: リポジトリ直下で `npm test`（`node tests/e2e.cjs`）を実行する。`pretest` が Web 版・スタンドアロン版・VS Code 拡張版をビルドし、`dist/index.html`（`file://`）および `public/`（ローカル HTTP サーバー）で検証する。Safari 相当（WebKit）は `npm run test:e2e:webkit`（`--browser=webkit --webkit-suites-only --out-dir=work/test-webkit`）で Windows / macOS / Linux 共通実行できる。
 - E2E 部分実行・一覧: `node tests/e2e.cjs --affected <base> [head]`、`node tests/e2e.cjs --domain=<DOMAIN>`、`node tests/e2e.cjs <スイート名または TC ID>`（未ビルドでの一覧確認は `--list`）。`work/test/results.json`（または `--out-dir` 先）は該当 TC の結果だけが差分更新される。
 - 健全性計測・巡回ブリーフ: `npm run check:arch -- --strict`（Track 3）、`npm run patrol:brief -- --list` / `--part <1..9>`（Track 4）。
-- 出力: `work/test/results.json`（TC ごとの合否と詳細）、`work/test/summary.md`（ブラウザ種別・合否集計・不合格診断・所要時間上位スイートの Markdown サマリー）、`work/test/shots/`（`E2E_CAPTURE_SHOTS=1` 指定時の図・ゲラ画像）。いずれも git 管理外。
+- 出力: `work/test/results.json`（TC ごとの合否と詳細）、`work/test/metrics.json`・`work/test/summary.md`（ブラウザ種別・合否集計・客観メトリクス判定サマリー・Feature 別観点・不合格診断・所要時間上位スイート）、`work/test/shots/`（`E2E_CAPTURE_SHOTS=1` 指定時の図・ゲラ画像）。Unit/Integration の `--report-dir` / `--coverage` 出力（`report.json`・`summary.md`）にも同一基準の判定サマリー（`.claude/skills/test/references/metrics-criteria.md`）を出力する。いずれも git 管理外。
 - 目視確認: 「確認方法」が目視の TC は、`E2E_CAPTURE_SHOTS=1 node tests/e2e.cjs <対象>` で `work/test/shots/` の画像を生成して確認する（全 34 モードの図表描画を回す場合は `E2E_ALL_STYLES=1` を併用）。
 
 ## E2E テスト実装上の注意（`tests/e2e.cjs`）
