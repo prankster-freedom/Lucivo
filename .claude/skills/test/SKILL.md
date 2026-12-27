@@ -28,8 +28,9 @@ metadata:
 | :------------------------- | :------------------------------------------------------------------- | :------- |
 | [references/test-strategy.md](references/test-strategy.md) | 外部品質 4 軸、L0〜L4 テストレベル定義・配置原則、レベル別影響分析、段階ゲート実行とレベル見直し | テスト戦略・レベル配分・影響分析・実行範囲を決めるとき |
 | [references/quality-guidelines.md](references/quality-guidelines.md) | 外部品質 4 軸ごとの設計・自動確認・安定化・レビュー容易性の具体基準 | テスト仕様を作成・更新するとき、自動テストを実装・修正するとき |
+| [references/metrics-criteria.md](references/metrics-criteria.md) | L0〜L3・横断指標の収集項目、判断基準（OK / WARN / 要改善 / FAIL）、除外ルール、アクション条件 | カバレッジ・観点・性能の合否判定や改善優先度・アーティファクト出力を設計・レビューするとき |
 | [spec_template.md](spec_template.md) | テスト仕様書のひな形（レベル配分・影響分析・TC 表・廃止履歴） | テスト仕様書を新規作成・見直しするとき |
-| [template.md](template.md) | テスト結果のひな形（レベル別サマリー・省略根拠・切り分け・再テスト） | テスト結果を記録し PR 本文へまとめるとき |
+| [template.md](template.md) | テスト結果のひな形（レベル別サマリー・客観メトリクス判定・省略根拠・切り分け・再テスト） | テスト結果を記録し PR 本文へまとめるとき |
 
 ## 手順
 
@@ -43,6 +44,6 @@ metadata:
    - **長いテストの途中失敗と切り分け**: 数分超のテストは途中失敗を監視し（`work-planning` スキル 5 章）、検知時点で切り分けに着手する。不合格は「既存の失敗」「環境由来」「再実行で通った」で済ませず、実測値と仕様 ID から (1) 製品修正、(2) テストシナリオ修正、(3) レベル配置見直しで対策する（[references/test-strategy.md](references/test-strategy.md) 4.2）。
    - **部分実行・再テストと依存版確認**: テスト不備のみ修正時は該当テストのみ、本体修正時は下位ゲートと不合格テストを通過後に影響回帰を実行する。結合・リリース前テストでは利用依存の現在版・最新版を `swe2` スキルの [依存関係の版の管理](../swe2/references/dependency-versions.md) で照合する。
 3. **結果の記録と客観アーティファクト共有**: 作業中は `<プロジェクト>/work/test_result/yyyy-mm-dd-<feature名>.md` に記録し（[template.md](template.md)）、再テストも追記する。
-   - **客観指標の可視化**: アーティファクト（JSON・`summary.md`・Job Summary）で、L1 分岐カバレッジ、L2 I/F 境界・シーケンス例外区分、L3 Feature 別要件/境界/高負荷実績、レベル比率、**検出した潜在バグ件数**を客観的に示す（[references/quality-guidelines.md](references/quality-guidelines.md) 4 章）。
-   - **GitHub 上での参照性確保**: 最終結果は **PR 本文**へサマリー・客観指標・省略根拠・失敗切り分け・残リスクを記載し、詳細レポート・カバレッジ・スクリーンショット等は **GitHub Actions Artifact**（・Job Summary）から参照可能にする（`AGENTS.md` 1.2）。
+   - **客観指標と判定基準の適用**: アーティファクト（JSON・`summary.md`・Job Summary）で、レベル別（L0〜L3）および横断指標の収集値と判定（`OK` / `WARN` / `要改善` / `FAIL`）を客観的に示し、基準に従ったアクションを取る（[references/metrics-criteria.md](references/metrics-criteria.md)）。
+   - **GitHub 上での参照性確保**: 最終結果は **PR 本文**へサマリー・客観指標と判定・省略根拠・失敗切り分け・残リスクを記載し、詳細レポート・カバレッジ・スクリーンショット等は **GitHub Actions Artifact**（・Job Summary）から参照可能にする（`AGENTS.md` 1.2）。
 4. **【承認】結果のレビュー**: PR 本文・Actions Artifact の最終結果をレビューし承認で完了とする。不合格は前工程へ戻すか変更要求（`AGENTS.md` 2 章）とし、所見（レベル移管候補・改善余地等）も変更要求または `README.md`「既知の課題」へ残す。
