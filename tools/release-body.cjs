@@ -43,7 +43,7 @@ function buildOfficialBody({ version, tag, repo, notesJa, notesEn }) {
     `- Note: \`Source code (zip / tar.gz)\` below is the full developer repository. Please download **\`${zip}\`**.`,
     `- Web Edition (no installation required, full feature set): ${WEB_URL}`,
     '- The Standalone Edition runs completely offline without internet access (Web-only presentation modes such as Museum Walk are excluded).',
-    `- VS Code Edition: install "Lucivo Markdown Presenter" from the VS Code Marketplace / Open VSX, or download **${vsix}** below and run "Extensions: Install from VSIX...". It offers the same features as the Standalone Edition.`,
+    `- VS Code Edition: install "Lucivo Markdown Presenter" from the VS Code Marketplace / Open VSX, or download **${vsix}** below and run "Extensions: Install from VSIX...". Supports style-specific heading fonts, Structurizr C4 diagrams, and PDF to Markdown conversion in addition to Standalone features.`,
     ''
   ].join('\n');
   const headerJa = [
@@ -53,7 +53,7 @@ function buildOfficialBody({ version, tag, repo, notesJa, notesEn }) {
     `- ※ 下部の \`Source code (zip / tar.gz)\` は仕様書やテストを含む開発者向けリポジトリ全体です。利用者は必ず **\`${zip}\`** を選んでください。`,
     `- Web 版（インストール不要。最新の機能をすべて使えます）: ${WEB_URL}`,
     '- スタンドアロン版は、Web 版限定の発表機能（ミュージアム・ウォーク）を省く代わりに、インターネットに接続せずに使えます。',
-    `- VS Code 拡張版: VS Code Marketplace・Open VSX で「Lucivo Markdown Presenter」を入れるか、下の **${vsix}** を「拡張機能: VSIX からのインストール...」で入れてください。機能はスタンドアロン版と同じです。`,
+    `- VS Code 拡張版: VS Code Marketplace・Open VSX で「Lucivo Markdown Presenter」を入れるか、下の **${vsix}** を「拡張機能: VSIX からのインストール...」で入れてください。スタンドアロン版の機能に加え、スタイル別見出し書体・Structurizr C4 モデル図描画・PDF からの Markdown 変換にも対応しています。`,
     ''
   ].join('\n');
   const parts = [headerEn];
