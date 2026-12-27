@@ -24,6 +24,7 @@ const {
   hasUnitTestLevel
 } = require('../tools/test-impact-map.cjs');
 const { resolveAffectedUnitTests } = require('../tools/resolve-affected-suites.cjs');
+const { aggregateV8Coverage } = require('./helpers/v8-coverage-report.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const TESTS_DIR = path.join(ROOT, 'tests');
@@ -41,15 +42,26 @@ function parseListOption(argv, prefix) {
   return arg.slice(prefix.length).split(',').map(s => s.trim()).filter(Boolean);
 }
 
+function parseValueOption(argv, prefix) {
+  const arg = argv.find(a => a.startsWith(prefix));
+  if (!arg) return null;
+  return arg.slice(prefix.length).trim() || null;
+}
+
 function parseArgs(argv) {
   const opts = {
     listOnly: argv.includes('--list'),
+    coverage: argv.includes('--coverage'),
+    reportDir: parseValueOption(argv, '--report-dir=') || process.env.UNIT_REPORT_DIR || null,
     stage: null,
     level: null,
     domains: null,
     affected: null,
     keywords: []
   };
+  if (opts.coverage && !opts.reportDir) {
+    opts.reportDir = 'work/unit-integration';
+  }
 
   const rawStages = parseListOption(argv, '--stage=');
   if (rawStages) {
@@ -128,12 +140,49 @@ function selectTests(opts) {
   });
 }
 
-function runOne(relFile) {
+function extractTestCaseStats(stdout) {
+  const text = String(stdout || '');
+  // node:test のサマリー ("# pass N" / "# tests N") または 独自ランナー ("OK (N tests)" / "N passed") を集計
+  const nodePass = text.match(/^# pass\s+(\d+)/m);
+  const nodeFail = text.match(/^# fail\s+(\d+)/m);
+  if (nodePass) {
+    return {
+      casesPassed: Number.parseInt(nodePass[1], 10),
+      casesFailed: nodeFail ? Number.parseInt(nodeFail[1], 10) : 0
+    };
+  }
+  const okParens = text.match(/\((\d+)\s*(?:tests?|cases?|assertions?|checks?|件)\b/i);
+  if (okParens) {
+    return { casesPassed: Number.parseInt(okParens[1], 10), casesFailed: 0 };
+  }
+  const passedCount = text.match(/(\d+)\s*\/\s*(\d+)\s*passed/i);
+  if (passedCount) {
+    const p = Number.parseInt(passedCount[1], 10);
+    const t = Number.parseInt(passedCount[2], 10);
+    return { casesPassed: p, casesFailed: Math.max(0, t - p) };
+  }
+  const okLines = text.split(/\r?\n/).filter(l => /^\s*(?:ok\s+\d+|✓|PASS\b|\[PASS\])/.test(l)).length;
+  if (okLines > 0) {
+    return { casesPassed: okLines, casesFailed: 0 };
+  }
+  return { casesPassed: null, casesFailed: null };
+}
+
+function inferAspects(entry, stage) {
+  if (entry && Array.isArray(entry.aspects) && entry.aspects.length > 0) {
+    return entry.aspects;
+  }
+  if (stage === 'L2') return ['contract', 'if-boundary'];
+  if (stage === 'L0') return ['static'];
+  return ['branch', 'boundary'];
+}
+
+function runOne(relFile, extraEnv = {}) {
   return new Promise(resolve => {
     const started = Date.now();
     const child = spawn(process.execPath, [path.join(ROOT, relFile)], {
       cwd: ROOT,
-      env: process.env,
+      env: { ...process.env, ...extraEnv },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     let stdout = '';
@@ -151,6 +200,153 @@ function runOne(relFile) {
       });
     });
   });
+}
+
+function writeReportArtifacts({ reportDir, stageLabel, selected, results, entryMap, totalSec, workers, coverage }) {
+  const absReportDir = path.resolve(ROOT, reportDir);
+  fs.mkdirSync(absReportDir, { recursive: true });
+
+  const fileRows = [];
+  const byDomain = new Map();
+  const aspectCounts = {
+    branch: 0,
+    boundary: 0,
+    'state-transition': 0,
+    'if-boundary': 0,
+    'sequence-exception': 0,
+    contract: 0,
+    static: 0
+  };
+  let passedFiles = 0;
+  let failedFiles = 0;
+  let totalReportedCases = 0;
+
+  for (const f of selected) {
+    const r = results.get(f);
+    const e = entryMap.get(f);
+    const stage = getUnitTestStage(e ? e.level : 'L1');
+    const domain = e ? e.domain : 'OTHER';
+    const aspects = inferAspects(e, stage);
+    const stats = extractTestCaseStats(r.stdout);
+    if (stats.casesPassed !== null) totalReportedCases += stats.casesPassed;
+    if (r.ok) passedFiles += 1;
+    else failedFiles += 1;
+    for (const a of aspects) {
+      aspectCounts[a] = (aspectCounts[a] || 0) + 1;
+    }
+
+    fileRows.push({
+      file: f,
+      stage,
+      level: e ? e.level : 'L1',
+      domain,
+      aspects,
+      ok: r.ok,
+      durationMs: r.durationMs,
+      casesPassed: stats.casesPassed,
+      casesFailed: stats.casesFailed,
+      target: e ? e.target : ''
+    });
+
+    if (!byDomain.has(domain)) {
+      byDomain.set(domain, { domain, files: 0, passed: 0, failed: 0, durationMs: 0, aspects: new Set() });
+    }
+    const d = byDomain.get(domain);
+    d.files += 1;
+    if (r.ok) d.passed += 1;
+    else d.failed += 1;
+    d.durationMs += r.durationMs;
+    for (const a of aspects) d.aspects.add(a);
+  }
+
+  const domainRows = Array.from(byDomain.values())
+    .map(d => ({ ...d, aspects: Array.from(d.aspects).sort() }))
+    .sort((a, b) => a.domain.localeCompare(b.domain));
+
+  const reportObj = {
+    generatedAt: new Date().toISOString(),
+    stageLabel: stageLabel.trim() || 'ALL',
+    workers,
+    totalSec: Number(totalSec),
+    summary: {
+      filesTotal: selected.length,
+      filesPassed: passedFiles,
+      filesFailed: failedFiles,
+      reportedCases: totalReportedCases
+    },
+    aspectCounts,
+    byDomain: domainRows,
+    files: fileRows,
+    coverage: coverage ? {
+      totals: coverage.totals,
+      byDomain: coverage.byDomain,
+      lowBranchLoaded: coverage.lowBranchLoaded
+    } : null
+  };
+
+  fs.writeFileSync(path.join(absReportDir, 'report.json'), JSON.stringify(reportObj, null, 2) + '\n', 'utf8');
+
+  const lines = [
+    `# Unit / Integration テスト客観サマリー${stageLabel}`,
+    '',
+    `- 結果: ファイル合格 **${passedFiles}/${selected.length}**（不合格 ${failedFiles}） / 検出ケース数集計 ${totalReportedCases}+ / 所要時間 ${totalSec}s (workers=${workers})`,
+    `- 設計技法カバー（ファイル数）: 分岐網羅 \`${aspectCounts.branch}\` / 境界値 \`${aspectCounts.boundary}\` / 状態遷移 \`${aspectCounts['state-transition']}\` / I/F 境界 \`${aspectCounts['if-boundary']}\` / シーケンス例外 \`${aspectCounts['sequence-exception']}\` / 契約 \`${aspectCounts.contract}\``,
+    ''
+  ];
+
+  if (coverage) {
+    const t = coverage.totals;
+    lines.push(
+      '## V8 カバレッジ計測（`src/ts/**` 対象）',
+      '',
+      `- 計測対象到達ファイル: **${t.instrumentedFiles} / ${t.productFiles}**`,
+      `- **分岐カバレッジ（Branch）**: **${t.branchPct}%** (${t.branchesCovered} / ${t.branchesTotal})`,
+      `- **関数カバレッジ（Function）**: **${t.functionPct}%** (${t.functionsCovered} / ${t.functionsTotal})`,
+      `- **行カバレッジ（Line）**: **${t.linePct}%** (${t.linesCovered} / ${t.linesTotal})`,
+      '',
+      '### ドメイン別カバレッジ（実行到達ファイル内訳）',
+      '',
+      '| ドメイン | 到達 / 総ファイル | Branch % | Function % | Line % |',
+      '| :------- | ----------------: | -------: | ---------: | -----: |'
+    );
+    for (const d of coverage.byDomain) {
+      lines.push(`| \`${d.domain}\` | ${d.loadedFiles} / ${d.totalFiles} | ${d.loadedFiles ? `${d.branchPct}%` : '-'} | ${d.loadedFiles ? `${d.functionPct}%` : '-'} | ${d.loadedFiles ? `${d.linePct}%` : '-'} |`);
+    }
+    if (coverage.lowBranchLoaded.length > 0) {
+      lines.push(
+        '',
+        '### 分岐カバレッジ優先改善候補（到達済み・分岐 5 件以上の下位）',
+        '',
+        '| ファイル | ドメイン | Branch % | 到達 / 総分岐 | 行数 |',
+        '| :------- | :------- | -------: | ------------: | ---: |'
+      );
+      for (const f of coverage.lowBranchLoaded.slice(0, 10)) {
+        lines.push(`| \`${f.file}\` | \`${f.domain}\` | ${f.branchPct}% | ${f.branchesCovered}/${f.branchesTotal} | ${f.loc} |`);
+      }
+    }
+    lines.push('');
+  }
+
+  lines.push(
+    '## ドメイン別テスト実行・観点内訳',
+    '',
+    '| ドメイン | 合格 / 総ファイル | 実行時間 | 適用設計技法 |',
+    '| :------- | ----------------: | -------: | :----------- |'
+  );
+  for (const d of domainRows) {
+    lines.push(`| \`${d.domain}\` | ${d.passed} / ${d.files} | ${(d.durationMs / 1000).toFixed(2)}s | ${d.aspects.map(a => `\`${a}\``).join(', ')} |`);
+  }
+
+  const failedRows = fileRows.filter(r => !r.ok);
+  if (failedRows.length > 0) {
+    lines.push('', '## 不合格ファイル', '');
+    for (const fr of failedRows) {
+      lines.push(`- \`${fr.file}\` (${fr.domain}, ${fr.stage})`);
+    }
+  }
+  lines.push('');
+
+  fs.writeFileSync(path.join(absReportDir, 'summary.md'), lines.join('\n'), 'utf8');
 }
 
 async function main() {
@@ -182,6 +378,18 @@ async function main() {
     ? envWorkers
     : Math.max(1, Math.min(4, os.cpus().length, selected.length));
 
+  const extraEnv = {};
+  let covTmpRoot = null;
+  if (opts.coverage) {
+    const absReportDir = path.resolve(ROOT, opts.reportDir);
+    covTmpRoot = path.join(absReportDir, '_v8tmp');
+    fs.rmSync(covTmpRoot, { recursive: true, force: true });
+    fs.mkdirSync(path.join(covTmpRoot, 'v8'), { recursive: true });
+    fs.mkdirSync(path.join(covTmpRoot, 'bundles'), { recursive: true });
+    extraEnv.NODE_V8_COVERAGE = path.join(covTmpRoot, 'v8');
+    extraEnv.LUCIVO_COVERAGE_DIR = covTmpRoot;
+  }
+
   const startedAt = Date.now();
   const queue = selected.slice();
   const results = new Map();
@@ -189,7 +397,7 @@ async function main() {
   await Promise.all(Array.from({ length: workers }, async () => {
     while (queue.length > 0) {
       const f = queue.shift();
-      const res = await runOne(f);
+      const res = await runOne(f, extraEnv);
       results.set(f, res);
     }
   }));
@@ -210,6 +418,32 @@ async function main() {
 
   const totalSec = ((Date.now() - startedAt) / 1000).toFixed(2);
   const stageLabel = opts.stage ? ` [${opts.stage.join(',')}]` : (opts.level ? ` [level=${opts.level.join(',')}]` : '');
+
+  let coverage = null;
+  if (opts.coverage && covTmpRoot) {
+    coverage = aggregateV8Coverage({
+      v8RawDir: path.join(covTmpRoot, 'v8'),
+      bundlesDir: path.join(covTmpRoot, 'bundles'),
+      rootDir: ROOT
+    });
+    fs.rmSync(covTmpRoot, { recursive: true, force: true });
+    const t = coverage.totals;
+    console.log(`Coverage${stageLabel}: Branch ${t.branchPct}% (${t.branchesCovered}/${t.branchesTotal}) | Function ${t.functionPct}% | Line ${t.linePct}% (${t.instrumentedFiles}/${t.productFiles} files)`);
+  }
+
+  if (opts.reportDir) {
+    writeReportArtifacts({
+      reportDir: opts.reportDir,
+      stageLabel,
+      selected,
+      results,
+      entryMap,
+      totalSec,
+      workers,
+      coverage
+    });
+  }
+
   console.log(`\nUnit/Integration${stageLabel}: ${selected.length - failed}/${selected.length} passed in ${totalSec}s (workers=${workers})`);
   if (failed > 0) process.exit(1);
 }

@@ -378,6 +378,7 @@ if (require.main === module) {
 module.exports = {
   DOCUMENTED_BOUNDARY_ALLOWLIST,
   WEB_ONLY_DIST_PATHS,
+  classifyDomainGroup,
   buildImportGraph,
   detectCycles,
   checkBoundaryViolations,

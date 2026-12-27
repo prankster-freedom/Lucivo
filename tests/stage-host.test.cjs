@@ -10,23 +10,12 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const esbuild = require('esbuild');
+const { loadTsModule, ROOT } = require('./helpers/load-ts.cjs');
 
-const ROOT = path.resolve(__dirname, '..');
 const STAGE_DIR = path.join(ROOT, 'src', 'ts', 'stage');
 
 function loadStageBundle() {
-  const result = esbuild.buildSync({
-    entryPoints: [path.join(STAGE_DIR, 'index.ts')],
-    bundle: true,
-    write: false,
-    format: 'cjs',
-    platform: 'node'
-  });
-  const mod = { exports: {} };
-  const fn = new Function('require', 'module', 'exports', result.outputFiles[0].text);
-  fn(require, mod, mod.exports);
-  return mod.exports;
+  return loadTsModule('src/ts/stage/index.ts');
 }
 
 function run() {

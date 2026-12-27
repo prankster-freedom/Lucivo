@@ -149,12 +149,27 @@ jobs:
     - name: Install dependencies
       if: ${{ needs.changes.outputs.unit != 'false' }}
       run: npm ci
-    - name: Run unit tests (L1)
+    - name: Run unit tests (L1) with coverage
       if: ${{ needs.changes.outputs.unit != 'false' }}
-      run: npm run test:unit
-    - name: Run integration tests (L2)
+      run: node tests/run-unit.cjs --stage=L1 --coverage --report-dir=work/unit-integration/l1
+    - name: Run integration tests (L2) with coverage
       if: ${{ needs.changes.outputs.unit != 'false' }}
-      run: npm run test:integration
+      run: node tests/run-unit.cjs --stage=L2 --coverage --report-dir=work/unit-integration/l2
+    - name: Publish unit/integration objective summary
+      if: ${{ !cancelled() && needs.changes.outputs.unit != 'false' }}
+      run: |
+        for f in work/unit-integration/l1/summary.md work/unit-integration/l2/summary.md; do
+          if [ -f "$f" ]; then
+            cat "$f" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        done
+    - uses: actions/upload-artifact@v7.0.2
+      if: ${{ !cancelled() && needs.changes.outputs.unit != 'false' }}
+      with:
+        name: unit-integration-results
+        path: work/unit-integration/
+        retention-days: 30
 
   # Stage 2: L3 Chromium E2E（上流失敗時は skipped で必須チェックを素通りさせず即失敗させる）
   test:
