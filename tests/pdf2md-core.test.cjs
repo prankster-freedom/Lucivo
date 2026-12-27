@@ -12,25 +12,14 @@ const fs = require('fs');
 const path = require('path');
 const esbuild = require('esbuild');
 const { createSamplePdfBuffer } = require('./helpers/sample-pdf.cjs');
-
-const ROOT = path.join(__dirname, '..');
+const { loadTsModule, ROOT } = require('./helpers/load-ts.cjs');
 
 function loadPdf2MdNodeModule() {
-  const built = esbuild.buildSync({
-    entryPoints: [path.join(ROOT, 'src', 'ts', 'pdf2md', 'node-entry.ts')],
-    bundle: true,
-    format: 'cjs',
-    platform: 'node',
-    target: ['node20'],
-    write: false
-  });
-  const code = built.outputFiles[0].text;
-  const mod = { exports: {} };
   const fakeDir = path.join(ROOT, 'src', 'ts', 'pdf2md');
   const fakeFile = path.join(fakeDir, 'node-entry.js');
-  const fn = new Function('module', 'exports', 'require', '__dirname', '__filename', code);
-  fn(mod, mod.exports, require, fakeDir, fakeFile);
-  return mod.exports;
+  return loadTsModule('src/ts/pdf2md/node-entry.ts', {
+    globals: { __dirname: fakeDir, __filename: fakeFile }
+  });
 }
 
 (async () => {
