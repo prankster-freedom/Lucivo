@@ -23,7 +23,7 @@ Preview the Markdown file you are editing in [Lucivo](https://github.com/prankst
 
 ### Features
 
-The VS Code edition offers the same features as the Standalone Edition (ZIP): Markdown, Mermaid, PlantUML (use case diagrams), KaTeX math, Visual Mode and stage presentations. Web-only features (Structurizr C4 diagrams, Museum Walk and other Web-first presentation modes, style-specific heading fonts) are not included.
+The VS Code edition supports Markdown, Mermaid, PlantUML (use case & package diagrams), Structurizr DSL (C4 model diagrams), KaTeX math, Visual Mode with style-specific heading fonts, PDF to Markdown conversion, and stage presentations. Web-first experimental presentation modes (such as Museum Walk) are Web Edition only.
 
 ### Privacy
 
@@ -31,7 +31,7 @@ The preview runs entirely inside VS Code. It does not collect usage data and doe
 
 ### License
 
-MIT. Third-party licenses are listed in `media/app/THIRD_PARTY_LICENSES.txt` in the extension and in "About Lucivo" in the preview.
+MIT. Third-party licenses are listed in `media/app/THIRD_PARTY_LICENSES.txt`, `media/app/vendor/style-fonts/THIRD_PARTY_LICENSES.txt`, `media/app/js/STRUCTURIZR_LICENSES.txt`, and `out/pdf2md/PDF2MD_LICENSES.txt` in the extension, as well as in "About Lucivo" in the preview.
 
 ## 日本語
 
@@ -49,7 +49,7 @@ MIT. Third-party licenses are listed in `media/app/THIRD_PARTY_LICENSES.txt` in 
 
 ### 機能
 
-VS Code 版の機能は、スタンドアロン版（ZIP）と同じです（Markdown・Mermaid・PlantUML（ユースケース図）・KaTeX 数式・Visualモード・ステージ発表）。Web 版限定の機能（Structurizr の C4 モデル図、ミュージアム・ウォークなど Web 版先行の発表モード、スタイル別の見出し書体）は含みません。
+VS Code 拡張版では、Markdown・Mermaid・PlantUML（ユースケース図・パッケージ図）・Structurizr DSL（C4 モデル図）・KaTeX 数式・スタイル別見出し書体を含む Visualモード・PDF to Markdown 変換・ステージ発表を利用できます。ミュージアム・ウォークなど Web 版先行の発表モードは含みません。
 
 ### プライバシー
 
@@ -57,4 +57,4 @@ VS Code 版の機能は、スタンドアロン版（ZIP）と同じです（Mar
 
 ### ライセンス
 
-MIT。第三者ライセンスは、拡張の `media/app/THIRD_PARTY_LICENSES.txt` と、プレビューの「Lucivo について」に記載しています。
+MIT。第三者ライセンスは、拡張の `media/app/THIRD_PARTY_LICENSES.txt`・`media/app/vendor/style-fonts/THIRD_PARTY_LICENSES.txt`・`media/app/js/STRUCTURIZR_LICENSES.txt`・`out/pdf2md/PDF2MD_LICENSES.txt` と、プレビューの「Lucivo について」に記載しています。

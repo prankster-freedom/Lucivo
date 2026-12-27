@@ -12,7 +12,7 @@ const isProd = process.argv.includes('--prod');
 const ROOT_DIR = path.resolve(__dirname, '..');
 
 // 配布先（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-010・014）。web は public/ に出す（既定）。standalone は public/ を dist/ に写し、ビルドの出力だけを dist/ に上書きする。
-// vscode（VS Code 拡張版の Webview）は standalone と同じ機能の選び方で vscode-extension/media/app/ に出す
+// vscode（VS Code 拡張版の Webview）は vscode-extension/media/app/ に出し、スタイル別見出し書体・Structurizr C4 図を有効化する
 const CHANNELS = ['web', 'standalone', 'vscode'];
 const channelIndex = process.argv.indexOf('--channel');
 const channel = channelIndex === -1 ? 'web' : process.argv[channelIndex + 1];
@@ -20,8 +20,11 @@ if (!CHANNELS.includes(channel)) {
   console.error('Unknown channel: ' + channel + ' (use ' + CHANNELS.join(', ') + ')');
   process.exit(1);
 }
-// public/ を写して作る配布先（web 以外）。機能の選び方はどちらも standalone と同じ
+// public/ を写して作る配布先（web 以外）
 const isPackaged = channel !== 'web';
+// スタイル別見出し書体・Structurizr（C4 モデル）は Web 版と VS Code 拡張版で有効化し、スタンドアロン版（ZIP）は軽量性のため非同梱とする
+const hasStyleFonts = channel === 'web' || channel === 'vscode';
+const hasStructurizr = channel === 'web' || channel === 'vscode';
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const OUT_DIRS = {
   web: PUBLIC_DIR,
@@ -47,7 +50,7 @@ const VISUAL_STYLES_SRC_DIR = path.join(ROOT_DIR, 'src', 'css', 'visual-styles')
 // 言語別のページの canonical・hreflang・noindex の出し分け（production（既定）/ preview。ARC-DELIVERY-009）
 const pagesTarget = (process.env.LUCIVO_PAGES_TARGET || '').trim() || 'production';
 
-// Web 版専用のスタイル別見出し書体（#218, DTP-004）。配布サイズを抑えるため standalone（dist/・ZIP）には含めない
+// Web 版・VS Code 拡張版のスタイル別見出し書体（#218, #673, DTP-004）。配布サイズを抑えるため standalone（dist/・ZIP）には含めない
 const STYLE_FONT_SPECS = [
   {
     id: 'circles',
@@ -95,10 +98,13 @@ const LAZY_ENTRIES = [
   { entry: path.join(ROOT_DIR, 'src', 'ts', 'formatter', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'formatter.js') },
   // 絵文字ショートコードの対応表（FR-MARKDOWN-009, DD-MARKDOWN-069〜071）。gemoji を同梱する
   { entry: path.join(ROOT_DIR, 'src', 'ts', 'emoji', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'emoji.js') },
-  // Structurizr（C4 モデル）描画エンジン（FR-STRUCTURIZR-001, ARC-STRUCTURIZR-002）。Web 版のみビルドし elkjs を同梱する
+  // Structurizr（C4 モデル）描画エンジン（FR-STRUCTURIZR-001, ARC-STRUCTURIZR-002）。Web 版・VS Code 拡張版でビルドし elkjs を同梱する
+  ...(hasStructurizr
+    ? [{ entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'structurizr', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'structurizr.js') }]
+    : []),
+  // PDF to Markdown Web クライアント・ワーカーおよび JXL デコーダ。Web 版のみビルドする（VS Code 拡張版は拡張ホスト側で実行）
   ...(channel === 'web'
     ? [
-        { entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'structurizr', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'structurizr.js') },
         { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'web-client.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md.js') },
         { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'web-worker.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md-worker.js') },
         { entry: path.join(ROOT_DIR, 'src', 'ts', 'pdf2md', 'encoder-worker.ts'), outfile: path.join(OUT_DIR, 'js', 'pdf2md', 'pdf2md-encoder-worker.js') },
@@ -332,7 +338,7 @@ function buildStyleFonts() {
   }
   fs.writeFileSync(
     path.join(outDir, 'THIRD_PARTY_LICENSES.txt'),
-    `Lucivo Web 版のスタイル別見出し書体に同梱している第三者フォントのライセンスです。\n\n${notices.join('\n')}`,
+    `Lucivo のスタイル別見出し書体に同梱している第三者フォントのライセンスです。\n\n${notices.join('\n')}`,
     'utf8'
   );
   fs.writeFileSync(stampPath, stamp + '\n', 'utf8');
@@ -342,10 +348,8 @@ async function build() {
   const start = Date.now();
   console.log(`Building app (${channel}, ${isProd ? 'production' : 'development'})...`);
   if (isPackaged) copyPublicToStandalone();
-  else {
-    buildStyleFonts();
-    buildPdf2MdWebAssets();
-  }
+  if (hasStyleFonts) buildStyleFonts();
+  if (channel === 'web') buildPdf2MdWebAssets();
   cleanModeOutputs();
   // web は言語別のページと転送用のページ、standalone は計測のスニペットを除いた 1 つの index.html（ARC-DELIVERY-009、NFR-008）
   writeHtmlPages(OUT_DIR, channel, pagesTarget);
@@ -372,10 +376,10 @@ async function build() {
         __LUCIVO_CHANNEL__: JSON.stringify(channel),
         // この配布先で発表のドロップダウンに出すモード（stage は配布先で決まったあとは要らない）
         __LUCIVO_PRESENT_MODES__: JSON.stringify(MODES.map(({ id, label, labelEn }) => ({ id, label, labelEn }))),
-        // Web 版のみスタイル別の見出し書体を遅延読み込みする（#218）
-        __LUCIVO_STYLE_FONTS__: JSON.stringify(channel === 'web'),
-        // Web 版のみ Structurizr（C4 モデル）描画を有効化する（FR-STRUCTURIZR-001, ARC-STRUCTURIZR-002）
-        __LUCIVO_STRUCTURIZR__: JSON.stringify(channel === 'web'),
+        // Web 版・VS Code 拡張版でスタイル別の見出し書体を遅延読み込みする（#218, #673）
+        __LUCIVO_STYLE_FONTS__: JSON.stringify(hasStyleFonts),
+        // Web 版・VS Code 拡張版で Structurizr（C4 モデル）描画を有効化する（FR-STRUCTURIZR-001, ARC-STRUCTURIZR-002, #673）
+        __LUCIVO_STRUCTURIZR__: JSON.stringify(hasStructurizr),
         // Web 版のみ PDF to Markdown 変換機能を有効化する（FR-PDF2MD-004〜007, ARC-PDF2MD-005）
         __LUCIVO_PDF2MD__: JSON.stringify(channel === 'web'),
         // standalone だけがサンプルを同梱する。Web 版は GitHub 上のサンプルを読む（ARC-DELIVERY-007）
@@ -439,7 +443,10 @@ async function build() {
     buildSamplesData(OUT_DIR);
   } else {
     fs.rmSync(path.join(OUT_DIR, 'samples', 'samples-data.js'), { force: true });
-    // Web 版限定バンドル（js/structurizr.js）に同梱する elkjs のライセンス表記を出力する（ARC-STRUCTURIZR-002）
+  }
+
+  // Structurizr 描画バンドル（js/structurizr.js）に同梱する elkjs のライセンス表記を出力する（ARC-STRUCTURIZR-002）
+  if (hasStructurizr) {
     const elkDir = path.join(ROOT_DIR, 'node_modules', 'elkjs');
     if (fs.existsSync(elkDir)) {
       const elkPkg = JSON.parse(fs.readFileSync(path.join(elkDir, 'package.json'), 'utf8'));
@@ -448,7 +455,7 @@ async function build() {
         const body = fs.readFileSync(path.join(elkDir, elkLicenseFile), 'utf8').trim();
         fs.writeFileSync(
           path.join(OUT_DIR, 'js', 'STRUCTURIZR_LICENSES.txt'),
-          `Lucivo Web 版の Structurizr 描画エンジン（js/structurizr.js）に同梱している第三者ソフトウェアのライセンスです。\n\n${'='.repeat(72)}\nelkjs ${elkPkg.version}\n${'='.repeat(72)}\n\n${body}\n`,
+          `Lucivo の Structurizr 描画エンジン（js/structurizr.js）に同梱している第三者ソフトウェアのライセンスです。\n\n${'='.repeat(72)}\nelkjs ${elkPkg.version}\n${'='.repeat(72)}\n\n${body}\n`,
           'utf8'
         );
       }

@@ -1,12 +1,12 @@
 ---
 title: Lucivo Feature Requirement Specification - structurizr
-description: Lucivo（Web 版）における Structurizr DSL による C4 モデル図の解析・描画・多ビュー切替・階層ドリルダウン・式フィルタ・印刷連動の要求仕様。
+description: Lucivo（Web 版・VS Code 拡張版）における Structurizr DSL による C4 モデル図の解析・描画・多ビュー切替・階層ドリルダウン・式フィルタ・印刷連動の要求仕様。
 tags: ["Lucivo", "SRS", "structurizr", "C4モデル"]
 ---
 
 # Feature Requirement Specification: structurizr
 
-本ドキュメントは、Lucivo（Web 版）における "Models as code" に基づく Structurizr DSL（C4 モデル）の解析・描画、多ビュー切替・階層ドリルダウン、式フィルタ・`filtered` ビュー・内蔵テーマ、およびステージ発表・印刷・スタンドアロン版との連携に関する機能要求仕様を定義する。
+本ドキュメントは、Lucivo（Web 版・VS Code 拡張版）における "Models as code" に基づく Structurizr DSL（C4 モデル）の解析・描画、多ビュー切替・階層ドリルダウン、式フィルタ・`filtered` ビュー・内蔵テーマ、およびステージ発表・印刷・スタンドアロン版との連携に関する機能要求仕様を定義する。
 
 - 対応する全体 SRS: [doc/1.SRS.md](../../1.SRS.md)
 - サブドメイン分類: **Core**（高揮発性 — `README.md` 冒頭の主要訴求ポイント。7 ビュー・式フィルタ・手動配置を提供）
@@ -15,11 +15,11 @@ tags: ["Lucivo", "SRS", "structurizr", "C4モデル"]
 
 | ID                 | 旧 ID          | 機能名                                                           | 概要 |
 | :----------------- | :------------- | :--------------------------------------------------------------- | :--- |
-| FR-STRUCTURIZR-001 | FR-071（分割） | Structurizr DSL の解析・C4 図描画と未対応構文の安全スキップ      | Web 版で ```` ```structurizr ```` / ```` ```structurizr-dsl ```` をブラウザ単体で解析・SVG 描画し、未対応構文は警告バッジ付きで安全にスキップする |
+| FR-STRUCTURIZR-001 | FR-071（分割） | Structurizr DSL の解析・C4 図描画と未対応構文の安全スキップ      | Web 版・VS Code 拡張版で ```` ```structurizr ```` / ```` ```structurizr-dsl ```` をブラウザ単体で解析・SVG 描画し、未対応構文は警告バッジ付きで安全にスキップする |
 | FR-STRUCTURIZR-002 | FR-071（分割） | 多ビュー切替・階層ドリルダウン・Implied relationships            | 1 つの Workspace から複数ビューを切り替え、下位ビューを持つ要素からのズームイン・パンくず戻りと暗黙的関係集約を提供する |
 | FR-STRUCTURIZR-003 | FR-071（分割） | 式フィルタ・`filtered` ビュー・内蔵テーマと配色連動              | 要素式・関係式・`&&`/`\|\|` による `include`/`exclude`、`filtered` ビュー、内蔵 `default` テーマおよび Lucivo 配色トークンとの調和を提供する |
 | FR-STRUCTURIZR-004 | FR-071（分割） | ステージ発表内切替・全ビュー印刷・スタンドアロン版フォールバック | ステージ発表中のビュー切替、印刷時の全ビュー出力、図カード操作との統合、およびスタンドアロン版での安全なコード表示＋案内を提供する |
-| FR-STRUCTURIZR-005 | —              | キャンバス上での要素ドラッグ配置調整と `workspace.json` 書き出し | Web 版の図カード・拡大モーダル上で要素をドラッグして座標を調整し、初期配置リセットおよび `workspace.json` 書き出しを提供する |
+| FR-STRUCTURIZR-005 | —              | キャンバス上での要素ドラッグ配置調整と `workspace.json` 書き出し | Web 版・VS Code 拡張版の図カード・拡大モーダル上で要素をドラッグして座標を調整し、初期配置リセットおよび `workspace.json` 書き出しを提供する |
 
 ---
 
@@ -27,7 +27,7 @@ tags: ["Lucivo", "SRS", "structurizr", "C4モデル"]
 
 ### FR-STRUCTURIZR-001: Structurizr DSL の解析・C4 図描画と未対応構文の安全スキップ
 
-- **Web 版でのブラウザ単体描画**:
+- **Web 版・VS Code 拡張版でのブラウザ単体描画**:
   - Markdown のコードブロック ```` ```structurizr ````（エイリアス ```` ```structurizr-dsl ````、大文字小文字不問）を、サーバー通信なし・ブラウザ単体（`NFR-001`）で解析し、C4 ダイアグラム（`<svg>`）として描画すること。
   - コードブロックの info string 引数 `view=<key>`（または `view="<key>"`）で初期表示ビューを指定できる。指定キーが存在しない場合は先頭ビューへフォールバックし、警告として通知する。
   - **手動配置座標の再現（`workspace.json` / `manualLayout`）**: ローカルフォルダを開いて閲覧している状態で同階層に `workspace.json` が存在する場合、またはフォルダ開時に info string 引数 `layout=<相対パス>`（クォート可、選択フォルダ外への脱出パスは無効）で JSON レイアウトファイルが明示指定された場合、ビューごとの要素配置座標（`elements[].x`, `y`）および関係折れ線頂点（`relationships[].vertices`）を読み込み、自動レイアウトの代わりに手動配置を再現して描画する。単一ファイル閲覧時・該当 JSON 不在時・および DSL と `workspace.json` の版ずれで表示要素の座標が揃わないビューについては、無断外部通信（`NFR-008`）やエラーを起こさず安全に自動レイアウトへフォールバックする。
