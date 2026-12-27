@@ -36,6 +36,7 @@ import {
   fits,
   fullCodeText,
   getWrap,
+  isBooklet,
   isPage,
   isPageBoxActive,
   isPrinting,
@@ -379,15 +380,21 @@ function processQueue(budget: number) {
       if (isPage(el) && !el.classList.contains('is-continuation')) queue.add(el as HTMLElement);
     });
   }
-  if (measuringHidden) wrap.classList.add('is-page-measuring');
+  const unscaleWrap = Boolean(wrap && usesPageLayout(wrap) && !measuringHidden && !isPrinting());
+  const tuckAnchor = unscaleWrap && wrap && isBooklet() ? captureScrollAnchor(wrap) : null;
+  if (measuringHidden && wrap) wrap.classList.add('is-page-measuring');
+  if (unscaleWrap && wrap) wrap.classList.add('is-pf-unscaled');
   beginPageScalePass();
+  let tuckedChanged = false;
   try {
     fitItems(budget);
-    if (wrap && !queue.size) runTuckPass(wrap, tuckHooks);
+    if (wrap && !queue.size) tuckedChanged = runTuckPass(wrap, tuckHooks, !unscaleWrap);
   } finally {
     endPageScalePass();
-    if (measuringHidden) wrap.classList.remove('is-page-measuring');
+    if (unscaleWrap && wrap) wrap.classList.remove('is-pf-unscaled');
+    if (measuringHidden && wrap) wrap.classList.remove('is-page-measuring');
   }
+  if (tuckedChanged && tuckAnchor) restoreScrollAnchor(tuckAnchor);
   if (wrap) {
     updatePageSize(wrap);
     if (!measuringHidden && !isPrinting()) lastWrapWidth = fitWidthOf(wrap);

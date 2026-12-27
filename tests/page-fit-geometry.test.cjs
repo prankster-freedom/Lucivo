@@ -488,10 +488,10 @@ test('computeImageFitDimensions: 縮小可否の境界・拡大禁止・scale/zo
   assert.strictEqual(geom.computeImageFitDimensions(300, 200, 100, 219, 1, 1), null);
   // room = 148 - 100 - 1 = 47 < IMAGE_MIN_PX(48) * 1 -> null（高さ 60 の画像で 0.6 倍=36 は満たすが 48px 未満）
   assert.strictEqual(geom.computeImageFitDimensions(100, 60, 100, 148, 1, 1), null);
-  // 縮小して収まる（room = 250 - 100 - 1 = 149, s = 149/200）
+  // 縮小して収まる（room = 250 - 100 - 0.5 = 149.5, s = 149.5/200。scale=1 換算で常に 1px マージン）
   assert.deepStrictEqual(
     geom.computeImageFitDimensions(400, 200, 100, 250, 0.5, 1),
-    { widthPx: Math.floor((400 * (149 / 200)) / 0.5), maxHeightPx: Math.floor(149 / 0.5) }
+    { widthPx: Math.floor((400 * (149.5 / 200)) / 0.5), maxHeightPx: Math.floor(149.5 / 0.5) }
   );
   // room >= imgHeight のとき s=1（元サイズより拡大しない）
   assert.deepStrictEqual(
@@ -968,6 +968,56 @@ test('page-fit: updatePageSize は offsetHeight===0 を無視し正の高さで�
   const zoomVal = Number(host.style.getPropertyValue('--page-print-zoom'));
   assert.ok(Number.isFinite(zoomVal) && zoomVal > 0, `有限かつ正の --page-print-zoom が設定されること (got ${zoomVal})`);
   assert.strictEqual(host.style.getPropertyValue('--page-height'), '620px');
+});
+
+test('splitIn: 低倍率（0.36）でもレイアウト座標 0.7px 超過の要素を等倍と同様に次ページへ送る（#609 回帰）', () => {
+  const { doc } = setupMockEnv('slide', '16:10');
+  const pfSplit = loadTsModule('src/ts/ui/page-fit-split.ts', { globals: { document: doc } });
+
+  const runWithScale = (scale) => {
+    const limit = 597 * scale;
+    const bodyH = 500 * scale;
+    const target = createMockElement('section');
+    const item1 = createMockElement('div', {
+      rect: { top: 100 * scale, bottom: 549.86 * scale, width: 920 * scale, height: 449.86 * scale }
+    });
+    const item2 = createMockElement('div', {
+      rect: { top: 549.86 * scale, bottom: 597.7 * scale, width: 920 * scale, height: 47.84 * scale }
+    });
+    const moved = pfSplit.splitIn([item1, item2], limit, target, bodyH, false, scale);
+    return { moved, movedCount: target.children.length };
+  };
+
+  const at1 = runWithScale(1);
+  const atMobile = runWithScale(0.36);
+  assert.strictEqual(at1.moved, true, '等倍では 0.7px 超過要素が分割されること');
+  assert.strictEqual(at1.movedCount, 1);
+  assert.deepStrictEqual(atMobile, at1, '倍率 0.36 でも等倍と同一の分割結果になること');
+});
+
+test('page-fit-geometry: computeLineSplitLimit / computeImageFitDimensions は scale に応じて端数補正を連動する（#609 回帰）', () => {
+  const geo = loadTsModule('src/ts/ui/page-fit-geometry.ts');
+  const scale = 0.36;
+  const rects = [0, 1, 2, 3].map(i => ({
+    top: (i * 20) * scale,
+    bottom: (i * 20 + 16) * scale,
+    width: 100 * scale,
+    height: 16 * scale
+  }));
+  const lim1 = geo.computeLineSplitLimit(
+    [0, 1, 2, 3].map(i => ({ top: i * 20, bottom: i * 20 + 16, width: 100, height: 16 })),
+    80,
+    45,
+    2,
+    1
+  );
+  const limS = geo.computeLineSplitLimit(rects, 80 * scale, 45 * scale, 2, scale);
+  assert.ok(lim1 !== null && limS !== null);
+  assert.ok(Math.abs(limS - lim1 * scale) < 1e-6, `computeLineSplitLimit が scale に対して線形であること (${limS} vs ${lim1 * scale})`);
+
+  const img1 = geo.computeImageFitDimensions(400, 300, 100, 340, 1, 1);
+  const imgS = geo.computeImageFitDimensions(400 * scale, 300 * scale, 100 * scale, 340 * scale, scale, 1);
+  assert.deepStrictEqual(imgS, img1, 'computeImageFitDimensions が scale によらず同一寸法を返すこと');
 });
 
 console.log(`PASS: tests/page-fit-geometry.test.cjs (${testCount} tests)`);

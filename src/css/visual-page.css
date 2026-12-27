@@ -41,6 +41,10 @@ html[data-page-ratio="10:16"] {
     transform-origin: 0 0;
     margin-bottom: calc(var(--page-layout-height, 0px) * (var(--page-view-scale, 1) - 1));
   }
+  /* 組版計測中のみ拡縮を一時解除して等倍（1:1）で測る。margin-bottom は維持するためスクロール位置へ影響しない（FR-VISUAL-019, DD-VISUAL-103） */
+  html[data-page-ratio]:not(.is-stage-show) .exhibition-wrap.is-pf-unscaled:not(.is-single-page) > :is(.exhibition-hero, .exhibition-slab) {
+    transform: none;
+  }
   html:not(.is-stage-show) .exhibition-wrap > :is(.exhibition-hero, .exhibition-slab) {
     transition: opacity 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
   }

@@ -151,11 +151,11 @@ function splitText(el: HTMLElement, limit: number, target: HTMLElement): boolean
 }
 
 // 1 ページに収まる段落・リスト項目でも、行の途中で分ければページ下の空きを埋められるかを見る（DD-VISUAL-104）
-function lineSplitLimit(el: HTMLElement, rect: DOMRect, limit: number, minLines: number): number | null {
+function lineSplitLimit(el: HTMLElement, rect: DOMRect, limit: number, minLines: number, scale = 1): number | null {
   if (el.tagName !== 'P' && el.tagName !== 'LI') return null;
   const range = document.createRange();
   range.selectNodeContents(el);
-  return computeLineSplitLimit(range.getClientRects(), rect.height, limit, minLines);
+  return computeLineSplitLimit(range.getClientRects(), rect.height, limit, minLines, scale);
 }
 
 // ページ下に残る高さへ画像を縮めて収める（DD-VISUAL-104）。画像を丸ごと次のページへ送ると前のページの下が大きく空くため、
@@ -164,14 +164,15 @@ function fitImageInto(el: HTMLElement, limit: number): boolean {
   const img = soleImage(el);
   const page = el.closest('.exhibition-slab') as HTMLElement | null;
   if (!img || !page) return false;
+  const k = pageScale(page) || 1;
   const ir = img.getBoundingClientRect();
-  const dims = computeImageFitDimensions(ir.width, ir.height, ir.top, limit, pageScale(page), zoomOf(page));
+  const dims = computeImageFitDimensions(ir.width, ir.height, ir.top, limit, k, zoomOf(page));
   if (!dims) return false;
   img.dataset.pfImgFit = '1';
   img.style.setProperty('width', `${dims.widthPx}px`);
   img.style.setProperty('height', 'auto');
   img.style.setProperty('max-height', `${dims.maxHeightPx}px`);
-  if (el.getBoundingClientRect().bottom > limit + TOLERANCE) {
+  if (el.getBoundingClientRect().bottom > limit + TOLERANCE * k) {
     delete img.dataset.pfImgFit;
     ['width', 'height', 'max-height'].forEach(p => img.style.removeProperty(p));
     return false;
@@ -194,12 +195,14 @@ export function moveFrom(items: HTMLElement[], start: number, target: HTMLElemen
   for (let i = start; i < items.length; i++) target.appendChild(items[i]);
 }
 
-export function splitIn(items: HTMLElement[], limit: number, target: HTMLElement, bodyH: number, fitImages = true): boolean {
-  const idx = items.findIndex(el => el.getBoundingClientRect().bottom > limit + TOLERANCE);
+export function splitIn(items: HTMLElement[], limit: number, target: HTMLElement, bodyH: number, fitImages = true, scale = 1): boolean {
+  const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  const tol = TOLERANCE * k;
+  const idx = items.findIndex(el => el.getBoundingClientRect().bottom > limit + tol);
   if (idx < 0) return false;
   const el = items[idx];
   const rect = el.getBoundingClientRect();
-  const partFits = rect.top < limit - 8;
+  const partFits = rect.top < limit - 8 * k;
   if (partFits && fitImages && fitImageInto(el, limit)) {
     if (idx + 1 >= items.length) return false;
     moveFrom(items, idx + 1, target);
@@ -207,14 +210,14 @@ export function splitIn(items: HTMLElement[], limit: number, target: HTMLElement
   }
   if (partFits) {
     const sub = descendInto(el);
-    if (sub && splitIn(sub.items, limit, sub.target, bodyH, fitImages)) {
+    if (sub && splitIn(sub.items, limit, sub.target, bodyH, fitImages, k)) {
       target.appendChild(sub.clone);
       if (el.tagName === 'OL' || el.tagName === 'UL') continueListNumbers(el, sub.clone);
       moveFrom(items, idx + 1, target);
       return true;
     }
-    const tooTall = rect.height > bodyH - 1;
-    const lineLimit = isTextBlock(el) ? lineSplitLimit(el, rect, limit, tooTall ? 1 : SPLIT_MIN_LINES) : null;
+    const tooTall = rect.height > bodyH - k;
+    const lineLimit = isTextBlock(el) ? lineSplitLimit(el, rect, limit, tooTall ? 1 : SPLIT_MIN_LINES, k) : null;
     const textLimit = el.tagName === 'PRE' ? limit : (lineLimit ?? (tooTall ? limit : null));
     if (isTextBlock(el) && textLimit !== null && splitText(el, textLimit, target)) {
       moveFrom(items, idx + 1, target);
@@ -258,7 +261,7 @@ export function splitPage(page: HTMLElement): HTMLElement | null {
   const limit = contentLimit(page);
   const bodyH = Math.max(1, limit - kids[0].getBoundingClientRect().top);
   const cont = buildContinuation(page);
-  if (!splitIn(kids, limit, cont, bodyH)) return null;
+  if (!splitIn(kids, limit, cont, bodyH, true, pageScale(page))) return null;
   finishContinuation(page, cont);
   page.after(cont);
   return cont;
