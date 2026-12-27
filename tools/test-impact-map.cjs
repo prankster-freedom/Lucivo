@@ -92,7 +92,7 @@ const UNIT_TEST_EXEMPT_FILES = [
   { match: /^src\/ts\/emoji\/index\.ts$/, reason: '絵文字辞書データ・L3 testEmojiShortcodes 対象' },
   { match: /^src\/ts\/markdown\/emoji\.ts$/, reason: 'DOM/Markdown 絵文字変換・L3 testEmojiShortcodes 対象' },
   { match: /^src\/ts\/modes\/museum-walk\/(?:figure|index|input)\.ts$/, reason: '3D 描画/入力 DOM アダプタ（L3 museum-walk スイート対象・#669 で純粋ロジック分離候補）' },
-  { match: /^src\/ts\/ui\/(?:display-settings|editor-follow|file-watch|present-modes|slab-export|split-term-links|style-fonts|visual-stage)\.ts$/, reason: 'DOM 操作中心モジュール（L3 E2E 対象・#669 で純粋ロジック分離候補）' },
+  { match: /^src\/ts\/ui\/(?:display-settings|editor-follow|file-watch|present-modes|slab-export|split-term-links|style-fonts)\.ts$/, reason: 'DOM 操作中心モジュール（L3 E2E 対象・#669 で純粋ロジック分離候補）' },
   { match: /^tools\/check-(?:control-chars|modes|tones)\.cjs$/, reason: 'L0 静的検証スクリプト本体（npm run test:static で毎回実行）' },
   { match: /^tools\/(?:bench-long-doc|capture-readme-shots|capture-sample-thumbs|color-museum-art|color-museum-exhibit|diagnose-pdf2md|report-perf-budget|update-visual-baseline)\.cjs$/, reason: 'ベンチマーク・画像撮影・診断等の開発補助スクリプト（配布物非依存）' }
 ];
@@ -184,7 +184,8 @@ const UNIT_TEST_ENTRIES = [
   { file: 'tests/structurizr-edge-and-boundary.test.cjs', domain: 'STRUCTURIZR', level: 'L1+L2', target: 'src/ts/diagram/structurizr/{parser-*,view-resolver*,deployment-view-resolver,expression,renderer/shapes}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] },
   { file: 'tests/plantuml-layout-and-math.test.cjs', domain: 'PLANTUML', level: 'L1+L2', target: 'src/ts/diagram/plantuml/{usecase-*,package-*,manual-layout*,layout}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception'] },
   { file: 'tests/mermaid-state-and-styles.test.cjs', domain: 'MERMAID', level: 'L1+L2', target: 'src/ts/diagram/mermaid/{layout-state,action-bar,scene-graph}.ts, src/ts/diagram/styles/*', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] },
-  { file: 'tests/quality-gate-criteria.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tests/helpers/quality-gate-criteria.cjs', aspects: ['branch', 'boundary'] }
+  { file: 'tests/quality-gate-criteria.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tests/helpers/quality-gate-criteria.cjs', aspects: ['branch', 'boundary'] },
+  { file: 'tests/ui-visual-and-assets.test.cjs', domain: 'VISUAL', level: 'L1', target: 'src/ts/ui/visual-stage.ts, src/ts/ui/asset-url.ts', aspects: ['branch', 'boundary'] }
 ];
 
 const LEVEL_ALIAS_MAP = {
