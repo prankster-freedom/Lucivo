@@ -2,58 +2,37 @@
 // 歩いている間に書き換えるのは、世界全体の transform、各要素の opacity と display、近づくと現れるパーツの transform だけで、
 // 値が変わったときだけ書く。壁・床・天井のタイルは、子要素と疑似要素を持たない 1 枚の要素にし、大きさと背景は 1 度だけ設定する。
 import { FLOOR, TINTS, rampLengthFor, tintAt, zoneAt, type Plan, type PartKind, type Measure } from './layout';
-import { clamp, lerp, smooth, sectionAt, type Cam } from './camera';
+import { smooth, sectionAt, type Cam } from './camera';
 import type { Outline } from './outline';
 import type { FigureImages } from './figure';
+import {
+  RENDER_LEVELS,
+  BACK_REACH,
+  STAND,
+  EMOTION_TONES,
+  computeFogAlpha,
+  perspectiveFor,
+  standGeometry,
+  standLayerTransform,
+  computeStillWorkSize,
+  computeEmotionSpherePos,
+  computeProgressRatio,
+  computeGateFlash,
+  computeBehindGateFactor,
+  computeBehindStandFactor,
+  computeTileFrameState,
+  computePartFrameState,
+  computeGateFrameState,
+  type LightLevel,
+  type RenderLevel
+} from './world-math';
 
-// 描画の軽さ（#426、DTP-MWLK-070）。段階が大きいほど軽い。
-// fog0: 霞みの始まり。fog1: 真っ暗になる距離（これより先の壁・文字・門は display: none で外す）。
-// flat: 床と天井が届く距離。床・天井は、fog1 より短く切ってよい（遠くの床・天井は霞みで暗く、損が小さい）。
-// tile: 壁・床・天井のタイル 1 枚の長さ。手前の 1〜2 枚は必ず描かれるため、距離を 1000px 未満に縮めても、タイルが 1000px のままでは、面積が減らない。
-// 最も軽い段階は、タイルを短くして、切り取る範囲を細かくする（枚数は増えるが、描く面積は減る）
-// 同時に描く面を減らし、描画のメモリが足りない端末で、門や壁の文字が欠けたり描かれなかったりするのを減らす（#421）
-// still: 広間の作品（題名のある画像）を、動く画像のまま掛けず、大きさを抑えた 1 枚の静止画（<canvas>）にして掛ける。
-// 動く画像は毎コマ描き直され、スマホでは描き直しが間に合わず、画像の大半が描かれなかったため（#390）
-export type LightLevel = 1 | 2 | 3 | 4;
-export interface RenderLevel { fog0: number; fog1: number; flat: number; tile: number; still: boolean; }
-export const RENDER_LEVELS: Record<LightLevel, RenderLevel> = {
-  1: { fog0: 900, fog1: 7000, flat: 7000, tile: 1000, still: false },
-  2: { fog0: 750, fog1: 5000, flat: 5000, tile: 1000, still: false },
-  3: { fog0: 450, fog1: 2500, flat: 1500, tile: 1000, still: true },
-  4: { fog0: 300, fog1: 1800, flat: 900, tile: 500, still: true }
-};
-// 静止画にした作品の、画素の幅の上限（px）。画面の画素密度によらず、描く面積とメモリを抑える
-const STILL_MAX_PX = 1200;
+export { RENDER_LEVELS, perspectiveFor };
+export type { LightLevel, RenderLevel };
+
 let FOG0 = RENDER_LEVELS[1].fog0;
 let FOG1 = RENDER_LEVELS[1].fog1;
 let FLAT = RENDER_LEVELS[1].flat;
-const FOG_STOPS: Array<[number, number]> = [[0, 0], [0.28, 0.2], [0.58, 0.58], [0.84, 0.88], [1, 1]];
-// 横を向いたときに描く、立つ位置より後ろのタイルの距離（px）。見回せる範囲（lookLimit、約 100 度）で、
-// 片側の視野（約 42 度）の分だけ後ろ寄りの壁が、通路の幅の壁まで入る距離に、余裕を足した値
-const BACK_REACH = 1400;
-// 通り過ぎた壁のパーツが、薄くなり始めてから消えるまでの距離（px）
-const PASS_FADE = 340;
-
-// パーツの種類ごとの、壁からの距離（奥行き）と、現れ始める距離・現れ終わる距離（DTP-MWLK-030）
-const KIND: Record<PartKind, { off: number; range: [number, number] }> = {
-  h3: { off: 150, range: [3700, 2600] },
-  h3shadow: { off: 3, range: [3700, 2600] },
-  body: { off: 20, range: [2300, 1500] },
-  bullet: { off: 46, range: [2000, 1300] },
-  plate: { off: 30, range: [2300, 1500] },
-  aside: { off: 24, range: [1500, 800] },
-  number: { off: 110, range: [3600, 2500] }
-};
-
-// 立体図の層（DTP-MWLK-050）。dz は進む向きと逆へずらす量（大きいほど手前）。refDist は広間入口から額縁までの基準鑑賞距離（#387）
-const STAND = { maxW: 1100, maxH: 520, padX: 60, padTop: 104, padBottom: 90, bottom: 180, dzLines: 70, dzNodes: 210, refDist: 700 };
-
-function standLayerTransform(g: { x: number; top: number }, baseZ: number, dz: number, elev: number): string {
-  // 手前に浮く層はカメラから近く大きく見えるため、基準鑑賞距離（refDist）での透視拡大を打ち消す倍率 m で縮小配置する（#387）
-  const m = dz > 0 ? (STAND.refDist - dz) / STAND.refDist : 1;
-  const s = 0.5 * m;
-  return `translate3d(${(g.x * m).toFixed(2)}px, ${(g.top * m + elev).toFixed(2)}px, ${baseZ + dz}px) scale(${s.toFixed(6)})`;
-}
 
 // flat: 床と天井のタイル（届く距離が FLAT）
 interface Tile { el: HTMLElement; near: number; far: number; vis: boolean; key: number; wall: boolean; flat: boolean; }
@@ -89,13 +68,7 @@ export interface WorldRefs {
 }
 
 export function fogA(d: number): number {
-  const t = clamp((d - FOG0) / (FOG1 - FOG0), 0, 1);
-  for (let i = 1; i < FOG_STOPS.length; i++) {
-    const [t0, a0] = FOG_STOPS[i - 1];
-    const [t1, a1] = FOG_STOPS[i];
-    if (t <= t1) return lerp(a0, a1, (t - t0) / (t1 - t0));
-  }
-  return 1;
+  return computeFogAlpha(d, FOG0, FOG1);
 }
 
 function el(cls: string, parent: HTMLElement, html?: string): HTMLElement {
@@ -205,15 +178,6 @@ export function createMeasurer(root: HTMLElement, imageSizes?: PartImageSizes): 
   };
 }
 
-function partTransform(p: PartRef, off: number, r: number, reduced: boolean): string {
-  const slide = reduced ? 0 : (1 - r) * 90;
-  const rise = reduced ? 0 : (1 - r) * 28;
-  if (p.side === 'L') {
-    return `translate3d(${-p.half + off}px, ${p.y}px, ${p.z}px) rotateY(90deg) translate3d(${slide}px, ${rise}px, 0) scale(0.5)`;
-  }
-  return `translate3d(${p.half - off}px, ${p.y}px, ${p.z - p.w}px) rotateY(-90deg) translate3d(${-slide}px, ${rise}px, 0) scale(0.5)`;
-}
-
 // 門の題名を、門の幅に 2 行以内で収まるまで小さくする
 function fitTitle(title: HTMLElement, start: number): void {
   let size = start;
@@ -296,22 +260,6 @@ export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[
   cap.style.cssText = 'width:4000px;height:3400px';
 
   // 広間の真ん中に立つ図。層（枠・線・ノード）を進む向きにずらして置き、手前の層から順に通り抜ける
-  const EMOTION_TONES = [
-    { ja: '桃の花', en: 'Peach Blossom', x: 0.14, y: 0.25, z: 0.30, c1: '#F4A295', c2: '#FFC4BA' },
-    { ja: 'レモンメレンゲ', en: 'Lemon Meringue', x: 0.29, y: 0.11, z: 0.68, c1: '#DCD900', c2: '#FEF08A' },
-    { ja: '綿菓子', en: 'Cotton Candy', x: 0.39, y: 0.33, z: 0.20, c1: '#B6A9E3', c2: '#F1CCB1' },
-    { ja: '抹茶と和三盆', en: 'Matcha & Wasanbon', x: 0.42, y: 0.44, z: 0.62, c1: '#99B37F', c2: '#B8E0A4' },
-    { ja: '朝の窓辺', en: 'Morning Window', x: 0.59, y: 0.19, z: 0.28, c1: '#F5B7BF', c2: '#BAE6FD' },
-    { ja: 'ライラックと雪', en: 'Lilac Snow', x: 0.77, y: 0.11, z: 0.68, c1: '#E2C9E5', c2: '#F5EEFA' },
-    { ja: '北欧の霜柱', en: 'Nordic Frost', x: 0.89, y: 0.32, z: 0.24, c1: '#9EC1D6', c2: '#CFFAFE' },
-    { ja: 'シーグラスの浜辺', en: 'Sea Glass Shore', x: 0.67, y: 0.37, z: 0.60, c1: '#8297FD', c2: '#4FD8E8' },
-    { ja: '琥珀の夕暮れ', en: 'Amber Sunset', x: 0.12, y: 0.62, z: 0.66, c1: '#F2AF5C', c2: '#FCD34D' },
-    { ja: 'テラコッタの中庭', en: 'Terracotta Courtyard', x: 0.33, y: 0.69, z: 0.26, c1: '#E48670', c2: '#FF9D80' },
-    { ja: '黒と白い花', en: 'Black Blossom', x: 0.17, y: 0.85, z: 0.30, c1: '#FFB99E', c2: '#FFE4D6' },
-    { ja: '夜を編む図書館', en: 'Midnight Library', x: 0.41, y: 0.82, z: 0.70, c1: '#CC6B79', c2: '#F3D56B' },
-    { ja: '晴天の工作舎', en: 'Cobalt Workshop', x: 0.64, y: 0.64, z: 0.32, c1: '#EB576D', c2: '#7DD3FC' },
-    { ja: '分光プリズムと黒曜石', en: 'Cyber Prism', x: 0.84, y: 0.78, z: 0.66, c1: '#38BDF8', c2: '#A5F3FC' }
-  ];
   const isEnDoc = typeof document !== 'undefined' && document.documentElement.lang === 'en';
   const stands: StandRef[] = [];
   plan.stands.forEach(s => {
@@ -326,10 +274,11 @@ export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[
       frame.dataset.label = s.label;
       // 軽い段階（still）では、動く画像を掛けず、1 枚の静止画にする（DTP-MWLK-070）
       const pic = render.still ? stillWork(work, g.iw, g.ih) : document.createElement('img');
-      if (pic instanceof HTMLImageElement) {
-        pic.src = work.src;
-        pic.alt = work.alt;
-        pic.decoding = 'async';
+      if (typeof HTMLImageElement !== 'undefined' ? pic instanceof HTMLImageElement : pic.tagName === 'IMG') {
+        const imgPic = pic as HTMLImageElement;
+        imgPic.src = work.src;
+        imgPic.alt = work.alt;
+        imgPic.decoding = 'async';
       }
       pic.classList.add('mw-work-img');
       pic.style.cssText = `left:${STAND.padX * 2}px;top:${STAND.padTop * 2}px;width:${g.iw * 2}px;height:${g.ih * 2}px`;
@@ -370,16 +319,7 @@ export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[
       makeBox(boxW + 24, boxH - 36, -150);
       // 14 の配色球体と中央寄せラベル
       EMOTION_TONES.forEach(t => {
-        const isRight = t.x >= 0.5;
-        const isTop = t.y >= 0.5;
-        const lx = isRight ? (t.x - 0.5) * 2 : t.x * 2;
-        const ly = isTop ? (t.y - 0.5) * 2 : t.y * 2;
-        const ox = isRight ? boxW + 24 : 0;
-        const oy = (isTop ? 0 : boxH) + (isRight ? -36 : 0);
-        const oz = isRight ? -150 : 0;
-        const px = ox + 36 + lx * (boxW - 72);
-        const py = oy + 36 + (1 - ly) * (boxH - 72);
-        const pz = oz + (t.z - 0.5) * (boxD - 80);
+        const { px, py, pz } = computeEmotionSpherePos(t, boxW, boxH, boxD);
         const node = el('mw-ec-sphere', cube);
         node.style.cssText = `transform:translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,${pz.toFixed(1)}px)`;
         node.innerHTML = `<i style="background:radial-gradient(circle at 32% 28%,#fff 0%,${t.c2} 28%,${t.c1} 74%,rgba(10,15,28,.88) 100%);box-shadow:0 0 26px ${t.c2}88"></i><b>${isEnDoc ? t.en : t.ja}</b>`;
@@ -457,18 +397,13 @@ export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[
   return { root, view, world, cap, flash, bar: progress.firstElementChild as HTMLElement, zone, tiles, parts, stands, gates, zoneKey: -1, render: { ...render } };
 }
 
-// 視点の距離（perspective）。縦長の狭い画面では、視野が狭くなりすぎないよう縮める（DTP-MWLK-060）
-export function perspectiveFor(fov: number, width: number): number {
-  return fov * clamp(width / 1290, 0.45, 1);
-}
-
 // 作品を 1 枚の静止画（<canvas>）にする。画素は、表示の大きさ（iw × ih）を基準に、画面の画素密度（2 倍まで）を掛け、
 // 幅 STILL_MAX_PX までに抑える。画像を読み込めたら 1 度だけ描く（動く画像は、描いた時点の 1 コマになる）
 function stillWork(work: WorkImage, iw: number, ih: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  const k = Math.min(Math.min(2, window.devicePixelRatio || 1), STILL_MAX_PX / iw);
-  canvas.width = Math.max(1, Math.round(iw * k));
-  canvas.height = Math.max(1, Math.round(ih * k));
+  const size = computeStillWorkSize(iw, ih, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+  canvas.width = size.width;
+  canvas.height = size.height;
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', work.alt);
   const img = new Image();
@@ -481,15 +416,6 @@ function stillWork(work: WorkImage, iw: number, ih: number): HTMLCanvasElement {
   img.addEventListener('load', draw, { once: true });
   img.src = work.src;
   return canvas;
-}
-
-function standGeometry(fig: { width: number; height: number }): { iw: number; ih: number; fw: number; fh: number; x: number; top: number } {
-  const k = Math.min(STAND.maxW / fig.width, STAND.maxH / fig.height);
-  const iw = fig.width * k;
-  const ih = fig.height * k;
-  const fw = iw + STAND.padX * 2;
-  const fh = ih + STAND.padTop + STAND.padBottom;
-  return { iw, ih, fw, fh, x: -fw / 2, top: STAND.bottom - fh };
 }
 
 // T キー等で外観を切り替えたときに、広間の図板の色と図の画像を新しい外観へ合わせる（#129）
@@ -519,52 +445,30 @@ export function updateWorld(refs: WorldRefs, plan: Plan, cam: Cam, P: number, re
   refs.world.style.transform = `translateZ(${P}px) rotateX(${cam.pitch}deg) rotateY(${-cam.yaw}deg) translate3d(${-cam.x}px, ${-(cam.y + cam.bob)}px, ${-cam.z}px)`;
 
   // 門を通り抜ける瞬間の光
-  let flashA = 0;
-  let flashTint = TINTS[0];
-  for (const g of refs.gates) {
-    const f = 1 - Math.abs(cam.z - g.z) / 170;
-    if (f > flashA) {
-      flashA = f;
-      flashTint = g.tint;
-    }
-  }
+  const { flashA, flashTint } = computeGateFlash(refs.gates, cam.z);
 
   // 突き当たりの闇と、各面の霞み（タイル自身の opacity だけを更新する）
   refs.cap.style.transform = `translate3d(-2000px, ${cam.y - 2600}px, ${cam.z - FOG1}px)`;
-  // 横を向くと、画面の端に、立つ位置より後ろの壁・床・天井が入る（真横で、片側の視野の分だけ後ろまで見える）。
+  // 横を向くと、画面の端に、立つ位置より後ろの壁・床・天井が入る。
   // 向きに応じて、後ろのタイルを BACK_REACH まで描く。正面を向いている間は描かず、描く面を増やさない（#434、#421）
   const back = smooth(30, 90, Math.abs(cam.yaw)) * BACK_REACH;
   for (const t of refs.tiles) {
-    const limit = (t.wall ? cam.z - 20 : cam.z + 220) + back;
-    // 床と天井は、届く距離（FLAT）が真っ暗になる距離（FOG1）より短いとき、霞みを FOG1 / FLAT 倍に縮めて、FLAT で真っ暗にする（切れ目を見せない）
-    const reach = t.flat ? FLAT : FOG1;
-    const vis = t.near > cam.z - reach - 100 && t.far < limit;
-    if (vis !== t.vis) {
-      t.vis = vis;
-      t.el.style.display = vis ? '' : 'none';
+    const st = computeTileFrameState(t, cam.z, back, FOG0, FOG1, FLAT);
+    if (st.vis !== t.vis) {
+      t.vis = st.vis;
+      t.el.style.display = st.vis ? '' : 'none';
     }
-    if (!vis) continue;
-    const dist = cam.z - (t.near + t.far) * 0.5;
-    const key = Math.round(fogA(t.flat ? dist * (FOG1 / FLAT) : dist) * 40);
-    if (key !== t.key) {
-      t.key = key;
-      t.el.style.opacity = ((40 - key) / 40).toFixed(3);
+    if (!st.vis) continue;
+    if (st.key !== t.key) {
+      t.key = st.key;
+      t.el.style.opacity = ((40 - st.key) / 40).toFixed(3);
     }
   }
-
-  // 手前にある門が閉じている間は、その奥の文字や次の門が重なって読みづらくならないよう控えめにする
-  const behindGate = (z: number, minA: number) => {
-    let m = 1;
-    for (const g of refs.gates) {
-      if (cam.z > g.z && g.z > z) m *= lerp(1, minA, smooth(60, 220, cam.z - g.z));
-    }
-    return m;
-  };
 
   // 広間の図。層ごとに、近づくと消える（手前の層から順に通り抜ける）
   for (const s of refs.stands) {
     const d = cam.z - s.z;
-    const o = d <= 0 ? 0 : smooth(60, 320, d) * (1 - fogA(d)) * behindGate(s.z, 0.04);
+    const o = d <= 0 ? 0 : smooth(60, 320, d) * (1 - fogA(d)) * computeBehindGateFactor(refs.gates, cam.z, s.z, 0.04);
     const key = Math.round(o * 100);
     if (key !== s.key) {
       s.key = key;
@@ -573,55 +477,37 @@ export function updateWorld(refs: WorldRefs, plan: Plan, cam: Cam, P: number, re
     }
   }
 
-  // 図の枠が手前に立っている間は、その奥の門の文字が枠に透けて重ならないよう控えめにする
-  const behindStand = (z: number) => {
-    let m = 1;
-    for (const s of refs.stands) {
-      if (s.frame && s.key > 0 && cam.z > s.z && s.z > z) m *= 1 - 0.9 * (s.key / 100);
-    }
-    return m;
-  };
-
-  // 壁のパーツ。種類ごとに、現れる距離と奥行きが違う。
-  // パーツは手前の端（p.z）から奥へ幅（p.w）の分だけ広がる。通り過ぎて薄くするのは、奥の端を過ぎてからにする。
-  // 横を向いている間は、後ろのタイルと同じ距離（back）だけさらに遅らせる（真横に立つパーツが見回した先で薄れないように。#434）
+  // 壁のパーツ。種類ごとに、現れる距離と奥行きが違う
   for (const p of refs.parts) {
-    const a = cam.z - p.z;
-    const gone = -p.w - PASS_FADE - back;
-    const vis = a < FOG1 && a > gone;
-    if (vis !== p.vis) {
-      p.vis = vis;
-      p.el.style.display = vis ? '' : 'none';
+    const bg = computeBehindGateFactor(refs.gates, cam.z, p.z, 0.04);
+    const st = computePartFrameState(p, cam.z, back, FOG0, FOG1, bg, reduced);
+    if (st.vis !== p.vis) {
+      p.vis = st.vis;
+      p.el.style.display = st.vis ? '' : 'none';
     }
-    if (!vis) continue;
-    const k = KIND[p.kind];
-    const r = 1 - smooth(k.range[1], k.range[0], a);
-    const pass = smooth(gone, gone + PASS_FADE, a);
-    const o = r * pass * (1 - fogA(Math.max(0, a + p.w * 0.5))) * behindGate(p.z, 0.04);
-    const key = `${Math.round(o * 100)}|${Math.round(r * 100)}`;
-    if (key !== p.key) {
-      p.key = key;
-      p.el.style.opacity = o.toFixed(2);
-      p.el.style.transform = partTransform(p, k.off, r, reduced);
+    if (!st.vis) continue;
+    if (st.key !== p.key) {
+      p.key = st.key;
+      p.el.style.opacity = st.opacity;
+      p.el.style.transform = st.transform;
     }
   }
 
   // 門。近づくと文字が消え、紗幕が開く
   for (const g of refs.gates) {
-    const d = cam.z - g.z;
-    const far = (1 - fogA(Math.max(0, d))) * behindGate(g.z, 0) * behindStand(g.z);
-    const o = d <= 0 ? 0 : smooth(40, 280, d) * far;
-    const key = Math.round(o * 100);
-    if (key !== g.key) {
-      g.key = key;
-      g.el.style.display = d <= 20 || d > FOG1 || key <= 0 ? 'none' : '';
-      g.el.style.opacity = (key / 100).toFixed(2);
+    const bg = computeBehindGateFactor(refs.gates, cam.z, g.z, 0);
+    const bs = computeBehindStandFactor(refs.stands, cam.z, g.z);
+    const st = computeGateFrameState(g, cam.z, FOG0, FOG1, bg, bs);
+    if (st.key !== g.key) {
+      g.key = st.key;
+      g.el.style.display = st.visible ? '' : 'none';
+      g.el.style.opacity = st.opacity;
     }
   }
 
   refs.flash.style.setProperty('--flash', flashTint);
   refs.flash.style.opacity = reduced ? '0' : (Math.max(0, flashA) * 0.34).toFixed(3);
-  refs.bar.style.width = `${(clamp((plan.start - cam.z) / (plan.start - plan.end - 520), 0, 1) * 100).toFixed(2)}%`;
+  refs.bar.style.width = `${(computeProgressRatio(plan.start, plan.end, cam.z) * 100).toFixed(2)}%`;
   const zoneNo = zoneAt(plan, cam.z);
   if (zoneNo !== refs.zoneKey) {
     refs.zoneKey = zoneNo;

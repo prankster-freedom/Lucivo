@@ -91,7 +91,7 @@ const UNIT_FORCE_ALL_PATTERNS = [
 const UNIT_TEST_EXEMPT_FILES = [
   { match: /^src\/ts\/emoji\/index\.ts$/, reason: '絵文字辞書データ・L3 testEmojiShortcodes 対象' },
   { match: /^src\/ts\/markdown\/emoji\.ts$/, reason: 'DOM/Markdown 絵文字変換・L3 testEmojiShortcodes 対象' },
-  { match: /^src\/ts\/modes\/museum-walk\/(?:figure|index|input|world)\.ts$/, reason: '3D 描画/入力 DOM アダプタ（L3 museum-walk スイート対象・#669 で純粋ロジック分離候補）' },
+  { match: /^src\/ts\/modes\/museum-walk\/(?:figure|index|input)\.ts$/, reason: '3D 描画/入力 DOM アダプタ（L3 museum-walk スイート対象・#669 で純粋ロジック分離候補）' },
   { match: /^src\/ts\/ui\/(?:display-settings|editor-follow|file-watch|present-modes|slab-export|split-term-links|style-fonts|visual-stage)\.ts$/, reason: 'DOM 操作中心モジュール（L3 E2E 対象・#669 で純粋ロジック分離候補）' },
   { match: /^tools\/check-(?:control-chars|modes|tones)\.cjs$/, reason: 'L0 静的検証スクリプト本体（npm run test:static で毎回実行）' },
   { match: /^tools\/(?:bench-long-doc|capture-readme-shots|capture-sample-thumbs|color-museum-art|color-museum-exhibit|diagnose-pdf2md|report-perf-budget|update-visual-baseline)\.cjs$/, reason: 'ベンチマーク・画像撮影・診断等の開発補助スクリプト（配布物非依存）' }
@@ -174,7 +174,7 @@ const UNIT_TEST_ENTRIES = [
   { file: 'tests/plot-core.test.cjs', domain: 'VISUAL', level: 'L1', target: 'src/ts/math/plot-{parser,renderer}.ts' },
   { file: 'tests/themes-and-cache.test.cjs', domain: 'WORKSPACE', level: 'L1', target: 'src/ts/utils/color.ts, src/ts/ui/{themes,library-loader,keymap}.ts' },
   { file: 'tests/folder-logic.test.cjs', domain: 'FILEIO', level: 'L1', target: 'src/ts/ui/{folder-store,folder-search}.ts' },
-  { file: 'tests/museum-walk-core.test.cjs', domain: 'PRESENTMODE', level: 'L1', target: 'src/ts/ui/museum-light-setting.ts, src/ts/modes/museum-walk/{layout,camera}.ts' },
+  { file: 'tests/museum-walk-core.test.cjs', domain: 'PRESENTMODE', level: 'L1', target: 'src/ts/ui/museum-light-setting.ts, src/ts/modes/museum-walk/{layout,camera,world,world-math}.ts', aspects: ['branch', 'boundary', 'state-transition'] },
   { file: 'tests/check-scheduled-gate.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-scheduled-gate.cjs' },
   { file: 'tests/check-architecture-health.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-architecture-health.cjs' },
   { file: 'tests/quality-patrol-brief.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/quality-patrol-brief.cjs' },
