@@ -463,7 +463,8 @@ export function resolveDragTargetFromElement(rawTarget: Element): CanvasDragTarg
   const handle = rawTarget.closest('[data-lucivo-edge-handle]');
   if (handle) {
     const key = handle.getAttribute('data-lucivo-edge-handle') || '';
-    const idx = parseInt(handle.getAttribute('data-lucivo-wp-index') || '0', 10);
+    const parsedIdx = parseInt(handle.getAttribute('data-lucivo-wp-index') || '0', 10);
+    const idx = Number.isFinite(parsedIdx) && parsedIdx >= 0 ? parsedIdx : 0;
     if (key) return { kind: 'edge-handle', id: key, waypointIndex: idx };
   }
   const edgeHit = rawTarget.closest('[data-lucivo-edge-hit]');
