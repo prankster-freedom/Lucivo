@@ -17,5 +17,6 @@ interface Window {
     decodeJxlBytesToBlobUrl: (bytes: ArrayBuffer | Uint8Array) => Promise<string | null>;
   };
   LucivoStage?: import('./stage/contract').LucivoStageApi;
+  LucivoDiff?: import('./diff/contract').LucivoDiffApi;
   katex: any;
 }

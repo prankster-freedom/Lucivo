@@ -13,6 +13,7 @@ import { runtime, DROPPABLE_FILE_PATTERN } from './state';
 import { applyBatchDisplayState } from './view-controls';
 import { isRelativeSrc, setJxlFallbackDecoder } from '../markdown/local-images';
 import { clearLoadedStylePacks, setVscodeStylePackRequester, type StylePackJxlUrls } from './style-packs';
+import { openMarkdownDiff, setVscodeOpenTextDiffHandler } from './diff-host';
 
 interface VsCodeApi {
   postMessage: (message: unknown) => void;
@@ -144,8 +145,12 @@ export function setupVscodeBridge(): void {
     vscode.postMessage({ type: 'ensureStylePack', requestId, styleId });
   }));
 
+  setVscodeOpenTextDiffHandler(() => {
+    vscode.postMessage({ type: 'openTextDiff' });
+  });
+
   // VS Code Webview（Electron）は .jxl ネイティブ描画に非対応のため、読み込み失敗時に拡張ホストへデコードを依頼する
-  setJxlFallbackDecoder(({ src, originalSrc }) => new Promise<string | null>(resolve => {
+  setJxlFallbackDecoder(({ img, src, originalSrc }) => new Promise<string | null>(resolve => {
     const requestId = ++jxlReqSeq;
     const timer = window.setTimeout(() => {
       if (pendingJxl.delete(requestId)) resolve(null);
@@ -154,11 +159,18 @@ export function setupVscodeBridge(): void {
       window.clearTimeout(timer);
       resolve(url);
     });
+    const paneCell = img?.closest?.('.diff-pane-cell');
+    const side = paneCell?.classList.contains('is-left')
+      ? 'left'
+      : paneCell?.classList.contains('is-right')
+        ? 'right'
+        : undefined;
     vscode.postMessage({
       type: 'decodeJxl',
       requestId,
       rawSrc: originalSrc,
-      src
+      src,
+      ...(side ? { side } : {})
     });
   }));
 
@@ -238,7 +250,40 @@ export function setupVscodeBridge(): void {
       followPreviewLine(Math.max(0, Math.floor(line)), { force: Boolean(data.force), behavior: 'auto' });
       return;
     }
+    if (data.type === 'diffDocument') {
+      document.documentElement.classList.add('is-vscode-diff-panel');
+      const left = data.left && typeof data.left === 'object' ? data.left : {};
+      const right = data.right && typeof data.right === 'object' ? data.right : {};
+      const title = typeof data.title === 'string' ? data.title : undefined;
+      void openMarkdownDiff({
+        sourceKind: 'vscode',
+        title,
+        left: {
+          text: String(left.text ?? ''),
+          label: String(left.label || 'left.md'),
+          subLabel: typeof left.subLabel === 'string' ? left.subLabel : undefined,
+          baseUrl: left.baseUrl ? String(left.baseUrl) : null
+        },
+        right: {
+          text: String(right.text ?? ''),
+          label: String(right.label || 'right.md'),
+          subLabel: typeof right.subLabel === 'string' ? right.subLabel : undefined,
+          baseUrl: right.baseUrl ? String(right.baseUrl) : null
+        }
+      }, { update: Boolean(data.update), preserveScroll: Boolean(data.preserveScroll) }).then(() => {
+        requestAnimationFrame(() => {
+          vscode.postMessage({
+            type: 'diffRendered',
+            fileName: String(right.label || left.label || ''),
+            sectionCount: document.querySelectorAll('#diff-overlay [data-diff-section-id]:not([data-diff-section-id$="-r"])').length,
+            changeCount: document.querySelectorAll('#diff-overlay [data-diff-change="1"]').length
+          });
+        });
+      });
+      return;
+    }
     if (data.type !== 'document') return;
+    document.documentElement.classList.remove('is-vscode-diff-panel');
     applyVscodeDocument(data as VscodeDocumentMessage);
     // 描いた結果（文書名と見出しの数）を返す。拡張は表示の状態を把握し、拡張のテストで確かめる
     requestAnimationFrame(() => {

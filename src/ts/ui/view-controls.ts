@@ -686,6 +686,7 @@ export function setAppearance(next: 'light' | 'dark') {
   syncAppearanceUi();
   runtime.renderApp();
   syncUrlFromState();
+  if (window.LucivoDiff?.isOpen()) window.LucivoDiff.refreshTheme();
 }
 
 export function toggleAppearance() {

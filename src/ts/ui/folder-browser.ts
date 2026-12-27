@@ -10,6 +10,8 @@ import {
   fetchGitHubTreeFiles,
   fetchMarkdownFromUrl
 } from './url-loader';
+import { parseGitHubDiffUrl } from './github-diff-url';
+import { openGitHubDiffFromUrl } from './diff-host';
 import { showToast } from './toast';
 import { t } from '../i18n';
 import { watchFile } from './file-watch';
@@ -517,6 +519,10 @@ export async function loadMarkdownFromPublicUrl(rawUrl, opts: { pushHistory?: bo
     return false;
   }
   const push = Boolean(opts.pushHistory) && validUrl.toString() !== runtime.currentRemoteUrl;
+  const diffSpec = parseGitHubDiffUrl(validUrl);
+  if (diffSpec) {
+    return await openGitHubDiffFromUrl(validUrl, diffSpec, push);
+  }
   const treeSpec = parseGitHubTreeUrl(validUrl);
   if (treeSpec) {
     return await loadGitHubTreeFolder(validUrl, treeSpec, push);
