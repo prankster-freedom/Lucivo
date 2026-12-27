@@ -1,6 +1,6 @@
 // VS Code 拡張版（Lucivo for VS Code）を組み立てる（doc/2.ARCHITECTURE.md 6.1 ARC-DELIVERY-014・015）。
 // 使い方: node tools/build-vscode-extension.cjs [--package] [--canary]
-//   1. Lucivo 本体を vscode の配布先でビルドする（vscode-extension/media/app/。機能の選び方はスタンドアロン版と同じ）
+//   1. Lucivo 本体を vscode の配布先でビルドする（vscode-extension/media/app/。スタイル別見出し書体・Structurizr C4 図を有効化）
 //   2. 拡張本体（vscode-extension/src/extension.cjs）を vscode-extension/out/extension.js にまとめる
 //   3. dist-vscode/ に、PATCH 圧縮版（tools/version.cjs --vscode）を入れた manifest と同梱ファイルをそろえる
 //   4. --package のとき、dist-vscode/ から Lucivo-vscode-vX.Y.Z.vsix をリポジトリ直下に作る（@vscode/vsce）
