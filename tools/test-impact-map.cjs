@@ -72,7 +72,8 @@ const FORCE_ALL_EXACT = new Set([
 ]);
 
 const FORCE_ALL_PATTERNS = [
-  /^tools\/build-.*\.cjs$/
+  /^tools\/build-.*\.cjs$/,
+  /^src\/ts\/ui\/render-pipeline-[^/]+\.ts$/
 ];
 
 const MERMAID_RENDER_SUITES = [
@@ -209,7 +210,7 @@ const PATROL_PARTS = [
     sourceMatchers: [
       /^src\/ts\/app\.ts$/,
       /^src\/ts\/globals\.d\.ts$/,
-      /^src\/ts\/ui\/(?:state|render-pipeline|fragment-renderer|view-controls|themes|style-packs|keymap|editor-.*|analytics|library-loader|empty-guide|sample-source|asset-url|update-check|toast|display-settings)\.ts$/,
+      /^src\/ts\/ui\/(?:state|render-pipeline(?:-[^/]+)?|fragment-renderer|view-controls|themes|style-packs|keymap|editor-.*|analytics|library-loader|empty-guide|sample-source|asset-url|update-check|toast|display-settings)\.ts$/,
       /^src\/ts\/i18n\//,
       /^src\/css\/(?:tokens|style|shell|components)\.css$/
     ],
@@ -311,7 +312,7 @@ const PATROL_PARTS = [
     name: 'VISUAL',
     domains: ['VISUAL'],
     sourceMatchers: [
-      /^src\/ts\/ui\/(?:visual-stage|slab-export|style-fonts|page-fit)\.ts$/,
+      /^src\/ts\/ui\/(?:visual-stage|slab-export|style-fonts|page-fit(?:-[^/]+)?)\.ts$/,
       /^src\/ts\/math\//,
       /^src\/css\/visual-(?:base|templates|themes|widgets|page)\.css$/,
       /^src\/css\/visual-styles\//,
@@ -568,7 +569,7 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
     {
       id: 'page-fit',
       domain: 'VISUAL',
-      match: /^src\/ts\/ui\/page-fit\.ts$|^src\/css\/visual-page\.css$/,
+      match: /^src\/ts\/ui\/page-fit(?:-[^/]+)?\.ts$|^src\/css\/visual-page\.css$/,
       unitTests: [],
       suites: () => [...PAGE_LAYOUT_SUITES, 'testVisualLayoutAndFonts', 'testCalloutsGlossaryPrint', 'testStageShow']
     },
