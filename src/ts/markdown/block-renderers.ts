@@ -96,25 +96,25 @@ export function setupMarkedBlocks(): void {
     ],
     renderer: {
       // 表が親の枠をはみ出さないよう、横スクロールできる .table-container で包む
-      table(token) {
+      table(this: any, token: any) {
         return `<div class="table-container">${base.table.call(this, token).trimEnd()}</div>\n`;
       },
       // コールアウト（GitHub アラート記法）。マーカーでない引用は、標準の描画に任せる（false）
-      blockquote(token) {
+      blockquote(this: any, token: any) {
         const alert = readAlert(this.parser, token.tokens);
         if (!alert) return false;
         const label = ALERT_LABELS[alert.type];
         return `<div class="md-alert md-alert-${alert.type}" role="note"><p class="md-alert-title"><span class="md-alert-icon" aria-hidden="true"></span>${label}</p>${this.parser.parse(alert.tokens)}</div>\n`;
       },
       // インラインコード内のカラーコードに色見本スウォッチを添える（#312）
-      codespan(token) {
+      codespan(this: any, token: any) {
         const html = base.codespan.call(this, token);
         const color = matchInlineColorCode(token.text);
         if (!color) return html;
         return html.replace('<code>', `<code><span class="lucivo-color-swatch" style="background-color:${color};" aria-hidden="true"></span>`);
       },
       // コードブロックにテーマ連動のシンタックスハイライトを適用する（FR-I18N-001, #330）
-      code(token) {
+      code(this: any, token: any) {
         const rawLang = String(token.lang || '').trim().split(/\s+/)[0];
         const safeLang = rawLang.replace(/[^a-zA-Z0-9_+-]/g, '');
         const classAttr = safeLang ? ` class="language-${escapeHtml(safeLang)}"` : '';
