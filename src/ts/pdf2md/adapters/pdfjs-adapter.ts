@@ -43,7 +43,7 @@ export interface PdfJsAdapterOptions {
   forceSoftwareRasterizer?: boolean;
 }
 
-function getLoadedPdfObject(page: any, objId: string): any {
+export function getLoadedPdfObject(page: any, objId: string): any {
   try {
     if (objId.startsWith('g_') && page.commonObjs?.has?.(objId)) {
       return page.commonObjs.get(objId);
@@ -57,10 +57,11 @@ function getLoadedPdfObject(page: any, objId: string): any {
   return null;
 }
 
-class PdfJsDocumentSession implements IPdfDocumentSession {
+export class PdfJsDocumentSession implements IPdfDocumentSession {
   private readonly doc: any;
   private readonly forceSoftwareRasterizer: boolean;
   private readonly pageCache = new Map<number, any>();
+  private closed = false;
 
   constructor(doc: any, forceSoftwareRasterizer: boolean) {
     this.doc = doc;
@@ -195,6 +196,8 @@ class PdfJsDocumentSession implements IPdfDocumentSession {
     for (const pageNum of Array.from(this.pageCache.keys())) {
       this.cleanupPage(pageNum);
     }
+    if (this.closed) return;
+    this.closed = true;
     if (typeof this.doc.destroy === 'function') {
       await this.doc.destroy();
     }
@@ -257,7 +260,10 @@ export async function inspectPdfPageLabels(pdfData: Uint8Array): Promise<PdfPage
   const doc = await loadingTask.promise;
   try {
     const totalPages = doc.numPages || 0;
-    const rawLabels = await doc.getPageLabels().catch(() => null);
+    const rawLabels =
+      typeof doc.getPageLabels === 'function'
+        ? await Promise.resolve().then(() => doc.getPageLabels()).catch(() => null)
+        : null;
     const distinct = hasDistinctPageLabels(rawLabels, totalPages);
     return {
       totalPages,
