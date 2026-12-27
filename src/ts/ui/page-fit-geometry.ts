@@ -2,7 +2,7 @@
 // DOM やブラウザグローバルに一切依存せず、幾何・倍率・段階見積・行分割・画像/図高・追い込み判定を純粋関数として提供する。
 // 計算後のスタイル（getComputedStyle）は読まない（TC-VISUAL-019）。余白は CSS（visual-page.css）と同じ定数で持つ。
 import type { VisualLayoutId } from './themes';
-import { safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
+import { type PositiveNumber, safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
 
 // 用途別の段階 zoom と章下端余白（px。visual-page.css の --page-pad-y と同じ値。DD-VISUAL-101, DD-VISUAL-102）
 export const STEP_ZOOM_BY_LAYOUT: Readonly<Record<string, readonly number[]>> = {
@@ -90,14 +90,14 @@ export function ratioForLayout(layout: VisualLayoutId | null): '16:10' | '10:16'
   return '16:10';
 }
 
-export function parseRatioValue(ratioStr: string | null | undefined): number {
+export function parseRatioValue(ratioStr: string | null | undefined): PositiveNumber {
   const [w, h] = (ratioStr || '16:10').split(':').map(Number);
   // safe-div: w, h とも正の有限値であることを直前で検証済み
-  return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? w / h : 1.6;
+  return toPositiveNumber(Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? w / h : 1.6, 1.6);
 }
 
-export function baseWidthForLayout(layout: string): number {
-  return PAGE_BASE_WIDTH[layout] || PAGE_BASE_WIDTH.slide;
+export function baseWidthForLayout(layout: string): PositiveNumber {
+  return toPositiveNumber(PAGE_BASE_WIDTH[layout] || PAGE_BASE_WIDTH.slide, PAGE_BASE_WIDTH.slide);
 }
 
 export function isTwoColBookletLayout(layout: string): boolean {
@@ -221,7 +221,7 @@ export function computeImageFitDimensions(
 }
 
 // 図の最小表示高さと残り高さの算出（DD-VISUAL-103）
-export function computeFigureMinArea(bodyH: number, scale: number, zoom: number): number {
+export function computeFigureMinArea(bodyH: number, scale: PositiveNumber, zoom: PositiveNumber): number {
   const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
   const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
   return safePositiveDiv(bodyH * FIGURE_MIN_RATIO, k * z, 0);
@@ -233,8 +233,8 @@ export function computeFigureRemainingHeight(
   cardBottom: number,
   vpBottom: number,
   after: number,
-  scale: number,
-  zoom: number,
+  scale: PositiveNumber,
+  zoom: PositiveNumber,
   minArea: number
 ): number {
   const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
@@ -266,8 +266,8 @@ export function mayTuckFit(
   free: number,
   head: number,
   body: number,
-  recvZoom: number,
-  slabZoom: number
+  recvZoom: PositiveNumber,
+  slabZoom: PositiveNumber
 ): boolean {
   if (
     !Number.isFinite(free)
