@@ -1,7 +1,7 @@
 /* ==========================================================================
    図のドラッグ移動と Ctrl + ホイールの拡大・縮小（FR-MERMAID-007, FR-MERMAID-008）
    ========================================================================== */
-import { safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
+import { type PositiveNumber, safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
 import { clearScaleMode } from './scale-mode';
 
 export const DIAGRAM_VIEWPORT_SELECTOR = '.diagram-viewport, .exhibition-viewport';
@@ -31,10 +31,9 @@ export function updatePannable(vp: HTMLElement | null): void {
 
 // 画面の px から、表示枠の中の px への倍率の逆数。ページ単位のページは基準の幅で組み、transform で拡縮して表示する（#503, DD-VISUAL-115）。
 // ポインタの移動量（画面の px）を表示枠のスクロール量（組みの px）に直すときに使う
-export function visualScaleOf(el: HTMLElement): number {
+export function visualScaleOf(el: HTMLElement): PositiveNumber {
   const w = el.offsetWidth;
-  const k = safePositiveDiv(el.getBoundingClientRect().width, w, 1);
-  return k > 0 ? k : 1;
+  return toPositiveNumber(safePositiveDiv(el.getBoundingClientRect().width, w, 1), 1);
 }
 
 export function clearDiagramZoom(vp: HTMLElement): void {
