@@ -44,7 +44,7 @@ Lucivo is a browser-only Markdown viewer that renders Markdown documents, Mermai
 ## Key Highlights
 
 - **Speed and Exhibition Quality in One App**: Switch instantly between **Fast Mode** for everyday specification work and **Visual Mode** for live talks and handouts from the exact same Markdown file.
-- **Rich Client-Side Diagrams**: Renders all Mermaid v12 diagram types, PlantUML (Use Case & Package diagrams directly, plus Sequence-to-Mermaid conversion assist), Structurizr DSL (all 7 C4 views in Web Edition), and animated Git command graphs (`git-graph`) with zero server uploads.
+- **Rich Client-Side Diagrams**: Renders all Mermaid v12 diagram types, PlantUML (Use Case & Package diagrams directly, plus Sequence-to-Mermaid conversion assist), Structurizr DSL (all 7 C4 views in Web Edition & VS Code Extension), and animated Git command graphs (`git-graph`) with zero server uploads.
 - **Present & Print Without Rebuilding Slides**: Standard Markdown turns into a full-screen **Stage Show** (auto-advance, overview light table, optical pointer, circular magnifier, Q&A curtain) or paginated A4/slide printouts with zero custom syntax.
 - **Three Editions**: Full-featured **Web Edition**, 100% offline **Standalone Edition (ZIP)**, and editor-synced **VS Code Extension**.
 
@@ -76,7 +76,7 @@ All diagrams render client-side inside the browser (see [Complete Guide to Diagr
 | :--- | :--- | :--- |
 | **Mermaid** (v12.4.1) | Flowchart, Sequence, State, Class, ER, Requirement, Gantt, Timeline, Kanban, Mind Map, User Journey, Quadrant, Pie, XY Chart, Sankey, Architecture, Block, Packet, C4, custom `gitGraph`, etc. | All editions. Selected types support edge curve switching and drag-based manual layout (hybrid save) |
 | **PlantUML** | Use Case & Package diagrams (direct rendering), Sequence diagrams (Mermaid conversion assist) | All editions. Package diagrams support manual layout. Other types display as code blocks with a notice |
-| **Structurizr DSL** | All 7 C4 views (System Landscape, System Context, Container, Component, Deployment, Dynamic, Filtered) | **Web Edition only**. Multi-view switching, drill-down, expression filters, manual layout, full-view printing |
+| **Structurizr DSL** | All 7 C4 views (System Landscape, System Context, Container, Component, Deployment, Dynamic, Filtered) | **Web Edition & VS Code Extension**. Multi-view switching, drill-down, expression filters, manual layout, full-view printing |
 | **Git Command Graph** (`git-graph`) | Commit DAG animation from `git` command sequences in shell code blocks | 1 command = 1 animated step; blank-line phases expand to static snapshots when printing |
 | **Math & Math Plots** | KaTeX TeX math (prose & diagram labels) plus automatic $y = f(x)$ plots | Visual Mode overlays up to 4 explicit/piecewise functions with optional domains |
 | **Directory Trees** | `tree` / `filetree` / `dirtree` or box-drawing directory structures | Auto-converted to iconized trees with right-aligned inline comments |

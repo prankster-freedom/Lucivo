@@ -214,6 +214,99 @@ async function testVscodeWebview(browser) {
         && afterRevealOffTop === beforeOffTop
         && afterOff.count === beforeOffCount,
       JSON.stringify({ syncInfo, scrolledTop, clickMsg, beforeOffCount, beforeOffTop, offTargetLine, afterRevealOffTop, afterOff }));
+
+    // TC-DELIVERY-039: VS Code 拡張版 Webview でのスタイル別見出し書体・Structurizr C4 図・設定 [hidden] 表示制御（#673, #602）
+    const bundledAssets = {
+      circlesCss: fs.existsSync(path.join(APP_DIR, 'vendor', 'style-fonts', 'circles.css')),
+      editorialCss: fs.existsSync(path.join(APP_DIR, 'vendor', 'style-fonts', 'editorial.css')),
+      minimalismCss: fs.existsSync(path.join(APP_DIR, 'vendor', 'style-fonts', 'minimalism.css')),
+      fontLicenses: fs.existsSync(path.join(APP_DIR, 'vendor', 'style-fonts', 'THIRD_PARTY_LICENSES.txt')),
+      structurizrJs: fs.existsSync(path.join(APP_DIR, 'js', 'structurizr.js')),
+      structurizrLicenses: fs.existsSync(path.join(APP_DIR, 'js', 'STRUCTURIZR_LICENSES.txt'))
+    };
+
+    const c4Md = [
+      '# VS Code C4 モデル確認',
+      '',
+      '```structurizr',
+      'workspace "VS Code C4" {',
+      '  model {',
+      '    u = person "利用者"',
+      '    sys = softwareSystem "システム" {',
+      '      web = container "Web UI" "SPA"',
+      '      api = container "API" "REST"',
+      '      web -> api "呼び出し"',
+      '    }',
+      '    u -> web "閲覧"',
+      '  }',
+      '  views {',
+      '    systemContext sys "Context" { include * autoLayout }',
+      '    container sys "Containers" { include * autoLayout }',
+      '  }',
+      '}',
+      '```'
+    ].join('\n');
+    await page.evaluate(([text, baseUrl]) => {
+      window.postMessage({ type: 'document', text, fileName: 'c4-test.md', baseUrl }, '*');
+    }, [c4Md, `${ORIGIN}/docs/c4-test.md`]);
+    await page.waitForFunction(() => document.querySelector('#visual-stage-container svg.lucivo-c4-svg'), null, { timeout: 20000 });
+
+    const c4Before = await page.evaluate(() => {
+      const tabs = Array.from(document.querySelectorAll('#visual-stage-container .lucivo-c4-view-btn'));
+      return {
+        hasGlobal: Boolean(window.LucivoStructurizr),
+        hasSvg: Boolean(document.querySelector('#visual-stage-container svg.lucivo-c4-svg')),
+        tabCount: tabs.length,
+        activeKey: tabs.find(b => b.getAttribute('aria-selected') === 'true')?.dataset.viewKey || null
+      };
+    });
+    const secondTab = page.locator('#visual-stage-container .lucivo-c4-view-btn').nth(1);
+    if (await secondTab.count()) await secondTab.click();
+    await page.waitForFunction(() => {
+      const active = document.querySelector('#visual-stage-container .lucivo-c4-view-btn[aria-selected="true"]');
+      return active && active.dataset.viewKey === 'Containers';
+    }, null, { timeout: 10000 }).catch(() => {});
+    const c4AfterKey = await page.evaluate(() =>
+      document.querySelector('#visual-stage-container .lucivo-c4-view-btn[aria-selected="true"]')?.dataset.viewKey || null
+    );
+
+    // スタイル別見出し書体（circles・editorial）の遅延読み込み確認
+    await page.evaluate(() => {
+      document.querySelector('.info-style-btn[data-info-style="circles"]')?.click();
+    });
+    await page.waitForFunction(() => document.documentElement.classList.contains('has-style-font-circles'), null, { timeout: 10000 }).catch(() => {});
+    await page.evaluate(() => {
+      document.querySelector('.info-style-btn[data-info-style="editorial"]')?.click();
+    });
+    await page.waitForFunction(() => document.documentElement.classList.contains('has-style-font-editorial'), null, { timeout: 10000 }).catch(() => {});
+
+    const fontsAndSettings = await page.evaluate(() => {
+      const styleCacheEl = document.getElementById('setting-style-cache-section');
+      const analyticsEl = document.getElementById('setting-analytics-section');
+      const museumEl = document.getElementById('setting-museum-light-section');
+      return {
+        circlesClass: document.documentElement.classList.contains('has-style-font-circles'),
+        editorialClass: document.documentElement.classList.contains('has-style-font-editorial'),
+        circlesLink: Boolean(document.querySelector('link[data-style-font-href$="vendor/style-fonts/circles.css"]')),
+        editorialLink: Boolean(document.querySelector('link[data-style-font-href$="vendor/style-fonts/editorial.css"]')),
+        styleCacheDisplay: styleCacheEl ? getComputedStyle(styleCacheEl).display : null,
+        analyticsDisplay: analyticsEl ? getComputedStyle(analyticsEl).display : null,
+        museumDisplay: museumEl ? getComputedStyle(museumEl).display : null,
+        csp: window.__cspViolations
+      };
+    });
+
+    const allBundled = Object.values(bundledAssets).every(Boolean);
+    record('TC-DELIVERY-039',
+      allBundled
+        && c4Before.hasGlobal && c4Before.hasSvg && c4Before.tabCount === 2 && c4AfterKey === 'Containers'
+        && fontsAndSettings.circlesClass && fontsAndSettings.editorialClass
+        && fontsAndSettings.circlesLink && fontsAndSettings.editorialLink
+        && fontsAndSettings.styleCacheDisplay === 'flex'
+        && fontsAndSettings.analyticsDisplay === 'none'
+        && fontsAndSettings.museumDisplay === 'none'
+        && fontsAndSettings.csp.length === 0 && errors.length === 0 && external.length === 0,
+      JSON.stringify({ bundledAssets, c4Before, c4AfterKey, fontsAndSettings, errors: errors.slice(0, 5), external: external.slice(0, 5) }));
   } finally {
     await ctx.close();
   }

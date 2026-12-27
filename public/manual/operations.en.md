@@ -141,10 +141,10 @@ Extracts reliable text regions into Markdown while safely cropping scanned pages
 | Feature | Web Edition (GitHub Pages) | Standalone Edition (ZIP) | VS Code Extension |
 | :--- | :---: | :---: | :---: |
 | Fast & Visual Mode (16 styles, 38 tones, 5 layouts) | Yes | Yes | Yes (on-demand cached style packs) |
-| Style-specific heading fonts (Rounded / Serif / IBM Plex Sans JP) | Yes | — (bundled font) | — (bundled font) |
+| Style-specific heading fonts (Rounded / Serif / IBM Plex Sans JP) | Yes | — (bundled font) | Yes |
 | Mermaid (all types, custom `gitGraph`, `git-graph`, manual layout) | Yes | Yes | Yes |
 | PlantUML (Use Case, Package + manual layout, Sequence conversion) | Yes | Yes | Yes |
-| Structurizr DSL (all 7 C4 views) | Yes | — (code + notice) | — (code + notice) |
+| Structurizr DSL (all 7 C4 views) | Yes | — (code + notice) | Yes |
 | PDF to Markdown conversion | Yes (live preview & ZIP) | — | Yes (local folder & preview) |
 | Stage Show presentation | Yes | Yes | Yes |
 | Museum Walk (3D walkthrough) | Yes | — | — |
