@@ -31,7 +31,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 
 | ドメイン / 領域       | テスト仕様                         | 対応する詳細設計                                                  | 主なテストコード（L1/L2 単体・結合 / L3 E2E） |
 | :-------------------- | :--------------------------------- | :---------------------------------------------------------------- | :-------------------------------------------- |
-| `WORKSPACE`           | [workspace.md](workspace.md)       | [workspace.md](../3.sw_design_notes/features/workspace.md)        | `tests/analytics.test.cjs`, `tests/editor-features.test.cjs`, `tests/themes-and-cache.test.cjs`, `tests/render-pipeline-plan.test.cjs`, `tests/e2e/workspace.cjs` |
+| `WORKSPACE`           | [workspace.md](workspace.md)       | [workspace.md](../3.sw_design_notes/features/workspace.md)        | `tests/analytics.test.cjs`, `tests/editor-features.test.cjs`, `tests/themes-and-cache.test.cjs`, `tests/render-pipeline-plan.test.cjs`, `tests/safe-math.test.cjs`, `tests/e2e/workspace.cjs` |
 | `FILEIO`              | [file-io.md](file-io.md)           | [file-io.md](../3.sw_design_notes/features/file-io.md)            | `tests/url-loader.test.cjs`, `tests/text-decode-and-formatter.test.cjs`, `tests/folder-logic.test.cjs`, `tests/e2e/file-io/*.cjs` |
 | `MARKDOWN`            | [markdown.md](markdown.md)         | [markdown.md](../3.sw_design_notes/features/markdown.md)          | `tests/document-model.test.cjs`, `tests/markdown-extensions.test.cjs`, `tests/e2e/markdown.cjs` |
 | `MERMAID`             | [mermaid.md](mermaid.md)           | [mermaid.md](../3.sw_design_notes/features/mermaid.md)            | `tests/gitgraph-core.test.cjs`, `tests/gitgraph-command.test.cjs`, `tests/mermaid-layout.test.cjs`, `tests/mermaid-state-and-styles.test.cjs`, `tests/e2e/mermaid/*.cjs` |
@@ -62,6 +62,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 | [tests/check-architecture-health.test.cjs](../../tests/check-architecture-health.test.cjs) | Track 3 アーキテクチャ健全性計測（`tools/check-architecture-health.cjs`）の循環依存・境界違反・既知ベースライン判定 |
 | [tests/quality-patrol-brief.test.cjs](../../tests/quality-patrol-brief.test.cjs) | Track 4 巡回ブリーフ（`tools/quality-patrol-brief.cjs`）の 9 パート生成・ソース網羅性・文書実在性 |
 | [tests/quality-gate-criteria.test.cjs](../../tests/quality-gate-criteria.test.cjs) | テストレベル別の客観メトリクス判定基準（`tests/helpers/quality-gate-criteria.cjs`）の `OK` / `WARN` / `要改善` / `FAIL` 判定・Markdown 出力 |
+| [tests/check-safe-division.test.cjs](../../tests/check-safe-division.test.cjs) | 安全除算・falsy 数値変換チェッカー（`tools/check-safe-division.cjs`）の動的除算検知・抑制コメント・ベースライン超過判定 |
 
 ## 実行方法
 
