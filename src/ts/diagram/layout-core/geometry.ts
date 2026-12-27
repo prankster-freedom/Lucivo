@@ -2,6 +2,7 @@
    汎用 SVG 幾何・形状別外周クリップ・矢印形状連動エッジ再配線（ARC-MERMAID-008, DD-MERMAID-103）
    ・DOM 非依存の純粋モジュール（Node 単体テストで直接検証可能）
    ========================================================================== */
+import { safePositiveDiv } from '../../utils/safe-math';
 import type { BoxRect, ClusterPadding, EdgeCurveKind, NodeShapeKind, Point } from './types';
 
 function round1(v: number): number {
@@ -56,19 +57,20 @@ export function clipPointToNodeBoundary(rect: BoxRect, shape: NodeShapeKind, tar
 
   if (shape === 'diamond') {
     // |x|/hw + |y|/hh = 1
-    const denom = Math.abs(dx) / hw + Math.abs(dy) / hh;
-    const t = denom > 1e-6 ? 1 / denom : 1;
+    const denom = safePositiveDiv(Math.abs(dx), hw, 0) + safePositiveDiv(Math.abs(dy), hh, 0);
+    const t = denom > 1e-6 ? safePositiveDiv(1, denom, 1) : 1;
     return { x: round1(cx + dx * t), y: round1(cy + dy * t) };
   }
 
   if (shape === 'circle' || shape === 'ellipse') {
-    const rNorm = Math.hypot(dx / hw, dy / hh);
-    const t = rNorm > 1e-6 ? 1 / rNorm : 1;
+    const rNorm = Math.hypot(safePositiveDiv(dx, hw, 0), safePositiveDiv(dy, hh, 0));
+    const t = rNorm > 1e-6 ? safePositiveDiv(1, rNorm, 1) : 1;
     return { x: round1(cx + dx * t), y: round1(cy + dy * t) };
   }
 
   // rect / stadium
-  const t = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
+  const maxNorm = Math.max(safePositiveDiv(Math.abs(dx), hw, 0), safePositiveDiv(Math.abs(dy), hh, 0));
+  const t = maxNorm > 1e-6 ? safePositiveDiv(1, maxNorm, 1) : 1;
   return { x: round1(cx + dx * t), y: round1(cy + dy * t) };
 }
 
@@ -186,8 +188,8 @@ export function computeEdgePoints(
     const dx = endPt.x - startPt.x;
     const dy = endPt.y - startPt.y;
     const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
+    const nx = safePositiveDiv(-dy, len, 0);
+    const ny = safePositiveDiv(dx, len, 0);
     return [
       startPt,
       { x: round1((startPt.x + endPt.x) / 2 + nx * parallelOffset), y: round1((startPt.y + endPt.y) / 2 + ny * parallelOffset) },
@@ -350,7 +352,7 @@ export function pointAlongPath(points: Point[], ratio = 0.5): Point {
   let rem = total * Math.max(0, Math.min(1, ratio));
   for (let i = 0; i < lens.length; i++) {
     if (rem <= lens[i] || i === lens.length - 1) {
-      const r = lens[i] > 0 ? rem / lens[i] : 0.5;
+      const r = safePositiveDiv(rem, lens[i], 0.5);
       return {
         x: round1(points[i].x + (points[i + 1].x - points[i].x) * r),
         y: round1(points[i].y + (points[i + 1].y - points[i].y) * r)

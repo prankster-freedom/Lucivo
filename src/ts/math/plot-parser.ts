@@ -2,12 +2,15 @@
    数式の補足グラフ: TeX 数式の正規化・再帰下降構文解析・プロット仕様抽出（FR-VISUAL-012, DD-VISUAL-090、DD-VISUAL-091）
    ========================================================================== */
 
+import { safeDiv } from '../utils/safe-math';
+
 export const MATH_PLOT_MAX_FUNCS = 4;
 
 // Abramowitz & Stegun 7.1.26 による誤差関数 erf(x) の近似（最大誤差 < 1.5e-7）
 function erfApprox(x: number): number {
   const sign = x < 0 ? -1 : 1;
   const ax = Math.abs(x);
+  // safe-div: ax = Math.abs(x) >= 0 のため分母 >= 1（x が NaN の場合は NaN を伝播）
   const t = 1 / (1 + 0.3275911 * ax);
   const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax));
   return sign * y;
@@ -17,12 +20,16 @@ export const MATH_PLOT_FUNCS: Record<string, (x: number) => number> = {
   sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
   sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
   asinh: Math.asinh, acosh: Math.acosh, atanh: Math.atanh,
-  sec: (x: number) => 1 / Math.cos(x), csc: (x: number) => 1 / Math.sin(x), cot: (x: number) => 1 / Math.tan(x),
+  sec: (x: number) => safeDiv(1, Math.cos(x), Number.NaN),
+  csc: (x: number) => safeDiv(1, Math.sin(x), Number.NaN),
+  cot: (x: number) => safeDiv(1, Math.tan(x), Number.NaN),
   sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, exp: Math.exp, ln: Math.log, log: Math.log10,
   floor: Math.floor, ceil: Math.ceil, sign: Math.sign,
   relu: (x: number) => (x > 0 ? x : 0),
+  // safe-div: Math.exp(-x) >= 0 のため分母 >= 1
   sigmoid: (x: number) => 1 / (1 + Math.exp(-x)),
   erf: erfApprox,
+  // safe-div: 直前の三項条件で Math.abs(x) < 1e-9 を除外済みのため x !== 0
   sinc: (x: number) => (Math.abs(x) < 1e-9 ? 1 : Math.sin(x) / x)
 };
 
@@ -297,7 +304,7 @@ class PlotExprParser {
     for (;;) {
       const a = left;
       if (this.take('*')) { const b = this.parseUnary(); left = x => a(x) * b(x); }
-      else if (this.take('/')) { const b = this.parseUnary(); left = x => a(x) / b(x); }
+      else if (this.take('/')) { const b = this.parseUnary(); left = x => safeDiv(a(x), b(x), Number.NaN); }
       else if (this.startsFactor(this.tokens[this.pos])) { const b = this.parsePower(); left = x => a(x) * b(x); }
       else return left;
     }

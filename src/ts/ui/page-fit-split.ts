@@ -1,6 +1,7 @@
 // @ts-nocheck
 // ページ分割・縮小フィット・続きページ生成・グループ復元（DD-VISUAL-104, DD-VISUAL-105, DD-VISUAL-116）
 import { t } from '../i18n';
+import { toFiniteNumber } from '../utils/safe-math';
 import {
   SPLIT_MIN_LINES,
   SUBHEADING_TAGS,
@@ -183,7 +184,7 @@ function fitImageInto(el: HTMLElement, limit: number): boolean {
 function continueListNumbers(orig: HTMLElement, clone: HTMLElement) {
   const name = orig.classList.contains('vs-steps') ? 'vs-step'
     : orig.tagName === 'OL' ? 'vs-ol' : '';
-  const startAttr = orig.tagName === 'OL' && !orig.dataset.pfCountBase ? Number(orig.getAttribute('start') || 1) - 1 : 0;
+  const startAttr = orig.tagName === 'OL' && !orig.dataset.pfCountBase ? toFiniteNumber(orig.getAttribute('start'), 1) - 1 : 0;
   const base = Number(orig.dataset.pfCountBase || startAttr);
   const kept = orig.querySelectorAll(':scope > li:not(.is-pf-split-item)').length;
   clone.dataset.pfCountBase = String(base + kept);

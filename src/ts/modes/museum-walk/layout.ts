@@ -1,6 +1,7 @@
 // 文書の構造を、奥行き（z）に沿った空間の割り付けに変える（DD-PRESENTMODE-013、DTP-MWLK-020・030）。
 // DOM に触らない純粋な処理。パーツの高さは、引数の measure() で測った値を受け取る。
 // 進む向きは -Z。目の高さが y = 0、床が y = FLOOR。左の壁は x = -half。
+import { safeMod, safePositiveDiv } from '../../utils/safe-math';
 import type { Outline, Block } from './outline';
 
 export const FLOOR = 360;
@@ -312,7 +313,7 @@ function assignElevations(sections: Section[]): void {
   const n = sections.length;
   if (n <= 1) return;
   const pivot = Math.max(1, Math.round((n - 1) * 0.62));
-  const baseStep = Math.max(36, Math.min(76, Math.round(320 / pivot)));
+  const baseStep = Math.max(36, Math.min(76, Math.round(safePositiveDiv(320, pivot, 320))));
   let elev = 0;
   sections[0].elev = 0;
   for (let i = 1; i < n; i++) {
@@ -365,13 +366,13 @@ export function elevationAt(plan: Plan, z: number): number {
     if (n.elev > s.elev) {
       // 下りスロープ: z = s.to（手前・高） -> s.to - len（奥・低）
       if (z <= s.to && z >= s.to - len) {
-        const t = (s.to - z) / len;
+        const t = safePositiveDiv(s.to - z, len, 0);
         return s.elev + (n.elev - s.elev) * t;
       }
     } else {
       // 上りスロープ: z = s.to + len（手前・低） -> s.to（奥・高）
       if (z <= s.to + len && z >= s.to) {
-        const t = (s.to + len - z) / len;
+        const t = safePositiveDiv(s.to + len - z, len, 0);
         return s.elev + (n.elev - s.elev) * t;
       }
     }
@@ -386,5 +387,5 @@ export function zoneAt(plan: Plan, z: number): number {
 }
 
 export function tintAt(plan: Plan, z: number): string {
-  return TINTS[zoneAt(plan, z) % TINTS.length];
+  return TINTS[safeMod(zoneAt(plan, z), TINTS.length, 0)];
 }

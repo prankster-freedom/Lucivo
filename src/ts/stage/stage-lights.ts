@@ -3,6 +3,7 @@
    図の結線に重ねた Canvas に、上流から下流へ伝わる光を描く
    ========================================================================== */
 import { hexToRgba } from '../utils/color';
+import { safeMod, safePositiveDiv } from '../utils/safe-math';
 import type {
   StageAppearance,
   StageLightEdge,
@@ -157,10 +158,10 @@ function glowSprite(color: string): HTMLCanvasElement {
 
 function samplePath(el: SVGGeometryElement, toRoot: DOMMatrix): { points: Float32Array; count: number; length: number } {
   const length = el.getTotalLength();
-  const count = Math.max(2, Math.ceil(length / LIGHT.sampleStep));
+  const count = Math.max(2, Math.ceil(safePositiveDiv(length, LIGHT.sampleStep, 0)));
   const points = new Float32Array((count + 1) * 2);
   for (let i = 0; i <= count; i++) {
-    const p = el.getPointAtLength((length * i) / count);
+    const p = el.getPointAtLength(safePositiveDiv(length * i, count, 0));
     points[i * 2] = toRoot.a * p.x + toRoot.c * p.y + toRoot.e;
     points[i * 2 + 1] = toRoot.b * p.x + toRoot.d * p.y + toRoot.f;
   }
@@ -218,18 +219,18 @@ export function buildPlan(flow: FlowEntry): void {
   const arrival = isSequence ? new Map<number, number>() : scheduleGraph(edges);
   if (isSequence) scheduleSequence(edges);
 
-  const span = edges.reduce((max, e) => Math.max(max, e.start + e.length / LIGHT.speed), 0);
-  const pace = span > LIGHT.maxSpan ? LIGHT.maxSpan / span : 1;
+  const span = edges.reduce((max, e) => Math.max(max, e.start + safePositiveDiv(e.length, LIGHT.speed, 0)), 0);
+  const pace = span > LIGHT.maxSpan ? safePositiveDiv(LIGHT.maxSpan, span, 1) : 1;
   const rawPalette = lightsDeps.getPalette();
   const palette = rawPalette.length > 0 ? rawPalette : FALLBACK_LIGHT_COLORS.shapes;
 
   const pulses: StageLightPulse[] = [];
   edges.forEach(e => {
     e.start = LIGHT.lead + e.start * pace;
-    e.speed = LIGHT.speed / pace;
+    e.speed = safePositiveDiv(LIGHT.speed, pace, LIGHT.speed);
     e.tail = Math.min(LIGHT.tail, e.length);
-    e.color = palette[e.depth % palette.length];
-    const hit = e.start + e.length / e.speed;
+    e.color = palette[safeMod(e.depth, palette.length, 0)];
+    const hit = e.start + safePositiveDiv(e.length, e.speed, 0);
     if (e.to >= 0) pulses.push({ time: hit, color: e.color, rect: rects[e.to] });
   });
   arrival.forEach((time, node) => {
@@ -250,15 +251,16 @@ function layoutFlow(flow: FlowEntry): void {
   // 画面の座標から、表示枠の中の座標への倍率。版面の比率のページでは、詰める段階の zoom（DD-VISUAL-102）と、
   // ステージ発表の一様な拡大（DD-VISUAL-107）で、画面の大きさと組んだ大きさが違う。Canvas の位置と大きさは表示枠の中の座標で書き、
   // 画素の数は画面の大きさに合わせる（拡大しても光がぼけないように）
-  const k = host.offsetWidth ? hostRect.width / host.offsetWidth : 1;
+  const rawK = safePositiveDiv(hostRect.width, host.offsetWidth, 1);
+  const k = rawK > 0 ? rawK : 1;
   // 1:1 の大きな図で Canvas のメモリーが増えすぎないよう、解像度の倍率に上限を設ける（DD-STAGE-032）
-  const limit = Math.sqrt(LIGHT.maxCanvasPixels / Math.max(1, width * height));
+  const limit = Math.sqrt(safePositiveDiv(LIGHT.maxCanvasPixels, Math.max(1, width * height), 1));
   const dpr = Math.min(window.devicePixelRatio || 1, 2, limit);
   [back, front].forEach(({ canvas }) => {
-    canvas.style.left = `${(svgRect.left - hostRect.left) / k + host.scrollLeft - host.clientLeft}px`;
-    canvas.style.top = `${(svgRect.top - hostRect.top) / k + host.scrollTop - host.clientTop}px`;
-    canvas.style.width = `${width / k}px`;
-    canvas.style.height = `${height / k}px`;
+    canvas.style.left = `${safePositiveDiv(svgRect.left - hostRect.left, k, 0) + host.scrollLeft - host.clientLeft}px`;
+    canvas.style.top = `${safePositiveDiv(svgRect.top - hostRect.top, k, 0) + host.scrollTop - host.clientTop}px`;
+    canvas.style.width = `${safePositiveDiv(width, k, width)}px`;
+    canvas.style.height = `${safePositiveDiv(height, k, height)}px`;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
   });
@@ -271,7 +273,7 @@ function layoutFlow(flow: FlowEntry): void {
 function drawCometHalo(ctx: CanvasRenderingContext2D, e: StageLightEdge, span: CometSpan, look: LightLook): void {
   const sprite = glowSprite(e.color);
   for (let i = span.first; i <= span.last; i++) {
-    const u = 1 - (span.travelled - i * span.step) / e.tail;
+    const u = 1 - safePositiveDiv(span.travelled - i * span.step, e.tail, 1);
     const r = look.haloSize * (0.25 + 0.75 * u * u);
     ctx.globalAlpha = look.halo * span.strength * (0.2 + 0.8 * u);
     ctx.drawImage(sprite, e.points[i * 2] - r, e.points[i * 2 + 1] - r, r * 2, r * 2);
@@ -284,7 +286,7 @@ function drawCometCore(ctx: CanvasRenderingContext2D, e: StageLightEdge, span: C
   for (let i = Math.max(span.first, 1); i <= span.last; i++) {
     for (let half = 0; half < 2; half++) {
       const k = half * 0.5;
-      const u = 1 - (span.travelled - (i - k) * span.step) / e.tail;
+      const u = 1 - safePositiveDiv(span.travelled - (i - k) * span.step, e.tail, 1);
       if (u <= 0) continue;
       const x = e.points[i * 2] + (e.points[i * 2 - 2] - e.points[i * 2]) * k;
       const y = e.points[i * 2 + 1] + (e.points[i * 2 - 1] - e.points[i * 2 + 1]) * k;
@@ -294,7 +296,7 @@ function drawCometCore(ctx: CanvasRenderingContext2D, e: StageLightEdge, span: C
     }
   }
   if (span.travelled > e.length) return;
-  const position = span.travelled / span.step;
+  const position = safePositiveDiv(span.travelled, span.step, 0);
   const i = Math.min(Math.floor(position), e.count - 1);
   const k = position - i;
   const x = e.points[i * 2] + (e.points[i * 2 + 2] - e.points[i * 2]) * k;
@@ -309,7 +311,7 @@ function drawCometCore(ctx: CanvasRenderingContext2D, e: StageLightEdge, span: C
 
 // 光が届いたノードの反応。図の背面に描くため、ノードの輪郭が逆光で浮かぶ（DTP-LIGHT-030）
 function drawBacklight(ctx: CanvasRenderingContext2D, p: StageLightPulse, t: number, look: LightLook): void {
-  const age = (t - p.time) / LIGHT.pulse;
+  const age = safePositiveDiv(t - p.time, LIGHT.pulse, -1);
   if (age < 0 || age >= 1) return;
   const swell = 1 - (1 - age) * (1 - age);
   const pad = 12 + 26 * swell;
@@ -356,7 +358,7 @@ function tick(now: number): void {
       stopFlow(flow);
       return;
     }
-    drawFlow(flow, seekTime !== null ? seekTime : ((now - flow.startedAt) / 1000) % flow.plan.cycle);
+    drawFlow(flow, seekTime !== null ? seekTime : safeMod((now - flow.startedAt) / 1000, flow.plan.cycle, 0));
   });
   if (activeFlows.size) frameId = requestAnimationFrame(tick);
 }

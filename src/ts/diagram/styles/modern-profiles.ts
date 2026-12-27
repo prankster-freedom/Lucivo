@@ -5,6 +5,7 @@
      Pixel / Minimalism / Japandi / Wabi-Sabi
    ========================================================================== */
 // @ts-nocheck
+import { safeMod } from '../../utils/safe-math';
 import {
   getEffectiveVisualPalette,
   state
@@ -359,7 +360,7 @@ export function decorateVisualModernProfile(svg, uid, cfg: ModernStyleNodeConfig
   const shadowNodes = new Set<Element>();
   const weight = VISUAL_NODE_LABEL_WEIGHT[cfg.styleId] || 600;
   eachVisualNode(svg, (g, _shape, idx) => {
-    const stroke = palette[idx % palette.length];
+    const stroke = palette[safeMod(idx, palette.length, 0)] || primary;
     const isFirstHighlighted = Boolean(cfg.highlightFirst && idx === 0);
     if (isFirstHighlighted) {
       paintNodeShapes(g, primary, stroke, cfg.strokeWidth, cfg.rx);

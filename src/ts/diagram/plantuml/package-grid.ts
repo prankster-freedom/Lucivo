@@ -4,6 +4,7 @@
    ・サイクル耐性トポロジカルランク付け、バリセンター法による交差削減
    ・同一階層アイテムの均等チャンク分割と TB / LR 配置
    ========================================================================== */
+import { safePositiveDiv } from '../../utils/safe-math';
 import type { PackageContainer, PackageElement } from './package-types';
 
 export const CANVAS_MARGIN = 36;
@@ -280,7 +281,7 @@ export function optimizeLayerOrders<T extends { id: string; order: number }>(
           cnt++;
         }
       }
-      scores.set(it.id, cnt > 0 ? sum / cnt : idx);
+      scores.set(it.id, safePositiveDiv(sum, cnt, idx));
     });
     layer.sort((a, b) => {
       const sa = scores.get(a.id) ?? 0;
@@ -317,11 +318,14 @@ export function splitBalancedChunks<T extends { width: number; height: number }>
   const totalSpan = items.reduce((s, it) => s + (direction === 'TB' ? it.width : it.height), 0)
     + Math.max(0, items.length - 1) * gap;
   const chunksByCount = Math.ceil(items.length / MAX_ITEMS_PER_ROW);
+  // safe-div: maxSpan は 920 または 680 の正定数
   const chunksBySpan = totalSpan > maxSpan ? Math.ceil(totalSpan / maxSpan) : 1;
   const numChunks = Math.min(items.length, Math.max(chunksByCount, chunksBySpan));
   if (numChunks <= 1) return [items];
 
+  // safe-div: 直前の numChunks <= 1 で早期 return 済みのため 2 以上の整数
   const baseSize = Math.floor(items.length / numChunks);
+  // safe-div: 直前の numChunks <= 1 で早期 return 済みのため 2 以上の整数
   const remainder = items.length % numChunks;
   const result: T[][] = [];
   let offset = 0;

@@ -10,6 +10,7 @@ import {
   toHalfWidthDigits,
 } from './evaluator-text';
 import type { PageIr } from './types';
+import { safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
 
 // 前付けローマ数字ページ番号（1〜399）の厳密パターン（mid/did/mix/dim/lid/civil/mild 等を誤置換しない）
 const STRICT_ROMAN_PAGE_NUM_SRC = '(?=[ivxlc])c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})';
@@ -51,7 +52,7 @@ export function removeRepeatedHeadersFooters(pages: PageIr[]): void {
 
   for (let pIdx = 0; pIdx < pages.length; pIdx += 1) {
     const pageIr = pages[pIdx];
-    const pageH = pageIr.page_size.height || 842;
+    const pageH = toPositiveNumber(pageIr.page_size.height, 842);
 
     for (let bIdx = 0; bIdx < pageIr.blocks.length; bIdx += 1) {
       const block = pageIr.blocks[bIdx];
@@ -61,8 +62,8 @@ export function removeRepeatedHeadersFooters(pages: PageIr[]): void {
       if (!content || content.length > 120) continue;
       if ((block.parser_meta.line_count ?? 1) > 2) continue;
 
-      const y0Ratio = block.bbox[1] / pageH;
-      const y1Ratio = block.bbox[3] / pageH;
+      const y0Ratio = safePositiveDiv(block.bbox[1], pageH, 0);
+      const y1Ratio = safePositiveDiv(block.bbox[3], pageH, 0);
       let band: 'header' | 'footer' | null = null;
       if (y1Ratio <= HEADER_BAND_RATIO || (y0Ratio <= 0.08 && y1Ratio <= HEADER_EXTENDED_BAND_RATIO)) {
         band = 'header';
@@ -121,7 +122,7 @@ export function removeRepeatedHeadersFooters(pages: PageIr[]): void {
     const isStrict = Boolean(groupStrictHeader.get(groupKey));
     if (
       (adjacentPairs >= 1 && (isStrict || uniqueCount >= 3)) ||
-      (uniqueCount >= 3 && uniqueCount / pages.length >= 0.35)
+      (uniqueCount >= 3 && safePositiveDiv(uniqueCount, pages.length, 0) >= 0.35)
     ) {
       repeatedGroupKeys.add(groupKey);
     }
@@ -141,7 +142,7 @@ export function removeRepeatedHeadersFooters(pages: PageIr[]): void {
   }
   const confirmedHeaderSlots = new Set<string>();
   for (const [slotKey, pageSet] of slotConfirmedPages.entries()) {
-    if (pageSet.size >= 3 && pageSet.size / pages.length >= 0.2) {
+    if (pageSet.size >= 3 && safePositiveDiv(pageSet.size, pages.length, 0) >= 0.2) {
       confirmedHeaderSlots.add(slotKey);
     }
   }

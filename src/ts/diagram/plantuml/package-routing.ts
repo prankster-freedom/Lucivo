@@ -5,6 +5,7 @@
    ・障害物回避カーブ＋多重エッジ分離による関係線ルーティング
    ・曲線 t 候補選択＋反復押し出しによるラベル衝突解消
    ========================================================================== */
+import { safePositiveDiv } from '../../utils/safe-math';
 import type { BoxRect } from './types';
 import type {
   PackageNote,
@@ -28,12 +29,14 @@ export function clipRectPoint(rect: BoxRect, targetX: number, targetY: number): 
   const cy = rect.y + rect.height / 2;
   const dx = targetX - cx;
   const dy = targetY - cy;
-  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) {
+  if (Math.abs(dx) <= 1e-6 && Math.abs(dy) <= 1e-6) {
     return { x: cx, y: rect.y };
   }
   const hw = rect.width / 2;
   const hh = rect.height / 2;
+  // safe-div: 同一式の Math.abs(dx) > 1e-6 で正値を確認済み
   const sx = Math.abs(dx) > 1e-6 ? hw / Math.abs(dx) : Infinity;
+  // safe-div: 同一式の Math.abs(dy) > 1e-6 で正値を確認済み
   const sy = Math.abs(dy) > 1e-6 ? hh / Math.abs(dy) : Infinity;
   const t = Math.min(sx, sy);
   return {
@@ -134,6 +137,7 @@ export function segHitsBox(
     if (Math.abs(p) < 1e-9) {
       if (q < 0) return false;
     } else {
+      // safe-div: 直前の Math.abs(p) < 1e-9 ガードで |p| >= 1e-9 の非ゼロを確認済み
       const t = q / p;
       if (p < 0) {
         if (t > t1) return false;
@@ -174,6 +178,7 @@ export function countCurveObstacleHits(
     let prev = p1;
     let hit = false;
     for (let s = 1; s <= steps; s++) {
+      // safe-div: steps は 14 または 6 の正定数
       const t = s / steps;
       const curr = curved
         ? quadPoint(p1, c, p2, t)
@@ -374,8 +379,8 @@ export function routePackageRelations(
     const dx = p2.x - p1.x;
     const dy = p2.y - p1.y;
     const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
+    const nx = safePositiveDiv(-dy, len, 0);
+    const ny = safePositiveDiv(dx, len, 0);
 
     const pairDirSign = rel.from <= rel.to ? 1 : -1;
     const pairNx = nx * pairDirSign;

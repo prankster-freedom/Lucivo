@@ -15,6 +15,7 @@ import {
   shouldCenterForLayout,
   stepZoomForLayout
 } from './page-fit-geometry';
+import { safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
 
 let pfSeq = 0;
 let groupSeq = 0;
@@ -142,7 +143,7 @@ export function pageScale(page: HTMLElement): number {
     return passPageScale;
   }
   const w = page.offsetWidth;
-  const rawK = w > 0 ? page.getBoundingClientRect().width / w : 1;
+  const rawK = safePositiveDiv(page.getBoundingClientRect().width, w, 1);
   const k = Number.isFinite(rawK) && rawK > 0 ? rawK : 1;
   if (passPageScaleActive && passPageScale === null && w > 0 && Number.isFinite(rawK) && rawK > 0 && isTopPage) {
     passPageScale = k;
@@ -208,7 +209,7 @@ export function setFigureAreas(page: HTMLElement) {
   const bodyH = Math.max(1, limit - bodyTop);
   const minArea = computeFigureMinArea(bodyH, k, z);
   if (page.querySelector('img')) {
-    const bodyHeight = `${Math.round(bodyH / (k * z))}px`;
+    const bodyHeight = `${Math.round(safePositiveDiv(bodyH, k * z, bodyH))}px`;
     if (page.style.getPropertyValue('--page-body-height') !== bodyHeight) {
       page.style.setProperty('--page-body-height', bodyHeight);
     }
@@ -279,7 +280,11 @@ export function centerPage(page: HTMLElement) {
   if (!shouldCenterPage(page)) return;
   const kids = bodyChildren(page);
   if (!kids.length) return;
-  const free = (contentLimit(page) - kids[kids.length - 1].getBoundingClientRect().bottom) / pageScale(page);
+  const free = safePositiveDiv(
+    contentLimit(page) - kids[kids.length - 1].getBoundingClientRect().bottom,
+    pageScale(page),
+    0
+  );
   if (free > 1) page.style.setProperty('--page-center-pad', `${Math.round(free / 2)}px`);
 }
 
@@ -316,14 +321,14 @@ export function captureScrollAnchor(wrap: HTMLElement): ScrollAnchor | null {
   }
   if (foundIdx < 0 || !foundRect) return null;
   const page = pages[foundIdx];
-  const k = (page.offsetWidth ? foundRect.width / page.offsetWidth : 1) || 1;
-  return { scroller, page, offset: (top - foundRect.top) / k, top };
+  const k = toPositiveNumber(safePositiveDiv(foundRect.width, page.offsetWidth, 1), 1);
+  return { scroller, page, offset: safePositiveDiv(top - foundRect.top, k, 0), top };
 }
 
 export function restoreScrollAnchor(anchor: ScrollAnchor) {
   if (!anchor.page.isConnected) return;
   const rect = anchor.page.getBoundingClientRect();
-  const k = (anchor.page.offsetWidth ? rect.width / anchor.page.offsetWidth : 1) || 1;
+  const k = toPositiveNumber(safePositiveDiv(rect.width, anchor.page.offsetWidth, 1), 1);
   const delta = rect.top + anchor.offset * k - anchor.top;
   if (Math.abs(delta) >= 1) anchor.scroller.scrollTop += delta;
 }

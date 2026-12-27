@@ -4,6 +4,7 @@
    - Web Animations API（FLIP 方式）でポインタ移動・新規コミット・エッジ伸長・孤立化を補間
    ========================================================================== */
 import { escapeHtml } from '../../utils/escape';
+import { safeMod, safePositiveDiv } from '../../utils/safe-math';
 import { t } from '../../i18n';
 import { evaluateGitCommandSnapshots, parseGitCommands } from './command-parser';
 import { computeGitGraphLayoutHints, renderGitGraphSvg, resolveGitGraphPalette } from './renderer';
@@ -556,7 +557,7 @@ export function mountGitGraphPlayer(params: MountGitGraphPlayerParams): { ok: bo
     if (currentStep >= totalSteps) {
       renderStep(0, false);
     }
-    const intervalMs = Math.max(250, Math.round(BASE_INTERVAL_MS / SPEED_OPTIONS[speedIdx]));
+    const intervalMs = Math.max(250, Math.round(safePositiveDiv(BASE_INTERVAL_MS, SPEED_OPTIONS[speedIdx], BASE_INTERVAL_MS)));
     timerId = setInterval(() => {
       if (!frameEl.isConnected) {
         stopAutoPlay();
@@ -613,7 +614,7 @@ export function mountGitGraphPlayer(params: MountGitGraphPlayerParams): { ok: bo
   }
   if (speedBtn) {
     speedBtn.onclick = () => {
-      speedIdx = (speedIdx + 1) % SPEED_OPTIONS.length;
+      speedIdx = safeMod(speedIdx + 1, SPEED_OPTIONS.length, 0);
       speedBtn.textContent = `${SPEED_OPTIONS[speedIdx]}x`;
       if (timerId !== null) {
         startAutoPlay();

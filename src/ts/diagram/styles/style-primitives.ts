@@ -5,6 +5,7 @@
    ・影グループ化（#254）、ノード／ラベル／エッジ共通ペイント、マーカー縮尺補正を集約
    ========================================================================== */
 // @ts-nocheck
+import { toFiniteNumber, toPositiveNumber } from '../../utils/safe-math';
 import type { ClusterBoxRect } from '../core/contracts';
 import { hasUserStyle, hasUserTextColor } from '../svg-helpers';
 
@@ -62,10 +63,10 @@ export function syncClusterDecorations(clusterEl: Element, rect: ClusterBoxRect)
   const labelGroup = clusterEl.querySelector(':scope > .cluster-label');
   if (labelGroup) {
     const fo = labelGroup.querySelector('foreignObject');
-    const foH = fo ? parseFloat(fo.getAttribute('height') || '20') : 20;
+    const foH = fo ? toPositiveNumber(fo.getAttribute('height'), 20) : 20;
     const isStateCluster = clusterEl.classList.contains('statediagram-cluster');
     if (isStateCluster) {
-      const foW = fo ? parseFloat(fo.getAttribute('width') || '60') : 60;
+      const foW = fo ? toPositiveNumber(fo.getAttribute('width'), 60) : 60;
       labelGroup.setAttribute('transform', `translate(${rect.x + (rect.width - foW) / 2}, ${rect.y + 4})`);
     } else {
       const badgeX = rect.x + 14;
@@ -109,7 +110,7 @@ export function eachVisualNode(svg: Element, fn: (g: Element, shape: Element | n
   let idx = 0;
   svg.querySelectorAll('g.node:not(.statediagram-cluster)').forEach(g => {
     const shape = g.querySelector('rect.basic, rect.label-container') || g.querySelector('rect') || g.querySelector('polygon, path.basic, circle, ellipse');
-    if (shape && shape.tagName === 'rect' && parseFloat(shape.getAttribute('height') || '99') <= 10) return;
+    if (shape && shape.tagName === 'rect' && toFiniteNumber(shape.getAttribute('height'), 99) <= 10) return;
     fn(g, shape, idx++);
   });
 }
@@ -155,8 +156,8 @@ export function fixMarkerScale(svg: Element): void {
   const scale = 1.6;
   svg.querySelectorAll('marker').forEach(marker => {
     if (marker.getAttribute('markerUnits') === 'userSpaceOnUse') return;
-    const w = parseFloat(marker.getAttribute('markerWidth') || 3);
-    const h = parseFloat(marker.getAttribute('markerHeight') || 3);
+    const w = toPositiveNumber(marker.getAttribute('markerWidth'), 3);
+    const h = toPositiveNumber(marker.getAttribute('markerHeight'), 3);
     if (!marker.getAttribute('viewBox')) marker.setAttribute('viewBox', `0 0 ${w} ${h}`);
     marker.setAttribute('markerUnits', 'userSpaceOnUse');
     marker.setAttribute('markerWidth', String(w * scale));

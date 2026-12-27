@@ -418,6 +418,7 @@ export function filterEdgeLogoVectorRegions(
     const rw = region.bbox[2] - region.bbox[0];
     const rh = region.bbox[3] - region.bbox[1];
     const inEdgeLogoBand = region.bbox[3] <= headerLogoY || region.bbox[1] >= footerLogoY;
+    // safe-div: pageArea は Math.max(1, pageW * pageH) により正の値
     const isSmallEdgeLogo = inEdgeLogoBand && rh <= 32 && (rw * rh) / pageArea < 0.02;
     return !isSmallEdgeLogo;
   });

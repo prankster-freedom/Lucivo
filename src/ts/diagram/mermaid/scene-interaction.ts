@@ -2,6 +2,7 @@
    Mermaid SVG ドラッグ＆ダブルクリック操作バインディング（ARC-MERMAID-008, DD-MERMAID-102〜103）
    ・ノード／クラスター見出し／エッジ／経由点ハンドルのドラッグ処理とダブルクリック編集を担当
    ========================================================================== */
+import { toFiniteNumber } from '../../utils/safe-math';
 import type { Point } from '../layout-core/types';
 import { bindGenericCanvasDrag, clientPointToSvgPoint } from '../layout-core/canvas-drag';
 import {
@@ -157,7 +158,7 @@ export function bindMermaidSceneInteraction(
       ev.stopPropagation();
       ev.preventDefault();
       const ekey = handleEl.getAttribute('data-lucivo-edge-handle');
-      const idx = parseInt(handleEl.getAttribute('data-lucivo-wp-index') || '-1', 10);
+      const idx = Math.trunc(toFiniteNumber(handleEl.getAttribute('data-lucivo-wp-index'), -1));
       if (!ekey || idx < 0) return;
       const result = removeWaypointAt(bridge.getCurrentEdgeWaypoints(), ekey, idx);
       if (!result.removed) return;

@@ -6,6 +6,7 @@
 // 計算後のスタイル（getComputedStyle）は読まない（TC-VISUAL-019）。余白は CSS（visual-page.css）と同じ定数で持つ。
 import { state, normalizeVisualLayout, type VisualLayoutId } from './state';
 import { isSkippedSlab, updateAllSlabSplits } from '../diagram/svg-postprocess';
+import { safePositiveDiv } from '../utils/safe-math';
 import {
   FRAME_BUDGET,
   PAGE_BASE_WIDTH,
@@ -134,11 +135,13 @@ export function syncPageRatio(): boolean {
   else delete root.dataset.pageRatio;
   if (nextLayout && nextRatio && wrap) {
     const base = baseWidth();
+    const ratio = ratioValue();
+    const pageH = safePositiveDiv(base, ratio, base);
     const host = (wrap.parentElement || wrap) as HTMLElement;
     host.style.setProperty('--page-layout-width', `${base}px`);
-    host.style.setProperty('--page-layout-height', `${(base / ratioValue()).toFixed(2)}px`);
+    host.style.setProperty('--page-layout-height', `${pageH.toFixed(2)}px`);
     host.style.setProperty('--page-width', `${base}px`);
-    host.style.setProperty('--page-height', `${Math.round(base / ratioValue())}px`);
+    host.style.setProperty('--page-height', `${Math.round(pageH)}px`);
   }
   splitsDirty = true;
   return true;
@@ -275,7 +278,7 @@ function applyPageLayout(wrap: HTMLElement | null) {
   const host = (wrap.parentElement || wrap) as HTMLElement;
   const nextScale = scale.toFixed(5);
   const nextW = `${width}px`;
-  const nextH = `${(width / ratioValue()).toFixed(2)}px`;
+  const nextH = `${safePositiveDiv(width, ratioValue(), width).toFixed(2)}px`;
   const prevScale = host.style.getPropertyValue('--page-view-scale');
   if (
     prevScale === nextScale

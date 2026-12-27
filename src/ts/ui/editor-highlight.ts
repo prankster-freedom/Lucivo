@@ -203,6 +203,7 @@ export function computeHighlightWindow(
   }
 
   const maxScroll = Math.max(1, scrollHeight - clientHeight);
+  // safe-div: scrollHeight > clientHeight かつ Math.max(1, ...) により maxScroll >= 1 が保証されている
   const ratio = scrollHeight > clientHeight ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
   const approxLine = Math.floor(ratio * lines.length);
   const chunkIndex = Math.floor(approxLine / HIGHLIGHT_CHUNK_LINES);

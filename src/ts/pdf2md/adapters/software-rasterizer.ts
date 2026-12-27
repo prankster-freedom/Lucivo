@@ -2,6 +2,7 @@
 
 import { bboxesOverlap } from '../evaluator';
 import type { BBox, RawPageData, RgbaBitmap, VectorPathSpec } from '../types';
+import { safePositiveDiv } from '../../utils/safe-math';
 
 function parseCssRgb(color: string | null | undefined): [number, number, number] | null {
   if (!color || color === 'none' || color === 'transparent') return null;
@@ -88,6 +89,7 @@ function drawLine(
   const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
   const half = Math.max(0, Math.floor(thickness / 2));
   for (let s = 0; s <= steps; s += 1) {
+    // safe-div: steps は Math.max(1, ...) かつループ条件 s <= steps により 1 以上の有限値
     const t = s / steps;
     const cx = Math.round(x0 + (x1 - x0) * t);
     const cy = Math.round(y0 + (y1 - y0) * t);
@@ -169,6 +171,7 @@ function scanlineFillPolygon(
       if ((yi < scanY && yj >= scanY) || (yj < scanY && yi >= scanY)) {
         const xi = poly[i][0];
         const xj = poly[j][0];
+        // safe-div: 直前の条件により yi !== yj が保証されている
         nodes.push(xi + ((scanY - yi) / (yj - yi)) * (xj - xi));
       }
     }
@@ -197,14 +200,16 @@ function blitRasterImage(
   dw: number,
   dh: number
 ): void {
-  if (dw <= 0 || dh <= 0 || src.width <= 0 || src.height <= 0) return;
+  if (!(dw > 0) || !(dh > 0) || !(src.width > 0) || !(src.height > 0)) return;
   const xStart = Math.max(0, Math.floor(dx0));
   const yStart = Math.max(0, Math.floor(dy0));
   const xEnd = Math.min(dstW, Math.ceil(dx0 + dw));
   const yEnd = Math.min(dstH, Math.ceil(dy0 + dh));
   for (let y = yStart; y < yEnd; y += 1) {
+    // safe-div: 関数冒頭で dh > 0 を検証済み
     const sy = Math.min(src.height - 1, Math.max(0, Math.floor(((y - dy0) / dh) * src.height)));
     for (let x = xStart; x < xEnd; x += 1) {
+      // safe-div: 関数冒頭で dw > 0 を検証済み
       const sx = Math.min(src.width - 1, Math.max(0, Math.floor(((x - dx0) / dw) * src.width)));
       const sIdx = (sy * src.width + sx) * 4;
       const dIdx = (y * dstW + x) * 4;
@@ -231,7 +236,7 @@ export function rasterizeRegionInSoftware(bbox: BBox, dpi: number, rawPage: RawP
 
   // 単一ページ内の巨大領域でもメモリを圧迫しないよう上限 4096px にクランプ
   const maxDim = 4096;
-  const effectiveScale = Math.min(scale, maxDim / Math.max(ptW, ptH));
+  const effectiveScale = Math.min(scale, safePositiveDiv(maxDim, Math.max(ptW, ptH), scale));
   const width = Math.max(8, Math.round(ptW * effectiveScale));
   const height = Math.max(8, Math.round(ptH * effectiveScale));
 
@@ -288,6 +293,7 @@ export function rasterizeRegionInSoftware(bbox: BBox, dpi: number, rawPage: RawP
     const tx1 = (ln.bbox[2] - originX) * effectiveScale;
     const ty1 = (ln.bbox[3] - originY) * effectiveScale;
     const charCount = Math.max(1, Math.min(80, ln.text.trim().length));
+    // safe-div: charCount は Math.max(1, ...) により 1..80 の正整数
     const step = (tx1 - tx0) / charCount;
     const barH = Math.max(2, (ty1 - ty0) * 0.65);
     const barY0 = ty0 + (ty1 - ty0 - barH) * 0.5;

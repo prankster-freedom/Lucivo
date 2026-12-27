@@ -1,5 +1,6 @@
 // ステージ発表の円形拡大鏡（FR-STAGE-007, DTP-SHOW-085, ARC-STAGE-006〜009, NFR-007）
 // 中心〜平坦エリア割合を均一拡大し、外周を smootherstep で 1.0x へ連続減衰させる WebGL レンズ＋フォールバック
+import { safePositiveDiv } from '../utils/safe-math';
 
 export interface MagnifierCellPreset {
   rim: number;
@@ -558,14 +559,14 @@ export function createStageMagnifier(ctx: StageMagnifierContext) {
     resizeWebGLCanvas();
 
     const cell = currentCell();
-    const dpr = canvas.width / Math.max(1, window.innerWidth);
+    const dpr = safePositiveDiv(canvas.width, Math.max(1, window.innerWidth), 1);
     const longSidePx = Math.max(canvas.width, canvas.height);
     const radiusPx = longSidePx * ratio * 0.5;
 
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(uRes, canvas.width, canvas.height);
-    gl.uniform2f(uMouse, (mag.x * dpr) / canvas.width, (mag.y * dpr) / canvas.height);
+    gl.uniform2f(uMouse, safePositiveDiv(mag.x * dpr, canvas.width, 0), safePositiveDiv(mag.y * dpr, canvas.height, 0));
     gl.uniform1f(uRadius, radiusPx);
     gl.uniform1f(uZoom, zoom);
     gl.uniform1f(uPlateau, cell.plateau);

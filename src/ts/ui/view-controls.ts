@@ -1,6 +1,7 @@
 // @ts-nocheck
 // ビュー制御・モード／スタイル／トーン／レイアウト切替・Split リサイザー・URL 状態同期（FR-WORKSPACE-001, FR-MERMAID-002, FR-WORKSPACE-004, FR-WORKSPACE-002, FR-WORKSPACE-007）
 import { contrastRatio, hexToRgba, mixHex, pickContrastInk } from '../utils/color';
+import { safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
 import { showToast } from './toast';
 import { trackFeatureSelect, trackWebEvent } from './analytics';
 import { parseDisplayStateParams, syncBrowserUrl } from './url-loader';
@@ -766,9 +767,9 @@ function setupSplitResizer(applySplitRatio: (pct: number, persist?: boolean) => 
 
   const flushDragMove = () => {
     dragRaf = 0;
-    if (!dragging || dragTotal <= 0) return;
+    if (!dragging || !(dragTotal > 0)) return;
     const pos = dragHorizontal ? pendingX : pendingY;
-    applySplitRatio(((pos - dragOrigin) / dragTotal) * 100);
+    applySplitRatio(safePositiveDiv(pos - dragOrigin, dragTotal, 0.4) * 100);
   };
 
   resizer.addEventListener('pointerdown', (e: PointerEvent) => {
@@ -806,7 +807,8 @@ function setupSplitResizer(applySplitRatio: (pct: number, persist?: boolean) => 
     const delta = (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -step : (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? step : 0;
     if (!delta) return;
     e.preventDefault();
-    const cur = parseFloat(document.getElementById('pane-editor')?.style.getPropertyValue('--split-editor-pct') || '40') || 40;
+    const rawPct = document.getElementById('pane-editor')?.style.getPropertyValue('--split-editor-pct')?.trim().replace(/%$/, '');
+    const cur = toPositiveNumber(rawPct, 40);
     applySplitRatio(cur + delta);
     if (state.isVisualMode && !isPageBoxActive()) {
       updateAllSlabSplits(document.getElementById('visual-stage-container'));

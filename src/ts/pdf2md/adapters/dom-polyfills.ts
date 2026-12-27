@@ -1,3 +1,5 @@
+import { safePositiveDiv } from '../../utils/safe-math';
+
 // Node.js / worker_threads 環境向けの最小 DOM 型ポリフィル（pdfjs-dist の初期化前に読み込む、DD-PDF2MD-040）
 
 declare const require: ((id: string) => any) | undefined;
@@ -130,6 +132,7 @@ if (typeof (globalThis as Record<string, unknown>).DOMMatrix === 'undefined') {
         this.f = Number.NaN;
         return this;
       }
+      // safe-div: det は直前で非ゼロ有限値であることを検証済み
       const invDet = 1 / det;
       const na = this.d * invDet;
       const nb = -this.b * invDet;
@@ -173,7 +176,7 @@ if (typeof (globalThis as Record<string, unknown>).ImageData === 'undefined') {
       } else {
         this.data = dataOrWidth;
         this.width = widthOrHeight;
-        this.height = maybeHeight ?? Math.floor(dataOrWidth.length / (4 * widthOrHeight));
+        this.height = maybeHeight ?? Math.floor(safePositiveDiv(dataOrWidth.length, 4 * widthOrHeight, 0));
       }
     }
   }
