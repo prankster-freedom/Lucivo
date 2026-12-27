@@ -162,7 +162,7 @@ const UNIT_TEST_ENTRIES = [
   { file: 'tests/check-traceability.test.cjs', domain: 'DELIVERY', level: 'L1', target: 'tools/check-traceability.cjs, tools/doc-id-refs.cjs' },
   { file: 'tests/check-test-map.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-test-map.cjs, tools/test-impact-map.cjs' },
   { file: 'tests/third-party-licenses.test.cjs', domain: 'DELIVERY', level: 'L0', target: 'public/THIRD_PARTY_LICENSES.txt' },
-  { file: 'tests/i18n.test.cjs', domain: 'I18N', level: 'L1', target: 'src/ts/i18n/*' },
+  { file: 'tests/i18n.test.cjs', domain: 'I18N', level: 'L1', target: 'src/ts/i18n/*', aspects: ['branch', 'boundary', 'state-transition'] },
   { file: 'tests/stage-host.test.cjs', domain: 'STAGE', level: 'L0+L2', target: 'src/ts/stage/*, src/ts/ui/stage-host.ts' },
   { file: 'tests/editor-features.test.cjs', domain: 'WORKSPACE', level: 'L1', target: 'src/ts/ui/{editor-highlight,editor-color-picker}.ts' },
   { file: 'tests/vscode-extension.test.cjs', domain: 'DELIVERY', level: 'L0+L2', target: 'vscode-extension/src/*.cjs, tools/build-vscode-extension.cjs' },

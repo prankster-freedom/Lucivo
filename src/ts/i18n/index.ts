@@ -107,13 +107,17 @@ export function onLangChange(fn: (lang: Lang) => void): () => void {
   return () => { listeners.delete(fn); };
 }
 
+const hasOwn = Object.prototype.hasOwnProperty;
+
 export function t(key: I18nKey, vars?: Record<string, string | number>): string {
   const dict = DICTS[getLang()] || ja;
-  let text = dict[key] ?? ja[key] ?? key;
+  let text = (hasOwn.call(dict, key) ? dict[key] : undefined)
+    ?? (hasOwn.call(ja, key) ? ja[key] : undefined)
+    ?? key;
   if (vars) {
-    for (const [k, v] of Object.entries(vars)) {
-      text = text.split(`{${k}}`).join(String(v));
-    }
+    text = text.replace(/\{([^{}]+)\}/g, (match, k: string) => (
+      hasOwn.call(vars, k) ? String(vars[k]) : match
+    ));
   }
   return text;
 }
@@ -150,9 +154,9 @@ export function applyStaticI18n(root: ParentNode = document): void {
   const htmlDict = DICTS[getLang()] || ja;
   root.querySelectorAll<HTMLElement>('[data-i18n-html]').forEach(el => {
     const key = el.getAttribute('data-i18n-html');
-    if (key && Object.prototype.hasOwnProperty.call(ja, key)) {
+    if (key && hasOwn.call(ja, key)) {
       const safeKey = key as I18nKey;
-      el.innerHTML = htmlDict[safeKey] ?? ja[safeKey];
+      el.innerHTML = (hasOwn.call(htmlDict, safeKey) ? htmlDict[safeKey] : undefined) ?? ja[safeKey];
     }
   });
   root.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach(el => {
