@@ -2,6 +2,12 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.15.0 (2026-12-28)
+
+- feat(vscode): Enabled style-specific heading fonts (Rounded, Serif, IBM Plex Sans JP) and Structurizr DSL C4 diagram rendering with view switching in the VS Code Extension
+- fix(ui): Fixed an issue where the VS Code-only design style cache settings section appeared in the Settings dialog on the Web and Standalone Editions
+- fix(vscode): Fixed an issue where editor-to-preview scroll sync in the VS Code Extension could occasionally fail to scroll right after loading a document
+
 ## 1.14.0 (2026-12-27)
 
 - feat(vscode): Added bidirectional scroll and position sync between the VS Code text editor and the Lucivo preview, including jumping to the corresponding source line from the preview

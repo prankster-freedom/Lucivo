@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "PlantUML", "Structurizr DSL", "C4 Model
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.13.0`
+- **Version**: `1.15.0`
 - **Language**: [日本語](README.md) | English
 - **User Manual**: [User Manual Index](public/manual/README.en.md)
 
@@ -151,6 +151,12 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.15.0 (2026-12-28)
+
+- feat(vscode): Enabled style-specific heading fonts (Rounded, Serif, IBM Plex Sans JP) and Structurizr DSL C4 diagram rendering with view switching in the VS Code Extension
+- fix(ui): Fixed an issue where the VS Code-only design style cache settings section appeared in the Settings dialog on the Web and Standalone Editions
+- fix(vscode): Fixed an issue where editor-to-preview scroll sync in the VS Code Extension could occasionally fail to scroll right after loading a document
+
 ### 1.14.0 (2026-12-27)
 
 - feat(vscode): Added bidirectional scroll and position sync between the VS Code text editor and the Lucivo preview, including jumping to the corresponding source line from the preview
@@ -159,10 +165,3 @@ The two most recent releases are listed below. For the complete version history,
 - fix(visual): Fixed page-break shifts caused by zoom level in paginated layout, removed automatic numbering on headings without leading numbers, and fixed an issue where the "Minimalism" style failed to load on initial open in the VS Code Extension
 - fix(core): Fixed URL shortcodes splitting autolinks and resolved edge-case calculation and rendering bugs across diagrams and view layouts
 - doc(manual): Streamlined the README into a concise overview and organized detailed usage guides and syntax references into a dedicated User Manual
-
-### 1.13.0 (2026-12-26)
-
-- feat(pdf2md): Added an option to choose between document page labels and physical page numbers when specifying a page range for PDFs with front matter
-- feat(pdf2md): Moved the extracted PDF image format option (JPEG XL / WebP) into the conversion dialog and added matching support in the VS Code Extension settings
-- fix(pdf2md): Fixed missing pages and excessive full-page image fallbacks during PDF conversion, and improved stability for large PDFs
-- fix(ui): Pinned modal headers and close buttons while scrolling and fixed line wrapping in conversion progress counters
