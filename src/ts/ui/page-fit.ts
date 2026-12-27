@@ -258,7 +258,7 @@ function setPendingFlag(on: boolean) {
 function updatePageSize(wrap: HTMLElement) {
   if (!isPageBoxActive()) return;
   const sample = wrap.querySelector(':scope > .exhibition-slab:not(.vs-endcard), :scope > .exhibition-hero') as HTMLElement | null;
-  if (!sample || !sample.offsetWidth) return;
+  if (!sample || sample.offsetWidth <= 0 || sample.offsetHeight <= 0) return;
   const host = (wrap.parentElement || wrap) as HTMLElement;
   host.style.setProperty('--page-width', `${sample.offsetWidth}px`);
   host.style.setProperty('--page-height', `${sample.offsetHeight}px`);

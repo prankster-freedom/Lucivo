@@ -83,13 +83,15 @@ export function wrapText(text: string, maxWidth: number, fontSize: number): stri
         if (leftLen < 3 || rightLen < 3) continue;
         const ch = trimmed[k];
         const nextCh = trimmed[k + 1];
-        // スペースや記号の直後を優先して区切る
-        const isBreakChar = ch === ' ' || ch === '・' || ch === '／' || ch === '/' || ch === '、' || ch === '（' || nextCh === '（';
+        // 開き括弧の直後では区切らない（行末に開き括弧が孤立するのを防ぐ）
+        if (ch === '（' || ch === '(') continue;
+        // スペースや記号の直後、または開き括弧の直前を優先して区切る
+        const isBreakChar = ch === ' ' || ch === '・' || ch === '／' || ch === '/' || ch === '、' || nextCh === '（' || nextCh === '(';
         const dist = Math.abs(accW - targetW);
         const score = isBreakChar ? dist * 0.45 : dist;
         if (score < bestScore) {
           bestScore = score;
-          bestIdx = nextCh === '（' ? k + 1 : k + 1;
+          bestIdx = k + 1;
         }
       }
       if (bestIdx > 0) {

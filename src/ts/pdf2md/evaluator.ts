@@ -90,7 +90,14 @@ export function evaluateTextCluster(
 
   const garbledRatio = computeGarbledRatio(joined);
   const hasToUnicode = cluster.lines.every(l => l.hasToUnicode);
-  const maxLineFont = Math.max(...cluster.lines.map(l => l.fontSize || ctx.baseFontSize));
+  let maxLineFont = 0;
+  for (const l of cluster.lines) {
+    const fs = l.fontSize || ctx.baseFontSize;
+    if (fs > maxLineFont) maxLineFont = fs;
+  }
+  if (maxLineFont <= 0) {
+    maxLineFont = ctx.baseFontSize;
+  }
   const primaryFontName = cluster.lines[0]?.fontName || 'unknown';
   const mathMetrics = computeMathSymbolRatio(joined);
 

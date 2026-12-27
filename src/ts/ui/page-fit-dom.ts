@@ -142,8 +142,9 @@ export function pageScale(page: HTMLElement): number {
     return passPageScale;
   }
   const w = page.offsetWidth;
-  const k = w ? page.getBoundingClientRect().width / w : 1;
-  if (passPageScaleActive && passPageScale === null && w && isTopPage) {
+  const rawK = w > 0 ? page.getBoundingClientRect().width / w : 1;
+  const k = Number.isFinite(rawK) && rawK > 0 ? rawK : 1;
+  if (passPageScaleActive && passPageScale === null && w > 0 && Number.isFinite(rawK) && rawK > 0 && isTopPage) {
     passPageScale = k;
   }
   return k;
@@ -154,7 +155,9 @@ export function stepOf(page: HTMLElement): number {
 }
 
 export function zoomOf(page: HTMLElement): number {
-  const extra = Number(page.style.getPropertyValue('--page-zoom-extra') || 1);
+  const raw = page.style.getPropertyValue('--page-zoom-extra').trim();
+  const parsed = raw ? Number(raw) : 1;
+  const extra = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
   return stepZoom(stepOf(page)) * extra;
 }
 

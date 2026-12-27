@@ -110,7 +110,7 @@ export function collectDeploymentAncestorChain(
 ): StructurizrElement[] {
   const chain: StructurizrElement[] = [];
   let curId = el.parentId;
-  const seen = new Set<string>();
+  const seen = new Set<string>([el.id]);
   while (curId && elements[curId] && !seen.has(curId)) {
     seen.add(curId);
     const parent = elements[curId];
@@ -277,11 +277,16 @@ export function resolveDeploymentView(
   }
   const collectDescendants = (rootId: string): string[] => {
     const out: string[] = [];
+    const seen = new Set<string>([rootId]);
     const stack = [...(childrenByParent.get(rootId) || [])];
     while (stack.length > 0) {
       const cur = stack.pop()!;
+      if (seen.has(cur)) continue;
+      seen.add(cur);
       out.push(cur);
-      for (const ch of childrenByParent.get(cur) || []) stack.push(ch);
+      for (const ch of childrenByParent.get(cur) || []) {
+        if (!seen.has(ch)) stack.push(ch);
+      }
     }
     return out;
   };

@@ -117,7 +117,7 @@ function splitText(el: HTMLElement, limit: number, target: HTMLElement): boolean
     }
     if (charBottom(node, lo) <= limit) continue;
     if (el.tagName === 'PRE') {
-      const nl = node.data.lastIndexOf('\n', lo - 1);
+      const nl = lo > 0 ? node.data.lastIndexOf('\n', lo - 1) : -1;
       lo = nl >= 0 ? nl + 1 : 0;
     }
     if (lo > 0 && node.data.slice(0, lo).trim()) seenBefore = true;

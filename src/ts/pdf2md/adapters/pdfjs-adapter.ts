@@ -221,7 +221,7 @@ export class PdfJsAdapter implements IPdfParser {
       useWorkerFetch: false,
       verbosity: pdfjsLib.VerbosityLevel.ERRORS,
     };
-    if (!this.options.forceSoftwareRasterizer && (typeof OffscreenCanvas !== 'undefined' || typeof document !== 'undefined')) {
+    if (!this.options.forceSoftwareRasterizer && canUseBrowserCanvas2D()) {
       params.CanvasFactory = WorkerSafeCanvasFactory;
       params.FilterFactory = WorkerSafeFilterFactory;
     }

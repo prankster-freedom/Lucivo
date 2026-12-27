@@ -38,6 +38,7 @@ const ITEM_GAP_Y = 14;
 const ITEM_GAP_X = 48;
 const COLUMN_GAP_LR = 112;
 const ROW_GAP_TB = 68;
+const ACTOR_COL_GAP_Y = 36;
 const MARGIN = 24;
 
 export interface SubtreeLayout {
@@ -208,7 +209,7 @@ export function placeActorColumn(
   measured: Map<string, MeasuredUseCaseElement>
 ): PositionedElement[] {
   if (actors.length === 0) return [];
-  const gap = 36;
+  const gap = ACTOR_COL_GAP_Y;
   const entries = actors.map(a => {
     const m = measured.get(a.id)!;
     const connectedYs: number[] = [];
@@ -332,10 +333,10 @@ export function layoutPlantUmlUseCase(model: PlantUmlUseCaseModel): UseCaseLayou
 
     const primaryColW = primary.length > 0 ? Math.max(...primary.map(a => measured.get(a.id)!.width)) : 0;
     const primaryTotalH = primary.length > 0
-      ? primary.reduce((sum, a) => sum + measured.get(a.id)!.height, 0) + 32 * (primary.length - 1)
+      ? primary.reduce((sum, a) => sum + measured.get(a.id)!.height, 0) + ACTOR_COL_GAP_Y * (primary.length - 1)
       : 0;
     const secondaryTotalH = secondary.length > 0
-      ? secondary.reduce((sum, a) => sum + measured.get(a.id)!.height, 0) + 32 * (secondary.length - 1)
+      ? secondary.reduce((sum, a) => sum + measured.get(a.id)!.height, 0) + ACTOR_COL_GAP_Y * (secondary.length - 1)
       : 0;
     const totalH = Math.max(centerH, primaryTotalH, secondaryTotalH);
 

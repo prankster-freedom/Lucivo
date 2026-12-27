@@ -73,12 +73,14 @@ export interface RectBox {
 
 export function stepZoomForLayout(layout: string, step: number): number {
   const arr = STEP_ZOOM_BY_LAYOUT[layout] || STEP_ZOOM_BY_LAYOUT.slide;
-  return arr[Math.min(step, arr.length - 1)];
+  const idx = Number.isFinite(step) ? Math.max(0, Math.min(Math.trunc(step), arr.length - 1)) : 0;
+  return arr[idx];
 }
 
 export function padBottomForLayout(layout: string, step: number): number {
   const arr = STEP_PAD_BOTTOM[layout] || STEP_PAD_BOTTOM.slide;
-  return arr[Math.min(step, arr.length - 1)];
+  const idx = Number.isFinite(step) ? Math.max(0, Math.min(Math.trunc(step), arr.length - 1)) : 0;
+  return arr[idx];
 }
 
 export function ratioForLayout(layout: VisualLayoutId | null): '16:10' | '10:16' | null {
@@ -89,7 +91,7 @@ export function ratioForLayout(layout: VisualLayoutId | null): '16:10' | '10:16'
 
 export function parseRatioValue(ratioStr: string | null | undefined): number {
   const [w, h] = (ratioStr || '16:10').split(':').map(Number);
-  return w && h ? w / h : 1.6;
+  return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? w / h : 1.6;
 }
 
 export function baseWidthForLayout(layout: string): number {
@@ -115,18 +117,21 @@ export function normalizePageScale(value: unknown): PageScale {
 }
 
 export function computePageWidth(scale: PageScale, ratio: number, areaH: number): number {
-  if (!areaH) return 0;
+  if (!Number.isFinite(areaH) || !Number.isFinite(ratio) || areaH <= 0 || ratio <= 0) return 0;
   const w = scale === 'height' ? areaH * ratio : (areaH - PAGE_VIEW_MARGIN * 2) * ratio;
   return Math.max(PAGE_MIN_WIDTH, Math.floor(w));
 }
 
 export function computePageLayout(visible: number, base: number): { width: number; scale: number } {
-  if (!visible || !base) return { width: base, scale: 1 };
+  if (!Number.isFinite(visible) || !Number.isFinite(base) || visible <= 0 || base <= 0) return { width: base, scale: 1 };
   return { width: base, scale: visible / base };
 }
 
 // 印刷: 版面（16:10 は A4 横の 277 × 172mm、10:16 は A4 縦の 173 × 276mm）に収める倍率（DD-VISUAL-108）
 export function computePrintZoom(pageRatio: string | undefined, offsetWidth: number, offsetHeight: number): number {
+  if (!Number.isFinite(offsetWidth) || !Number.isFinite(offsetHeight) || offsetWidth <= 0 || offsetHeight <= 0) {
+    return 1;
+  }
   const mm = 96 / 25.4;
   const [areaW, areaH] = pageRatio === '10:16' ? [173, 276] : [277, 172];
   return Math.min((areaW * mm) / offsetWidth, (areaH * mm) / offsetHeight) * 0.995;
@@ -139,7 +144,10 @@ export function estimateStartStep(avail: number, used: number, factor = 1): numb
 }
 
 export function computeShrinkZoomExtra(currentExtra: number, avail: number, used: number): number {
-  return Math.max(0.1, currentExtra * (avail / used) * 0.97);
+  const baseExtra = Number.isFinite(currentExtra) && currentExtra > 0 ? currentExtra : 1;
+  if (!Number.isFinite(used) || used <= 0) return Math.max(0.1, baseExtra);
+  if (!Number.isFinite(avail) || avail <= 0) return 0.1;
+  return Math.max(0.1, baseExtra * (avail / used) * 0.97);
 }
 
 // 1 ページに収まる段落・リスト項目でも、行の途中で分ければページ下の空きを埋められるかを見る（DD-VISUAL-104）。
@@ -207,7 +215,9 @@ export function computeImageFitDimensions(
 
 // 図の最小表示高さと残り高さの算出（DD-VISUAL-103）
 export function computeFigureMinArea(bodyH: number, scale: number, zoom: number): number {
-  return (bodyH * FIGURE_MIN_RATIO) / (scale * zoom);
+  const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+  return (bodyH * FIGURE_MIN_RATIO) / (k * z);
 }
 
 export function computeFigureRemainingHeight(
@@ -220,8 +230,10 @@ export function computeFigureRemainingHeight(
   zoom: number,
   minArea: number
 ): number {
-  const chrome = 2 * VIEWPORT_PAD * scale * zoom + Math.max(0, cardBottom - vpBottom);
-  const remaining = (limit - vpTop - chrome - after) / (scale * zoom);
+  const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+  const chrome = 2 * VIEWPORT_PAD * k * z + Math.max(0, cardBottom - vpBottom);
+  const remaining = (limit - vpTop - chrome - after) / (k * z);
   return Math.round(Math.max(minArea, remaining));
 }
 
@@ -250,8 +262,18 @@ export function mayTuckFit(
   recvZoom: number,
   slabZoom: number
 ): boolean {
+  if (
+    !Number.isFinite(free)
+    || !Number.isFinite(head)
+    || !Number.isFinite(body)
+    || !Number.isFinite(recvZoom)
+    || !Number.isFinite(slabZoom)
+  ) {
+    return false;
+  }
+  if (free <= 0 || recvZoom <= 0 || slabZoom <= 0) return false;
   // 見出しの上のアキ（約 2 行）は、見出しの高さで見込む
-  return free > 0 && head * 2 + body * (recvZoom / slabZoom) <= free * 1.05;
+  return head * 2 + body * (recvZoom / slabZoom) <= free * 1.05;
 }
 
 export function computeViewportDistance(rectTop: number, rectBottom: number, viewportHeight: number): number {

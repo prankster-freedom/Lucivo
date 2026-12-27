@@ -154,7 +154,7 @@ export class PlantUmlPackageLayoutController {
     recomputeClustersBottomUp(scene);
     updateSceneEdgesAndHandles(scene, this.waypointsByEdge, null);
     updateNoteLinks(scene);
-    expandViewBoxToFit(scene);
+    expandViewBoxToFit(scene, this.waypointsByEdge);
   }
 
   public getCurrentLayout(): LucivoDiagramLayoutV1 | null {
@@ -300,7 +300,7 @@ export class PlantUmlPackageLayoutController {
       },
 
       onDragCommit: () => {
-        expandViewBoxToFit(scene);
+        expandViewBoxToFit(scene, this.waypointsByEdge);
         if (isExpand) {
           copyPrimaryFromExpand();
         } else {
@@ -325,6 +325,7 @@ export class PlantUmlPackageLayoutController {
           wps.splice(idx, 1);
           if (wps.length === 0) this.waypointsByEdge.delete(key);
           updateSceneEdgesAndHandles(scene, this.waypointsByEdge, null);
+          expandViewBoxToFit(scene, this.waypointsByEdge);
           if (isExpand) copyPrimaryFromExpand();
           else this.syncSecondaryScene(false);
           this.markEdited();
@@ -342,6 +343,7 @@ export class PlantUmlPackageLayoutController {
         wps.push({ x: round1(pt.x), y: round1(pt.y) });
         this.waypointsByEdge.set(key, wps);
         updateSceneEdgesAndHandles(scene, this.waypointsByEdge, key);
+        expandViewBoxToFit(scene, this.waypointsByEdge);
         if (isExpand) copyPrimaryFromExpand();
         else this.syncSecondaryScene(false);
         this.markEdited();
@@ -474,6 +476,14 @@ export class PlantUmlPackageLayoutController {
       if (ec) {
         ec.initialRect = { ...pc.initialRect };
         ec.moved = pc.moved;
+      }
+    }
+    const primaryEdgeByKey = new Map(this.primaryScene.edges.map(e => [e.key, e]));
+    for (const ee of expandScene.edges) {
+      const pe = primaryEdgeByKey.get(ee.key);
+      if (pe) {
+        ee.initialD = pe.initialD;
+        ee.initialLabelTransform = pe.initialLabelTransform;
       }
     }
     expandScene.initialViewBox = { ...this.primaryScene.initialViewBox };
