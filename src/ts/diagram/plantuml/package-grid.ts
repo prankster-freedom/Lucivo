@@ -210,7 +210,7 @@ export function projectToDirectChild(
   const seen = new Set<string>();
   while (curr !== null && !seen.has(curr)) {
     seen.add(curr);
-    const p = parentOf.get(curr) ?? null;
+    const p: string | null = parentOf.get(curr) ?? null;
     if (p === targetParentId) return curr;
     curr = p;
   }

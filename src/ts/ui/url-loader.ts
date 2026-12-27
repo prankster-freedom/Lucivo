@@ -320,7 +320,7 @@ export async function fetchGitHubTreeFiles(
       }
       if (!relPath) continue;
       const parts = relPath.split('/');
-      if (parts.some(p => p.startsWith('.') || p === 'node_modules')) continue;
+      if (parts.some((p: string) => p.startsWith('.') || p === 'node_modules')) continue;
       if (parts.length - 1 > maxDepth) continue;
       const name = parts[parts.length - 1];
       if (!filePattern.test(name)) continue;
