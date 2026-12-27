@@ -162,7 +162,8 @@ const UNIT_TEST_ENTRIES = [
   { file: 'tests/pdf2md-unit-and-edge.test.cjs', domain: 'PDF2MD', level: 'L1+L2', target: 'src/ts/pdf2md/{geometry,evaluator-*,orchestrator,adapters/pdfjs-*}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] },
   { file: 'tests/structurizr-edge-and-boundary.test.cjs', domain: 'STRUCTURIZR', level: 'L1+L2', target: 'src/ts/diagram/structurizr/{parser-*,view-resolver*,deployment-view-resolver,expression,renderer/shapes}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] },
   { file: 'tests/plantuml-layout-and-math.test.cjs', domain: 'PLANTUML', level: 'L1+L2', target: 'src/ts/diagram/plantuml/{usecase-*,package-*,manual-layout*,layout}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception'] },
-  { file: 'tests/mermaid-state-and-styles.test.cjs', domain: 'MERMAID', level: 'L1+L2', target: 'src/ts/diagram/mermaid/{layout-state,action-bar,scene-graph}.ts, src/ts/diagram/styles/*', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] }
+  { file: 'tests/mermaid-state-and-styles.test.cjs', domain: 'MERMAID', level: 'L1+L2', target: 'src/ts/diagram/mermaid/{layout-state,action-bar,scene-graph}.ts, src/ts/diagram/styles/*', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] },
+  { file: 'tests/quality-gate-criteria.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tests/helpers/quality-gate-criteria.cjs', aspects: ['branch', 'boundary'] }
 ];
 
 const LEVEL_ALIAS_MAP = {
