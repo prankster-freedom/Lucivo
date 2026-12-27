@@ -11,6 +11,16 @@ import type {
   StageLightPulse
 } from './contract';
 
+import {
+  nearestNode as findNearestNode,
+  scheduleGraph as computeGraphSchedule,
+  scheduleSequence as computeSequenceSchedule,
+  cometSpan,
+  isLit as isPlanLit,
+  type NodeRect,
+  type CometSpan
+} from './stage-lights-math';
+
 const LIGHT_DIAGRAM_TYPES = ['flowchart-v2', 'flowchart', 'stateDiagram', 'sequence'];
 // 長さの単位は図の座標系（viewBox）。speed は秒あたりの距離、tail は光の尾の長さ
 const LIGHT = {
@@ -157,13 +167,6 @@ function samplePath(el: SVGGeometryElement, toRoot: DOMMatrix): { points: Float3
   return { points, count, length };
 }
 
-interface NodeRect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
 function nodeRects(svg: SVGSVGElement, rootInverse: DOMMatrix): NodeRect[] {
   return Array.from(svg.querySelectorAll<SVGGraphicsElement>('g.node:not(.statediagram-cluster)')).flatMap(g => {
     const ctm = g.getScreenCTM();
@@ -175,70 +178,15 @@ function nodeRects(svg: SVGSVGElement, rootInverse: DOMMatrix): NodeRect[] {
 }
 
 function nearestNode(rects: NodeRect[], x: number, y: number): number {
-  let best = -1;
-  let bestDistance: number = LIGHT.nodeReach;
-  rects.forEach((r, i) => {
-    const dx = Math.max(r.x - x, 0, x - r.x - r.w);
-    const dy = Math.max(r.y - y, 0, y - r.y - r.h);
-    const distance = Math.hypot(dx, dy);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = i;
-    }
-  });
-  return best;
+  return findNearestNode(rects, x, y, LIGHT.nodeReach);
 }
 
-// 根のノードを起点に、光が結線を伝わって届く順に出発の時刻を決める（最短到達時間）。
-// 閉路で起点のない結線は、残った結線の先頭を起点にする。閉路の戻りの結線は流すが、届いたノードからは再び伝わらない
 function scheduleGraph(edges: StageLightEdge[]): Map<number, number> {
-  const targets = new Set(edges.map(e => e.to));
-  const arrival = new Map<number, number>();
-  const depth = new Map<number, number>();
-  edges.forEach(e => {
-    if (e.from >= 0 && !targets.has(e.from)) {
-      arrival.set(e.from, 0);
-      depth.set(e.from, 0);
-    }
-  });
-  const pending = new Set(edges);
-  while (pending.size) {
-    let next: StageLightEdge | null = null;
-    let nextStart = Infinity;
-    pending.forEach(e => {
-      const start = e.from < 0 ? 0 : arrival.get(e.from);
-      if (start !== undefined && start < nextStart) {
-        next = e;
-        nextStart = start;
-      }
-    });
-    if (!next) {
-      const seed = pending.values().next().value!;
-      arrival.set(seed.from, 0);
-      depth.set(seed.from, 0);
-      continue;
-    }
-    const chosen: StageLightEdge = next;
-    pending.delete(chosen);
-    chosen.start = nextStart;
-    chosen.depth = chosen.from < 0 ? 0 : (depth.get(chosen.from) ?? 0);
-    const reached = nextStart + chosen.length / LIGHT.speed;
-    const prevArrival = arrival.get(chosen.to);
-    if (chosen.to >= 0 && (prevArrival === undefined || prevArrival > reached)) {
-      arrival.set(chosen.to, reached);
-      depth.set(chosen.to, chosen.depth + 1);
-    }
-  }
-  return arrival;
+  return computeGraphSchedule(edges, LIGHT.speed);
 }
 
 function scheduleSequence(edges: StageLightEdge[]): void {
-  let clock = 0;
-  edges.forEach((e, i) => {
-    e.start = clock;
-    e.depth = i;
-    clock += e.length / LIGHT.speed + LIGHT.sequenceGap;
-  });
+  computeSequenceSchedule(edges, LIGHT.speed, LIGHT.sequenceGap);
 }
 
 // 図の結線の順序と時刻を 1 回だけ求める。図が初めて画面に入ったときに呼ぶ（TC-PERFORMANCE-002 の再描画の軽さを保つ）
@@ -318,28 +266,7 @@ function layoutFlow(flow: FlowEntry): void {
   flow.blank = true;
 }
 
-interface CometSpan {
-  travelled: number;
-  step: number;
-  first: number;
-  last: number;
-  strength: number;
-}
-
-// 光の現在位置。走っていないときは null
-function cometSpan(e: StageLightEdge, t: number): CometSpan | null {
-  const travelled = (t - e.start) * e.speed;
-  if (travelled <= 0 || travelled - e.tail >= e.length) return null;
-  const step = e.length / e.count;
-  return {
-    travelled,
-    step,
-    first: Math.ceil(Math.max(0, travelled - e.tail) / step),
-    last: Math.floor(Math.min(travelled, e.length) / step),
-    // 終点に着いた後は、尾がノードに吸い込まれるように弱まる
-    strength: travelled > e.length ? 1 - (travelled - e.length) / e.tail : 1
-  };
-}
+// 光の現在位置（cometSpan）は stage-lights-math.ts へ分離済み
 
 function drawCometHalo(ctx: CanvasRenderingContext2D, e: StageLightEdge, span: CometSpan, look: LightLook): void {
   const sprite = glowSprite(e.color);
@@ -392,8 +319,7 @@ function drawBacklight(ctx: CanvasRenderingContext2D, p: StageLightPulse, t: num
 }
 
 function isLit(plan: StageLightPlan, t: number): boolean {
-  return plan.edges.some(e => t > e.start && (t - e.start) * e.speed - e.tail < e.length)
-    || plan.pulses.some(p => t >= p.time && t < p.time + LIGHT.pulse);
+  return isPlanLit(plan, t, LIGHT.pulse);
 }
 
 function drawFlow(flow: FlowEntry, t: number): void {

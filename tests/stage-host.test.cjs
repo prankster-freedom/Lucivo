@@ -126,6 +126,126 @@ function run() {
     delete global.document;
   }
 
+  // 6. stage-lights-math.ts: グラフ探索・閉路・シーケンス・コメット区間・点灯判定・回帰 (#686)
+  const lightsMath = loadTsModule('src/ts/stage/stage-lights-math.ts');
+
+  const rects = [
+    { x: 0, y: 0, w: 100, h: 50 },
+    { x: 200, y: 0, w: 100, h: 50 }
+  ];
+  assert.strictEqual(lightsMath.nearestNode(rects, 50, 25), 0, '矩形内部は距離 0 で一致すること');
+  assert.strictEqual(lightsMath.nearestNode(rects, 195, 25), 1, 'nodeReach 以内の最近傍ノードを返すこと');
+  assert.strictEqual(lightsMath.nearestNode(rects, 500, 500), -1, 'nodeReach 外は -1 を返すこと');
+
+  // DAG 最短到達時間 + 閉路シード + 未接続エッジ (from < 0, to < 0)
+  const makeEdge = (from, to, length) => ({
+    from, to, length, count: 10, points: new Float32Array(22),
+    start: 0, depth: 0, speed: 230, tail: 100, color: '#fff'
+  });
+  const dagEdges = [
+    makeEdge(0, 1, 230),   // 0->1: 1.0s
+    makeEdge(0, 2, 115),   // 0->2: 0.5s
+    makeEdge(2, 1, 46),    // 2->1: 0.5 + 0.2 = 0.7s (< 1.0s で最短更新)
+    makeEdge(1, 3, 230),   // 1->3: 0.7 + 1.0 = 1.7s
+    makeEdge(-1, -1, 100)  // 孤立エッジ: start=0, depth=0
+  ];
+  const arr = lightsMath.scheduleGraph(dagEdges, 230);
+  assert.strictEqual(arr.get(0), 0);
+  assert.ok(Math.abs(arr.get(1) - 0.7) < 1e-6, '最短到達経路で arrival が更新されること');
+  assert.ok(Math.abs(arr.get(3) - 1.7) < 1e-6);
+
+  // 純粋閉路（根なし）でも先頭エッジをシードにして無限ループせずスケジュール完了する
+  const cycleEdges = [makeEdge(10, 11, 230), makeEdge(11, 10, 230)];
+  const cycleArr = lightsMath.scheduleGraph(cycleEdges, 0); // speed<=0 フォールバックも検証
+  assert.strictEqual(cycleArr.get(10), 0);
+  assert.strictEqual(cycleArr.get(11), 1);
+
+  // scheduleSequence: 順次加算 + sequenceGap
+  const seqEdges = [makeEdge(0, 1, 230), makeEdge(1, 2, 115)];
+  lightsMath.scheduleSequence(seqEdges, 230, 0.1);
+  assert.strictEqual(seqEdges[0].start, 0);
+  assert.strictEqual(seqEdges[0].depth, 0);
+  assert.ok(Math.abs(seqEdges[1].start - 1.1) < 1e-6);
+  assert.strictEqual(seqEdges[1].depth, 1);
+
+  // cometSpan: 開始前・走行中・終点通過後の尾減衰・終了後・回帰 (#686 非正パラメータ)
+  const eRun = makeEdge(0, 1, 200);
+  eRun.start = 1;
+  eRun.speed = 100;
+  eRun.tail = 50;
+  eRun.count = 10;
+  assert.strictEqual(lightsMath.cometSpan(eRun, 1.0), null, '開始前は null');
+  const midSpan = lightsMath.cometSpan(eRun, 2.0); // travelled=100
+  assert.ok(midSpan && midSpan.strength === 1 && midSpan.first === 3 && midSpan.last === 5);
+  const tailSpan = lightsMath.cometSpan(eRun, 3.25); // travelled=225 > 200, strength=0.5
+  assert.ok(tailSpan && Math.abs(tailSpan.strength - 0.5) < 1e-6);
+  assert.strictEqual(lightsMath.cometSpan(eRun, 3.5), null, '尾が抜けきったら null');
+  for (const bad of [{ length: 0 }, { count: 0 }, { tail: 0 }, { speed: 0 }, { length: -10 }]) {
+    assert.strictEqual(lightsMath.cometSpan({ ...eRun, ...bad }, 2.0), null, '非正寸法で 0 除算・NaN を起こさず null を返すこと (#686)');
+  }
+
+  // isLit: エッジ点灯 / パルス点灯 / 余韻消灯
+  const plan = {
+    edges: [eRun],
+    pulses: [{ time: 5.0, rect: rects[0], color: '#fff', ignition: false }],
+    cycle: 6.0
+  };
+  assert.strictEqual(lightsMath.isLit(plan, 2.0), true);
+  assert.strictEqual(lightsMath.isLit(plan, 4.0), false);
+  assert.strictEqual(lightsMath.isLit(plan, 5.2, 0.8), true);
+  assert.strictEqual(lightsMath.isLit(plan, 5.9, 0.8), false);
+
+  // 7. stage-show-math.ts: 進行状態遷移・クランプ回帰 (#687)・スワイプ・滞在時間・倍率
+  const showMath = loadTsModule('src/ts/stage/stage-show-math.ts');
+
+  // clampSceneTarget: 空シーン・負数・範囲外・'end'・NaN 回帰 (#687)
+  assert.strictEqual(showMath.clampSceneTarget(0, 0, 0, () => 0), null, '空シーンでは null を返すこと');
+  assert.deepStrictEqual(showMath.clampSceneTarget(-5, -2, 3, () => 4), { index: 0, build: 0 });
+  assert.deepStrictEqual(showMath.clampSceneTarget(99, 99, 3, () => 4), { index: 2, build: 4 });
+  assert.deepStrictEqual(showMath.clampSceneTarget(1, 'end', 3, i => i + 2), { index: 1, build: 3 });
+  assert.deepStrictEqual(showMath.clampSceneTarget(NaN, NaN, 2, () => 1), { index: 0, build: 0 });
+
+  // computeNextAction: build -> scroll -> scene -> loop -> noop
+  assert.deepStrictEqual(
+    showMath.computeNextAction({ build: 0, buildCount: 2, canScrollForward: false, index: 0, sceneCount: 3, loop: false }),
+    { type: 'build', build: 1 }
+  );
+  assert.deepStrictEqual(
+    showMath.computeNextAction({ build: 2, buildCount: 2, canScrollForward: true, index: 0, sceneCount: 3, loop: false }),
+    { type: 'scroll', direction: 1 }
+  );
+  assert.deepStrictEqual(
+    showMath.computeNextAction({ build: 2, buildCount: 2, canScrollForward: false, index: 0, sceneCount: 3, loop: false }),
+    { type: 'scene', index: 1, build: 0, autoLooped: false }
+  );
+  assert.deepStrictEqual(
+    showMath.computeNextAction({ build: 0, buildCount: 0, canScrollForward: false, index: 2, sceneCount: 3, loop: true }),
+    { type: 'scene', index: 0, build: 0, autoLooped: true }
+  );
+  assert.deepStrictEqual(
+    showMath.computeNextAction({ build: 0, buildCount: 0, canScrollForward: false, index: 2, sceneCount: 3, loop: false }),
+    { type: 'noop' }
+  );
+
+  // computePrevAction: build -> scroll -> prev scene('end') -> noop
+  assert.deepStrictEqual(showMath.computePrevAction({ build: 2, canScrollBackward: false, index: 1 }), { type: 'build', build: 1 });
+  assert.deepStrictEqual(showMath.computePrevAction({ build: 0, canScrollBackward: true, index: 1 }), { type: 'scroll', direction: -1 });
+  assert.deepStrictEqual(showMath.computePrevAction({ build: 0, canScrollBackward: false, index: 1 }), { type: 'scene', index: 0, build: 'end', autoLooped: false });
+  assert.deepStrictEqual(showMath.computePrevAction({ build: 0, canScrollBackward: false, index: 0 }), { type: 'noop' });
+
+  // computeSceneDwellMs
+  assert.strictEqual(showMath.computeSceneDwellMs({ hasScene: false, build: 0, buildCount: 0, lightCycleSeconds: [] }), 7000);
+  assert.strictEqual(showMath.computeSceneDwellMs({ hasScene: true, build: 0, buildCount: 2, lightCycleSeconds: [10] }), 2400);
+  assert.strictEqual(showMath.computeSceneDwellMs({ hasScene: true, build: 2, buildCount: 2, lightCycleSeconds: [0, 9] }), 9800);
+
+  // classifySwipeDirection & computePageStageScale
+  assert.strictEqual(showMath.classifySwipeDirection(-80, 10), 'next');
+  assert.strictEqual(showMath.classifySwipeDirection(80, 10), 'prev');
+  assert.strictEqual(showMath.classifySwipeDirection(-30, 0), null, 'minDx 未満は無視');
+  assert.strictEqual(showMath.classifySwipeDirection(-80, 70), null, '縦成分が大きい斜め動きは無視');
+  assert.strictEqual(showMath.computePageStageScale(0, 100, 1000, 800), null);
+  assert.ok(Math.abs(showMath.computePageStageScale(880, 850, 1000, 1000) - 1) < 1e-6);
+
   console.log('stage-host.test.cjs: all assertions passed');
 }
 
