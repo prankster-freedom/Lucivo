@@ -8,25 +8,7 @@
 'use strict';
 
 const assert = require('assert');
-const path = require('path');
-const esbuild = require('esbuild');
-
-const ROOT = path.join(__dirname, '..');
-
-function loadTsModule(relPath) {
-  const built = esbuild.buildSync({
-    entryPoints: [path.join(ROOT, relPath)],
-    bundle: true,
-    format: 'cjs',
-    platform: 'node',
-    write: false
-  });
-  const code = built.outputFiles[0].text;
-  const mod = { exports: {} };
-  const fn = new Function('module', 'exports', 'require', code);
-  fn(mod, mod.exports, require);
-  return mod.exports;
-}
+const { loadTsModule } = require('./helpers/load-ts.cjs');
 
 const { parseGitCommandInfoString } = loadTsModule('src/ts/diagram/gitgraph/info-string.ts');
 const { parseGitCommands, evaluateGitCommandSnapshots } = loadTsModule('src/ts/diagram/gitgraph/command-parser.ts');

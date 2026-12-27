@@ -493,18 +493,92 @@ const WEBKIT_SUITE_NAMES = new Set([
   }
   fs.writeFileSync(resultsPath, JSON.stringify(mergedResults, null, 2));
 
-  // レビュー容易性向上のため、レベル別集計・失敗診断・遅いスイート上位を summary.md へ自動出力する
+  // Feature（ドメイン）別・設計技法区分別（要件ベース / 境界値 / 高負荷・性能）の客観メトリクスを集計する
+  function inferSuiteDomain(suite) {
+    const firstTc = (suite.tcPrefix && suite.tcPrefix[0]) || '';
+    const m = firstTc.match(/^TC-([A-Z0-9]+)-/);
+    if (m) return m[1];
+    if (/PresentMode|MuseumWalk/i.test(suite.name)) return 'PRESENTMODE';
+    return 'OTHER';
+  }
+  const BOUNDARY_SUITES = new Set([
+    'testDiagramLongLabel', 'testNodeLabelWrap', 'testSyntaxErrorCleanup',
+    'testPageRatio', 'testPageRatioPortrait', 'testPageScale', 'testPageLayoutConstant',
+    'testPageFill', 'testPageTuck', 'testFitWidthAlways', 'testEncoding',
+    'testSignalLightDpr', 'testDiagramScaleModes', 'testResponsiveAndWebUi', 'testSlowImageRefit'
+  ]);
+  const LOAD_SUITES = new Set([
+    'testStartupAndCache', 'testPerfBudget', 'testPerfOptimizations'
+  ]);
+  function inferSuiteCategories(suite) {
+    const cats = ['requirement'];
+    if (BOUNDARY_SUITES.has(suite.name)) cats.push('boundary');
+    if (LOAD_SUITES.has(suite.name)) cats.push('load');
+    return cats;
+  }
+
+  const suiteMetaMap = new Map(selected.map(s => [s.name, {
+    domain: inferSuiteDomain(s),
+    categories: inferSuiteCategories(s)
+  }]));
+  const featureStatsMap = new Map();
+  for (const s of suiteStats) {
+    const meta = suiteMetaMap.get(s.name) || { domain: 'OTHER', categories: ['requirement'] };
+    if (!featureStatsMap.has(meta.domain)) {
+      featureStatsMap.set(meta.domain, {
+        domain: meta.domain,
+        suites: 0,
+        requirementSuites: 0,
+        boundarySuites: 0,
+        loadSuites: 0,
+        passed: 0,
+        failed: 0,
+        durationSec: 0
+      });
+    }
+    const f = featureStatsMap.get(meta.domain);
+    f.suites += 1;
+    if (meta.categories.includes('requirement')) f.requirementSuites += 1;
+    if (meta.categories.includes('boundary')) f.boundarySuites += 1;
+    if (meta.categories.includes('load')) f.loadSuites += 1;
+    f.passed += s.passed;
+    f.failed += s.failed;
+    f.durationSec = +(f.durationSec + s.durationSec).toFixed(1);
+  }
+  const featureRows = Array.from(featureStatsMap.values()).sort((a, b) => a.domain.localeCompare(b.domain));
+
+  // レビュー容易性向上のため、レベル別集計・Feature別観点内訳・失敗診断・遅いスイート上位を summary.md / metrics.json へ自動出力する
   const failed = failedItems.length;
   const slowTop = [...suiteStats].sort((a, b) => b.durationSec - a.durationSec).slice(0, 10);
+  const metricsObj = {
+    generatedAt: new Date().toISOString(),
+    browser: E2E_BROWSER,
+    filter: activeFilters.length ? filterModeLabel : 'all',
+    suitesExecuted: selected.length,
+    workers,
+    totalSec: Number(totalSec),
+    passed: results.length - failed,
+    failed,
+    byFeature: featureRows,
+    slowTop
+  };
+  fs.writeFileSync(path.join(OUT_DIR, 'metrics.json'), JSON.stringify(metricsObj, null, 2) + '\n');
+
   const summaryLines = [
     `# E2E テストサマリー（${E2E_BROWSER}）`,
     '',
     `- 実行対象: ${activeFilters.length ? filterModeLabel : '全スイート'}（${selected.length} スイート / workers=${workers} / E2E_CAPTURE_SHOTS=${process.env.E2E_CAPTURE_SHOTS === '1' ? '1' : '0'}）`,
     `- 結果: 合格 ${results.length - failed} 件 / 不合格 ${failed} 件 / 所要時間 ${totalSec}s`,
     '',
-    '## 不合格診断',
-    ''
+    '## Feature（ドメイン）別テスト観点カバレッジ（客観指標）',
+    '',
+    '| Feature / ドメイン | スイート数 | 要件ベース | 境界値 | 高負荷・性能 | TC 合格/不合格 | 所要時間 |',
+    '| :----------------- | ---------: | ---------: | -----: | -----------: | -------------: | -------: |'
   ];
+  for (const f of featureRows) {
+    summaryLines.push(`| \`${f.domain}\` | ${f.suites} | ${f.requirementSuites} | ${f.boundarySuites} | ${f.loadSuites} | ${f.passed}/${f.failed} | ${f.durationSec}s |`);
+  }
+  summaryLines.push('', '## 不合格診断', '');
   if (failedItems.length === 0) {
     summaryLines.push('不合格なし。');
   } else {
