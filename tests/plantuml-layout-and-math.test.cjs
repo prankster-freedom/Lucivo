@@ -867,4 +867,174 @@ test('layoutPlantUmlPackage regression (Bug 3): left/top note shift updates diag
   assert.ok(layout.width > 0 && layout.height > 0);
 });
 
+// =========================================================================
+// 7. manual-layout-scene.ts: シーングラフ・リセット・Expand 同期・ドラッグ解決回帰
+// =========================================================================
+
+function createMockSvgEl(tag, initialAttrs = {}) {
+  const attrs = new Map(Object.entries(initialAttrs));
+  const children = [];
+  let innerHtml = '';
+  const el = {
+    tagName: tag,
+    children,
+    get innerHTML() { return innerHtml; },
+    set innerHTML(v) { innerHtml = String(v); children.length = 0; },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    appendChild(child) { children.push(child); return child; },
+    querySelector(sel) {
+      if (sel.includes('g.lucivo-edge-hits')) return children.find(c => c.getAttribute('class') === 'lucivo-edge-hits') || null;
+      if (sel.includes('g.lucivo-edge-handles')) return children.find(c => c.getAttribute('class') === 'lucivo-edge-handles') || null;
+      if (sel.includes('puml-pkg-body')) return children.find(c => c.getAttribute('class') === 'puml-pkg-body') || null;
+      if (sel.includes('puml-pkg-tab')) return children.find(c => c.getAttribute('class') === 'puml-pkg-tab') || null;
+      if (sel.includes('puml-pkg-header-hit')) return children.find(c => c.getAttribute('class') === 'puml-pkg-header-hit') || null;
+      if (sel.includes('puml-pkg-title')) return children.find(c => c.getAttribute('class') === 'puml-pkg-title') || null;
+      return null;
+    },
+    closest(sel) {
+      if (sel === '[data-lucivo-edge-handle]' && attrs.has('data-lucivo-edge-handle')) return el;
+      if (sel === '[data-lucivo-edge-hit]' && attrs.has('data-lucivo-edge-hit')) return el;
+      if (sel === 'g.puml-note[data-lucivo-note-id]' && attrs.has('data-lucivo-note-id')) return el;
+      if (sel === 'g.puml-pkg-node[data-lucivo-node-id]' && attrs.has('data-lucivo-node-id')) return el;
+      if (sel === '[data-lucivo-cluster-drag]' && attrs.has('data-lucivo-cluster-drag')) return el;
+      return null;
+    },
+    _attrs: attrs
+  };
+  return el;
+}
+
+test('manual-layout-scene: parseViewBox / readClusterRectFromDom / applyClusterRectToDom / recompute / reset / copy / dragTarget', () => {
+  const sceneMod = loadTsModule('src/ts/diagram/plantuml/manual-layout-scene.ts', {
+    globals: {
+      document: {
+        createElementNS: (_ns, tag) => createMockSvgEl(tag)
+      }
+    }
+  });
+
+  // parseViewBox
+  const svgEl = createMockSvgEl('svg', { viewBox: '0 0 600 400' });
+  assert.deepStrictEqual(sceneMod.parseViewBox(svgEl), { x: 0, y: 0, width: 600, height: 400 });
+
+  // readClusterRectFromDom / applyClusterRectToDom (folder / frame / rect)
+  const clusterEl = createMockSvgEl('g');
+  const bodyRect = createMockSvgEl('rect', { class: 'puml-pkg-body', x: '20', y: '44', width: '200', height: '120' });
+  const tabRect = createMockSvgEl('rect', { class: 'puml-pkg-tab', x: '20', y: '20', width: '80', height: '24' });
+  const titleEl = createMockSvgEl('text', { class: 'puml-pkg-title', x: '28', y: '36' });
+  clusterEl.appendChild(bodyRect);
+  clusterEl.appendChild(tabRect);
+  clusterEl.appendChild(titleEl);
+
+  const readFolder = sceneMod.readClusterRectFromDom(clusterEl, 'folder', 24);
+  assert.deepStrictEqual(readFolder, { x: 20, y: 20, width: 200, height: 144 });
+  assert.strictEqual(sceneMod.readClusterRectFromDom(createMockSvgEl('g'), 'folder', 24), null);
+
+  // シーングラフ構築（ノード・ノート・空/非空クラスタ・エッジ）
+  const makeScene = () => {
+    const sEl = createMockSvgEl('svg', { viewBox: '0 0 600 400' });
+    const n1El = createMockSvgEl('g');
+    const n2El = createMockSvgEl('g');
+    const noteEl = createMockSvgEl('g');
+    const noteLinkEl = createMockSvgEl('line');
+    const pathEl = createMockSvgEl('path', { d: 'M 100 100 L 300 100' });
+    const labelEl = createMockSvgEl('g', { transform: 'translate(200, 100)' });
+
+    const cBody = createMockSvgEl('rect', { class: 'puml-pkg-body', x: '10', y: '34', width: '240', height: '140' });
+    const cTab = createMockSvgEl('rect', { class: 'puml-pkg-tab', x: '10', y: '10', width: '90', height: '24' });
+    const cTitle = createMockSvgEl('text', { class: 'puml-pkg-title' });
+    const cEl = createMockSvgEl('g');
+    cEl.appendChild(cBody);
+    cEl.appendChild(cTab);
+    cEl.appendChild(cTitle);
+
+    const emptyBody = createMockSvgEl('rect', { class: 'puml-pkg-body', x: '400', y: '50', width: '100', height: '80' });
+    const emptyEl = createMockSvgEl('g');
+    emptyEl.appendChild(emptyBody);
+
+    return {
+      svgEl: sEl,
+      initialViewBox: { x: 0, y: 0, width: 600, height: 400 },
+      nodes: new Map([
+        ['N1', { id: 'N1', el: n1El, cx: 100, cy: 100, width: 80, height: 40, initialCx: 100, initialCy: 100, moved: false, parentClusterId: 'C1' }],
+        ['N2', { id: 'N2', el: n2El, cx: 300, cy: 100, width: 80, height: 40, initialCx: 300, initialCy: 100, moved: false, parentClusterId: null }]
+      ]),
+      notes: new Map([
+        ['NOTE1', { id: 'NOTE1', el: noteEl, linkEl: noteLinkEl, targetId: 'N1', cx: 100, cy: 240, width: 100, height: 40, initialCx: 100, initialCy: 240, moved: false }]
+      ]),
+      clusters: new Map([
+        ['C1', { id: 'C1', el: cEl, kind: 'folder', rect: { x: 10, y: 10, width: 240, height: 164 }, initialRect: { x: 10, y: 10, width: 240, height: 164 }, tabWidth: 90, tabHeight: 24, moved: false, isEmpty: false, parentClusterId: null, childNodeIds: ['N1'], childClusterIds: [] }],
+        ['C_EMPTY', { id: 'C_EMPTY', el: emptyEl, kind: 'rect', rect: { x: 400, y: 50, width: 100, height: 80 }, initialRect: { x: 400, y: 50, width: 100, height: 80 }, tabWidth: 0, tabHeight: 0, moved: false, isEmpty: true, parentClusterId: null, childNodeIds: [], childClusterIds: [] }]
+      ]),
+      edges: [
+        { key: 'N1->N2#0', srcId: 'N1', dstId: 'N2', pathEl, labelEl, initialD: 'M 100 100 L 300 100', initialLabelTransform: 'translate(200, 100)' }
+      ]
+    };
+  };
+
+  const srcScene = makeScene();
+  const targetScene = makeScene();
+
+  // ノード移動 + ウェイポイント追加 → 再計算・エッジ/ハンドル・ノートリンク・Expand 同期
+  srcScene.nodes.get('N1').cx = 160;
+  srcScene.nodes.get('N1').cy = 140;
+  srcScene.nodes.get('N1').moved = true;
+  srcScene.clusters.get('C_EMPTY').rect.x = 450;
+  srcScene.clusters.get('C_EMPTY').moved = true;
+  const wps = new Map([['N1->N2#0', [{ x: 230, y: 180 }]]]);
+
+  sceneMod.copySceneStateToTarget(srcScene, targetScene, wps);
+  assert.strictEqual(targetScene.nodes.get('N1').cx, 160, 'Expand 同期でノード座標がコピーされること');
+  assert.strictEqual(targetScene.clusters.get('C_EMPTY').rect.x, 450, '空クラスタ座標もコピーされること');
+  assert.ok(targetScene.edges[0].pathEl.getAttribute('d').includes('Q') || targetScene.edges[0].pathEl.getAttribute('d').includes('C') || targetScene.edges[0].pathEl.getAttribute('d').includes('L'));
+  assert.ok(targetScene.notes.get('NOTE1').linkEl.getAttribute('x1') !== null);
+  assert.ok(targetScene.svgEl.querySelector(':scope > g.lucivo-edge-handles').children.length === 1);
+
+  // resetScenePositions: 初期座標・viewBox・エッジパスへ完全復元
+  sceneMod.resetScenePositions(targetScene, new Map());
+  assert.strictEqual(targetScene.nodes.get('N1').cx, 100);
+  assert.strictEqual(targetScene.nodes.get('N1').moved, false);
+  assert.strictEqual(targetScene.edges[0].pathEl.getAttribute('d'), 'M 100 100 L 300 100');
+  assert.strictEqual(targetScene.svgEl.getAttribute('viewBox'), '0 0 600 400');
+
+  // getEntityBox: ノード / クラスタ / 未知 ID
+  assert.ok(sceneMod.getEntityBox(srcScene, 'N1'));
+  assert.ok(sceneMod.getEntityBox(srcScene, 'C1'));
+  assert.strictEqual(sceneMod.getEntityBox(srcScene, 'UNKNOWN'), null);
+
+  // resolveDragTargetFromElement: 全 5 種別 + 非数値/負数 wp-index 回帰
+  assert.deepStrictEqual(
+    sceneMod.resolveDragTargetFromElement(createMockSvgEl('circle', { 'data-lucivo-edge-handle': 'e1', 'data-lucivo-wp-index': '2' })),
+    { kind: 'edge-handle', id: 'e1', waypointIndex: 2 }
+  );
+  assert.deepStrictEqual(
+    sceneMod.resolveDragTargetFromElement(createMockSvgEl('circle', { 'data-lucivo-edge-handle': 'e1', 'data-lucivo-wp-index': 'bad' })),
+    { kind: 'edge-handle', id: 'e1', waypointIndex: 0 },
+    '非数値 wp-index は 0 に正規化されること'
+  );
+  assert.deepStrictEqual(
+    sceneMod.resolveDragTargetFromElement(createMockSvgEl('circle', { 'data-lucivo-edge-handle': 'e1', 'data-lucivo-wp-index': '-3' })),
+    { kind: 'edge-handle', id: 'e1', waypointIndex: 0 },
+    '負数 wp-index は 0 に正規化されること'
+  );
+  assert.deepStrictEqual(
+    sceneMod.resolveDragTargetFromElement(createMockSvgEl('path', { 'data-lucivo-edge-hit': 'e1' })),
+    { kind: 'edge', id: 'e1' }
+  );
+  assert.deepStrictEqual(
+    sceneMod.resolveDragTargetFromElement(createMockSvgEl('g', { 'data-lucivo-note-id': 'NOTE1' })),
+    { kind: 'node', id: 'NOTE1' }
+  );
+  assert.deepStrictEqual(
+    sceneMod.resolveDragTargetFromElement(createMockSvgEl('g', { 'data-lucivo-node-id': 'N1' })),
+    { kind: 'node', id: 'N1' }
+  );
+  assert.deepStrictEqual(
+    sceneMod.resolveDragTargetFromElement(createMockSvgEl('rect', { 'data-lucivo-cluster-drag': 'C1' })),
+    { kind: 'cluster', id: 'C1' }
+  );
+  assert.strictEqual(sceneMod.resolveDragTargetFromElement(createMockSvgEl('div')), null);
+});
+
 console.log(`PASS: tests/plantuml-layout-and-math.test.cjs (${testCount} tests)`);
