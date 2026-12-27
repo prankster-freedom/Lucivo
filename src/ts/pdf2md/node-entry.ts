@@ -36,7 +36,7 @@ function findRepoRoot(startDir: string): string {
   return path.resolve(startDir, '..', '..');
 }
 
-function resolveDefaultAssetDir(): string {
+export function resolveDefaultAssetDir(): string {
   const path = require('path');
   const fs = require('fs');
   const bundledDir = path.join(__dirname, 'pdf2md');
@@ -52,7 +52,7 @@ function resolveDefaultAssetDir(): string {
   return bundledDir;
 }
 
-function resolveWasmFilePath(assetDir: string, fileName: WasmFileName): string {
+export function resolveWasmFilePath(assetDir: string, fileName: WasmFileName): string {
   const path = require('path');
   const fs = require('fs');
   const direct = path.join(assetDir, fileName);
@@ -64,16 +64,18 @@ function resolveWasmFilePath(assetDir: string, fileName: WasmFileName): string {
   return path.join(repoRoot, 'node_modules', '@jsquash', 'jxl', 'codec', 'enc', 'jxl_enc.wasm');
 }
 
-function resolvePdfJsResourceDirs(assetDir: string): { cMapUrl?: string; standardFontDataUrl?: string } {
+export function resolvePdfJsResourceDirs(assetDir: string): { cMapUrl?: string; standardFontDataUrl?: string } {
   const path = require('path');
   const fs = require('fs');
-  const ensureSlash = (p: string): string => (p.endsWith('/') ? p : `${p}/`);
+  const ensureSlash = (p: string): string => (/[\\/]$/.test(p) ? p : `${p}/`);
+  const nmPdfJs = path.join(findRepoRoot(__dirname), 'node_modules', 'pdfjs-dist');
 
   let cmapsDir = path.join(assetDir, 'cmaps');
-  let fontsDir = path.join(assetDir, 'standard_fonts');
   if (!fs.existsSync(cmapsDir)) {
-    const nmPdfJs = path.join(findRepoRoot(__dirname), 'node_modules', 'pdfjs-dist');
     cmapsDir = path.join(nmPdfJs, 'cmaps');
+  }
+  let fontsDir = path.join(assetDir, 'standard_fonts');
+  if (!fs.existsSync(fontsDir)) {
     fontsDir = path.join(nmPdfJs, 'standard_fonts');
   }
 
@@ -86,15 +88,17 @@ function resolvePdfJsResourceDirs(assetDir: string): { cMapUrl?: string; standar
 const encoderCache = new Map<string, WasmImageEncoder>();
 
 function getNodeWasmEncoder(assetDir: string): WasmImageEncoder {
-  let enc = encoderCache.get(assetDir);
+  const path = require('path');
+  const cacheKey = path.resolve(assetDir);
+  let enc = encoderCache.get(cacheKey);
   if (!enc) {
     const fs = require('fs');
     enc = new WasmImageEncoder(async (fileName: WasmFileName) => {
-      const filePath = resolveWasmFilePath(assetDir, fileName);
+      const filePath = resolveWasmFilePath(cacheKey, fileName);
       const buf = await fs.promises.readFile(filePath);
       return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
     });
-    encoderCache.set(assetDir, enc);
+    encoderCache.set(cacheKey, enc);
   }
   return enc;
 }
@@ -122,9 +126,9 @@ export async function convertPdfBufferInNode(
 }
 
 // worker_threads で起動された場合のワーカーエントリ処理
-(function setupNodeWorkerIfApplicable() {
+export function setupNodeWorkerIfApplicable(wtArg?: any): Promise<void> | null {
   try {
-    const wt = require('worker_threads');
+    const wt = wtArg !== undefined ? wtArg : require('worker_threads');
     if (wt && !wt.isMainThread && wt.parentPort && wt.workerData?.lucivoPdf2MdWorker) {
       const parentPort = wt.parentPort;
       const controller = new AbortController();
@@ -144,7 +148,7 @@ export async function convertPdfBufferInNode(
         pageRange?: { start?: number; end?: number };
       };
 
-      void (async () => {
+      return (async () => {
         try {
           const fs = require('fs');
           const rawBuf = await fs.promises.readFile(pdfPath);
@@ -173,4 +177,7 @@ export async function convertPdfBufferInNode(
   } catch {
     // browser や worker_threads 非対応環境では何もしない
   }
-})();
+  return null;
+}
+
+void setupNodeWorkerIfApplicable();

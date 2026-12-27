@@ -3,13 +3,16 @@
  *
  * PDF to Markdown コアモジュール群の L1 単体・境界・分岐・契約・シーケンス例外テスト（L1+L2）。
  * 対象: geometry / evaluator-text / evaluator-layout / evaluator-postprocess / evaluator /
- *       pdfjs-graphics / pdfjs-page-parser / pdfjs-canvas-renderer / pdfjs-adapter / orchestrator
+ *       pdfjs-graphics / pdfjs-page-parser / pdfjs-canvas-renderer / pdfjs-adapter / orchestrator / node-entry
  * 実行: node tests/pdf2md-unit-and-edge.test.cjs
  */
 'use strict';
 
 const assert = require('assert');
-const { loadTsModule } = require('./helpers/load-ts.cjs');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { loadTsModule, ROOT } = require('./helpers/load-ts.cjs');
 const { createSamplePdfBuffer } = require('./helpers/sample-pdf.cjs');
 
 let passed = 0;
@@ -1163,6 +1166,474 @@ test('orchestrator: uses batch renderRegions, falls back from null SVG to raster
   assert.ok(streamed.some(p => p.endsWith('.svg')));
   assert.strictEqual(streamed.filter(p => p.endsWith('.webp')).length, 2);
   assert.strictEqual(res.files.length, 2, 'onAssetReady 使用時は md と metadata.json のみ');
+});
+
+// =========================================================================
+// 10. adapters/pdfjs-adapter.ts: 失敗・空 PDF・不正ページ・バッチ/フォールバック・解放シーケンス
+// =========================================================================
+
+function createFakeCanvas2DGlobals(opts = {}) {
+  const createSurface = (w, h) => {
+    const width = Math.max(1, w || 1);
+    const height = Math.max(1, h || 1);
+    return {
+      width,
+      height,
+      getContext(type) {
+        if (type !== '2d') return null;
+        if (opts.failGetContext) return null;
+        return {
+          save() {},
+          restore() {},
+          fillRect() {},
+          clearRect() {},
+          drawImage() {},
+          getImageData(_x, _y, sw, sh) {
+            const rw = Math.max(1, sw || width);
+            const rh = Math.max(1, sh || height);
+            return { data: new Uint8ClampedArray(rw * rh * 4), width: rw, height: rh };
+          }
+        };
+      }
+    };
+  };
+  return {
+    OffscreenCanvas: function MockOffscreenCanvas(w, h) {
+      return createSurface(w, h);
+    },
+    document: undefined
+  };
+}
+
+function createSamplePdfWithRomanLabels() {
+  const base = createSamplePdfBuffer().toString('ascii');
+  // /Type /Catalog の直後に /PageLabels（ローマ数字 i, ii）を差し込んで xref を再構築
+  const catalogTarget = '<< /Type /Catalog /Pages 2 0 R >>';
+  const catalogWithLabels = '<< /Type /Catalog /Pages 2 0 R /PageLabels << /Nums [0 << /S /r >>] >> >>';
+  const body = base.slice(0, base.indexOf('xref')).replace(catalogTarget, catalogWithLabels);
+  const objMatches = [...body.matchAll(/^(\d+) 0 obj\n/gm)];
+  const offsets = [0];
+  for (const m of objMatches) offsets.push(m.index);
+  const xrefOffset = Buffer.byteLength(body, 'ascii');
+  let rebuilt = `${body}xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i += 1) {
+    rebuilt += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  rebuilt += `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return new Uint8Array(Buffer.from(rebuilt, 'ascii'));
+}
+
+test('pdfjs-adapter: getLoadedPdfObject resolves commonObjs (g_), objs, missing, and throws safely', () => {
+  const adapterMod = loadTsModule('src/ts/pdf2md/adapters/pdfjs-adapter.ts');
+  const page = {
+    commonObjs: {
+      has: id => id === 'g_img1',
+      get: id => ({ id, kind: 'common' })
+    },
+    objs: {
+      has: id => id === 'img2' || id === 'broken',
+      get: id => {
+        if (id === 'broken') throw new Error('corrupt obj');
+        return { id, kind: 'local' };
+      }
+    }
+  };
+  assert.deepStrictEqual(adapterMod.getLoadedPdfObject(page, 'g_img1'), { id: 'g_img1', kind: 'common' });
+  assert.deepStrictEqual(adapterMod.getLoadedPdfObject(page, 'img2'), { id: 'img2', kind: 'local' });
+  assert.strictEqual(adapterMod.getLoadedPdfObject(page, 'missing'), null);
+  assert.strictEqual(adapterMod.getLoadedPdfObject(page, 'broken'), null);
+});
+
+test('pdfjs-adapter: open() rejects on empty / invalid PDF and preserves caller Uint8Array', async () => {
+  const adapterMod = loadTsModule('src/ts/pdf2md/adapters/pdfjs-adapter.ts');
+  const adapter = new adapterMod.PdfJsAdapter({
+    forceSoftwareRasterizer: true,
+    cMapUrl: path.join(ROOT, 'node_modules', 'pdfjs-dist', 'cmaps') + '/',
+    standardFontDataUrl: path.join(ROOT, 'node_modules', 'pdfjs-dist', 'standard_fonts') + '/'
+  });
+
+  await assert.rejects(() => adapter.open(new Uint8Array(0)), '空 PDF で reject すること');
+  await assert.rejects(() => adapter.open(new Uint8Array([0x41, 0x42, 0x43])), '不正バイト列で reject すること');
+
+  const samplePdf = new Uint8Array(createSamplePdfBuffer());
+  const originalLen = samplePdf.byteLength;
+  const session = await adapter.open(samplePdf);
+  try {
+    assert.strictEqual(samplePdf.byteLength, originalLen, '呼び出し元バッファが detach されないこと');
+    assert.strictEqual(session.pageCount, 2);
+    // 不正ページ番号（0 / 範囲外）は reject しキャッシュを汚さない
+    await assert.rejects(() => session.parsePage(0));
+    await assert.rejects(() => session.parsePage(99));
+
+    const p1 = await session.parsePage(1);
+    const p2 = await session.parsePage(2);
+    assert.ok(p1.textLines.length > 0);
+    assert.ok(p2.visualRegions.length > 0);
+
+    // renderRegion: rawPage 省略時は内部で parsePage してソフトラスタライザへ到達
+    const bmp1 = await session.renderRegion(1, [70, 200, 190, 280], 72);
+    assert.ok(bmp1.width > 0 && bmp1.height > 0);
+
+    // renderRegions: 空配列・1件・複数件（forceSoftwareRasterizer 経路）
+    assert.deepStrictEqual(await session.renderRegions(1, [], 72, p1), []);
+    const oneBmp = await session.renderRegions(1, [[70, 200, 130, 240]], 72, p1);
+    assert.strictEqual(oneBmp.length, 1);
+    const multiBmp = await session.renderRegions(
+      1,
+      [
+        [70, 200, 130, 240],
+        [140, 200, 200, 240]
+      ],
+      72,
+      p1
+    );
+    assert.strictEqual(multiBmp.length, 2);
+
+    // extractSvg: ベクター図形のある Page 2 で SVG を返し、空領域で null を返す
+    const svg = session.extractSvg(2, [70, 150, 370, 370], p2);
+    assert.ok(svg === null || svg.includes('<svg'));
+    assert.strictEqual(session.extractSvg(1, [0, 0, 10, 10], p1), null);
+
+    // cleanupPage: 存在するページ・存在しないページともに安全
+    session.cleanupPage(1);
+    session.cleanupPage(999);
+  } finally {
+    await session.close();
+    // 二重 close() の冪等性
+    await session.close();
+  }
+});
+
+test('pdfjs-adapter: PdfJsDocumentSession batch Canvas render, fallback, cleanup error tolerance, and idempotent close', async () => {
+  const adapterMod = loadTsModule('src/ts/pdf2md/adapters/pdfjs-adapter.ts', {
+    globals: createFakeCanvas2DGlobals()
+  });
+
+  let getPageCalls = 0;
+  let cleanupCalls = 0;
+  let destroyCalls = 0;
+  let failRenderOnce = false;
+
+  const mockPage = {
+    getViewport({ scale }) {
+      return { width: 0, height: 0, scale, transform: null };
+    },
+    async getTextContent() {
+      return { items: [] };
+    },
+    async getOperatorList() {
+      return { fnArray: [], argsArray: [] };
+    },
+    render() {
+      if (failRenderOnce) {
+        return { promise: Promise.reject(new Error('canvas render failed')) };
+      }
+      return { promise: Promise.resolve() };
+    },
+    cleanup() {
+      cleanupCalls += 1;
+      throw new Error('cleanup boom');
+    }
+  };
+
+  const mockDoc = {
+    numPages: 0,
+    async getPage() {
+      getPageCalls += 1;
+      return mockPage;
+    },
+    async destroy() {
+      destroyCalls += 1;
+    }
+  };
+
+  const session = new adapterMod.PdfJsDocumentSession(mockDoc, false);
+  assert.strictEqual(session.pageCount, 0);
+
+  // parsePage はデフォルトサイズ (595x842) とデフォルト transform へフォールバックしキャッシュする
+  const parsed = await session.parsePage(1);
+  assert.deepStrictEqual(parsed.pageSize, { width: 595, height: 842 });
+  await session.parsePage(1);
+  assert.strictEqual(getPageCalls, 1, '同一ページは pageCache から再利用されること');
+
+  // 単一 Canvas レンダリング成功経路
+  const singleCanvas = await session.renderRegion(1, [10, 10, 90, 70], 72, parsed);
+  assert.ok(singleCanvas.width > 0 && singleCanvas.height > 0);
+
+  // 複数バッチ Canvas レンダリング成功経路
+  const batchCanvas = await session.renderRegions(
+    1,
+    [
+      [10, 10, 70, 50],
+      [90, 10, 150, 50]
+    ],
+    72,
+    parsed
+  );
+  assert.strictEqual(batchCanvas.length, 2);
+
+  // バッチ Canvas が失敗（null 返却）→ 個別 renderRegion → ソフトラスタライザへフォールバック
+  failRenderOnce = true;
+  const fallbackBatch = await session.renderRegions(
+    1,
+    [
+      [10, 10, 70, 50],
+      [90, 10, 150, 50]
+    ],
+    72,
+    parsed
+  );
+  assert.strictEqual(fallbackBatch.length, 2);
+  assert.ok(fallbackBatch[0].width > 0 && fallbackBatch[1].width > 0);
+
+  // close() は page.cleanup() の例外を握りつぶして完了し、二重 close() で destroy() を 1 回だけ呼ぶ
+  await session.close();
+  await session.close();
+  assert.strictEqual(cleanupCalls, 1, 'close() でキャッシュ済みページの cleanup() が呼ばれること');
+  assert.strictEqual(destroyCalls, 1, '二重 close() でも doc.destroy() は 1 回のみ呼ばれること');
+});
+
+test('pdfjs-adapter: inspectPdfPageLabels handles plain PDF, distinct /PageLabels PDF, and invalid bytes', async () => {
+  const adapterMod = loadTsModule('src/ts/pdf2md/adapters/pdfjs-adapter.ts');
+
+  const plainInfo = await adapterMod.inspectPdfPageLabels(new Uint8Array(createSamplePdfBuffer()));
+  assert.strictEqual(plainInfo.totalPages, 2);
+  assert.strictEqual(plainInfo.hasDistinctPageLabels, false);
+  assert.strictEqual(plainInfo.pageLabels, null);
+
+  const romanInfo = await adapterMod.inspectPdfPageLabels(createSamplePdfWithRomanLabels());
+  assert.strictEqual(romanInfo.totalPages, 2);
+  assert.strictEqual(romanInfo.hasDistinctPageLabels, true);
+  assert.deepStrictEqual(romanInfo.pageLabels, ['i', 'ii']);
+
+  await assert.rejects(() => adapterMod.inspectPdfPageLabels(new Uint8Array([0, 1, 2])));
+});
+
+// =========================================================================
+// 11. node-entry.ts: リソース解決・片側欠損/末尾区切り回帰・異常系・worker_threads シーケンス
+// =========================================================================
+
+test('node-entry: resolvePdfJsResourceDirs handles partial missing dirs & trailing slashes (regressions)', () => {
+  const nodeEntry = loadTsModule('src/ts/pdf2md/node-entry.ts', {
+    globals: { __dirname: path.join(ROOT, 'src', 'ts', 'pdf2md') }
+  });
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucivo-pdf2md-res-'));
+  try {
+    // 1) cmaps のみ存在し standard_fonts が欠損 → standardFontDataUrl は node_modules へ独立フォールバック
+    const customCmaps = path.join(tmpDir, 'cmaps');
+    fs.mkdirSync(customCmaps, { recursive: true });
+    const partial = nodeEntry.resolvePdfJsResourceDirs(tmpDir);
+    assert.strictEqual(partial.cMapUrl, `${customCmaps}/`, '存在する cmaps は assetDir 側を採用');
+    assert.ok(
+      partial.standardFontDataUrl && partial.standardFontDataUrl.includes('pdfjs-dist'),
+      '欠損した standard_fonts は node_modules/pdfjs-dist へ独立フォールバックすること'
+    );
+    assert.ok(!partial.cMapUrl.endsWith('//') && !partial.cMapUrl.endsWith('\\/'));
+
+    // 2) 両方存在する場合、assetDir 側をそのまま末尾スラッシュ付きで返す
+    const customFonts = path.join(tmpDir, 'standard_fonts');
+    fs.mkdirSync(customFonts, { recursive: true });
+    const both = nodeEntry.resolvePdfJsResourceDirs(tmpDir);
+    assert.strictEqual(both.cMapUrl, `${customCmaps}/`);
+    assert.strictEqual(both.standardFontDataUrl, `${customFonts}/`);
+
+    // 3) resolveWasmFilePath: assetDir 直接配置ヒットと node_modules フォールバック
+    const directWasm = path.join(tmpDir, 'webp_enc.wasm');
+    fs.writeFileSync(directWasm, Buffer.from([0x00, 0x61, 0x73, 0x6d]));
+    assert.strictEqual(nodeEntry.resolveWasmFilePath(tmpDir, 'webp_enc.wasm'), directWasm);
+    assert.ok(nodeEntry.resolveWasmFilePath(tmpDir, 'jxl_enc.wasm').includes('@jsquash'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('node-entry: resolveDefaultAssetDir prefers bundled dir when webp_enc.wasm exists', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucivo-pdf2md-bundled-'));
+  try {
+    const bundledPdf2Md = path.join(tmpDir, 'pdf2md');
+    fs.mkdirSync(bundledPdf2Md, { recursive: true });
+    fs.writeFileSync(path.join(bundledPdf2Md, 'webp_enc.wasm'), Buffer.from([0x00, 0x61, 0x73, 0x6d]));
+
+    const nodeEntry = loadTsModule('src/ts/pdf2md/node-entry.ts', {
+      globals: { __dirname: tmpDir }
+    });
+    assert.strictEqual(nodeEntry.resolveDefaultAssetDir(), bundledPdf2Md);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('node-entry: convertPdfBufferInNode & inspectPdfPageLabelsInNode error & abort handling', async () => {
+  const nodeEntry = loadTsModule('src/ts/pdf2md/node-entry.ts', {
+    globals: { __dirname: path.join(ROOT, 'src', 'ts', 'pdf2md') }
+  });
+
+  await assert.rejects(() => nodeEntry.convertPdfBufferInNode(new Uint8Array(0)), '空 PDF で reject すること');
+  await assert.rejects(
+    () => nodeEntry.inspectPdfPageLabelsInNode(new Uint8Array([0x01, 0x02])),
+    '不正 PDF の inspectPdfPageLabelsInNode は reject すること'
+  );
+
+  // 事前キャンセル済み AbortSignal で AbortError を送出
+  const ctrl = new AbortController();
+  ctrl.abort();
+  await assert.rejects(
+    () => nodeEntry.convertPdfBufferInNode(new Uint8Array(createSamplePdfBuffer()), { signal: ctrl.signal }),
+    err => err && err.name === 'AbortError'
+  );
+});
+
+test('node-entry: setupNodeWorkerIfApplicable handles success, cancel, error, and main-thread no-op', async () => {
+  const nodeEntry = loadTsModule('src/ts/pdf2md/node-entry.ts', {
+    globals: { __dirname: path.join(ROOT, 'src', 'ts', 'pdf2md') }
+  });
+
+  // メインスレッド時は null（何もしない）
+  assert.strictEqual(nodeEntry.setupNodeWorkerIfApplicable({ isMainThread: true }), null);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucivo-pdf2md-worker-'));
+  const samplePath = path.join(tmpDir, 'sample.pdf');
+  fs.writeFileSync(samplePath, createSamplePdfBuffer());
+
+  try {
+    // 1) 正常変換シーケンス: progress + result メッセージ送信
+    const okMessages = [];
+    const okPromise = nodeEntry.setupNodeWorkerIfApplicable({
+      isMainThread: false,
+      parentPort: {
+        on() {},
+        postMessage(msg) { okMessages.push(msg); }
+      },
+      workerData: {
+        lucivoPdf2MdWorker: true,
+        pdfPath: samplePath,
+        sourceName: 'sample.pdf',
+        defaultImageFormat: 'webp',
+        pages: [1]
+      }
+    });
+    assert.ok(okPromise, 'ワーカー実行 Promise が返ること');
+    await okPromise;
+    assert.ok(okMessages.some(m => m.type === 'progress'), 'progress メッセージが送信されること');
+    const resMsg = okMessages.find(m => m.type === 'result');
+    assert.ok(resMsg && resMsg.result && typeof resMsg.result.markdown === 'string');
+
+    // 2) cancel メッセージ受信で AbortError を error メッセージとして通知
+    const cancelMessages = [];
+    let onMessageHandler = null;
+    const cancelPromise = nodeEntry.setupNodeWorkerIfApplicable({
+      isMainThread: false,
+      parentPort: {
+        on(ev, fn) { if (ev === 'message') onMessageHandler = fn; },
+        postMessage(msg) { cancelMessages.push(msg); }
+      },
+      workerData: {
+        lucivoPdf2MdWorker: true,
+        pdfPath: samplePath,
+        sourceName: 'sample.pdf'
+      }
+    });
+    assert.strictEqual(typeof onMessageHandler, 'function');
+    onMessageHandler({ type: 'cancel' });
+    await cancelPromise;
+    const cancelErr = cancelMessages.find(m => m.type === 'error');
+    assert.ok(cancelErr && cancelErr.name === 'AbortError', 'cancel 受信時に AbortError を通知すること');
+
+    // 3) 存在しない PDF パスで error メッセージを通知
+    const errMessages = [];
+    const errPromise = nodeEntry.setupNodeWorkerIfApplicable({
+      isMainThread: false,
+      parentPort: {
+        on() {},
+        postMessage(msg) { errMessages.push(msg); }
+      },
+      workerData: {
+        lucivoPdf2MdWorker: true,
+        pdfPath: path.join(tmpDir, 'nonexistent.pdf'),
+        sourceName: 'nonexistent.pdf'
+      }
+    });
+    await errPromise;
+    const failErr = errMessages.find(m => m.type === 'error');
+    assert.ok(failErr && failErr.message.length > 0, '読込失敗時に error メッセージを通知すること');
+
+    // 4) parentPort / workerData 欠落・無関係メッセージ・wt 例外時は安全にスキップ
+    assert.strictEqual(nodeEntry.setupNodeWorkerIfApplicable({ isMainThread: false, parentPort: null }), null);
+    assert.strictEqual(
+      nodeEntry.setupNodeWorkerIfApplicable({ isMainThread: false, parentPort: { on() {} }, workerData: {} }),
+      null
+    );
+    const noopMessages = [];
+    let noopHandler = null;
+    const noopPromise = nodeEntry.setupNodeWorkerIfApplicable({
+      isMainThread: false,
+      parentPort: {
+        on(ev, fn) { if (ev === 'message') noopHandler = fn; },
+        postMessage(msg) { noopMessages.push(msg); }
+      },
+      workerData: {
+        lucivoPdf2MdWorker: true,
+        pdfPath: samplePath,
+        sourceName: 'sample.pdf',
+        pages: [1]
+      }
+    });
+    noopHandler(null);
+    noopHandler({ type: 'ping' });
+    await noopPromise;
+    assert.ok(noopMessages.some(m => m.type === 'result'), 'defaultImageFormat 省略時と無関係メッセージ時も正常完了すること');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('pdfjs-adapter & node-entry: CanvasFactory branch, missing cleanup/destroy, and isolated fs fallback', async () => {
+  // PdfJsAdapter: browser Canvas2D 利用可能時の CanvasFactory / FilterFactory 付与と、cleanup/destroy 未定義時の安全性
+  const adapterMod = loadTsModule('src/ts/pdf2md/adapters/pdfjs-adapter.ts', {
+    globals: createFakeCanvas2DGlobals()
+  });
+  assert.strictEqual(adapterMod.getLoadedPdfObject({}, 'g_none'), null);
+  assert.strictEqual(adapterMod.getLoadedPdfObject({}, 'none'), null);
+
+  const adapter = new adapterMod.PdfJsAdapter({ forceSoftwareRasterizer: false });
+  const session = await adapter.open(new Uint8Array(createSamplePdfBuffer()));
+  try {
+    assert.strictEqual(session.pageCount, 2);
+  } finally {
+    await session.close();
+  }
+
+  const minimalSession = new adapterMod.PdfJsDocumentSession(
+    {
+      numPages: 1,
+      async getPage() {
+        return {
+          getViewport() { return { width: 595, height: 842, transform: [1, 0, 0, -1, 0, 842] }; },
+          async getTextContent() { return { items: [] }; },
+          async getOperatorList() { return { fnArray: [], argsArray: [] }; }
+        };
+      }
+    },
+    true
+  );
+  await minimalSession.parsePage(1);
+  minimalSession.cleanupPage(1);
+  await minimalSession.close();
+
+  // node-entry: node_modules が見つからない隔離ディレクトリでの findRepoRoot 終端 & 未存在リソースの undefined 返却
+  const isolatedTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lucivo-isolated-'));
+  try {
+    const isolatedEntry = loadTsModule('src/ts/pdf2md/node-entry.ts', {
+      globals: { __dirname: isolatedTmp }
+    });
+    const dirs = isolatedEntry.resolvePdfJsResourceDirs(isolatedTmp);
+    assert.strictEqual(dirs.cMapUrl, undefined);
+    assert.strictEqual(dirs.standardFontDataUrl, undefined);
+    assert.strictEqual(isolatedEntry.resolveDefaultAssetDir(), path.join(isolatedTmp, 'pdf2md'));
+  } finally {
+    fs.rmSync(isolatedTmp, { recursive: true, force: true });
+  }
 });
 
 (async () => {
