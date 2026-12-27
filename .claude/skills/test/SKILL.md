@@ -45,5 +45,6 @@ metadata:
    - **部分実行・再テストと依存版確認**: テスト不備のみ修正時は該当テストのみ、本体修正時は下位ゲートと不合格テストを通過後に影響回帰を実行する。結合・リリース前テストでは利用依存の現在版・最新版を `swe2` スキルの [依存関係の版の管理](../swe2/references/dependency-versions.md) で照合する。
 3. **結果の記録と客観アーティファクト共有**: 作業中は `<プロジェクト>/work/test_result/yyyy-mm-dd-<feature名>.md` に記録し（[template.md](template.md)）、再テストも追記する。
    - **客観指標と判定基準の適用**: アーティファクト（JSON・`summary.md`・Job Summary）で、レベル別（L0〜L3）および横断指標の収集値と判定（`OK` / `WARN` / `要改善` / `FAIL`）を客観的に示し、基準に従ったアクションを取る（[references/metrics-criteria.md](references/metrics-criteria.md)）。
-   - **GitHub 上での参照性確保**: 最終結果は **PR 本文**へサマリー・客観指標と判定・省略根拠・失敗切り分け・残リスクを記載し、詳細レポート・カバレッジ・スクリーンショット等は **GitHub Actions Artifact**（・Job Summary）から参照可能にする（`AGENTS.md` 1.2）。
+   - **検出したバグ・潜在不具合の記録**: テスト作成・拡充・実施中に見つけた製品不具合や潜在バグは、同一 PR 内で同時修正した場合でも口頭やコミット履歴だけに埋もれさせず、必ずトラッカー（GitHub Issue 等）へ起票または紐付けし、PR 本文にも一覧で記録を残す（記載項目と運用は [references/quality-guidelines.md](references/quality-guidelines.md) 4 章・[template.md](template.md)）。
+   - **GitHub 上での参照性確保**: 最終結果は **PR 本文**へサマリー・客観指標と判定・検出バグ一覧・省略根拠・失敗切り分け・残リスクを記載し、詳細レポート・カバレッジ・スクリーンショット等は **GitHub Actions Artifact**（・Job Summary）から参照可能にする（`AGENTS.md` 1.2）。
 4. **【承認】結果のレビュー**: PR 本文・Actions Artifact の最終結果をレビューし承認で完了とする。不合格は前工程へ戻すか変更要求（`AGENTS.md` 2 章）とし、所見（レベル移管候補・改善余地等）も変更要求または `README.md`「既知の課題」へ残す。
