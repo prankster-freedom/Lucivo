@@ -103,6 +103,7 @@ export interface RawDynamicStep {
   relationshipRef?: RawRefToken;
   description?: string;
   technology?: string;
+  url?: string;
   tags: string[];
   properties: Record<string, string>;
   line: number;
@@ -182,6 +183,29 @@ function groupAdjacentTokens(args: Token[]): RuleTokenAtom[] {
   return atoms;
 }
 
+function mergeComparisonAtoms(atoms: RuleTokenAtom[]): RuleTokenAtom[] {
+  // element.tag=="Web App" や element.tag == "Web App" のように比較演算子と右辺を 1 原子へ結合する
+  const merged: RuleTokenAtom[] = [];
+  for (let j = 0; j < atoms.length; j += 1) {
+    const cur = atoms[j];
+    if (!cur.quoted && (cur.value === '==' || cur.value === '!=') && merged.length > 0 && j + 1 < atoms.length) {
+      const prev = merged[merged.length - 1];
+      if (!prev.quoted) {
+        prev.value = `${prev.value}${cur.value}${atoms[j + 1].value}`;
+        j += 1;
+        continue;
+      }
+    }
+    if (!cur.quoted && cur.value.length > 2 && (cur.value.endsWith('==') || cur.value.endsWith('!=')) && j + 1 < atoms.length) {
+      merged.push({ ...cur, value: `${cur.value}${atoms[j + 1].value}` });
+      j += 1;
+      continue;
+    }
+    merged.push({ ...cur });
+  }
+  return merged;
+}
+
 function mergeArrowAtoms(atoms: RuleTokenAtom[]): RuleTokenAtom[] {
   const mergedArrows: RuleTokenAtom[] = [];
   for (let j = 0; j < atoms.length; j += 1) {
@@ -221,25 +245,7 @@ export function reconstructDirectiveExpression(args: Token[]): string {
   if (args.length === 1) return args[0].value.trim();
 
   const atoms = groupAdjacentTokens(args);
-
-  // element.tag== "Web App" のように比較演算子の直後に引用符付き値が続く場合を結合する
-  const mergedAssign: RuleTokenAtom[] = [];
-  for (let j = 0; j < atoms.length; j += 1) {
-    const cur = atoms[j];
-    if (!cur.quoted && (cur.value.endsWith('==') || cur.value.endsWith('!=')) && j + 1 < atoms.length) {
-      mergedAssign.push({ ...cur, value: `${cur.value}${atoms[j + 1].value}` });
-      j += 1;
-      continue;
-    }
-    if (!cur.quoted && (cur.value === '==' || cur.value === '!=') && mergedAssign.length > 0 && j + 1 < atoms.length) {
-      const prev = mergedAssign[mergedAssign.length - 1];
-      prev.value = `${prev.value}${cur.value}${atoms[j + 1].value}`;
-      j += 1;
-      continue;
-    }
-    mergedAssign.push({ ...cur });
-  }
-
+  const mergedAssign = mergeComparisonAtoms(atoms);
   const mergedArrows = mergeArrowAtoms(mergedAssign);
   const mergedLogical = mergeLogicalAtoms(mergedArrows);
   return mergedLogical.map(a => a.value).join(' ').trim();
@@ -252,9 +258,11 @@ export function collectViewRulesFromTokens(
 ): void {
   // 1. 空白なしで隣接するトークン（例: element.tag + = + = + Core, -> + api + ->, * + -> + *）を 1 原子へ連結する
   const atoms = groupAdjacentTokens(args);
-  // 2. スペース区切りの矢印式（例: a -> b, * -> *）を 1 原子へ結合する
-  const mergedArrows = mergeArrowAtoms(atoms);
-  // 3. スペース区切りの論理結合（&& / ||）を 1 式へ結合する
+  // 2. 比較演算子と右辺（例: element.tag=="Web App", element.tag == Core）を 1 原子へ結合する
+  const mergedComparison = mergeComparisonAtoms(atoms);
+  // 3. スペース区切りの矢印式（例: a -> b, * -> *）を 1 原子へ結合する
+  const mergedArrows = mergeArrowAtoms(mergedComparison);
+  // 4. スペース区切りの論理結合（&& / ||）を 1 式へ結合する
   const mergedLogical = mergeLogicalAtoms(mergedArrows);
 
   for (const atom of mergedLogical) {

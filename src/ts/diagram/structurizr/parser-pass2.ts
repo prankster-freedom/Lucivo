@@ -26,6 +26,26 @@ import {
   type RawView
 } from './parser-state';
 
+function removeFailedInstanceElement(state: DslParserState, elementId: string, environment: string): void {
+  const instEl = state.elements[elementId];
+  delete state.elements[elementId];
+  if (!instEl?.identifier) return;
+  const envMap = state.envIdentifierMaps.get(environment);
+  if (envMap?.get(instEl.identifier) === elementId) {
+    envMap.delete(instEl.identifier);
+  }
+  if (state.identifierMap.get(instEl.identifier) === elementId) {
+    state.identifierMap.delete(instEl.identifier);
+    for (const otherEnvMap of state.envIdentifierMaps.values()) {
+      const fallbackId = otherEnvMap.get(instEl.identifier);
+      if (fallbackId && state.elements[fallbackId]) {
+        state.identifierMap.set(instEl.identifier, fallbackId);
+        break;
+      }
+    }
+  }
+}
+
 function resolveInstanceTargets(state: DslParserState): void {
   // 0. softwareSystemInstance / containerInstance の参照先要素・deploymentGroup を解決する
   for (const rawInst of state.rawInstanceTargets) {
@@ -40,7 +60,7 @@ function resolveInstanceTargets(state: DslParserState): void {
         'UNKNOWN_REFERENCE',
         `インスタンスの参照先 "${rawInst.targetRef.value}" が未定義のためスキップしました`
       );
-      delete state.elements[rawInst.elementId];
+      removeFailedInstanceElement(state, rawInst.elementId, rawInst.environment);
       continue;
     }
     if (targetEl.kind !== rawInst.expectedKind) {
@@ -50,7 +70,7 @@ function resolveInstanceTargets(state: DslParserState): void {
         'UNSUPPORTED_SYNTAX',
         `"${rawInst.targetRef.value}" は ${rawInst.expectedKind} ではありません（実際: ${targetEl.kind}）`
       );
-      delete state.elements[rawInst.elementId];
+      removeFailedInstanceElement(state, rawInst.elementId, rawInst.environment);
       continue;
     }
 
@@ -342,6 +362,7 @@ function resolveViews(
             relationshipId: targetRel.id,
             description: step.description,
             technology: step.technology,
+            url: step.url,
             tags: step.tags,
             properties: Object.keys(step.properties).length > 0 ? step.properties : undefined,
             sourceOrder: step.sourceOrder
@@ -375,6 +396,7 @@ function resolveViews(
           destinationId: dstId,
           description: step.description,
           technology: step.technology,
+          url: step.url,
           tags: step.tags,
           properties: Object.keys(step.properties).length > 0 ? step.properties : undefined,
           sourceOrder: step.sourceOrder

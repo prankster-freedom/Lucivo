@@ -93,6 +93,7 @@ export interface DynamicStepSpec {
   relationshipId?: string;
   description?: string;
   technology?: string;
+  url?: string;
   tags: string[];
   properties?: Record<string, string>;
   sourceOrder: number;

@@ -74,7 +74,7 @@ export function parseDeploymentBody(
       throw new StructurizrSyntaxError('deployment ブロックが "}" で閉じられていません', openLine, openCol);
     }
     if (tok.type === 'WORD' && tok.value.startsWith('!')) {
-      handleDirective(state, state.next());
+      handleDirective(state, state.next(), identifierScope);
       continue;
     }
 
@@ -349,7 +349,7 @@ export function parseInstanceBlock(
       throw new StructurizrSyntaxError('インスタンスブロックが "}" で閉じられていません', openLine, openCol);
     }
     if (tok.type === 'WORD' && tok.value.startsWith('!')) {
-      handleDirective(state, state.next());
+      handleDirective(state, state.next(), identifierScope);
       continue;
     }
     if (tok.type === 'ARROW') {
@@ -363,7 +363,7 @@ export function parseInstanceBlock(
     if (lower === 'description' && args[0]) {
       el.description = args[0].value;
       if (hasBlock) state.skipBlockBody(kw.line, kw.column);
-    } else if (lower === 'tags') {
+    } else if (lower === 'tag' || lower === 'tags') {
       const added = splitTags(args.map(a => a.value));
       rawInst.extraTags = mergeTags(rawInst.extraTags, added);
       el.tags = mergeTags(el.tags, added);

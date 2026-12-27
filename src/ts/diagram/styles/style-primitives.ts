@@ -30,6 +30,24 @@ export function syncClusterDecorations(clusterEl: Element, rect: ClusterBoxRect)
     decoInner.setAttribute('height', String(rect.height - 8));
   }
 
+  // Japandi 鴨居ライン（jp-cluster-kamoi）の追従
+  const jpKamoi = clusterEl.querySelector(':scope > line.jp-cluster-kamoi');
+  if (jpKamoi && rect.width > 24) {
+    jpKamoi.setAttribute('x1', String(rect.x + 10));
+    jpKamoi.setAttribute('y1', String(rect.y + 4));
+    jpKamoi.setAttribute('x2', String(rect.x + rect.width - 10));
+    jpKamoi.setAttribute('y2', String(rect.y + 4));
+  }
+
+  // Cyberpunk HUD コーナーブラケット（cp-cluster-hud）の追従
+  const cpHud = clusterEl.querySelector(':scope > path.cp-cluster-hud');
+  if (cpHud && rect.width > 24 && rect.height > 24) {
+    cpHud.setAttribute(
+      'd',
+      `M${rect.x + 4} ${rect.y + 14} V${rect.y + 4} H${rect.x + 14} M${rect.x + rect.width - 14} ${rect.y + rect.height - 4} H${rect.x + rect.width - 4} V${rect.y + rect.height - 14}`
+    );
+  }
+
   // 状態遷移図の複合状態内部矩形（rect.inner）の追従
   const stateInner = clusterEl.querySelector(':scope > rect.inner');
   if (stateInner) {

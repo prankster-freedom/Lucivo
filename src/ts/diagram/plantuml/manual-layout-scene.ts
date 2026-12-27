@@ -173,7 +173,10 @@ export function buildPkgSceneGraph(svgEl: SVGSVGElement): PkgSceneGraph {
     const cx = tr.x + width / 2;
     const cy = tr.y + height / 2;
     const targetId = el.getAttribute('data-note-target') || null;
-    const linkEl = svgEl.querySelector<SVGLineElement>(`line.puml-note-link[data-note-link="${CSS.escape(id)}"]`);
+    const escapedId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+      ? CSS.escape(id)
+      : id.replace(/["\\]/g, '\\$&');
+    const linkEl = svgEl.querySelector<SVGLineElement>(`line.puml-note-link[data-note-link="${escapedId}"]`);
     notes.set(id, {
       id,
       el,
@@ -307,11 +310,20 @@ export function updateNoteLinks(scene: PkgSceneGraph): void {
   }
 }
 
-export function expandViewBoxToFit(scene: PkgSceneGraph): void {
+export function expandViewBoxToFit(
+  scene: PkgSceneGraph,
+  waypointsByEdge?: Map<string, Point[]>
+): void {
   const nodeRects = Array.from(scene.nodes.values(), n => rectFromCenter(n.cx, n.cy, n.width, n.height));
   const noteRects = Array.from(scene.notes.values(), note => rectFromCenter(note.cx, note.cy, note.width, note.height));
   const clusterRects = Array.from(scene.clusters.values(), c => c.rect);
-  const next = computeExpandedViewBox(scene.initialViewBox, nodeRects, noteRects, clusterRects);
+  const waypointPoints: Point[] = [];
+  if (waypointsByEdge) {
+    for (const wps of waypointsByEdge.values()) {
+      for (const wp of wps) waypointPoints.push(wp);
+    }
+  }
+  const next = computeExpandedViewBox(scene.initialViewBox, nodeRects, noteRects, clusterRects, 28, waypointPoints);
   scene.svgEl.setAttribute('viewBox', `${next.x} ${next.y} ${next.width} ${next.height}`);
   scene.svgEl.setAttribute('width', String(next.width));
   scene.svgEl.setAttribute('height', String(next.height));
@@ -444,7 +456,7 @@ export function copySceneStateToTarget(
   recomputeClustersBottomUp(targetScene);
   updateSceneEdgesAndHandles(targetScene, waypointsByEdge, null);
   updateNoteLinks(targetScene);
-  expandViewBoxToFit(targetScene);
+  expandViewBoxToFit(targetScene, waypointsByEdge);
 }
 
 export function resolveDragTargetFromElement(rawTarget: Element): CanvasDragTarget | null {

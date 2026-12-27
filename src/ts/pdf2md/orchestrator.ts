@@ -70,6 +70,7 @@ export class Pdf2MdOrchestrator {
     const pendingEncodes: Array<Promise<void>> = [];
     const inFlight = new Set<Promise<void>>();
     try {
+      throwIfAborted(options.signal);
       const totalDocPages = session.pageCount;
       const targetPages = resolveTargetPages(totalDocPages, options);
       if (Array.isArray(options.pages) && options.pages.length > 0 && targetPages.length === 0) {
@@ -262,7 +263,9 @@ export class Pdf2MdOrchestrator {
           mimeType: 'application/json',
         });
       }
-      files.push(...assetFiles);
+      for (const assetFile of assetFiles) {
+        files.push(assetFile);
+      }
 
       options.onProgress?.({
         phase: 'done',

@@ -281,6 +281,10 @@ export function layoutPlantUmlPackage(model: PlantUmlPackageModel): PackageLayou
     for (const pe of positionedElements) {
       entityBoxMap.set(pe.element.id, { x: pe.x, y: pe.y, width: pe.width, height: pe.height });
     }
+    diagramBounds.minX += dx;
+    diagramBounds.maxX += dx;
+    diagramBounds.minY += dy;
+    diagramBounds.maxY += dy;
   };
 
   let minX = CANVAS_MARGIN;

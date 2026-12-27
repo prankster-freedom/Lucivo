@@ -94,7 +94,7 @@ export function htmlTagBalance(html: string): number {
     cleaned = cleaned.replace(/<!--[\s\S]*?--!?>/g, '');
   } while (cleaned !== prev);
   let delta = 0;
-  const tagRe = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(\s[^<>]*)?(\/?)>/g;
+  const tagRe = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(\s[^<>]*?)?(\/?)>/g;
   let m: RegExpExecArray | null;
   while ((m = tagRe.exec(cleaned)) !== null) {
     const isClose = m[1] === '/';
@@ -457,16 +457,17 @@ export function replacePlantUmlSequenceBlockByHash(
   targetHash: string,
   convert: (trimmedBody: string) => { convertible: boolean; mermaidCode?: string }
 ): { replaced: boolean; nextSrc: string } {
-  const fenceRe = /(^[ \t]{0,3})(`{3,}|~{3,})[ \t]*(?:plantuml|puml)[^\r\n]*\r?\n([\s\S]*?)^[ \t]{0,3}\2[ \t]*$/gim;
+  const fenceRe = /(^[ \t]{0,3})(`{3,}|~{3,})[ \t]*(?:plantuml|puml)(?:[ \t][^\r\n]*)?(\r?\n)([\s\S]*?)^[ \t]{0,3}\2[ \t]*(?=\r?$)/gim;
   let replaced = false;
-  const nextSrc = src.replace(fenceRe, (match, indent: string, fence: string, body: string) => {
+  const nextSrc = src.replace(fenceRe, (match, indent: string, fence: string, nl: string, body: string) => {
     if (replaced) return match;
-    const trimmedBody = body.trim();
+    const trimmedBody = body.replace(/\r\n?/g, '\n').trim();
     if (fnv1aHash(trimmedBody) !== targetHash) return match;
     const conv = convert(trimmedBody);
     if (!conv.convertible || !conv.mermaidCode) return match;
     replaced = true;
-    return `${indent}${fence}mermaid\n${conv.mermaidCode}\n${indent}${fence}`;
+    const mermaidOut = nl === '\r\n' ? conv.mermaidCode.replace(/\r?\n/g, '\r\n') : conv.mermaidCode;
+    return `${indent}${fence}mermaid${nl}${mermaidOut}${nl}${indent}${fence}`;
   });
   return { replaced, nextSrc };
 }
