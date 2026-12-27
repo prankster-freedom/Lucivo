@@ -317,6 +317,7 @@ async function testWebAnalytics(browser) {
   await page.click('#btn-open-settings');
   const settingsBefore = await page.evaluate(() => {
     const sec = document.getElementById('setting-analytics-section');
+    const styleCacheSec = document.getElementById('setting-style-cache-section');
     const toggle = document.getElementById('setting-analytics-enabled');
     const readmeLink = document.getElementById('setting-analytics-readme-link');
     const googleLink = document.getElementById('setting-analytics-google-link');
@@ -329,7 +330,8 @@ async function testWebAnalytics(browser) {
       }
     }
     return {
-      sectionVisible: !!sec && !sec.hidden,
+      sectionVisible: !!sec && !sec.hidden && getComputedStyle(sec).display !== 'none',
+      styleCacheHidden: !!styleCacheSec && styleCacheSec.hidden === true && getComputedStyle(styleCacheSec).display === 'none',
       checked: !!toggle && toggle.checked,
       hasReadmeLink: !!readmeLink && (readmeLink.getAttribute('href') || '').includes('README'),
       hasGoogleLink
@@ -390,7 +392,9 @@ async function testWebAnalytics(browser) {
   await distPage.click('#btn-open-settings');
   const distAnalyticsHidden = await distPage.evaluate(() => {
     const sec = document.getElementById('setting-analytics-section');
-    return !!sec && sec.hidden === true;
+    const styleCacheSec = document.getElementById('setting-style-cache-section');
+    return !!sec && sec.hidden === true && getComputedStyle(sec).display === 'none'
+      && !!styleCacheSec && styleCacheSec.hidden === true && getComputedStyle(styleCacheSec).display === 'none';
   });
   await distPage.click('#btn-open-about');
   const distAbout = await distPage.evaluate(() => ({
@@ -401,6 +405,7 @@ async function testWebAnalytics(browser) {
   await distCtx.close();
 
   const optOutOk = settingsBefore.sectionVisible
+    && settingsBefore.styleCacheHidden
     && settingsBefore.checked
     && settingsBefore.hasReadmeLink
     && settingsBefore.hasGoogleLink
