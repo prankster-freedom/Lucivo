@@ -25,7 +25,10 @@ tags: ["Lucivo", "SRS", "workspace"]
 | FR-WORKSPACE-008 | FR-024 | 公開リポジトリと README への導線         | ヘッダー・起動画面のロゴから正式版のトップページを、「最新版はこちら」から公開リポジトリを開けるようにする |
 | FR-WORKSPACE-009 | FR-049 | 更新の確認とヘルプ                       | スタンドアロン版で押したときだけ最新の GitHub Release を問い合わせる更新確認 UI と、両版共通の README ヘルプリンクを提供する |
 | FR-WORKSPACE-010 | FR-063 | Web 版の利用状況計測                     | Web 版でデザインスタイル・トーン・発表モードおよび主要 UI 操作が行われたときに配布種別とともに GA4 へ送信する |
-| FR-WORKSPACE-014 | —      | VS Code 拡張版のプレビュー               | VS Code で開いている Markdown を、スタンドアロン版と同じ機能の Lucivo で横に表示し、エディタに追従させる   |
+| FR-WORKSPACE-011 | —      | 「Lucivo について」モーダル              | 版番号・ライセンス・外部通信・セキュリティ・サポート窓口を日英で表示するダイアログを提供する               |
+| FR-WORKSPACE-012 | —      | エディタの軽量 Markdown 強調表示         | 入力・スクロールの高速性を維持しつつ編集画面の基本 Markdown 構文とカラーコードを強調表示する               |
+| FR-WORKSPACE-013 | —      | エディタの色ピッカー                     | 編集画面からカラーコードを視覚的に選択・挿入・編集し、選択範囲へ文字色装飾を適用できる                     |
+| FR-WORKSPACE-014 | —      | VS Code 拡張版のプレビュー               | VS Code で開いている Markdown を Lucivo で横に表示し、カスタムエディタ・同期スクロール・スタイルキャッシュを提供する |
 | FR-WORKSPACE-015 | —      | 正式版と Canary の区別                   | Canary を正式版と別のアプリ（名称・拡張 ID）として配り、版と表示で取り違えないようにする                   |
 
 ---
@@ -88,11 +91,11 @@ tags: ["Lucivo", "SRS", "workspace"]
 - 起動時の URL パラメータ（`?` クエリまたは `#` ハッシュ。両方ある場合は `?` 優先）により、以下の表示状態を復元できること。値は画面表示名ではなく不変の識別名とする。
   - `mode`: `fast`（既定・高速モード）/ `visual`（Visualモード）
   - `theme`: `light`（既定）/ `dark`
-  - `style`: `shapes`（既定）/ `cards` / `circles` / `editorial` / `swiss` / `synthwave` / `deco`（`style` が指定されて `mode` が省略された場合は `visual` として開く）
-  - `tone`: `default`（既定）および製品メニュー登録の 20 トーン（`cotton-candy` / `spring-mist` / `lavender-apricot` / `dried-rose` / `peach-blossom` / `lime-aqua-dune` / `lemon-meringue` / `lilac-snow` / `cobalt-workshop` / `morning-window` / `blush-chambray` / `butterfly-sketch` / `matcha-wagashi` / `terracotta-courtyard` / `nordic-frost` / `sea-glass-shore` / `amber-sunset` / `midnight-library` / `black-blossom` / `cyber-prism`）
+  - `style`: `minimalism`（既定）/ `neumorphism` / `cards` / `cyberpunk` / `deco` / `shapes` / `glassmorphism` / `synthwave` / `bento` / `swiss` / `cottagecore` / `editorial` / `japandi` / `pixel` / `wabisabi` / `circles` の 16 種（`style` が指定されて `mode` が省略された場合は `visual` として開く）
+  - `tone`: `default`（既定）および製品メニュー登録の 37 トーン（計 38 種。定義は `src/ts/ui/themes.ts` および `doc/0.DTP/assets/color-tones/`）
   - `view`: `split` / `canvas` / `code`（`editor` も同義として受け付ける。省略時は画面幅に応じた既定値）
   - `layout`: `slide`（既定・16:10 スライド）/ `scroll`（ページ区切りなしの縦スクロール表示）/ `a4-portrait-1col`（A4縦 冊子 1段）/ `a4-portrait-2col`（A4縦 冊子 2段）/ `a4-landscape-2col`（A4横 冊子 2段）。`layout` に既定以外の有効な識別名が指定されて `mode` が省略された場合は `visual` として開く（#308, #519）。旧 `page` / `single` および旧 `ratio` パラメータは後方互換を持たず無視する
-  - `present`: 発表モードの識別名（`FR-STAGE-009`。現在は `museum-walk`）。表示状態ではなく、文書を開いた直後にモードを開始する合図であり、アドレスバーには反映しない
+  - `present`: 発表モードの識別名（`FR-STAGE-009`、`stage` / `museum-walk`）。表示状態ではなく、文書を開いた直後にモードを開始する合図であり、アドレスバーには反映しない
 - 不正な値や存在しない識別名が指定されたパラメータは無視し、既定値（または他の有効な状態）で起動を継続すること。
 - 利用者が上記の表示状態を切り替えたときは、履歴を増やさずにアドレスバーのクエリ（`?`）を更新すること（`history.replaceState`）。既定値と一致するパラメータは省略して URL を簡潔に保ち（`view` は画面幅によらず `split` を既定値として比較し、`canvas`・`code` は常に URL に残す、#307）、発表モード中の一時的な状態切り替えでは更新しないこと。`file://` 環境等で書き換えが拒否された場合は無視して動作を継続すること。
 - **背景・根拠**: ブックマークやリンク共有で「どの文書を、どの見た目・用途で開くか」を 1 つの URL で再現できるようにする。比率や段組みが `layout` の用途識別名に包含されるため、`ratio` パラメータは廃止して URL を簡潔にする（#519）。図表の個別倍率（Fit / 1:1）や試験提供中の発表モード（`stage: "web"`）は対象外とする。
@@ -176,9 +179,9 @@ tags: ["Lucivo", "SRS", "workspace"]
 
 ### FR-WORKSPACE-014: VS Code 拡張版のプレビュー
 
-- VS Code の拡張機能として、開いている Markdown ファイル（言語 `markdown`）を Lucivo で表示できること。起動はエディタのタイトルバーのボタン、コマンドパレット（「Lucivo: プレビューを横に開く」「Lucivo: プレビューを開く」）、エクスプローラーの右クリックメニューから行う。
-- プレビューは 1 枚とし、表示中の Markdown のエディタに追従すること（書き換えは入力が止まってから反映し、同じ文書の書き換えでは読んでいた位置を保つ。別の文書に替わったら先頭から表示する）。文書の受け渡しは VS Code から Lucivo への一方向とし、Lucivo 側では編集しない。
-- 機能の選び方はスタンドアロン版（ZIP）と同じにすること（Structurizr・Web 版先行の発表モード・スタイル別見出し書体・利用状況計測を含まない。1.2 の提供形態別の機能差）。起動時の既定表示は **Visualモードの縦スクロール表示**（`Canvas` プレビュー）とし、上部ツールバーから高速モードや他の誌面用途・スタイル・トーン・ステージ発表へ切り替えられること。
+- VS Code の拡張機能として、開いている Markdown ファイル（言語 `markdown`）を Lucivo で表示できること。起動はエディタのタイトルバーのボタン、コマンドパレット（「Lucivo: プレビューを横に開く」「Lucivo: プレビューを開く」）、エクスプローラーの右クリックメニュー、およびカスタムエディタ（`lucivo.customPreview`）から行う。
+- プレビューは表示中の Markdown エディタに追従すること（書き換えは入力が止まってから反映し、同じ文書の書き換えでは読んでいた位置を保つ。別の文書に替わったら先頭から表示する）。スクロール連動は設定 `lucivo.syncScroll`（`"cursor"` 既定 / `"cursorAndScroll"` / `"off"`）で切り替えられること。文書の受け渡しは VS Code から Lucivo への一方向とし、Lucivo 側では編集しない（図の手動レイアウト調整・書き出しは拡張ホスト経由で対応）。
+- 機能の選び方はスタンドアロン版（ZIP）と同じにすること（Structurizr・Web 版先行の発表モード・スタイル別見出し書体・利用状況計測を含まない。1.2 の提供形態別の機能差）。ただし、Visualモードのスタイルパックは必要時に動的ダウンロードしてローカルキャッシュし、設定 `lucivo.styleCacheMaxSizeMB`（既定 50 MB）およびコマンド（一括ダウンロード・キャッシュクリア）で管理できること。起動時の既定表示は **Visualモードの縦スクロール表示**（`Canvas` プレビュー）とし、上部ツールバーから高速モードや他の誌面用途・スタイル・トーン・ステージ発表へ切り替えられること。
 - VS Code の操作と重なるもの（ファイル・フォルダを開く、Markdown の保存、Lucivo 側のエディタと `Split`／`Code` 表示、最新版の確認）と、Webview で動かない印刷は表示しないこと。
 - 相対パスの画像は Markdown ファイルのフォルダを基準に表示し、相対パスの `.md` へのリンクは VS Code のエディタで開くこと。
 - 版番号は本体（Web 版・スタンドアロン版）と同じとし、GitHub Release・VS Code Marketplace・Open VSX で配布すること（`ARC-DELIVERY-015`）。
