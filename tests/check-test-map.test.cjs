@@ -38,7 +38,7 @@ const { UNIT_TEST_ENTRIES, getUnitTestStage } = require('../tools/test-impact-ma
 {
   const puml = resolveAffectedUnitTests(['src/ts/diagram/plantuml/parser.ts']);
   assert.strictEqual(puml.mode, 'partial');
-  assert.deepStrictEqual(puml.tests, ['tests/plantuml-core.test.cjs']);
+  assert.deepStrictEqual(puml.tests, ['tests/plantuml-core.test.cjs', 'tests/plantuml-layout-and-math.test.cjs']);
 
   const directUnit = resolveAffectedUnitTests(['tests/i18n.test.cjs']);
   assert.strictEqual(directUnit.mode, 'partial');
