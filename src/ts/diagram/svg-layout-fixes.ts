@@ -2,29 +2,14 @@
 import { state } from '../ui/state';
 import { getDiagramSpec } from './mermaid-config';
 import { createSvgElement } from './svg-helpers';
-
-// transform="translate(x, y)" から座標を読み取る
-function parseTranslate(transformStr) {
-  const m = /translate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+))?\s*\)/.exec(transformStr || '');
-  if (!m) return null;
-  return { x: parseFloat(m[1]), y: parseFloat(m[2] || '0') };
-}
-
-// ポリライン形式の path d ("M x,y L x,y ...") を点配列に変換（曲線コマンドがある場合は null）
-function parsePolylinePoints(d) {
-  if (!d || /[CQSTA]/i.test(d)) return null;
-  const pts = [];
-  const re = /([ML])\s*([-\d.]+)[\s,]+([-\d.]+)/gi;
-  let m;
-  while ((m = re.exec(d)) !== null) {
-    pts.push({ cmd: m[1].toUpperCase(), x: parseFloat(m[2]), y: parseFloat(m[3]) });
-  }
-  return pts.length >= 2 ? pts : null;
-}
-
-function serializePolylinePoints(pts) {
-  return pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join('');
-}
+import {
+  parseTranslate,
+  parsePolylinePoints,
+  serializePolylinePoints,
+  relativeLuminance,
+  shiftPathD,
+  getPathXRange
+} from './core/svg-path-math';
 
 // #6: ひし形（判断ノード）から出る分岐ラベル（はい・いいえ等）を左右の肩の同じ高さに揃える
 export function alignDecisionEdgeLabels(svg) {
@@ -205,22 +190,7 @@ export function polishClusterHeaders(svg, isVisualMode, spec) {
   });
 }
 
-// 色（#RRGGBB または rgb(r, g, b)）の相対輝度（0〜1）。読めない形式は null
-function relativeLuminance(color) {
-  if (!color) return null;
-  let rgb = null;
-  const hex = /^#([0-9a-f]{6})$/i.exec(color.trim());
-  if (hex) {
-    const v = parseInt(hex[1], 16);
-    rgb = [(v >> 16) & 255, (v >> 8) & 255, v & 255];
-  } else {
-    const m = color.match(/[\d.]+/g);
-    if (/^rgb/i.test(color.trim()) && m && m.length >= 3) rgb = m.slice(0, 3).map(Number);
-  }
-  if (!rgb) return null;
-  const lin = c => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
-  return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
-}
+// relativeLuminance は core/svg-path-math.ts へ分離済み
 
 // #7 & #9: 円グラフの視認性向上（文字サイズ拡大＋Visual モードのドーナツインフォグラフィック化）
 export function enhancePieChart(svg, isVisualMode, spec) {
@@ -701,102 +671,7 @@ export function resolveStateNoteCollisions(svg) {
   }
 }
 
-// SVG path の絶対座標（M/L/C/S/Q/T/H/V）を (dx, dy) 平行移動する
-function shiftPathD(d, dx, dy) {
-  if (!d || (dx === 0 && dy === 0)) return d;
-  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?/g);
-  if (!tokens) return d;
-  const out = [];
-  let cmd = '';
-  let i = 0;
-  const fmt = v => String(Math.round(v * 100) / 100);
-  while (i < tokens.length) {
-    const tk = tokens[i];
-    if (/^[a-zA-Z]$/.test(tk)) {
-      cmd = tk;
-      out.push(tk);
-      i++;
-      continue;
-    }
-    const num = parseFloat(tk);
-    if (cmd === 'M' || cmd === 'L' || cmd === 'T') {
-      out.push(fmt(num + dx), fmt(parseFloat(tokens[i + 1]) + dy));
-      i += 2;
-    } else if (cmd === 'H') {
-      out.push(fmt(num + dx));
-      i += 1;
-    } else if (cmd === 'V') {
-      out.push(fmt(num + dy));
-      i += 1;
-    } else if (cmd === 'C') {
-      for (let k = 0; k < 6; k += 2) {
-        out.push(fmt(parseFloat(tokens[i + k]) + dx), fmt(parseFloat(tokens[i + k + 1]) + dy));
-      }
-      i += 6;
-    } else if (cmd === 'S' || cmd === 'Q') {
-      for (let k = 0; k < 4; k += 2) {
-        out.push(fmt(parseFloat(tokens[i + k]) + dx), fmt(parseFloat(tokens[i + k + 1]) + dy));
-      }
-      i += 4;
-    } else if (cmd === 'A') {
-      // rx ry x-axis-rotation large-arc-flag sweep-flag x y
-      out.push(tokens[i], tokens[i + 1], tokens[i + 2], tokens[i + 3], tokens[i + 4],
-        fmt(parseFloat(tokens[i + 5]) + dx), fmt(parseFloat(tokens[i + 6]) + dy));
-      i += 7;
-    } else {
-      // 相対コマンド（m/l/c/s/q/t/h/v/a）はそのまま
-      out.push(tk);
-      i += 1;
-    }
-  }
-  return out.join(' ');
-}
-
-function getPathXRange(d) {
-  if (!d) return null;
-  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?/g);
-  if (!tokens) return null;
-  let cmd = '';
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  let i = 0;
-  while (i < tokens.length) {
-    const tk = tokens[i];
-    if (/^[a-zA-Z]$/.test(tk)) {
-      cmd = tk;
-      i++;
-      continue;
-    }
-    if (cmd === 'M' || cmd === 'L' || cmd === 'T') {
-      const x = parseFloat(tokens[i]), y = parseFloat(tokens[i + 1]);
-      if (Number.isFinite(x) && Number.isFinite(y)) {
-        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-        minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-      }
-      i += 2;
-    } else if (cmd === 'C') {
-      for (let k = 0; k < 6; k += 2) {
-        const x = parseFloat(tokens[i + k]), y = parseFloat(tokens[i + k + 1]);
-        if (Number.isFinite(x) && Number.isFinite(y)) {
-          minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-          minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-        }
-      }
-      i += 6;
-    } else if (cmd === 'S' || cmd === 'Q') {
-      for (let k = 0; k < 4; k += 2) {
-        const x = parseFloat(tokens[i + k]), y = parseFloat(tokens[i + k + 1]);
-        if (Number.isFinite(x) && Number.isFinite(y)) {
-          minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-          minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-        }
-      }
-      i += 4;
-    } else {
-      i += 1;
-    }
-  }
-  return Number.isFinite(minX) ? { minX, maxX, minY, maxY } : null;
-}
+// shiftPathD / getPathXRange は core/svg-path-math.ts へ分離済み
 
 // #623: 非連結な小グラフや孤立ノードが横一列に伸びる現象（ar > 3.2）を複数段へ均等折り返しする
 export function packDisconnectedComponents(svg) {
