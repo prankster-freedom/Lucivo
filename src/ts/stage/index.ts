@@ -28,8 +28,17 @@ import {
 } from './stage-lights';
 import { createStageOverview } from './stage-overview';
 import { createStageMagnifier, MAGNIFIER_PRESETS } from './stage-magnifier';
+import {
+  AUTO_DWELL,
+  SWIPE,
+  clampSceneTarget,
+  computeNextAction,
+  computePrevAction,
+  computeSceneDwellMs,
+  classifySwipeDirection,
+  computePageStageScale
+} from './stage-show-math';
 
-const AUTO_DWELL = { scene: 7000, build: 2400, afterLight: 800 } as const;
 const SCENE_FIT = { maxScale: 2.4, bottomMargin: 108, minHeightRatio: 0.6, scrollRatio: 0.8 } as const;
 const HUD_IDLE_MS = 2600;
 
@@ -398,8 +407,10 @@ function applyScene(animate: boolean): void {
 }
 
 function goToScene(index: number, build: number | 'end'): void {
-  show.index = index;
-  show.build = build === 'end' ? buildItems(show.scenes[index]).length : build;
+  const target = clampSceneTarget(index, build, show.scenes.length, i => buildItems(show.scenes[i]).length);
+  if (!target) return;
+  show.index = target.index;
+  show.build = target.build;
   applyScene(true);
 }
 
@@ -415,44 +426,55 @@ function scrollScene(direction: number): boolean {
 
 function next(loop = false): void {
   const items = buildItems(currentScene());
-  if (show.build < items.length) {
-    show.build += 1;
+  const action = computeNextAction({
+    build: show.build,
+    buildCount: items.length,
+    canScrollForward: show.build >= items.length && scrollScene(1),
+    index: show.index,
+    sceneCount: show.scenes.length,
+    loop
+  });
+  if (action.type === 'build') {
+    show.build = action.build;
     applyBuild(currentScene());
     scheduleAuto();
-  } else if (scrollScene(1)) {
+  } else if (action.type === 'scroll') {
     scheduleAuto();
-  } else if (show.index < show.scenes.length - 1) {
-    show.autoLooped = false;
-    goToScene(show.index + 1, 0);
-  } else if (loop) {
-    show.autoLooped = true;
-    goToScene(0, 0);
+  } else if (action.type === 'scene') {
+    show.autoLooped = action.autoLooped;
+    goToScene(action.index, action.build);
   }
 }
 
 function prev(): void {
   show.autoLooped = false;
-  if (show.build > 0) {
-    show.build -= 1;
+  const action = computePrevAction({
+    build: show.build,
+    canScrollBackward: show.build <= 0 && scrollScene(-1),
+    index: show.index
+  });
+  if (action.type === 'build') {
+    show.build = action.build;
     applyBuild(currentScene());
     scheduleAuto();
-  } else if (scrollScene(-1)) {
+  } else if (action.type === 'scroll') {
     scheduleAuto();
-  } else if (show.index > 0) {
-    goToScene(show.index - 1, 'end');
+  } else if (action.type === 'scene') {
+    goToScene(action.index, action.build);
   }
 }
 
 function sceneDwell(scene: HTMLElement | undefined): number {
   if (!scene) return AUTO_DWELL.scene;
-  if (show.build < buildItems(scene).length) return AUTO_DWELL.build;
+  const items = buildItems(scene);
+  if (show.build < items.length) return AUTO_DWELL.build;
   // 図のある章は、光が図を一巡してから次へ進む
-  const cycles = Array.from(scene.querySelectorAll<SVGSVGElement>('.exhibition-viewport > svg')).map(svg => {
+  const lightCycleSeconds = Array.from(scene.querySelectorAll<SVGSVGElement>('.exhibition-viewport > svg')).map(svg => {
     const flow = flows.get(svg);
     if (flow && !flow.plan && svg.getScreenCTM()) buildPlan(flow);
-    return flow && flow.plan ? flow.plan.cycle * 1000 + AUTO_DWELL.afterLight : 0;
+    return flow && flow.plan ? flow.plan.cycle : 0;
   });
-  return Math.max(AUTO_DWELL.scene, ...cycles);
+  return computeSceneDwellMs({ hasScene: true, build: show.build, buildCount: items.length, lightCycleSeconds });
 }
 
 function scheduleAuto(): void {
@@ -620,7 +642,6 @@ function onShowKey(event: KeyboardEvent): void {
 }
 
 // スマホの左右スワイプで送り戻す（FR-STAGE-002、DD-STAGE-046）。左スワイプで次、右スワイプで前
-const SWIPE = { minDx: 50, ratio: 1.5, clickGuardMs: 600 } as const;
 const swipe = { x: 0, y: 0, tracking: false, guardUntil: 0 };
 
 // 横にスクロールする内容（表など）の上で始めた指の動きは、その内容のスクロールに任せる
@@ -646,12 +667,11 @@ function onShowTouchEnd(event: TouchEvent): void {
   swipe.tracking = false;
   const touch = event.changedTouches[0];
   if (!touch) return;
-  const dx = touch.clientX - swipe.x;
-  const dy = touch.clientY - swipe.y;
-  if (Math.abs(dx) < SWIPE.minDx || Math.abs(dx) < Math.abs(dy) * SWIPE.ratio) return;
+  const dir = classifySwipeDirection(touch.clientX - swipe.x, touch.clientY - swipe.y);
+  if (!dir) return;
   // スワイプの後に届くクリックで、もう 1 枚送らないようにする
   swipe.guardUntil = performance.now() + SWIPE.clickGuardMs;
-  if (dx < 0) next();
+  if (dir === 'next') next();
   else prev();
 }
 
@@ -708,10 +728,8 @@ function updatePageStageScale(): void {
   const wrap = container?.querySelector<HTMLElement>('.exhibition-wrap');
   const scene = currentScene();
   if (!wrap || !scene || !isPageMode()) return;
-  const w = scene.offsetWidth;
-  const h = scene.offsetHeight;
-  if (!w || !h) return;
-  const scale = Math.min((window.innerWidth * 0.88) / w, (window.innerHeight * 0.85) / h);
+  const scale = computePageStageScale(scene.offsetWidth, scene.offsetHeight, window.innerWidth, window.innerHeight);
+  if (scale === null) return;
   wrap.style.setProperty('--page-stage-scale', scale.toFixed(4));
 }
 
