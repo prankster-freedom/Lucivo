@@ -2,7 +2,7 @@
 // （ARC-DIFF-001, ARC-DIFF-005, FR-DIFF-001〜008）
 import { decodeMarkdown } from '../utils/text-decode';
 import { escapeHtml } from '../utils/escape';
-import { getLang, getPageLang, t } from '../i18n';
+import { getLang, getPageLang, onLangChange, t } from '../i18n';
 import { decorateAlerts } from '../markdown/callouts';
 import { renderEmoji } from '../markdown/emoji';
 import { isRelativeSrc, wrapTables } from '../markdown/local-images';
@@ -473,5 +473,9 @@ export function setupDiffUi(): void {
       return true;
     }
     return false;
+  });
+
+  onLangChange(() => {
+    refreshDiffLang();
   });
 }

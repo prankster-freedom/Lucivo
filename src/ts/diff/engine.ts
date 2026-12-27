@@ -66,11 +66,11 @@ function buildModifiedPair(
   if (left.kind === 'table' && right.kind === 'table' && left.table && right.table) {
     pair.tableDiff = computeTableDiff(left.table, right.table, ignoreFormatting);
   } else if (
-    (left.kind === 'code' || left.kind === 'diagram')
-    && (right.kind === 'code' || right.kind === 'diagram')
+    (left.kind === 'code' || left.kind === 'diagram' || left.kind === 'frontmatter')
+    && (right.kind === 'code' || right.kind === 'diagram' || right.kind === 'frontmatter')
   ) {
-    const leftLines = (left.codeText ?? left.raw).split('\n');
-    const rightLines = (right.codeText ?? right.raw).split('\n');
+    const leftLines = (left.kind === 'frontmatter' ? left.plainText : (left.codeText ?? left.raw)).split('\n');
+    const rightLines = (right.kind === 'frontmatter' ? right.plainText : (right.codeText ?? right.raw)).split('\n');
     pair.codeLineDiff = diffSequence(leftLines, rightLines, (a, b) => a === b, s => s);
   }
   return pair;
@@ -254,11 +254,15 @@ export function computeDocumentDiff(
     if (bestRemIdx >= 0) {
       consumedRemoved.add(bestRemIdx);
       const remSec = rawSections[bestRemIdx].left!;
+      // 見出しのない冒頭（フロントマター等）を除いた見出し順で元位置を示す
+      const headingOrdinal = leftDoc.sections
+        .slice(0, remSec.index)
+        .filter(s => Boolean(s.heading)).length;
       rawSections[addIdx] = {
         status: 'moved',
         left: remSec,
         right: addSec,
-        movedFromIndex: remSec.index
+        movedFromIndex: headingOrdinal
       };
     }
   }

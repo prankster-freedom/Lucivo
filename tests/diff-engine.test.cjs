@@ -283,4 +283,39 @@ const lex = body => marked.lexer(body);
   assert.strictEqual(bigOps.filter(o => o.kind !== 'equal').length, 2);
 }
 
+// 品質改善リグレッション防止: フロントマター・見出し整形・並列コード行整列・移動見出し順
+{
+  const viewRender = loadModule('src/ts/diff/view-render.ts');
+
+  // YAML フロントマターは専用ブロックとして分離され、見出し生記号は目次テキストから除去される
+  const fmLeft = '---\ntitle: 旧タイトル\nversion: 1.0.0\n---\n\n# `alpha` と **太字** の見出し\n\n本文A\n\n## 移動章\n\n内容\n';
+  const fmRight = '---\ntitle: 新タイトル\nversion: 1.1.0\n---\n\n# `alpha` と **太字** の見出し\n\n## 移動章\n\n内容\n';
+  const parsed = parserMod.parseMarkdownForDiff(fmLeft, lex);
+  assert.strictEqual(parsed.blocks[0].kind, 'frontmatter', 'YAML フロントマターが frontmatter として分類されること');
+  const h1Sec = parsed.sections.find(s => s.headingDepth === 1);
+  assert.strictEqual(h1Sec.headingText, 'alpha と 太字 の見出し', '見出しテキストから生 Markdown 記号が除去されること');
+
+  const fmDiff = engine.computeDocumentDiff(fmLeft, fmRight, lex);
+  const fmPair = fmDiff.sections[0].pairs.find(p => p.left && p.left.kind === 'frontmatter');
+  assert.ok(fmPair && fmPair.status === 'modified' && fmPair.codeLineDiff, 'フロントマター差分に codeLineDiff が生成されること');
+
+  // 連続 delete / insert は並列 pair として行番号付きで整列される
+  const aligned = viewRender.alignCodeDiffOps([
+    { kind: 'equal', value: 'const a = 1;' },
+    { kind: 'delete', value: 'const b = 2;' },
+    { kind: 'delete', value: 'const c = 3;' },
+    { kind: 'insert', value: 'const b = 20;' },
+    { kind: 'insert', value: 'const c = 30;' },
+    { kind: 'insert', value: 'const d = 40;' }
+  ]);
+  assert.deepStrictEqual(
+    aligned.map(r => r.kind),
+    ['equal', 'pair', 'pair', 'insert'],
+    '連続 delete/insert が横並び pair に揃い、余剰のみ insert となること'
+  );
+  assert.strictEqual(aligned[1].leftLineNo, 2);
+  assert.strictEqual(aligned[1].rightLineNo, 2);
+  assert.strictEqual(aligned[3].rightLineNo, 4);
+}
+
 console.log('diff-engine.test.cjs: ALL PASSED');
