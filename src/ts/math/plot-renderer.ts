@@ -1,4 +1,5 @@
 import { hexToRgba } from '../utils/color';
+import { safeDiv, safeMod, safePositiveDiv } from '../utils/safe-math';
 import { getEffectiveVisualPalette, VISUAL_STYLE_PALETTES } from '../ui/state';
 import type { TexPlotSpec } from './plot-parser';
 
@@ -40,12 +41,14 @@ export function autoPlotRange(series: [number, number][][]): [number, number] {
 }
 
 export function plotTicks(lo: number, hi: number, target: number): PlotTick[] {
-  const raw = (hi - lo) / target;
+  const raw = safePositiveDiv(hi - lo, target, 0);
+  if (raw <= 0) return [];
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const step = [1, 2, 5, 10].map(k => k * mag).find(s => s >= raw * 0.999) || mag;
+  if (!Number.isFinite(step) || step <= 0) return [];
   const digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
   const ticks: PlotTick[] = [];
-  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) {
+  for (let v = Math.ceil(safePositiveDiv(lo, step, 0) - 1e-9) * step; v <= hi + step * 1e-9; v += step) {
     const value = Math.abs(v) < step * 1e-9 ? 0 : v;
     ticks.push({ v: value, label: Number(value.toFixed(digits)).toString().replace('-', '−') });
   }
@@ -56,6 +59,7 @@ export function plotPiTicks(lo: number, hi: number, maxTicks = 9): PlotTick[] {
   for (const unit of [1, 2, 4]) {
     const step = Math.PI / 2 * unit;
     const ticks: PlotTick[] = [];
+    // safe-div: unit ∈ {1, 2, 4} のため step = Math.PI / 2 * unit > 0
     for (let k = Math.ceil(lo / step - 1e-9); k * step <= hi + 1e-9; k++) {
       const half = k * unit;
       const sign = half < 0 ? '−' : '';
@@ -186,7 +190,7 @@ function drawPlotCurves(pc: PlotCanvasContext, series: [number, number][][]): vo
   }
 
   segmentsBySeries.forEach((segments, idx) => {
-    const color = palette[idx % palette.length];
+    const color = palette[safeMod(idx, palette.length, 0)];
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = isDisplay ? 2.25 : 1.75;
@@ -213,7 +217,7 @@ function drawPlotSwatches(pc: PlotCanvasContext, count: number): void {
   let swX = box.left + pw - totalW - 8;
   const swY = box.top + 8;
   for (let idx = 0; idx < count; idx++) {
-    ctx.fillStyle = palette[idx % palette.length];
+    ctx.fillStyle = palette[safeMod(idx, palette.length, 0)];
     ctx.fillRect(swX, swY, swW, 3.5);
     swX += swW + swGap;
   }
@@ -262,7 +266,7 @@ export function renderMathPlotToDataUrl(
   const series: [number, number][][] = spec.fns.map(f => {
     const pts: [number, number][] = [];
     for (let i = 0; i <= box.samples; i++) {
-      const x = x0 + (x1 - x0) * i / box.samples;
+      const x = x0 + safePositiveDiv((x1 - x0) * i, box.samples, 0);
       pts.push([x, f.fn(x)]);
     }
     return pts;
@@ -284,8 +288,8 @@ export function renderMathPlotToDataUrl(
     x1,
     y0,
     y1,
-    sx: (x: number) => box.left + (x - x0) / (x1 - x0) * pw,
-    sy: (y: number) => box.top + (y1 - y) / (y1 - y0) * ph,
+    sx: (x: number) => box.left + safeDiv(x - x0, x1 - x0, 0) * pw,
+    sy: (y: number) => box.top + safeDiv(y1 - y, y1 - y0, 0) * ph,
     isDark: appearance === 'dark',
     isDisplay,
     palette: getEffectiveVisualPalette(style, appearance)

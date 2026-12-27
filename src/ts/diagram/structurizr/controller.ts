@@ -9,6 +9,7 @@
 import { downloadBlob } from '../../utils/download';
 import { escapeHtml } from '../../utils/escape';
 import { fnv1aHash } from '../../utils/hash';
+import { safeMod } from '../../utils/safe-math';
 import { parseStructurizrDsl } from './parser';
 import { resolveStructurizrIncludes } from './include-resolver';
 import { resolveAllStructurizrViews, resolveStructurizrView } from './view-resolver';
@@ -241,7 +242,7 @@ export class StructurizrBlockController {
 
   async stepView(delta: number): Promise<StageViewSummary> {
     if (this.views.length <= 1) return this.getSummary();
-    const nextIdx = (this.activeViewIndex + delta + this.views.length) % this.views.length;
+    const nextIdx = safeMod(this.activeViewIndex + delta + this.views.length, this.views.length, 0);
     this.navHistory.length = 0;
     await this.showViewByIndex(nextIdx, false);
     return this.getSummary();

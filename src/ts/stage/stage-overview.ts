@@ -1,3 +1,4 @@
+import { safePositiveDiv } from '../utils/safe-math';
 import { prefersReducedMotion, suspendLights } from './stage-lights';
 
 /* ==========================================================================
@@ -52,7 +53,7 @@ export function createStageOverview(ctx: StageOverviewContext) {
       if (w > 0 && h > 0) return { w, h };
     }
     const scene = ctx.show.scenes[0];
-    return scene && scene.offsetWidth ? { w: scene.offsetWidth, h: scene.offsetHeight } : null;
+    return scene && scene.offsetWidth > 0 && scene.offsetHeight > 0 ? { w: scene.offsetWidth, h: scene.offsetHeight } : null;
   }
 
   // 画面の幅と高さの両方に収まる縮小率が最も大きくなる列の数（1〜6）を選ぶ。下限を下回る場合はスクロールで見せる
@@ -62,9 +63,17 @@ export function createStageOverview(ctx: StageOverviewContext) {
     const n = ctx.show.scenes.length;
     const gap = (window.innerWidth * OVERVIEW.gapVw) / 100;
     const fit = (cols: number): number => {
-      const rows = Math.ceil(n / cols);
-      const byWidth = (window.innerWidth * OVERVIEW.widthRatio - gap * (cols - 1)) / cols / window.innerWidth;
-      const byHeight = (window.innerHeight * OVERVIEW.heightRatio - gap * (rows - 1)) / rows / window.innerHeight;
+      const rows = Math.max(1, Math.ceil(safePositiveDiv(n, cols, 1)));
+      const byWidth = safePositiveDiv(
+        safePositiveDiv(window.innerWidth * OVERVIEW.widthRatio - gap * (cols - 1), cols, 0),
+        window.innerWidth,
+        0
+      );
+      const byHeight = safePositiveDiv(
+        safePositiveDiv(window.innerHeight * OVERVIEW.heightRatio - gap * (rows - 1), rows, 0),
+        window.innerHeight,
+        0
+      );
       return Math.min(byWidth, byHeight);
     };
     let cols = 1;
@@ -77,7 +86,10 @@ export function createStageOverview(ctx: StageOverviewContext) {
     wrap.style.setProperty('--ov-gap', `${gap.toFixed(1)}px`);
     // 版面の比率のページ（DD-VISUAL-107）: 升目はページの大きさのまま、画面と同じ大きさの升目に収まるよう縮める
     const page = pageSize();
-    if (page) wrap.style.setProperty('--page-ov-s', (s * Math.min(window.innerWidth / page.w, window.innerHeight / page.h)).toFixed(4));
+    if (page) {
+      const pageScale = Math.min(safePositiveDiv(window.innerWidth, page.w, 1), safePositiveDiv(window.innerHeight, page.h, 1));
+      wrap.style.setProperty('--page-ov-s', (s * pageScale).toFixed(4));
+    }
   }
 
   function selectTile(index: number): void {
@@ -96,7 +108,7 @@ export function createStageOverview(ctx: StageOverviewContext) {
     // 版面の比率のページ: 全画面は、舞台の中央に拡大したページの位置と大きさ（DD-VISUAL-107）
     const page = pageSize();
     if (page) {
-      const s = Math.min((window.innerWidth * 0.88) / page.w, (window.innerHeight * 0.85) / page.h);
+      const s = Math.min(safePositiveDiv(window.innerWidth * 0.88, page.w, 1), safePositiveDiv(window.innerHeight * 0.85, page.h, 1));
       const left = (window.innerWidth - page.w * s) / 2;
       const top = window.innerHeight * 0.06 + (window.innerHeight * 0.85 - page.h * s) / 2;
       full = `translate(${left - rect.left}px, ${top - rect.top}px) scale(${s})`;

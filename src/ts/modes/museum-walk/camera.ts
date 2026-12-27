@@ -1,13 +1,14 @@
 // ミュージアム・ウォークのカメラワーク（DD-PRESENTMODE-014、DTP-MWLK-060）。
 // 演出を見直すときは、このファイルの 3 つだけを直す: 値の表（CAMERA_SPEC）、場所ごとの指示（cues()）、組み合わせ方（direct()）。
 // 空間の組み立てや入力には触れない。場所は割り付け（layout.ts の Plan）から読む。
+import { safeDiv, safePositiveDiv } from '../../utils/safe-math';
 import { elevationAt, rampSpans, type Plan, type Section } from './layout';
 
 export const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 // a から b へ、なめらかに 0 から 1 へ変わる（a > b のときは逆向き）
 export const smooth = (a: number, b: number, x: number): number => {
-  const t = clamp((x - a) / (b - a), 0, 1);
+  const t = a === b ? (x >= b ? 1 : 0) : clamp(safeDiv(x - a, b - a, 0), 0, 1);
   return t * t * (3 - 2 * t);
 };
 
@@ -132,7 +133,7 @@ function cues(plan: Plan, C: CameraValues, z: number, vel: number): Cue[] {
   // スロープでは、段差をまたぐ人のように足元を見る（#435）。広間の見上げより後に置き、こちらを優先する。
   // スロープは短く一瞬で過ぎるため、入口の手前（rampLead）から向け始め、出口を過ぎて（rampAfter）戻す。
   // 歩く速さを効き具合に掛け、止まると水平に戻す（途中で止まる・折り返すときに、下を向いたまま残さない）
-  const speed = Math.min(1, Math.abs(vel) / C.walkSpeed);
+  const speed = Math.min(1, safePositiveDiv(Math.abs(vel), C.walkSpeed, 0));
   if (speed > 0) {
     const fwd = vel > 0;
     const angle = fwd ? C.rampPitchFwd : C.rampPitchBack;
@@ -148,7 +149,7 @@ function cues(plan: Plan, C: CameraValues, z: number, vel: number): Cue[] {
 
 // カメラの演出。歩いている間は先を見て、止まると壁を向く。その上に、場所ごとの指示を重ねる
 export function direct(cam: Cam, dt: number, plan: Plan, C: CameraValues, gaze: boolean, portrait: boolean): void {
-  const speed = Math.min(1, Math.abs(cam.vel) / C.walkSpeed);
+  const speed = Math.min(1, safePositiveDiv(Math.abs(cam.vel), C.walkSpeed, 0));
   // 縦長の狭い画面では、壁の文字が左右とも欠けずに入るよう、向きと立つ位置を合わせる
   let stopYaw = portrait ? Math.max(C.stopYaw, C.portraitYaw) : C.stopYaw;
   let x = portrait ? Math.max(C.x, C.portraitX) : C.x;
@@ -193,8 +194,8 @@ export function direct(cam: Cam, dt: number, plan: Plan, C: CameraValues, gaze: 
   if (Math.abs(targetY - cam.y) < 0.05) cam.y = targetY;
   cam.fov = clamp(C.fov + cam.zoom * C.zoomFov, 360, 2200);
 
-  const walkBob = C.bob * Math.sin((plan.start - cam.z) / Math.max(1, C.bobStep)) * Math.min(1, Math.abs(cam.vel) / 200);
-  const zoomSpeed = Math.abs(cam.zoom - prevZoom) / Math.max(dt, 0.001);
+  const walkBob = C.bob * Math.sin(safePositiveDiv(plan.start - cam.z, Math.max(1, C.bobStep), 0)) * Math.min(1, Math.abs(cam.vel) / 200);
+  const zoomSpeed = safePositiveDiv(Math.abs(cam.zoom - prevZoom), Math.max(dt, 0.001), 0);
   if (Math.abs(cam.zoomTarget - cam.zoom) > 0.002) {
     cam.zoomPhase += dt * C.zoomBobSpeed;
   } else {

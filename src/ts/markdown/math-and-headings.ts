@@ -127,6 +127,7 @@ export function fitTwoColMath(container: HTMLElement | null, shouldSkipSlab?: (s
   for (const item of items) {
     const bw = item.box.clientWidth;
     const nw = item.formula.scrollWidth;
+    // safe-div: 直前の bw > 0 && nw > bw により nw > 0 が保証済み
     if (bw > 0 && nw > bw) item.ratio = Math.max(0.5, (bw - 2) / nw);
   }
   for (const item of items) {

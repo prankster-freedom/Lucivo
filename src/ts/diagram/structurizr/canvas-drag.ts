@@ -4,6 +4,7 @@
    ・getScreenCTM() 逆変換により Fit / Ctrl+ホイール / Visual 版面縮尺すべてに追従
    ・移動 4px 以下はドリルダウン用 click / dblclick をそのまま通す
    ========================================================================== */
+import { safeDiv, safePositiveDiv } from '../../utils/safe-math';
 import type { Point, ResolvedView, StructurizrStyles, ViewLayout } from './types';
 import { moveNodeInViewLayout } from './layout/manual-geometry';
 
@@ -34,8 +35,8 @@ export function clientDeltaToSvgDelta(
         const dxClient = currentClient.x - startClient.x;
         const dyClient = currentClient.y - startClient.y;
         return {
-          x: (ctm.d * dxClient - ctm.c * dyClient) / det,
-          y: (-ctm.b * dxClient + ctm.a * dyClient) / det
+          x: safeDiv(ctm.d * dxClient - ctm.c * dyClient, det, 0),
+          y: safeDiv(-ctm.b * dxClient + ctm.a * dyClient, det, 0)
         };
       }
     }
@@ -45,8 +46,8 @@ export function clientDeltaToSvgDelta(
 
   const rect = svgEl.getBoundingClientRect();
   const vb = svgEl.viewBox?.baseVal;
-  const scaleX = rect.width > 0 && vb && vb.width > 0 ? vb.width / rect.width : 1;
-  const scaleY = rect.height > 0 && vb && vb.height > 0 ? vb.height / rect.height : 1;
+  const scaleX = vb && vb.width > 0 ? safePositiveDiv(vb.width, rect.width, 1) : 1;
+  const scaleY = vb && vb.height > 0 ? safePositiveDiv(vb.height, rect.height, 1) : 1;
   return {
     x: (currentClient.x - startClient.x) * scaleX,
     y: (currentClient.y - startClient.y) * scaleY

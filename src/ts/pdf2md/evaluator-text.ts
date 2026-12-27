@@ -2,6 +2,7 @@
 
 import { mergeBBoxes } from './geometry';
 import type { BBox, BlockEvaluation, RawTextLine } from './types';
+import { safePositiveDiv } from '../utils/safe-math';
 
 export const BULLET_PREFIX_RE = /^(?:[•●▪▫◦‣⁃・]|[-*+]\s+)\s*/u;
 export const ORDERED_PREFIX_RE = /^(?:([0-9０-９]{1,3})[.)．）]|[（(]([0-9０-９]{1,3})[)）])\s+/u;
@@ -117,6 +118,7 @@ export function computeGarbledRatio(text: string): number {
     }
   }
   if (total === 0) return 0;
+  // safe-div: total は直前で total === 0 を除外済みの正整数
   return Math.round((garbled / total) * 1000) / 1000;
 }
 
@@ -149,6 +151,7 @@ export function computeMathSymbolRatio(text: string): { ratio: number; operatorC
   }
   if (total === 0) return { ratio: 0, operatorCount: 0 };
   return {
+    // safe-div: total は直前で total === 0 を除外済みの正整数
     ratio: Math.round((mathChars / total) * 1000) / 1000,
     operatorCount,
   };
@@ -184,6 +187,7 @@ export function isTocPageLines(lines: RawTextLine[], pageHeight: number): boolea
       leaderCount += 1;
     }
   }
+  // safe-div: bodyLines.length は直前で >= 2 を検証済み
   return leaderCount >= 3 || (leaderCount >= 2 && leaderCount / bodyLines.length >= 0.35);
 }
 
@@ -335,7 +339,11 @@ export function clusterTextLines(lines: RawTextLine[], pageHeight: number): Cand
 
     const verticalGap = line.bbox[1] - lastLine.bbox[3];
     const avgFont = (line.fontSize + lastLine.fontSize) / 2;
-    const fontRatio = Math.max(line.fontSize, lastLine.fontSize) / Math.max(1, Math.min(line.fontSize, lastLine.fontSize));
+    const fontRatio = safePositiveDiv(
+      Math.max(line.fontSize, lastLine.fontSize),
+      Math.max(1, Math.min(line.fontSize, lastLine.fontSize)),
+      1
+    );
     const sameRow = Math.abs(line.bbox[1] - lastLine.bbox[1]) <= Math.max(2, avgFont * 0.45);
     const closeVertically = verticalGap >= -avgFont * 0.4 && verticalGap <= avgFont * 0.95;
     const alignedHorizontally = Math.abs(line.bbox[0] - prev.bbox[0]) <= avgFont * 3.0;

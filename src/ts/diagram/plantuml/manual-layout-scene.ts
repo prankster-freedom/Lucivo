@@ -4,6 +4,7 @@
    ・親枠追従伸縮、ノートリンク更新、エッジ・経由点ハンドル描画、viewBox 拡張
    ・ドラッグターゲット解決およびプライマリ／Expand シーン同期
    ========================================================================== */
+import { toPositiveNumber } from '../../utils/safe-math';
 import type { BoxRect, Point } from '../layout-core/types';
 import {
   clipPointToNodeBoundary,
@@ -145,8 +146,8 @@ export function buildPkgSceneGraph(svgEl: SVGSVGElement): PkgSceneGraph {
     const id = el.getAttribute('data-lucivo-node-id') || '';
     if (!id) return;
     const tr = parseSvgTranslate(el.getAttribute('transform'));
-    const width = parseFloat(el.getAttribute('data-width') || '128');
-    const height = parseFloat(el.getAttribute('data-height') || '48');
+    const width = toPositiveNumber(el.getAttribute('data-width'), 128);
+    const height = toPositiveNumber(el.getAttribute('data-height'), 48);
     const cx = tr.x + width / 2;
     const cy = tr.y + height / 2;
     const containerId = el.getAttribute('data-container-id') || null;
@@ -168,8 +169,8 @@ export function buildPkgSceneGraph(svgEl: SVGSVGElement): PkgSceneGraph {
     const id = el.getAttribute('data-lucivo-note-id') || '';
     if (!id) return;
     const tr = parseSvgTranslate(el.getAttribute('transform'));
-    const width = parseFloat(el.getAttribute('data-width') || '120');
-    const height = parseFloat(el.getAttribute('data-height') || '40');
+    const width = toPositiveNumber(el.getAttribute('data-width'), 120);
+    const height = toPositiveNumber(el.getAttribute('data-height'), 40);
     const cx = tr.x + width / 2;
     const cy = tr.y + height / 2;
     const targetId = el.getAttribute('data-note-target') || null;
@@ -198,8 +199,8 @@ export function buildPkgSceneGraph(svgEl: SVGSVGElement): PkgSceneGraph {
     const kind = Array.from(el.classList)
       .find(cls => cls.startsWith('puml-container-'))
       ?.replace('puml-container-', '') || 'package';
-    const tabWidth = parseFloat(el.getAttribute('data-tab-width') || '110');
-    const tabHeight = parseFloat(el.getAttribute('data-tab-height') || '28');
+    const tabWidth = toPositiveNumber(el.getAttribute('data-tab-width'), 110);
+    const tabHeight = toPositiveNumber(el.getAttribute('data-tab-height'), 28);
     const rect = readClusterRectFromDom(el, kind, tabHeight);
     if (!rect) return;
     const parentId = el.getAttribute('data-parent-id') || null;

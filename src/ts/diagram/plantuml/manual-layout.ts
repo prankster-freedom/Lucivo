@@ -8,6 +8,7 @@
    ========================================================================== */
 import { downloadBlob } from '../../utils/download';
 import { escapeHtml } from '../../utils/escape';
+import { toFiniteNumber } from '../../utils/safe-math';
 import type { BoxRect, LucivoDiagramLayoutV1, Point } from '../layout-core/types';
 import {
   parseExternalLayoutBundle,
@@ -319,7 +320,7 @@ export class PlantUmlPackageLayoutController {
         ev.preventDefault();
         ev.stopPropagation();
         const key = handle.getAttribute('data-lucivo-edge-handle') || '';
-        const idx = parseInt(handle.getAttribute('data-lucivo-wp-index') || '-1', 10);
+        const idx = Math.trunc(toFiniteNumber(handle.getAttribute('data-lucivo-wp-index'), -1));
         const wps = this.waypointsByEdge.get(key);
         if (wps && idx >= 0 && idx < wps.length) {
           wps.splice(idx, 1);

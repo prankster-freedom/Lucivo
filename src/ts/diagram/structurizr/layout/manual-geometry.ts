@@ -4,6 +4,7 @@
    ・リーフノード寸法計測と複合境界（scope / group / deploymentNode）外接矩形算出
    ・接続エッジ端点のノード外周クリップと折れ線（vertices）・ラベル衝突補正
    ========================================================================== */
+import { safePositiveDiv } from '../../../utils/safe-math';
 import type {
   BoxRect,
   EdgeLayout,
@@ -224,7 +225,11 @@ export function clipSegmentToRectBorder(rect: BoxRect, target: Point): Point {
   }
   const hw = Math.max(1, rect.width / 2);
   const hh = Math.max(1, rect.height / 2);
-  const t = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
+  const scaleDenom = Math.max(
+    safePositiveDiv(Math.abs(dx), hw, 0),
+    safePositiveDiv(Math.abs(dy), hh, 0)
+  );
+  const t = safePositiveDiv(1, scaleDenom, 0);
   return {
     x: Math.round((cx + dx * t) * 10) / 10,
     y: Math.round((cy + dy * t) * 10) / 10
@@ -246,7 +251,7 @@ export function pointAlongPolyline(points: Point[], percent = 50): Point {
   let target = (total * clamped) / 100;
   for (let i = 0; i < segs.length; i++) {
     if (target <= segs[i] || i === segs.length - 1) {
-      const ratio = segs[i] > 0 ? target / segs[i] : 0.5;
+      const ratio = safePositiveDiv(target, segs[i], 0.5);
       return {
         x: Math.round(points[i].x + (points[i + 1].x - points[i].x) * ratio),
         y: Math.round(points[i].y + (points[i + 1].y - points[i].y) * ratio)

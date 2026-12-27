@@ -2,6 +2,7 @@
 // DOM やブラウザグローバルに一切依存せず、幾何・倍率・段階見積・行分割・画像/図高・追い込み判定を純粋関数として提供する。
 // 計算後のスタイル（getComputedStyle）は読まない（TC-VISUAL-019）。余白は CSS（visual-page.css）と同じ定数で持つ。
 import type { VisualLayoutId } from './themes';
+import { safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
 
 // 用途別の段階 zoom と章下端余白（px。visual-page.css の --page-pad-y と同じ値。DD-VISUAL-101, DD-VISUAL-102）
 export const STEP_ZOOM_BY_LAYOUT: Readonly<Record<string, readonly number[]>> = {
@@ -91,6 +92,7 @@ export function ratioForLayout(layout: VisualLayoutId | null): '16:10' | '10:16'
 
 export function parseRatioValue(ratioStr: string | null | undefined): number {
   const [w, h] = (ratioStr || '16:10').split(':').map(Number);
+  // safe-div: w, h とも正の有限値であることを直前で検証済み
   return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? w / h : 1.6;
 }
 
@@ -124,6 +126,7 @@ export function computePageWidth(scale: PageScale, ratio: number, areaH: number)
 
 export function computePageLayout(visible: number, base: number): { width: number; scale: number } {
   if (!Number.isFinite(visible) || !Number.isFinite(base) || visible <= 0 || base <= 0) return { width: base, scale: 1 };
+  // safe-div: visible, base とも正の有限値であることを直前で検証済み
   return { width: base, scale: visible / base };
 }
 
@@ -134,11 +137,12 @@ export function computePrintZoom(pageRatio: string | undefined, offsetWidth: num
   }
   const mm = 96 / 25.4;
   const [areaW, areaH] = pageRatio === '10:16' ? [173, 276] : [277, 172];
+  // safe-div: offsetWidth, offsetHeight とも正の有限値であることを直前で検証済み
   return Math.min((areaW * mm) / offsetWidth, (areaH * mm) / offsetHeight) * 0.995;
 }
 
 export function estimateStartStep(avail: number, used: number, factor = 1): number {
-  const ratio = used > 0 ? (avail * factor) / used : 0;
+  const ratio = safePositiveDiv(avail * factor, used, 0);
   const found = STEP_ESTIMATE.findIndex((f, s) => s > 0 && f <= ratio);
   return found > 0 ? found : STEP_MAX;
 }
@@ -147,6 +151,7 @@ export function computeShrinkZoomExtra(currentExtra: number, avail: number, used
   const baseExtra = Number.isFinite(currentExtra) && currentExtra > 0 ? currentExtra : 1;
   if (!Number.isFinite(used) || used <= 0) return Math.max(0.1, baseExtra);
   if (!Number.isFinite(avail) || avail <= 0) return 0.1;
+  // safe-div: used, avail とも正の有限値であることを直前で検証済み
   return Math.max(0.1, baseExtra * (avail / used) * 0.97);
 }
 
@@ -180,8 +185,8 @@ export function computeLineSplitLimit(
   }
   if (lines.length > 1) lines.sort((a, b) => a.top - b.top);
   const n = lines.length;
-  if (n < minLines * 2) return null;
-  const lineH = containerHeight / n;
+  if (n <= 0 || minLines <= 0 || n < minLines * 2) return null;
+  const lineH = safePositiveDiv(containerHeight, n, 0);
   let fit = 0;
   for (let i = 0; i < n; i++) {
     const half = Math.max(0, (lineH - (lines[i].bottom - lines[i].top)) / 2);
@@ -203,15 +208,15 @@ export function computeImageFitDimensions(
   scale: number,
   zoom: number
 ): { widthPx: number; maxHeightPx: number } | null {
-  if (!imgHeight || !imgWidth) return null;
-  const k = scale || 1;
-  const z = zoom || 1;
+  if (!Number.isFinite(imgHeight) || !Number.isFinite(imgWidth) || imgHeight <= 0 || imgWidth <= 0) return null;
+  const k = toPositiveNumber(scale, 1);
+  const z = toPositiveNumber(zoom, 1);
   const room = limit - imgTop - k;
   if (room < imgHeight * IMAGE_MIN_KEEP || room < IMAGE_MIN_PX * k) return null;
-  const s = Math.min(1, room / imgHeight);
+  const s = Math.min(1, safePositiveDiv(room, imgHeight, 0));
   return {
-    widthPx: Math.floor((imgWidth * s) / (k * z)),
-    maxHeightPx: Math.floor(room / (k * z))
+    widthPx: Math.floor(safePositiveDiv(imgWidth * s, k * z, 0)),
+    maxHeightPx: Math.floor(safePositiveDiv(room, k * z, 0))
   };
 }
 
@@ -219,7 +224,7 @@ export function computeImageFitDimensions(
 export function computeFigureMinArea(bodyH: number, scale: number, zoom: number): number {
   const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
   const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
-  return (bodyH * FIGURE_MIN_RATIO) / (k * z);
+  return safePositiveDiv(bodyH * FIGURE_MIN_RATIO, k * z, 0);
 }
 
 export function computeFigureRemainingHeight(
@@ -235,7 +240,7 @@ export function computeFigureRemainingHeight(
   const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
   const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
   const chrome = 2 * VIEWPORT_PAD * k * z + Math.max(0, cardBottom - vpBottom);
-  const remaining = (limit - vpTop - chrome - after) / (k * z);
+  const remaining = safePositiveDiv(limit - vpTop - chrome - after, k * z, minArea);
   return Math.round(Math.max(minArea, remaining));
 }
 
@@ -275,6 +280,7 @@ export function mayTuckFit(
   }
   if (free <= 0 || recvZoom <= 0 || slabZoom <= 0) return false;
   // 見出しの上のアキ（約 2 行）は、見出しの高さで見込む
+  // safe-div: slabZoom は正の有限値であることを直前で検証済み
   return head * 2 + body * (recvZoom / slabZoom) <= free * 1.05;
 }
 

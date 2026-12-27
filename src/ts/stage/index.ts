@@ -2,6 +2,7 @@
 // Visualモードに初めて入ったときに読み込み、高速モードの起動には影響させない（NFR-006）。
 // 本体との統合は StageHost 契約（contract.ts）のみを経由し、暗黙グローバル参照やヘッダー DOM .click() を行わない。
 import { escapeHtml } from '../utils/escape';
+import { safePositiveDiv } from '../utils/safe-math';
 import type {
   LucivoStageApi,
   StageAppearance,
@@ -266,7 +267,7 @@ function fitSceneDiagrams(scene: HTMLElement): void {
   const effectiveBottomMargin = Math.max(SCENE_FIT.bottomMargin, stageBottomPad + 16);
   scene.querySelectorAll<SVGSVGElement>('.exhibition-viewport > svg').forEach(svg => {
     const viewBox = svg.viewBox && svg.viewBox.baseVal;
-    if (!viewBox || !viewBox.width) return;
+    if (!viewBox || viewBox.width <= 0 || viewBox.height <= 0) return;
     const prevSvgH = svg.getBoundingClientRect().height;
     const chromeH = Math.max(0, scene.getBoundingClientRect().height - prevSvgH);
     svg.style.removeProperty('--scene-width');
@@ -282,7 +283,11 @@ function fitSceneDiagrams(scene: HTMLElement): void {
       ? Math.max(160, remaining)
       : Math.max(Math.min(remaining, byChrome), window.innerHeight * SCENE_FIT.minHeightRatio);
     // 文字の下限は設けず、図全体を舞台に収める（NFR-005）
-    const scale = Math.min(availableWidth / viewBox.width, availableHeight / viewBox.height, SCENE_FIT.maxScale);
+    const scale = Math.min(
+      safePositiveDiv(availableWidth, viewBox.width, 0),
+      safePositiveDiv(availableHeight, viewBox.height, 0),
+      SCENE_FIT.maxScale
+    );
     svg.style.setProperty('--scene-width', `${Math.round(viewBox.width * scale)}px`);
   });
 }
@@ -344,7 +349,7 @@ function updateHud(): void {
   const fillEl = hud.querySelector<HTMLElement>('.stage-hud-fill');
   if (titleEl) titleEl.textContent = heading?.textContent ? heading.textContent.trim() : '';
   if (countEl) countEl.textContent = `${String(index + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')}`;
-  if (fillEl) fillEl.style.transform = `scaleX(${scenes.length > 1 ? (index + 1) / scenes.length : 1})`;
+  if (fillEl) fillEl.style.transform = `scaleX(${scenes.length > 1 ? safePositiveDiv(index + 1, scenes.length, 1) : 1})`;
   const auto = hud.querySelector('[data-stage-action="auto"]');
   if (auto) {
     auto.setAttribute('aria-pressed', String(show.auto));

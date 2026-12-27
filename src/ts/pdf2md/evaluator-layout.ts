@@ -8,6 +8,7 @@ import {
   normalizeBBox,
 } from './geometry';
 import { computeGarbledRatio, type CandidateTextCluster } from './evaluator-text';
+import { safePositiveDiv } from '../utils/safe-math';
 import type {
   BBox,
   BlockEvaluation,
@@ -45,7 +46,7 @@ export function filterSignificantVisuals(
       return w >= 12 && h >= 12;
     }
     // ベクター図形は一定の幅・高さを持ち、ページ外周の単なる枠線（パス数が極少）でないものを対象とする
-    const areaRatio = bboxArea(v.bbox) / pageArea;
+    const areaRatio = safePositiveDiv(bboxArea(v.bbox), pageArea, 0);
     const paths = v.vectorPaths ?? [];
     const pathCount = paths.length;
     const allUnfilled = pathCount > 0 && paths.every(p => p.fillColor === 'none');
@@ -125,7 +126,7 @@ export function absorbVisualAndOverlappingTexts(
       const tcWidth = tc.bbox[2] - tc.bbox[0];
       const isShortLabel = tcText.length <= 48 && tcWidth <= pageWidth * 0.45;
       if (
-        inter / tcArea >= 0.25 ||
+        safePositiveDiv(inter, tcArea, 0) >= 0.25 ||
         bboxesOverlap(mergedBox, tc.bbox, 6) ||
         (isShortLabel && bboxesOverlap(mergedBox, tc.bbox, 14))
       ) {
@@ -163,7 +164,7 @@ export function absorbVisualAndOverlappingTexts(
   }
 
   // ラスタ図版、または図形とテキストが重なる複合図解（ラベル欠落防止のため一体画像化）
-  const isScannedLike = vis.kind === 'raster' && bboxArea(mergedBox) / pageArea >= 0.4;
+  const isScannedLike = vis.kind === 'raster' && safePositiveDiv(bboxArea(mergedBox), pageArea, 0) >= 0.4;
   return {
     bbox: mergedBox,
     parser_meta: {
@@ -326,14 +327,15 @@ export function shouldFallbackToWholePage(
   const isLandscapeSlide =
     pageWidth > pageHeight &&
     (imageDrafts.length >= 2 ||
-      (imageDrafts.length >= 1 && totalImageArea / pageArea >= 0.25));
+      (imageDrafts.length >= 1 && safePositiveDiv(totalImageArea, pageArea, 0) >= 0.25));
 
   return (
     imageDrafts.length >= 5 ||
     visualOrMixedImages.length >= 3 ||
     (imageDrafts.length >= 2 &&
-      (totalImageArea / pageArea >= 0.42 ||
-        (contentArea / pageArea >= 0.35 && totalImageArea / contentArea >= 0.65))) ||
+      (safePositiveDiv(totalImageArea, pageArea, 0) >= 0.42 ||
+        (safePositiveDiv(contentArea, pageArea, 0) >= 0.35 &&
+          safePositiveDiv(totalImageArea, contentArea, 0) >= 0.65))) ||
     hasSideBySideTextWithVisuals ||
     isLandscapeSlide
   );

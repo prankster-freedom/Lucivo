@@ -4,6 +4,7 @@
    ・全体バウンディングボックス算出
    ・ノート配置（重なり回避付き）と関係線カーブ・ラベル位置算出
    ========================================================================== */
+import { safePositiveDiv } from '../../utils/safe-math';
 import type {
   BoxRect,
   DiagramDirection,
@@ -34,14 +35,15 @@ export function clipPointToElement(
 ): { x: number; y: number } {
   const dx = targetX - el.cx;
   const dy = targetY - el.cy;
-  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) {
+  if (Math.abs(dx) <= 0.001 && Math.abs(dy) <= 0.001) {
     return { x: el.cx, y: el.cy };
   }
 
   if (el.element.kind === 'usecase') {
-    const rx = el.width / 2 + 2;
-    const ry = el.height / 2 + 2;
-    const scale = 1 / Math.sqrt((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry));
+    const rx = Math.max(1, el.width / 2 + 2);
+    const ry = Math.max(1, el.height / 2 + 2);
+    const denom = Math.hypot(safePositiveDiv(dx, rx, 0), safePositiveDiv(dy, ry, 0));
+    const scale = safePositiveDiv(1, denom, 0);
     return {
       x: el.cx + dx * scale,
       y: el.cy + dy * scale
@@ -51,7 +53,9 @@ export function clipPointToElement(
   // アクターはバウンディングボックスの辺へクリップ
   const hw = el.width / 2 + 4;
   const hh = el.height / 2 + 4;
+  // safe-div: 同一式の Math.abs(dx) > 0.001 で正値を確認済み
   const tx = Math.abs(dx) > 0.001 ? hw / Math.abs(dx) : Infinity;
+  // safe-div: 同一式の Math.abs(dy) > 0.001 で正値を確認済み
   const ty = Math.abs(dy) > 0.001 ? hh / Math.abs(dy) : Infinity;
   const t = Math.min(tx, ty);
   return {
@@ -65,10 +69,12 @@ export function clipPointToBox(box: BoxRect, targetX: number, targetY: number): 
   const cy = box.y + box.height / 2;
   const dx = targetX - cx;
   const dy = targetY - cy;
-  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return { x: cx, y: cy };
+  if (Math.abs(dx) <= 0.001 && Math.abs(dy) <= 0.001) return { x: cx, y: cy };
   const hw = box.width / 2;
   const hh = box.height / 2;
+  // safe-div: 同一式の Math.abs(dx) > 0.001 で正値を確認済み
   const tx = Math.abs(dx) > 0.001 ? hw / Math.abs(dx) : Infinity;
+  // safe-div: 同一式の Math.abs(dy) > 0.001 で正値を確認済み
   const ty = Math.abs(dy) > 0.001 ? hh / Math.abs(dy) : Infinity;
   const t = Math.min(tx, ty);
   return { x: cx + dx * t, y: cy + dy * t };
@@ -225,8 +231,8 @@ export function routeUseCaseRelations(
     const dx = p2.x - p1.x;
     const dy = p2.y - p1.y;
     const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
+    const nx = safePositiveDiv(-dy, len, 0);
+    const ny = safePositiveDiv(dx, len, 0);
 
     // 多重エッジまたは同一列で離れたユースケース同士はカーブで分離
     // 双方向エッジ（A -> B と B -> A）は p1/p2 が反転するため、多重エッジ時は正規化方向の法線で分離する

@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { hexToRgba } from '../utils/color';
 import { escapeHtml } from '../utils/escape';
+import { safePositiveDiv } from '../utils/safe-math';
 import { scopeSvgIds } from './scope';
 import { scalePickerHtml } from './scale-mode';
 import { t } from '../i18n';
@@ -64,7 +65,7 @@ export function applyReadableFit(svg, cacheKey, skipSplitUpdate = false) {
       .filter(el => !el.closest('math') && Array.from(el.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim()))
       .map(el => parseFloat(getComputedStyle(el).fontSize))
       .filter(size => size > 0);
-    const minScale = sizes.length ? Math.min(1, MIN_FIT_FONT_PX / Math.min(...sizes)) : 0;
+    const minScale = sizes.length ? Math.min(1, safePositiveDiv(MIN_FIT_FONT_PX, Math.min(...sizes), 0)) : 0;
     fit = {
       naturalWidth: Math.ceil(viewBox.width),
       readableWidth: Math.ceil(viewBox.width * minScale),
@@ -77,7 +78,7 @@ export function applyReadableFit(svg, cacheKey, skipSplitUpdate = false) {
   svg.style.setProperty('--fit-max-width', `${fit.maxWidth}px`);
   svg.style.setProperty('--natural-width', `${fit.naturalWidth}px`);
   // 2 段組みで、拡大を図の高さで抑えるための縦横比（幅 ÷ 高さ。DD-MERMAID-063）
-  if (viewBox.height) svg.style.setProperty('--fit-aspect', (viewBox.width / viewBox.height).toFixed(4));
+  if (viewBox.height > 0) svg.style.setProperty('--fit-aspect', safePositiveDiv(viewBox.width, viewBox.height, 0).toFixed(4));
   const splitSlab = svg.closest('.exhibition-slab-split');
   // 印刷（A4 横 16:10 版面）の右 7 カラム幅（約 440px）に収まらない横長の図だけ 1 段組みにする（#261, DD-VISUAL-089）
   if (splitSlab) {

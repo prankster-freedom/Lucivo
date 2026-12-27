@@ -3,6 +3,7 @@
    ・4 図種アダプタ経由で SVG DOM の初期幾何スナップショットを抽出
    ・ノード移動・クラスター外接矩形伸縮・エッジ再配線・viewBox 更新・当たり判定＆ハンドル描画を担当
    ========================================================================== */
+import { toPositiveNumber } from '../../utils/safe-math';
 import type { ClusterBoxRect } from '../core/contracts';
 import type {
   BoxRect,
@@ -85,13 +86,13 @@ function measureLocalShapeBox(nodeEl: SVGGElement): { width: number; height: num
   if (rect) {
     const x = parseFloat(rect.getAttribute('x') || '0');
     const y = parseFloat(rect.getAttribute('y') || '0');
-    const w = parseFloat(rect.getAttribute('width') || '100');
-    const h = parseFloat(rect.getAttribute('height') || '44');
+    const w = toPositiveNumber(rect.getAttribute('width'), 100);
+    const h = toPositiveNumber(rect.getAttribute('height'), 44);
     return { width: w, height: h, cxOffset: x + w / 2, cyOffset: y + h / 2 };
   }
   const circle = nodeEl.querySelector(':scope > circle');
   if (circle) {
-    const r = parseFloat(circle.getAttribute('r') || '16');
+    const r = toPositiveNumber(circle.getAttribute('r'), 16);
     const cx = parseFloat(circle.getAttribute('cx') || '0');
     const cy = parseFloat(circle.getAttribute('cy') || '0');
     return { width: r * 2, height: r * 2, cxOffset: cx, cyOffset: cy };
@@ -286,9 +287,9 @@ export function defaultSyncClusterDecorations(clusterEl: Element, rect: ClusterB
   const labelGroup = clusterEl.querySelector(':scope > .cluster-label');
   if (labelGroup) {
     const fo = labelGroup.querySelector('foreignObject');
-    const foH = fo ? parseFloat(fo.getAttribute('height') || '20') : 20;
+    const foH = fo ? toPositiveNumber(fo.getAttribute('height'), 20) : 20;
     if (clusterEl.classList.contains('statediagram-cluster')) {
-      const foW = fo ? parseFloat(fo.getAttribute('width') || '60') : 60;
+      const foW = fo ? toPositiveNumber(fo.getAttribute('width'), 60) : 60;
       labelGroup.setAttribute('transform', `translate(${rect.x + (rect.width - foW) / 2}, ${rect.y + 4})`);
     } else {
       const hasPill = Boolean(labelGroup.querySelector('rect'));

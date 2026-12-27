@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { safePositiveDiv, toFiniteNumber, toPositiveNumber } from '../utils/safe-math';
 import { state } from '../ui/state';
 import { getDiagramSpec } from './mermaid-config';
 import { createSvgElement } from './svg-helpers';
@@ -155,8 +156,8 @@ export function polishClusterHeaders(svg, isVisualMode, spec) {
 
     const rx = parseFloat(rect.getAttribute('x') || '0');
     const ry = parseFloat(rect.getAttribute('y') || '0');
-    const foW = parseFloat(fo.getAttribute('width') || '60');
-    const foH = parseFloat(fo.getAttribute('height') || '20');
+    const foW = toPositiveNumber(fo.getAttribute('width'), 60);
+    const foH = toPositiveNumber(fo.getAttribute('height'), 20);
 
     // 左上角（枠線上）に配置して中央を通る矢印から離す
     const padX = 14;
@@ -200,7 +201,7 @@ export function enhancePieChart(svg, isVisualMode, spec) {
     titleEl.style.setProperty('font-size', '26px', 'important');
     titleEl.style.setProperty('font-weight', '800', 'important');
     titleEl.style.setProperty('letter-spacing', '-0.01em', 'important');
-    const curY = parseFloat(titleEl.getAttribute('y') || '-200');
+    const curY = toFiniteNumber(titleEl.getAttribute('y'), -200);
     titleEl.setAttribute('y', String(curY - 12));
   }
 
@@ -219,7 +220,7 @@ export function enhancePieChart(svg, isVisualMode, spec) {
       const dist = Math.hypot(tr.x, tr.y);
       if (dist > 10) {
         const targetR = 132;
-        const scale = targetR / dist;
+        const scale = safePositiveDiv(targetR, dist, 1);
         t.setAttribute('transform', `translate(${(tr.x * scale).toFixed(2)}, ${(tr.y * scale).toFixed(2)})`);
       }
     }
@@ -677,7 +678,7 @@ export function resolveStateNoteCollisions(svg) {
 export function packDisconnectedComponents(svg) {
   if (svg.querySelector('g.cluster')) return;
   const vb = svg.viewBox && svg.viewBox.baseVal;
-  if (!vb || vb.width <= 1100 || vb.height <= 0 || vb.width / vb.height <= 3.2) return;
+  if (!vb || vb.width <= 1100 || vb.height <= 0 || safePositiveDiv(vb.width, vb.height, 0) <= 3.2) return;
 
   const nodeEls = Array.from(svg.querySelectorAll('g.node'))
     .filter((n, idx, arr) => !arr.some((o, j) => j !== idx && o.contains(n)));
@@ -746,7 +747,7 @@ export function packDisconnectedComponents(svg) {
 
   // 目標幅に合わせて複数行へ均等折り返し
   const totalW = comps.reduce((s, c) => s + (c.maxX - c.minX), 0);
-  const avgH = comps.reduce((s, c) => s + (c.maxY - c.minY), 0) / comps.length;
+  const avgH = safePositiveDiv(comps.reduce((s, c) => s + (c.maxY - c.minY), 0), comps.length, 0);
   const targetW = Math.max(820, Math.min(1180, Math.sqrt(totalW * Math.max(160, avgH) * 1.75)));
   const gapX = 48;
   const gapY = 52;

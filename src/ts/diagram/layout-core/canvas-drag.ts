@@ -31,7 +31,9 @@ export function clientPointToSvgPoint(svgEl: SVGSVGElement, clientPt: Point): Po
         const dx = clientPt.x - ctm.e;
         const dy = clientPt.y - ctm.f;
         return {
+          // safe-div: 直前の Math.abs(det) > 1e-8 で非ゼロを確認済み
           x: (ctm.d * dx - ctm.c * dy) / det,
+          // safe-div: 直前の Math.abs(det) > 1e-8 で非ゼロを確認済み
           y: (-ctm.b * dx + ctm.a * dy) / det
         };
       }
@@ -44,7 +46,9 @@ export function clientPointToSvgPoint(svgEl: SVGSVGElement, clientPt: Point): Po
   const vb = svgEl.viewBox?.baseVal;
   const vbX = vb ? vb.x : 0;
   const vbY = vb ? vb.y : 0;
+  // safe-div: 同一式の rect.width > 0 で正値を確認済み
   const scaleX = rect.width > 0 && vb && vb.width > 0 ? vb.width / rect.width : 1;
+  // safe-div: 同一式の rect.height > 0 で正値を確認済み
   const scaleY = rect.height > 0 && vb && vb.height > 0 ? vb.height / rect.height : 1;
   return {
     x: vbX + (clientPt.x - rect.left) * scaleX,
@@ -65,7 +69,9 @@ export function clientDeltaToSvgDelta(
         const dxClient = currentClient.x - startClient.x;
         const dyClient = currentClient.y - startClient.y;
         return {
+          // safe-div: 直前の Math.abs(det) > 1e-8 で非ゼロを確認済み
           x: (ctm.d * dxClient - ctm.c * dyClient) / det,
+          // safe-div: 直前の Math.abs(det) > 1e-8 で非ゼロを確認済み
           y: (-ctm.b * dxClient + ctm.a * dyClient) / det
         };
       }
@@ -76,7 +82,9 @@ export function clientDeltaToSvgDelta(
 
   const rect = svgEl.getBoundingClientRect();
   const vb = svgEl.viewBox?.baseVal;
+  // safe-div: 同一式の rect.width > 0 で正値を確認済み
   const scaleX = rect.width > 0 && vb && vb.width > 0 ? vb.width / rect.width : 1;
+  // safe-div: 同一式の rect.height > 0 で正値を確認済み
   const scaleY = rect.height > 0 && vb && vb.height > 0 ? vb.height / rect.height : 1;
   return {
     x: (currentClient.x - startClient.x) * scaleX,
