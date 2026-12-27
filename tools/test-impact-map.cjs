@@ -26,7 +26,8 @@ const E2E_SKIP_ONLY_PATTERNS = [
   /^tests\/helpers\//,
   /^tests\/run-unit\.cjs$/,
   /^tools\/build-color-tone-tables\.cjs$/,
-  /^tools\/check-(?:control-chars|doc-quality|traceability|test-map|modes|tones|scheduled-gate|architecture-health)\.cjs$/,
+  /^tools\/check-(?:control-chars|doc-quality|traceability|test-map|modes|tones|scheduled-gate|architecture-health|safe-division)\.cjs$/,
+  /^tools\/safe-division-baseline\.json$/,
   /^tools\/quality-patrol-brief\.cjs$/,
   /^tools\/doc-id-refs\.cjs$/,
   /^tools\/(?:version|release-body)\.cjs$/,
@@ -185,7 +186,9 @@ const UNIT_TEST_ENTRIES = [
   { file: 'tests/plantuml-layout-and-math.test.cjs', domain: 'PLANTUML', level: 'L1+L2', target: 'src/ts/diagram/plantuml/{usecase-*,package-*,manual-layout*,layout}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception'] },
   { file: 'tests/mermaid-state-and-styles.test.cjs', domain: 'MERMAID', level: 'L1+L2', target: 'src/ts/diagram/mermaid/{layout-state,action-bar,scene-graph}.ts, src/ts/diagram/styles/*', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] },
   { file: 'tests/quality-gate-criteria.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tests/helpers/quality-gate-criteria.cjs', aspects: ['branch', 'boundary'] },
-  { file: 'tests/ui-visual-and-assets.test.cjs', domain: 'VISUAL', level: 'L1', target: 'src/ts/ui/visual-stage.ts, src/ts/ui/asset-url.ts', aspects: ['branch', 'boundary'] }
+  { file: 'tests/ui-visual-and-assets.test.cjs', domain: 'VISUAL', level: 'L1', target: 'src/ts/ui/visual-stage.ts, src/ts/ui/asset-url.ts', aspects: ['branch', 'boundary'] },
+  { file: 'tests/safe-math.test.cjs', domain: 'WORKSPACE', level: 'L1', target: 'src/ts/utils/safe-math.ts', aspects: ['branch', 'boundary'] },
+  { file: 'tests/check-safe-division.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-safe-division.cjs', aspects: ['branch', 'boundary'] }
 ];
 
 const LEVEL_ALIAS_MAP = {
@@ -510,6 +513,20 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       match: /^src\/ts\/utils\/text-decode\.ts$/,
       unitTests: ['tests/text-decode-and-formatter.test.cjs'],
       suites: () => ['testEncoding', 'testFileLoading', 'testFolder']
+    },
+    {
+      id: 'safe-math',
+      domain: 'WORKSPACE',
+      match: /^src\/ts\/utils\/safe-math\.ts$/,
+      unitTests: ['tests/safe-math.test.cjs'],
+      suites: () => ['testPageScale', 'testVisualLayoutAndFonts']
+    },
+    {
+      id: 'check-safe-division',
+      domain: 'TOOLS',
+      match: /^tools\/(?:check-safe-division\.cjs|safe-division-baseline\.json)$/,
+      unitTests: ['tests/check-safe-division.test.cjs'],
+      suites: () => []
     },
     {
       id: 'file-watch',
