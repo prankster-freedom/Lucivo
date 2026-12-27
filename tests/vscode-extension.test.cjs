@@ -56,12 +56,15 @@ const template = readTemplate();
     commands.sort(),
     [
       'lucivo.clearStyleCache',
+      'lucivo.compareMarkdownFiles',
       'lucivo.convertPdfToMarkdown',
       'lucivo.downloadAllStyles',
+      'lucivo.showDiffPreview',
+      'lucivo.showDiffPreviewToSide',
       'lucivo.showPreview',
       'lucivo.showPreviewToSide'
     ],
-    'コマンドは 5 つ'
+    'コマンドは 8 つ'
   );
   assert.ok(
     extPackage.contributes.configuration &&
@@ -101,6 +104,9 @@ const template = readTemplate();
     assert.ok(nls.displayName && !nls.displayName.endsWith('Canary'), `${file} の表示名は単一拡張として共通`);
     assert.ok(nls['customEditor.displayName'], `${file} にカスタムエディターの表示名がある`);
     assert.ok(nls['command.convertPdfToMarkdown'], `${file} に PDF 変換コマンドの表示名がある`);
+    assert.ok(nls['command.showDiffPreviewToSide'], `${file} に差分プレビュー（横）コマンドの表示名がある`);
+    assert.ok(nls['command.showDiffPreview'], `${file} に差分プレビューコマンドの表示名がある`);
+    assert.ok(nls['command.compareMarkdownFiles'], `${file} にファイル比較コマンドの表示名がある`);
   }
   const officialReadme = stagedReadme({ canary: false });
   const canaryReadme = stagedReadme({ canary: true });
