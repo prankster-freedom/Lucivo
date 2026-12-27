@@ -132,7 +132,7 @@ export function expandTexConstructs(input: string): string | null {
     const fracMatch = TEX_FRAC_RE.exec(s);
     if (fracMatch) {
       const num = extractBracedGroup(s, fracMatch.index + fracMatch[0].length);
-      const den = num ? extractBracedGroup(s, num.end) : null;
+      const den: { content: string; end: number } | null = num ? extractBracedGroup(s, num.end) : null;
       if (!num || !den) return null;
       s = `${s.slice(0, fracMatch.index)}((${num.content})/(${den.content}))${s.slice(den.end)}`;
       continue;
@@ -141,7 +141,7 @@ export function expandTexConstructs(input: string): string | null {
     if (sqrtMatch) {
       let after = sqrtMatch.index + sqrtMatch[0].length;
       while (after < s.length && /\s/.test(s[after])) after++;
-      let root = null;
+      let root: string | null = null;
       if (s[after] === '[') {
         const closeBracket = s.indexOf(']', after + 1);
         if (closeBracket < 0) return null;
@@ -151,7 +151,7 @@ export function expandTexConstructs(input: string): string | null {
       const rad = extractBracedGroup(s, after);
       if (!rad) return null;
       // 立方根 \sqrt[3]{...} は負の値の実数根を描くため cbrt(...) を使う（#527）
-      const rep = root
+      const rep: string = root
         ? (root.trim() === '3' ? `cbrt(${rad.content})` : `((${rad.content})^(1/(${root})))`)
         : `sqrt(${rad.content})`;
       s = `${s.slice(0, sqrtMatch.index)}${rep}${s.slice(rad.end)}`;
@@ -207,7 +207,7 @@ export function expandTexConstructs(input: string): string | null {
         endIdx = after + bareMatch[0].length;
       }
       const ratio = `((ln(${argContent}))/(ln(${base})))`;
-      const rep = logPow ? `((${ratio})^(${logPow}))` : ratio;
+      const rep: string = logPow ? `((${ratio})^(${logPow}))` : ratio;
       s = `${s.slice(0, logMatch.index)}${rep}${s.slice(endIdx)}`;
       continue;
     }

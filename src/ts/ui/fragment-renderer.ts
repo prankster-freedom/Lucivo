@@ -53,12 +53,13 @@ export function hydrateDiagramSlots(scope: ParentNode, ctx: FragmentRenderContex
       ctx.dirtyBlocks.push({ ...block, modeTag: ctx.modeTag, cacheKey });
       return;
     }
-    const hasCache = svgCache.has(cacheKey);
+    const cachedSvg = svgCache.get(cacheKey);
+    const hasCache = cachedSvg !== undefined;
     const vp = slot.querySelector(`[data-stage-index="${idx}"]`) as HTMLElement | null;
     if (vp) {
-      vp.innerHTML = hasCache ? svgCache.get(cacheKey) : diagramPlaceholderHtml(idx);
+      vp.innerHTML = hasCache ? cachedSvg : diagramPlaceholderHtml(idx);
     } else {
-      slot.outerHTML = createDiagramCard(idx, hasCache ? svgCache.get(cacheKey) : '', !hasCache, ctx.isVisual, block.curve);
+      slot.outerHTML = createDiagramCard(idx, hasCache ? cachedSvg : '', !hasCache, ctx.isVisual, block.curve);
     }
     if (hasCache) {
       ctx.cachedKeys.set(idx, cacheKey);
