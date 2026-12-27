@@ -156,7 +156,13 @@ const UNIT_TEST_ENTRIES = [
   { file: 'tests/museum-walk-core.test.cjs', domain: 'PRESENTMODE', level: 'L1', target: 'src/ts/ui/museum-light-setting.ts, src/ts/modes/museum-walk/{layout,camera}.ts' },
   { file: 'tests/check-scheduled-gate.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-scheduled-gate.cjs' },
   { file: 'tests/check-architecture-health.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-architecture-health.cjs' },
-  { file: 'tests/quality-patrol-brief.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/quality-patrol-brief.cjs' }
+  { file: 'tests/quality-patrol-brief.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/quality-patrol-brief.cjs' },
+  { file: 'tests/page-fit-geometry.test.cjs', domain: 'VISUAL', level: 'L1', target: 'src/ts/ui/page-fit-{geometry,dom,split}.ts', aspects: ['branch', 'boundary', 'state-transition'] },
+  { file: 'tests/render-pipeline-plan.test.cjs', domain: 'WORKSPACE', level: 'L1+L2', target: 'src/ts/ui/render-pipeline-{plan,interactions,diagrams}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] },
+  { file: 'tests/pdf2md-unit-and-edge.test.cjs', domain: 'PDF2MD', level: 'L1+L2', target: 'src/ts/pdf2md/{geometry,evaluator-*,orchestrator,adapters/pdfjs-*}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] },
+  { file: 'tests/structurizr-edge-and-boundary.test.cjs', domain: 'STRUCTURIZR', level: 'L1+L2', target: 'src/ts/diagram/structurizr/{parser-*,view-resolver*,deployment-view-resolver,expression,renderer/shapes}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] },
+  { file: 'tests/plantuml-layout-and-math.test.cjs', domain: 'PLANTUML', level: 'L1+L2', target: 'src/ts/diagram/plantuml/{usecase-*,package-*,manual-layout*,layout}.ts', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception'] },
+  { file: 'tests/mermaid-state-and-styles.test.cjs', domain: 'MERMAID', level: 'L1+L2', target: 'src/ts/diagram/mermaid/{layout-state,action-bar,scene-graph}.ts, src/ts/diagram/styles/*', aspects: ['branch', 'boundary', 'if-boundary', 'sequence-exception', 'contract'] }
 ];
 
 const LEVEL_ALIAS_MAP = {
@@ -402,7 +408,7 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'pdf2md',
       domain: 'PDF2MD',
       match: /^src\/ts\/pdf2md\//,
-      unitTests: ['tests/pdf2md-core.test.cjs', 'tests/vscode-extension.test.cjs'],
+      unitTests: ['tests/pdf2md-core.test.cjs', 'tests/pdf2md-unit-and-edge.test.cjs', 'tests/vscode-extension.test.cjs'],
       suites: () => ['testPdf2Md']
     },
     {
@@ -570,21 +576,21 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'page-fit',
       domain: 'VISUAL',
       match: /^src\/ts\/ui\/page-fit(?:-[^/]+)?\.ts$|^src\/css\/visual-page\.css$/,
-      unitTests: [],
+      unitTests: ['tests/page-fit-geometry.test.cjs'],
       suites: () => [...PAGE_LAYOUT_SUITES, 'testVisualLayoutAndFonts', 'testCalloutsGlossaryPrint', 'testStageShow']
     },
     {
       id: 'structurizr',
       domain: 'STRUCTURIZR',
       match: /^src\/ts\/diagram\/structurizr\//,
-      unitTests: ['tests/structurizr-core.test.cjs'],
+      unitTests: ['tests/structurizr-core.test.cjs', 'tests/structurizr-edge-and-boundary.test.cjs'],
       suites: () => ['testStructurizr']
     },
     {
       id: 'plantuml',
       domain: 'PLANTUML',
       match: /^src\/ts\/diagram\/plantuml\//,
-      unitTests: ['tests/plantuml-core.test.cjs'],
+      unitTests: ['tests/plantuml-core.test.cjs', 'tests/plantuml-layout-and-math.test.cjs'],
       suites: () => ['testPlantUml']
     },
     {
@@ -598,7 +604,7 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'diagram-layout-core',
       domain: 'MERMAID',
       match: /^src\/ts\/diagram\/(?:layout-core|mermaid)\//,
-      unitTests: ['tests/mermaid-layout.test.cjs', 'tests/plantuml-core.test.cjs'],
+      unitTests: ['tests/mermaid-layout.test.cjs', 'tests/mermaid-state-and-styles.test.cjs', 'tests/plantuml-core.test.cjs', 'tests/plantuml-layout-and-math.test.cjs'],
       suites: () => ['testMermaidManualLayout', 'testPlantUml']
     },
     {
@@ -612,7 +618,7 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'mermaid-rendering',
       domain: 'MERMAID',
       match: /^src\/ts\/diagram\/(?:mermaid-config|scope|scale-mode|pan-zoom|svg-.*)\.ts$|^src\/ts\/diagram\/styles\//,
-      unitTests: [],
+      unitTests: ['tests/mermaid-state-and-styles.test.cjs'],
       suites: () => [...MERMAID_RENDER_SUITES]
     },
     {
