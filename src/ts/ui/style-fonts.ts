@@ -33,7 +33,7 @@ const STYLE_FONT_SPECS: Record<string, StyleFontSpec> = {
     weight: '700',
     htmlClass: 'has-style-font-deco'
   },
-  // コテージコア・わびさびは選択時のみ明朝書体を遅延読み込みする（既定の japandi は起動時無通信のため共通書体）
+  // コテージコア・わびさびは選択時のみ明朝書体を遅延読み込みする（japandi は共通書体）
   cottagecore: {
     cssHref: './vendor/style-fonts/editorial.css',
     family: 'Noto Serif JP',
