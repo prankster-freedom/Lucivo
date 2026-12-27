@@ -231,6 +231,118 @@ function runTests() {
     assert.deepStrictEqual(box, { x: 80, y: 64, width: 240, height: 156 });
   }
 
+  // 8. core/registry.ts: 全組み込み detector・カスタム登録/上書き・優先順位・未知言語
+  {
+    const reg = loadTsModule('src/ts/diagram/core/registry.ts');
+
+    // mermaid 通常・layoutPath/diagramId 付き・gitGraph 自動振り分け
+    const mBasic = reg.detectDiagramBlock('mermaid', '  flowchart TD\n  A-->B  ');
+    assert.strictEqual(mBasic.kind, 'mermaid');
+    assert.strictEqual(mBasic.hashSeed, 'flowchart TD\n  A-->B');
+
+    const mLayout = reg.detectDiagramBlock('mermaid layout=layouts/a.json id=d1', 'flowchart LR\nA-->B');
+    assert.strictEqual(mLayout.kind, 'mermaid');
+    assert.strictEqual(mLayout.meta.layoutPath, 'layouts/a.json');
+    assert.strictEqual(mLayout.meta.diagramId, 'd1');
+    assert.ok(mLayout.hashSeed.includes('layouts/a.json') && mLayout.hashSeed.includes('d1'));
+
+    const mGit = reg.detectDiagramBlock('mermaid', 'gitGraph\n  commit');
+    assert.strictEqual(mGit.kind, 'gitgraph');
+    assert.strictEqual(mGit.meta.gitGraphMode, 'mermaid');
+
+    // gitgraph-commands（mainBranchName あり/なし）
+    const gCmd1 = reg.detectDiagramBlock('sh git-graph', 'git commit -m "init"');
+    assert.strictEqual(gCmd1.kind, 'gitgraph');
+    assert.strictEqual(gCmd1.meta.gitGraphMode, 'commands');
+    assert.strictEqual(gCmd1.meta.gitGraphMainBranch, undefined);
+
+    const gCmd2 = reg.detectDiagramBlock('bash git-graph main=trunk', 'git commit -m "init"');
+    assert.strictEqual(gCmd2.meta.gitGraphMainBranch, 'trunk');
+    assert.ok(gCmd2.hashSeed.includes('trunk'));
+
+    // structurizr（initialViewKey / layoutPath あり/なし）
+    const s1 = reg.detectDiagramBlock('structurizr', 'workspace {}');
+    assert.strictEqual(s1.kind, 'structurizr');
+    const s2 = reg.detectDiagramBlock('structurizr view=SystemContext layout=l.json', 'workspace {}');
+    assert.strictEqual(s2.meta.initialViewKey, 'SystemContext');
+    assert.strictEqual(s2.meta.layoutPath, 'l.json');
+
+    // plantuml（有効種別 / 不正構文 null / layout+id）
+    const p1 = reg.detectDiagramBlock('plantuml', '@startuml\nactor User\nusecase "Login" as UC1\nUser --> UC1\n@enduml');
+    assert.strictEqual(p1.kind, 'plantuml');
+    assert.strictEqual(p1.meta.plantUmlKind, 'usecase');
+    const p2 = reg.detectDiagramBlock('plantuml layout=p.json id=p1', '@startuml\npackage "Core" {\n  [API]\n}\n@enduml');
+    assert.strictEqual(p2.meta.layoutPath, 'p.json');
+    assert.strictEqual(p2.meta.diagramId, 'p1');
+    assert.strictEqual(reg.detectDiagramBlock('plantuml', 'not valid plantuml'), null);
+
+    // 未知言語
+    assert.strictEqual(reg.detectDiagramBlock('javascript', 'const x = 1;'), null);
+    assert.strictEqual(reg.detectDiagramBlock(null, 'x'), null);
+    assert.strictEqual(reg.detectDiagramBlock(undefined, 'x'), null);
+
+    // registerDiagramDetector: 新規登録・優先評価・同一 id 上書き
+    reg.registerDiagramDetector({
+      id: 'custom-x',
+      detect(lang, code) {
+        return lang === 'custom-x' ? { kind: 'mermaid', code: `v1:${code}`, hashSeed: 'v1', meta: {} } : null;
+      }
+    });
+    assert.strictEqual(reg.detectDiagramBlock('custom-x', 'body').code, 'v1:body');
+    reg.registerDiagramDetector({
+      id: 'custom-x',
+      detect(lang, code) {
+        return lang === 'custom-x' ? { kind: 'mermaid', code: `v2:${code}`, hashSeed: 'v2', meta: {} } : null;
+      }
+    });
+    assert.strictEqual(reg.detectDiagramBlock('custom-x', 'body').code, 'v2:body', '同一 id 再登録で上書きされること');
+  }
+
+  // 9. core/svg-path-math.ts: 座標パース・ポリライン・輝度・SVG パスシフト・範囲・異常 SVG 回帰
+  {
+    const pm = loadTsModule('src/ts/diagram/core/svg-path-math.ts');
+
+    // parseTranslate（通常・単一引数・指数表記/+符号回帰・不正入力）
+    assert.deepStrictEqual(pm.parseTranslate('translate(12.5, -30)'), { x: 12.5, y: -30 });
+    assert.deepStrictEqual(pm.parseTranslate('translate(10)'), { x: 10, y: 0 });
+    assert.deepStrictEqual(pm.parseTranslate('translate(+1e2, -5e-1)'), { x: 100, y: -0.5 });
+    assert.strictEqual(pm.parseTranslate('translate(--5, 10)'), null);
+    assert.strictEqual(pm.parseTranslate('scale(2)'), null);
+    assert.strictEqual(pm.parseTranslate(null), null);
+
+    // parsePolylinePoints / serializePolylinePoints
+    const pts = pm.parsePolylinePoints('M 0,0 L 10,20 L 30 40');
+    assert.strictEqual(pts.length, 3);
+    assert.strictEqual(pm.serializePolylinePoints(pts), 'M0,0L10,20L30,40');
+    assert.strictEqual(pm.parsePolylinePoints('M 0,0 C 1,2 3,4 5,6'), null, '曲線コマンドを含む場合は null');
+    assert.strictEqual(pm.parsePolylinePoints('M 0,0'), null, '1 点のみは null');
+    assert.strictEqual(pm.parsePolylinePoints(''), null);
+
+    // relativeLuminance
+    assert.strictEqual(pm.relativeLuminance('#000000'), 0);
+    assert.ok(Math.abs(pm.relativeLuminance('#ffffff') - 1) < 1e-6);
+    assert.ok(Math.abs(pm.relativeLuminance('rgb(255, 255, 255)') - 1) < 1e-6);
+    assert.strictEqual(pm.relativeLuminance('invalid'), null);
+    assert.strictEqual(pm.relativeLuminance(''), null);
+
+    // shiftPathD: 全絶対コマンド + 相対コマンド保持 + ゼロ移動 + 切り詰め異常 SVG 回帰
+    assert.strictEqual(pm.shiftPathD('M 1 2', 0, 0), 'M 1 2');
+    assert.strictEqual(pm.shiftPathD('', 10, 10), '');
+    const shifted = pm.shiftPathD('M 10 20 L 30 40 H 50 V 60 C 1 2 3 4 5 6 S 7 8 9 10 Q 11 12 13 14 T 15 16 A 5 5 0 0 1 20 30 l 5 5 Z', 100, -10);
+    assert.ok(!shifted.includes('NaN'));
+    assert.ok(shifted.startsWith('M 110 10 L 130 30 H 150 V 50'));
+    assert.ok(shifted.includes('A 5 5 0 0 1 120 20 l 5 5 Z'));
+    for (const truncated of ['M 10', 'C 1 2 3', 'Q 1 2', 'A 5 5 0 0 1 20']) {
+      assert.ok(!pm.shiftPathD(truncated, 10, 10).includes('NaN'), `切り詰めパス ${truncated} で NaN を混入しないこと`);
+    }
+
+    // getPathXRange
+    const r1 = pm.getPathXRange('M 10 20 L 50 60 C 5 15 60 70 30 40 Q 0 100 80 5 Z');
+    assert.deepStrictEqual(r1, { minX: 0, maxX: 80, minY: 5, maxY: 100 });
+    assert.strictEqual(pm.getPathXRange('Z'), null);
+    assert.strictEqual(pm.getPathXRange(''), null);
+  }
+
   console.log('mermaid-layout unit tests passed (TC-MERMAID-074)');
 }
 
