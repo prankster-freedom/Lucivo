@@ -97,6 +97,22 @@ export function normalizeProseText(text: string): string {
     .trim();
 }
 
+/**
+ * 見出しテキスト等からインライン Markdown 記法（`code`・[text](url)・**bold** 等）を除き、
+ * 目次表示に適したプレーンテキストへ整形する。
+ */
+export function stripInlineMarkdown(text: string): string {
+  return normalizeProseText(text)
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/(\*|_)(.*?)\1/g, '$2')
+    .replace(/~~(.*?)~~/g, '$1')
+    .replace(/\\([\\`*_{}[\]()#+\-.!])/g, '$1')
+    .trim();
+}
+
 function normalizeDiagramCode(code: string): string {
   return normalizeLineEndings(code)
     .split('\n')
@@ -369,7 +385,7 @@ function groupIntoSections(blocks: DiffBlock[]): DiffSection[] {
   const flush = (): void => {
     if (!currentHeading && currentBlocks.length === 0) return;
     const index = sections.length;
-    const headingText = currentHeading ? currentHeading.plainText : '';
+    const headingText = currentHeading ? stripInlineMarkdown(currentHeading.plainText) : '';
     const headingDepth = currentHeading ? (currentHeading.headingDepth || 1) : 0;
     const allBlocks = currentHeading ? [currentHeading, ...currentBlocks] : currentBlocks;
     sections.push({

@@ -720,10 +720,22 @@ body[data-appearance="dark"] .c4-error-title {
 body[data-appearance="dark"] {
   --puml-boundary-bg: rgba(148, 163, 184, 0.09);
   --puml-boundary-stroke: #94A3B8;
+  --puml-boundary-title: var(--text-primary, #F8FAFC);
+  --puml-actor-stroke: var(--accent, #38BDF8);
+  --puml-actor-fill: var(--panel-bg, #0F172A);
+  --puml-actor-text: var(--text-primary, #F8FAFC);
+  --puml-uc-bg: color-mix(in oklab, var(--accent, #38BDF8) 14%, var(--panel-bg, #0F172A));
+  --puml-uc-stroke: var(--accent, #38BDF8);
+  --puml-uc-text: var(--text-primary, #F8FAFC);
   --puml-edge-stroke: #94A3B8;
+  --puml-edge-label-bg: var(--panel-bg, #0F172A);
+  --puml-edge-label-border: var(--border-subtle, #334155);
+  --puml-edge-label-text: var(--text-secondary, #CBD5E1);
+  --puml-marker-bg: var(--panel-bg, #0F172A);
   --puml-note-bg: rgba(234, 179, 8, 0.16);
   --puml-note-stroke: #EAB308;
   --puml-note-text: #FEF08A;
+  --puml-title-text: var(--text-primary, #F8FAFC);
 }
 
 .exhibition-diagram-card.lucivo-plantuml-card {

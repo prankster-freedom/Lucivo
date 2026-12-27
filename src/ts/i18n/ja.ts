@@ -567,7 +567,12 @@ export const ja = {
   'diff.modalUseCurrent': '現在の文書を使う',
   'diff.modalUnselected': '未選択',
   'diff.modalCancel': 'キャンセル',
-  'diff.modalStart': '比較を開始'
+  'diff.modalStart': '比較を開始',
+  'diff.frontMatter': 'YAML フロントマター',
+  'diff.sideBefore': '変更前',
+  'diff.sideAfter': '変更後',
+  'diff.formatOnlyBlock': '体裁のみ変更（厳密比較）',
+  'diff.movedSectionNote': '章が移動されました（元の位置: #{pos}）'
 } as const;
 
 export type I18nKey = keyof typeof ja;

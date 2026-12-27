@@ -62,12 +62,12 @@ async function testDiff(browser) {
     }
   }
 
-  // TC-DIFF-011: 構文非破壊インライン差分ハイライトと Light/Dark 外観連動
+  // TC-DIFF-011: 構文非破壊インライン差分・数式差分・タスクチェック差分と Light/Dark・言語連動
   {
     const page = await openApp(browser);
     try {
-      const leftMd = '# Spec\n\nUse `alpha()` and $x + 1$ for old behavior.\n';
-      const rightMd = '# Spec\n\nUse `beta()` and $x + 2$ for new behavior.\n';
+      const leftMd = '# Spec\n\nUse `alpha()` and $x + 1$ for old behavior.\n\n- [ ] Task item\n';
+      const rightMd = '# Spec\n\nUse `beta()` and $x + 2$ for new behavior.\n\n- [x] Task item\n';
       await openDiffViaApi(page, leftMd, rightMd);
       const check = await page.evaluate(() => {
         const overlay = document.getElementById('diff-overlay');
@@ -76,8 +76,13 @@ async function testDiff(browser) {
         const hasLeakedTag = /data-diff-start|<span data-diff/.test(text) || /&lt;span data-diff/.test(html);
         const delMarks = overlay ? overlay.querySelectorAll('mark.diff-inline-del').length : 0;
         const insMarks = overlay ? overlay.querySelectorAll('mark.diff-inline-ins').length : 0;
+        const mathDel = overlay ? overlay.querySelectorAll('.lucivo-math.diff-math-del').length : 0;
+        const mathIns = overlay ? overlay.querySelectorAll('.lucivo-math.diff-math-ins').length : 0;
+        const taskDel = overlay ? overlay.querySelectorAll('li.diff-task-changed-del').length : 0;
+        const taskIns = overlay ? overlay.querySelectorAll('li.diff-task-changed-ins').length : 0;
+        const katexErr = overlay ? overlay.querySelectorAll('.katex-error').length : 0;
         const hasCode = overlay ? overlay.querySelectorAll('code').length >= 2 : false;
-        return { hasLeakedTag, delMarks, insMarks, hasCode };
+        return { hasLeakedTag, delMarks, insMarks, mathDel, mathIns, taskDel, taskIns, katexErr, hasCode };
       });
       // view-controls.ts の setAppearance -> window.LucivoDiff.refreshTheme() 経路を実操作で検証する
       await page.evaluate(() => document.getElementById('btn-theme-toggle')?.click());
@@ -87,11 +92,22 @@ async function testDiff(browser) {
         { timeout: 5000 }
       );
       const appearance = await page.evaluate(() => document.getElementById('diff-overlay')?.getAttribute('data-appearance'));
+      // 言語切替時に onLangChange -> refreshDiffLang() が連動することを検証する
+      await page.evaluate(() => document.querySelector('#lang-menu [data-lang-option="en"]')?.click());
+      await page.waitForFunction(
+        () => (document.getElementById('diff-btn-toc')?.textContent || '').trim() === 'Outline',
+        null,
+        { timeout: 5000 }
+      );
+      const enTocLabel = await page.evaluate(() => (document.getElementById('diff-btn-toc')?.textContent || '').trim());
+      await page.evaluate(() => document.querySelector('#lang-menu [data-lang-option="ja"]')?.click());
       const noErr = page.consoleErrors.length === 0;
       record(
         'TC-DIFF-011',
-        !check.hasLeakedTag && check.delMarks > 0 && check.insMarks > 0 && check.hasCode && appearance === 'dark' && noErr,
-        `漏出=${check.hasLeakedTag}, del=${check.delMarks}, ins=${check.insMarks}, code=${check.hasCode}, theme=${appearance}${formatErrSuffix(page)}`
+        !check.hasLeakedTag && check.delMarks > 0 && check.insMarks > 0
+          && check.mathDel > 0 && check.mathIns > 0 && check.taskDel > 0 && check.taskIns > 0
+          && check.katexErr === 0 && check.hasCode && appearance === 'dark' && enTocLabel === 'Outline' && noErr,
+        `${JSON.stringify(check)}, theme=${appearance}, enToc=${enTocLabel}${formatErrSuffix(page)}`
       );
     } finally {
       await page.close();
@@ -121,7 +137,7 @@ async function testDiff(browser) {
     }
   }
 
-  // TC-DIFF-013: 章変更目次・フィルタ・前後ジャンプ・同期スクロール切替
+  // TC-DIFF-013: 章変更目次・フィルタ・前後ジャンプ・同期スクロール切替・モバイルトップバー非溢れ
   {
     const page = await openApp(browser);
     try {
@@ -137,22 +153,33 @@ async function testDiff(browser) {
       await page.click('#diff-toggle-sync-scroll');
       await page.waitForTimeout(100);
       const indepCount = await page.locator('.diff-split-independent').count();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(150);
+      const mobileTopbarOverflow = await page.evaluate(() => {
+        const bar = document.querySelector('#diff-overlay .diff-topbar');
+        return bar ? bar.scrollWidth > bar.clientWidth + 2 : true;
+      });
       const noErr = page.consoleErrors.length === 0;
       record(
         'TC-DIFF-013',
-        tocBefore === 4 && tocFiltered === 2 && /^1\/\d+$/.test(counterText.trim()) && indepCount === 1 && noErr,
-        `toc前=${tocBefore}, フィルタ後=${tocFiltered}, counter=${counterText.trim()}, indep=${indepCount}${formatErrSuffix(page)}`
+        tocBefore === 4 && tocFiltered === 2 && /^1\/\d+$/.test(counterText.trim())
+          && indepCount === 1 && !mobileTopbarOverflow && noErr,
+        `toc前=${tocBefore}, フィルタ後=${tocFiltered}, counter=${counterText.trim()}, indep=${indepCount}, mobileOverflow=${mobileTopbarOverflow}${formatErrSuffix(page)}`
       );
     } finally {
       await page.close();
     }
   }
 
-  // TC-DIFF-014: 表セル強調・コード行差分・図表・数式並置
+  // TC-DIFF-014: フロントマター・表セル比較＆行高さ同期・並列コード行内差分・図表・数式・セクション非圧縮
   {
     const page = await openApp(browser);
     try {
       const leftMd = [
+        '---',
+        'title: Doc v1',
+        '---',
+        '',
         '# Rich',
         '',
         '| Key | Val |',
@@ -175,12 +202,16 @@ async function testDiff(browser) {
         '$$'
       ].join('\n');
       const rightMd = [
+        '---',
+        'title: Doc v2',
+        '---',
+        '',
         '# Rich',
         '',
         '| Key | Val |',
         '| --- | --- |',
         '| k1 | 100 |',
-        '| k2 | 999 |',
+        '| k2 | 999 with a much longer explanation to test row height alignment |',
         '',
         '```js',
         'const a = 1;',
@@ -204,18 +235,32 @@ async function testDiff(browser) {
       );
       const stats = await page.evaluate(() => {
         const root = document.getElementById('diff-overlay');
+        const sections = Array.from(root.querySelectorAll('.diff-section'));
+        const clippedSections = sections.filter(s => s.scrollHeight > s.clientHeight + 2).length;
+        const lTrs = root.querySelectorAll('.diff-pair-row.is-table-diff .is-left .diff-table tr');
+        const rTrs = root.querySelectorAll('.diff-pair-row.is-table-diff .is-right .diff-table tr');
+        let maxRowDiff = 0;
+        for (let i = 0; i < Math.min(lTrs.length, rTrs.length); i++) {
+          maxRowDiff = Math.max(maxRowDiff, Math.abs(lTrs[i].getBoundingClientRect().height - rTrs[i].getBoundingClientRect().height));
+        }
         return {
+          fmCards: root.querySelectorAll('.diff-fm-card').length,
           changedCells: root.querySelectorAll('.diff-table td.diff-cell-del, .diff-table td.diff-cell-ins').length,
           codeDiffLines: root.querySelectorAll('.diff-code-line.is-delete, .diff-code-line.is-insert').length,
+          codeInlineMarks: root.querySelectorAll('.diff-code-text mark.diff-inline-del, .diff-code-text mark.diff-inline-ins').length,
           svgs: root.querySelectorAll('.diff-diagram-slot svg').length,
           details: root.querySelectorAll('details.diff-source-details').length,
-          katex: root.querySelectorAll('.katex').length
+          katex: root.querySelectorAll('.katex').length,
+          clippedSections,
+          maxRowDiff: Math.round(maxRowDiff)
         };
       });
       const noErr = page.consoleErrors.length === 0;
       record(
         'TC-DIFF-014',
-        stats.changedCells >= 2 && stats.codeDiffLines >= 2 && stats.svgs >= 2 && stats.details >= 2 && stats.katex >= 2 && noErr,
+        stats.fmCards >= 2 && stats.changedCells >= 2 && stats.codeDiffLines >= 2 && stats.codeInlineMarks >= 2
+          && stats.svgs >= 2 && stats.details >= 2 && stats.katex >= 2
+          && stats.clippedSections === 0 && stats.maxRowDiff <= 2 && noErr,
         `${JSON.stringify(stats)}${formatErrSuffix(page)}`
       );
     } finally {

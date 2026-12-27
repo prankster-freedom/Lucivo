@@ -1,34 +1,102 @@
 /* ==========================================================================
    Markdown 差分比較 UI スタイル（DIFF ドメイン / FR-DIFF-001〜007, ARC-DIFF-001, 003）
-   Light / Dark 両対応、色覚配慮（色＋左帯＋記号バッジ）、Tailwind 非依存の純 CSS。
+   Light / Dark 独立トークン、色覚配慮（色＋左帯＋記号バッジ）、Tailwind 非依存の純 CSS。
    ========================================================================== */
 
-:root {
-  --diff-add-bg: rgba(16, 185, 129, 0.12);
+:root,
+#diff-overlay[data-appearance="light"] {
+  --diff-add-bg: rgba(16, 185, 129, 0.11);
   --diff-add-border: #059669;
-  --diff-add-mark: rgba(16, 185, 129, 0.3);
-  --diff-del-bg: rgba(239, 68, 68, 0.11);
+  --diff-add-mark: rgba(16, 185, 129, 0.32);
+  --diff-del-bg: rgba(239, 68, 68, 0.1);
   --diff-del-border: #dc2626;
   --diff-del-mark: rgba(239, 68, 68, 0.28);
   --diff-mod-bg: rgba(245, 158, 11, 0.1);
   --diff-mod-border: #d97706;
-  --diff-moved-bg: rgba(59, 130, 246, 0.1);
+  --diff-moved-bg: rgba(37, 99, 235, 0.1);
   --diff-moved-border: #2563eb;
   --diff-empty-bg: rgba(148, 163, 184, 0.08);
+  --diff-empty-stripe: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(148, 163, 184, 0.08) 6px,
+    rgba(148, 163, 184, 0.08) 12px
+  );
 }
 
-[data-appearance="dark"] {
+#diff-overlay[data-appearance="light"] {
+  --app-bg: #F8FAFC;
+  --panel-bg: #FFFFFF;
+  --panel-sub: #F1F5F9;
+  --card-bg: #FFFFFF;
+  --card-border: #E2E8F0;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --accent: #2563EB;
+  --hl-kw: #1D4ED8;
+  --hl-str: #047857;
+  --hl-num: #B45309;
+  --hl-cmt: #64748B;
+  --hl-fn: #7C3AED;
+  --hl-type: #0E7490;
+  --hl-attr: #BE185D;
+  --hl-op: #475569;
+}
+
+#diff-overlay[data-appearance="dark"] {
+  --app-bg: #0B0F19;
+  --panel-bg: #0F172A;
+  --panel-sub: #162032;
+  --card-bg: #111827;
+  --card-border: #1E293B;
+  --border-subtle: #1E293B;
+  --border-strong: #334155;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --accent: #38BDF8;
+  --hl-kw: #7DD3FC;
+  --hl-str: #6EE7B7;
+  --hl-num: #FCD34D;
+  --hl-cmt: #94A3B8;
+  --hl-fn: #C4B5FD;
+  --hl-type: #67E8F9;
+  --hl-attr: #F472B6;
+  --hl-op: #CBD5E1;
   --diff-add-bg: rgba(16, 185, 129, 0.16);
   --diff-add-border: #34d399;
-  --diff-add-mark: rgba(16, 185, 129, 0.38);
-  --diff-del-bg: rgba(239, 68, 68, 0.16);
+  --diff-add-mark: rgba(16, 185, 129, 0.42);
+  --diff-del-bg: rgba(239, 68, 68, 0.17);
   --diff-del-border: #f87171;
-  --diff-del-mark: rgba(239, 68, 68, 0.38);
-  --diff-mod-bg: rgba(245, 158, 11, 0.14);
+  --diff-del-mark: rgba(239, 68, 68, 0.42);
+  --diff-mod-bg: rgba(245, 158, 11, 0.15);
   --diff-mod-border: #fbbf24;
-  --diff-moved-bg: rgba(96, 165, 250, 0.14);
+  --diff-moved-bg: rgba(96, 165, 250, 0.15);
   --diff-moved-border: #60a5fa;
   --diff-empty-bg: rgba(148, 163, 184, 0.06);
+  --diff-empty-stripe: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(148, 163, 184, 0.05) 6px,
+    rgba(148, 163, 184, 0.05) 12px
+  );
+  --puml-boundary-title: #F8FAFC;
+  --puml-actor-stroke: #38BDF8;
+  --puml-actor-fill: #0F172A;
+  --puml-actor-text: #F8FAFC;
+  --puml-uc-bg: rgba(56, 189, 248, 0.14);
+  --puml-uc-stroke: #38BDF8;
+  --puml-uc-text: #F8FAFC;
+  --puml-edge-label-bg: #0F172A;
+  --puml-edge-label-border: #334155;
+  --puml-edge-label-text: #CBD5E1;
+  --puml-marker-bg: #0F172A;
+  --puml-title-text: #F8FAFC;
 }
 
 html.is-diff-open body {
@@ -47,6 +115,7 @@ html.is-vscode-diff-panel #main-header {
   flex-direction: column;
   background: var(--app-bg);
   color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
 }
 
 .diff-overlay.hidden,
@@ -62,12 +131,15 @@ html.is-vscode-diff-panel #main-header {
   min-height: 0;
 }
 
+/* ==========================================================================
+   トップバー
+   ========================================================================== */
 .diff-topbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 8px 12px;
   padding: 8px 14px;
   background: var(--panel-bg);
   border-bottom: 1px solid var(--border-subtle);
@@ -80,24 +152,31 @@ html.is-vscode-diff-panel #main-header {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .diff-title {
   font-size: 13px;
   font-weight: 700;
-  max-width: 340px;
+  max-width: 380px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text-primary);
 }
 
 .diff-summary-badges {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel-sub);
+  border: 1px solid var(--border-subtle);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
 .diff-sum-add { color: var(--diff-add-border); }
@@ -105,12 +184,13 @@ html.is-vscode-diff-panel #main-header {
 .diff-sum-del { color: var(--diff-del-border); }
 
 .diff-file-select {
-  max-width: 280px;
+  max-width: min(300px, 100%);
+  min-width: 0;
   height: 28px;
   padding: 0 8px;
   font-size: 11px;
   border-radius: 6px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   background: var(--panel-sub);
   color: var(--text-primary);
 }
@@ -120,6 +200,17 @@ html.is-vscode-diff-panel #main-header {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.diff-btn-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
 }
 
 .diff-btn {
@@ -128,11 +219,12 @@ html.is-vscode-diff-panel #main-header {
   font-size: 11px;
   font-weight: 600;
   border-radius: 6px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   background: var(--panel-sub);
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .diff-btn:hover {
@@ -148,6 +240,12 @@ html.is-vscode-diff-panel #main-header {
 
 .diff-btn-close {
   border-color: var(--diff-del-border);
+  color: var(--diff-del-border);
+  background: transparent;
+}
+
+.diff-btn-close:hover {
+  background: var(--diff-del-bg);
   color: var(--diff-del-border);
 }
 
@@ -170,11 +268,13 @@ html.is-vscode-diff-panel #main-header {
 .diff-nav-group {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+  padding-left: 4px;
+  border-left: 1px solid var(--border-subtle);
 }
 
 .diff-jump-counter {
-  min-width: 36px;
+  min-width: 38px;
   text-align: center;
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 11px;
@@ -183,9 +283,10 @@ html.is-vscode-diff-panel #main-header {
 
 .diff-format-only-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   padding: 8px 16px;
   font-size: 12px;
   background: var(--diff-moved-bg);
@@ -194,11 +295,16 @@ html.is-vscode-diff-panel #main-header {
   flex-shrink: 0;
 }
 
+/* ==========================================================================
+   ワークスペース（目次サイドバー + 差分本文）
+   ========================================================================== */
 .diff-workspace {
+  position: relative;
   flex: 1;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   min-height: 0;
+  overflow: hidden;
 }
 
 .diff-workspace.is-toc-hidden {
@@ -206,6 +312,10 @@ html.is-vscode-diff-panel #main-header {
 }
 
 .diff-workspace.is-toc-hidden .diff-toc {
+  display: none;
+}
+
+.diff-toc-backdrop {
   display: none;
 }
 
@@ -222,10 +332,10 @@ html.is-vscode-diff-panel #main-header {
   padding: 10px 12px;
   font-size: 11px;
   font-weight: 700;
-  text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .diff-toc-list {
@@ -248,6 +358,7 @@ html.is-vscode-diff-panel #main-header {
   background: transparent;
   color: var(--text-secondary);
   font-size: 12px;
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
 }
@@ -257,9 +368,19 @@ html.is-vscode-diff-panel #main-header {
   color: var(--text-primary);
 }
 
+.diff-toc-item.is-modified,
+.diff-toc-item.is-added,
+.diff-toc-item.is-removed,
+.diff-toc-item.is-moved {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
 .diff-toc-item[data-depth="2"] { padding-left: 16px; }
 .diff-toc-item[data-depth="3"] { padding-left: 24px; }
 .diff-toc-item[data-depth="4"] { padding-left: 32px; }
+.diff-toc-item[data-depth="5"] { padding-left: 36px; }
+.diff-toc-item[data-depth="6"] { padding-left: 40px; }
 
 .diff-toc-badge {
   flex-shrink: 0;
@@ -276,6 +397,7 @@ html.is-vscode-diff-panel #main-header {
 
 .diff-toc-label {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -284,10 +406,12 @@ html.is-vscode-diff-panel #main-header {
 .diff-toc-count {
   flex-shrink: 0;
   font-size: 10px;
-  padding: 1px 5px;
+  font-weight: 700;
+  padding: 1px 6px;
   border-radius: 999px;
   background: var(--panel-sub);
-  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
 }
 
 .diff-content-wrap {
@@ -295,8 +419,12 @@ html.is-vscode-diff-panel #main-header {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
 }
 
+/* ==========================================================================
+   左右ペインヘッダー
+   ========================================================================== */
 .diff-pane-headers {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -307,9 +435,9 @@ html.is-vscode-diff-panel #main-header {
 
 .diff-pane-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 7px 14px;
   min-width: 0;
 }
 
@@ -317,28 +445,48 @@ html.is-vscode-diff-panel #main-header {
   border-right: 1px solid var(--border-subtle);
 }
 
+.diff-pane-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.diff-pane-dot.is-left { background: var(--diff-del-border); }
+.diff-pane-dot.is-right { background: var(--diff-add-border); }
+
 .diff-pane-label {
   font-size: 12px;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text-primary);
 }
 
 .diff-pane-sublabel {
   font-size: 11px;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   color: var(--text-muted);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
+/* ==========================================================================
+   スクロール領域（重要: block レイアウトでセクション圧縮バグを構造的に防止）
+   ========================================================================== */
 .diff-main-scroll {
   flex: 1;
-  overflow-y: auto;
   min-height: 0;
-  padding: 12px;
+  overflow-y: auto;
+  padding: 14px;
+  display: block;
+}
+
+.diff-main-scroll.is-unsynced {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  overflow: hidden;
+  padding: 0;
 }
 
 .diff-section {
@@ -348,24 +496,48 @@ html.is-vscode-diff-panel #main-header {
   overflow: hidden;
 }
 
+.diff-section + .diff-section {
+  margin-top: 14px;
+}
+
+.diff-section.is-added { border-color: color-mix(in srgb, var(--diff-add-border) 45%, var(--card-border)); }
+.diff-section.is-removed { border-color: color-mix(in srgb, var(--diff-del-border) 45%, var(--card-border)); }
+.diff-section.is-moved { border-color: color-mix(in srgb, var(--diff-moved-border) 45%, var(--card-border)); }
+
 .diff-section-banner {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 6px 14px;
   font-size: 11px;
   font-weight: 600;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--panel-sub);
+  color: var(--text-secondary);
+}
+
+.diff-section-banner.is-moved {
+  background: var(--diff-moved-bg);
+  color: var(--text-primary);
+}
+
+.diff-section-banner-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .diff-change-chip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   font-size: 10px;
   font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
   border: 1px solid transparent;
 }
 .diff-change-chip.is-added { background: var(--diff-add-bg); border-color: var(--diff-add-border); color: var(--diff-add-border); }
@@ -373,13 +545,34 @@ html.is-vscode-diff-panel #main-header {
 .diff-change-chip.is-modified { background: var(--diff-mod-bg); border-color: var(--diff-mod-border); color: var(--diff-mod-border); }
 .diff-change-chip.is-moved { background: var(--diff-moved-bg); border-color: var(--diff-moved-border); color: var(--diff-moved-border); }
 
+/* ==========================================================================
+   ブロック行・左右ペインセル
+   ========================================================================== */
 .diff-pair-group {
+  border-bottom: 1px solid transparent;
+}
+
+.diff-pair-group.is-heading-pair {
   border-bottom: 1px solid var(--border-subtle);
 }
+
+.diff-pair-group.is-added,
+.diff-pair-group.is-removed,
+.diff-pair-group.is-modified {
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.diff-pair-group:first-child {
+  border-top: none;
+}
+
 .diff-pair-group:last-child {
   border-bottom: none;
 }
-.diff-pair-group.is-jump-active {
+
+.diff-pair-group.is-jump-active,
+.diff-indep-item.is-jump-active {
   outline: 2px solid var(--diff-moved-border);
   outline-offset: -2px;
 }
@@ -390,9 +583,24 @@ html.is-vscode-diff-panel #main-header {
 }
 
 .diff-pane-cell {
+  position: relative;
   min-width: 0;
-  padding: 10px 14px;
+  padding: 10px 16px;
   overflow-x: auto;
+}
+
+.diff-pair-group.is-heading-pair .diff-pane-cell {
+  padding: 12px 16px 10px;
+}
+
+.diff-pane-cell.has-heading-chip {
+  padding-right: 92px;
+}
+
+.diff-heading-status-chip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
 }
 
 .diff-pane-cell.is-left {
@@ -401,115 +609,387 @@ html.is-vscode-diff-panel #main-header {
 
 .diff-pane-cell.is-empty {
   background: var(--diff-empty-bg);
+  background-image: var(--diff-empty-stripe);
 }
 
-.diff-pair-row.is-added .diff-pane-cell.is-right {
+.diff-side-pill {
+  display: none;
+  margin-bottom: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  width: fit-content;
+}
+.diff-side-pill.is-left {
+  background: var(--diff-del-bg);
+  color: var(--diff-del-border);
+  border: 1px solid color-mix(in srgb, var(--diff-del-border) 50%, transparent);
+}
+.diff-side-pill.is-right {
+  background: var(--diff-add-bg);
+  color: var(--diff-add-border);
+  border: 1px solid color-mix(in srgb, var(--diff-add-border) 50%, transparent);
+}
+
+/* ブロック種別ごとの差分背景・左帯（表・コード・YAML・図の構造化差分は二重背景を防ぎ左帯のみ） */
+.diff-pair-row.is-added .diff-pane-cell.is-right,
+.diff-indep-item.is-added {
   background: var(--diff-add-bg);
   box-shadow: inset 3px 0 0 var(--diff-add-border);
 }
 
-.diff-pair-row.is-removed .diff-pane-cell.is-left {
+.diff-pair-row.is-removed .diff-pane-cell.is-left,
+.diff-indep-item.is-removed {
   background: var(--diff-del-bg);
   box-shadow: inset 3px 0 0 var(--diff-del-border);
 }
 
-.diff-pair-row.is-modified .diff-pane-cell.is-left {
+.diff-pair-row.is-modified:not(.is-structured-diff):not(.is-format-only-pair) .diff-pane-cell.is-left,
+.diff-indep-item.is-modified.is-left-side:not(.is-structured-diff):not(.is-format-only-pair) {
   background: var(--diff-del-bg);
   box-shadow: inset 3px 0 0 var(--diff-del-border);
 }
 
-.diff-pair-row.is-modified .diff-pane-cell.is-right {
+.diff-pair-row.is-modified:not(.is-structured-diff):not(.is-format-only-pair) .diff-pane-cell.is-right,
+.diff-indep-item.is-modified.is-right-side:not(.is-structured-diff):not(.is-format-only-pair) {
   background: var(--diff-add-bg);
   box-shadow: inset 3px 0 0 var(--diff-add-border);
 }
 
-mark.diff-inline-del {
+.diff-pair-row.is-modified.is-structured-diff:not(.is-format-only-pair) .diff-pane-cell.is-left,
+.diff-indep-item.is-modified.is-left-side.is-structured-diff:not(.is-format-only-pair) {
+  box-shadow: inset 3px 0 0 var(--diff-del-border);
+}
+
+.diff-pair-row.is-modified.is-structured-diff:not(.is-format-only-pair) .diff-pane-cell.is-right,
+.diff-indep-item.is-modified.is-right-side.is-structured-diff:not(.is-format-only-pair) {
+  box-shadow: inset 3px 0 0 var(--diff-add-border);
+}
+
+.diff-pair-row.is-format-only-pair .diff-pane-cell.is-left,
+.diff-pair-row.is-format-only-pair .diff-pane-cell.is-right,
+.diff-indep-item.is-format-only-pair {
+  background: color-mix(in srgb, var(--diff-mod-bg) 55%, transparent);
+  box-shadow: inset 3px 0 0 var(--diff-mod-border);
+}
+
+/* ==========================================================================
+   差分内の Markdown 組版オーバーライド（typography.css の過剰余白・h2 flex 分裂を解消）
+   ========================================================================== */
+#diff-overlay .diff-md-content {
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--text-primary);
+  overflow-wrap: break-word;
+}
+
+#diff-overlay .diff-md-content > :first-child {
+  margin-top: 0;
+}
+
+#diff-overlay .diff-md-content > :last-child {
+  margin-bottom: 0;
+}
+
+#diff-overlay .diff-md-content h1 {
+  font-size: 1.45rem;
+  margin: 0;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+#diff-overlay .diff-md-content h2 {
+  display: block;
+  position: relative;
+  padding-left: 12px;
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+#diff-overlay .diff-md-content h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  bottom: 0.15em;
+  width: 4px;
+  height: auto;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+
+#diff-overlay .diff-md-content :is(h3, h4, h5, h6) {
+  margin: 0;
+  line-height: 1.4;
+}
+
+#diff-overlay .diff-md-content p {
+  margin: 0 0 0.6rem;
+}
+
+#diff-overlay .diff-md-content :is(ul, ol) {
+  margin: 0.25rem 0;
+}
+
+#diff-overlay .diff-md-content blockquote {
+  margin: 0.25rem 0;
+}
+
+#diff-overlay .diff-md-content code {
+  word-break: break-word;
+}
+
+#diff-overlay .diff-md-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+#diff-overlay .diff-md-content a {
+  overflow-wrap: anywhere;
+}
+
+#diff-overlay .diff-md-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding: 4px 0;
+  margin: 0.35rem 0;
+}
+
+/* ==========================================================================
+   インライン差分ハイライト（#diff-overlay 詳細度で typography.css の黄色 mark に必ず勝つ）
+   ========================================================================== */
+#diff-overlay mark.diff-inline-del {
   background: var(--diff-del-mark);
-  color: inherit;
+  color: var(--text-primary);
   border-radius: 3px;
-  padding: 0 1px;
+  padding: 0 2px;
   text-decoration: line-through;
+  text-decoration-color: var(--diff-del-border);
 }
 
-mark.diff-inline-ins {
+#diff-overlay mark.diff-inline-ins {
   background: var(--diff-add-mark);
-  color: inherit;
+  color: var(--text-primary);
   border-radius: 3px;
-  padding: 0 1px;
+  padding: 0 2px;
+  text-decoration: none;
 }
 
+#diff-overlay mark.diff-inline-del.is-ws-only,
+#diff-overlay mark.diff-inline-ins.is-ws-only {
+  padding: 0;
+  text-decoration: none;
+  border-radius: 2px;
+}
+
+#diff-overlay .lucivo-math.diff-math-del {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+  background: var(--diff-del-mark);
+  border-radius: 4px;
+  padding: 1px 4px;
+  box-shadow: inset 0 -2px 0 var(--diff-del-border);
+}
+
+#diff-overlay .lucivo-math.diff-math-ins {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+  background: var(--diff-add-mark);
+  border-radius: 4px;
+  padding: 1px 4px;
+  box-shadow: inset 0 -2px 0 var(--diff-add-border);
+}
+
+#diff-overlay li.diff-task-changed-del {
+  background: color-mix(in srgb, var(--diff-del-mark) 45%, transparent);
+  border-radius: 4px;
+  padding: 1px 6px 1px 4px;
+}
+
+#diff-overlay li.diff-task-changed-ins {
+  background: color-mix(in srgb, var(--diff-add-mark) 45%, transparent);
+  border-radius: 4px;
+  padding: 1px 6px 1px 4px;
+}
+
+#diff-overlay input.diff-task-checkbox-del {
+  outline: 2px solid var(--diff-del-border);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+#diff-overlay input.diff-task-checkbox-ins {
+  outline: 2px solid var(--diff-add-border);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+   YAML フロントマターカード
+   ========================================================================== */
+.diff-fm-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--panel-sub);
+}
+
+.diff-fm-head {
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.diff-fm-card .diff-code-block {
+  border-radius: 0;
+  background: transparent;
+}
+
+/* ==========================================================================
+   表のセル単位差分
+   ========================================================================== */
 .diff-table-wrap {
   overflow-x: auto;
+  margin: 0;
 }
 
-.diff-table {
+#diff-overlay .diff-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  line-height: 1.55;
+  margin: 0;
 }
 
-.diff-table th,
-.diff-table td {
+#diff-overlay .diff-table th,
+#diff-overlay .diff-table td {
   border: 1px solid var(--border-subtle);
   padding: 6px 9px;
   vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  color: var(--text-primary);
 }
 
-.diff-table th {
+#diff-overlay .diff-table a,
+#diff-overlay .diff-table code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+#diff-overlay .diff-table th {
   background: var(--panel-sub);
   font-weight: 700;
 }
 
-.diff-table th p,
-.diff-table td p {
+#diff-overlay .diff-table th p,
+#diff-overlay .diff-table td p {
   margin: 0;
 }
 
-.diff-cell-del {
+#diff-overlay .diff-table .diff-cell-del {
   background: var(--diff-del-bg);
   box-shadow: inset 3px 0 0 var(--diff-del-border);
 }
 
-.diff-cell-ins {
+#diff-overlay .diff-table .diff-cell-ins {
   background: var(--diff-add-bg);
   box-shadow: inset 3px 0 0 var(--diff-add-border);
 }
 
-.diff-table-row-added td { background: var(--diff-add-bg); }
-.diff-table-row-removed td { background: var(--diff-del-bg); }
-.diff-table-row-placeholder td { background: var(--diff-empty-bg); color: transparent; }
+#diff-overlay .diff-table .diff-table-row-added td {
+  background: var(--diff-add-bg);
+}
 
+#diff-overlay .diff-table .diff-table-row-added td:first-child {
+  box-shadow: inset 3px 0 0 var(--diff-add-border);
+}
+
+#diff-overlay .diff-table .diff-table-row-removed td {
+  background: var(--diff-del-bg);
+}
+
+#diff-overlay .diff-table .diff-table-row-removed td:first-child {
+  box-shadow: inset 3px 0 0 var(--diff-del-border);
+}
+
+#diff-overlay .diff-table .diff-table-row-placeholder td {
+  background: var(--diff-empty-bg);
+  background-image: var(--diff-empty-stripe);
+  color: transparent;
+}
+
+/* ==========================================================================
+   コードブロック・ソース差分（シンタックスハイライト色連動）
+   ========================================================================== */
 .diff-code-block,
 .diff-source-pre {
   margin: 0;
-  padding: 8px 10px;
+  padding: 7px 0;
   border-radius: 6px;
+  border: 1px solid var(--border-subtle);
   background: var(--panel-sub);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 11.5px;
+  line-height: 1.55;
   overflow-x: auto;
+  color: var(--text-primary);
+}
+
+.diff-code-lines {
+  min-width: max-content;
 }
 
 .diff-code-line,
 .diff-src-line {
   display: flex;
-  gap: 8px;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 8px;
   white-space: pre;
+}
+
+.diff-code-lineno {
+  user-select: none;
+  min-width: 24px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0.72;
 }
 
 .diff-code-line.is-delete,
 .diff-src-line.is-delete {
   background: var(--diff-del-bg);
+  box-shadow: inset 3px 0 0 var(--diff-del-border);
 }
 
 .diff-code-line.is-insert,
 .diff-src-line.is-insert {
   background: var(--diff-add-bg);
+  box-shadow: inset 3px 0 0 var(--diff-add-border);
 }
 
 .diff-code-line.is-placeholder {
   background: var(--diff-empty-bg);
+  background-image: var(--diff-empty-stripe);
 }
 
 .diff-code-gutter,
@@ -517,9 +997,48 @@ mark.diff-inline-ins {
   user-select: none;
   width: 12px;
   flex-shrink: 0;
+  text-align: center;
   color: var(--text-muted);
 }
 
+.diff-code-line.is-delete .diff-code-gutter,
+.diff-src-line.is-delete .diff-src-gutter {
+  color: var(--diff-del-border);
+  font-weight: 700;
+}
+
+.diff-code-line.is-insert .diff-code-gutter,
+.diff-src-line.is-insert .diff-src-gutter {
+  color: var(--diff-add-border);
+  font-weight: 700;
+}
+
+#diff-overlay .diff-code-text mark.diff-inline-del {
+  background: color-mix(in srgb, var(--diff-del-border) 34%, transparent);
+  text-decoration: none;
+  padding: 0 1px;
+  border-radius: 2px;
+}
+
+#diff-overlay .diff-code-text mark.diff-inline-ins {
+  background: color-mix(in srgb, var(--diff-add-border) 34%, transparent);
+  text-decoration: none;
+  padding: 0 1px;
+  border-radius: 2px;
+}
+
+#diff-overlay :is(.diff-code-block, .diff-source-pre) .hl-kw { color: var(--hl-kw); font-weight: 600; }
+#diff-overlay :is(.diff-code-block, .diff-source-pre) .hl-str { color: var(--hl-str); }
+#diff-overlay :is(.diff-code-block, .diff-source-pre) .hl-num { color: var(--hl-num); }
+#diff-overlay :is(.diff-code-block, .diff-source-pre) .hl-cmt { color: var(--hl-cmt); font-style: italic; }
+#diff-overlay :is(.diff-code-block, .diff-source-pre) .hl-fn { color: var(--hl-fn); }
+#diff-overlay :is(.diff-code-block, .diff-source-pre) .hl-type { color: var(--hl-type); }
+#diff-overlay :is(.diff-code-block, .diff-source-pre) .hl-attr { color: var(--hl-attr); }
+#diff-overlay :is(.diff-code-block, .diff-source-pre) .hl-op { color: var(--hl-op); }
+
+/* ==========================================================================
+   図表カード・1 段統合フッター（折りたたみソース差分）
+   ========================================================================== */
 .diff-diagram-card {
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
@@ -542,52 +1061,106 @@ mark.diff-inline-ins {
   overflow-x: auto;
 }
 
+#diff-overlay .diff-diagram-slot .diagram-frame {
+  padding: 8px;
+  margin: 0;
+  border-radius: 6px;
+}
+
 .diff-diagram-slot svg {
   max-width: 100%;
   height: auto;
-}
-
-.diff-meta-strip {
-  padding: 4px 12px;
-  background: var(--panel-sub);
-  border-top: 1px solid var(--border-subtle);
+  display: block;
+  margin: 0 auto;
 }
 
 .diff-source-details {
-  padding: 6px 12px;
+  padding: 7px 14px 8px;
   background: var(--panel-sub);
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.diff-source-details[open] .diff-source-summary {
+  margin-bottom: 8px;
 }
 
 .diff-source-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   cursor: pointer;
+  list-style: none;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
+.diff-source-summary::-webkit-details-marker {
+  display: none;
+}
+
+.diff-source-summary-label::before {
+  content: "▸ ";
+  display: inline-block;
+  margin-right: 2px;
+  color: var(--text-muted);
+}
+
+.diff-source-details[open] .diff-source-summary-label::before {
+  content: "▾ ";
+}
+
+.diff-source-summary:hover .diff-source-summary-label {
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   同期スクロール OFF（左右独立スクロール）
+   ========================================================================== */
 .diff-split-independent {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-  min-height: 0;
+  overflow: hidden;
 }
 
 .diff-indep-pane {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  display: block;
+}
+
+.diff-indep-pane.is-left {
+  border-right: 1px solid var(--border-subtle);
+}
+
+.diff-indep-pane .diff-pane-cell {
+  border-right: none;
+}
+
+.diff-indep-item + .diff-indep-item {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.diff-main-scroll.is-unsynced .diff-code-line.is-placeholder,
+.diff-main-scroll.is-unsynced .diff-table-row-placeholder {
+  display: none;
 }
 
 .diff-empty-state {
-  padding: 40px 20px;
+  padding: 48px 20px;
   text-align: center;
   font-size: 13px;
   color: var(--text-muted);
 }
 
-/* 2 ファイル比較モーダル */
+/* ==========================================================================
+   2 ファイル比較モーダル
+   ========================================================================== */
 .diff-modal {
   position: fixed;
   inset: 0;
@@ -598,6 +1171,19 @@ mark.diff-inline-ins {
   padding: 16px;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(2px);
+}
+
+html.dark .diff-modal,
+body.dark .diff-modal,
+body[data-appearance="dark"] .diff-modal,
+html[data-appearance="dark"] .diff-modal {
+  --panel-bg: #0F172A;
+  --panel-sub: #162032;
+  --border-subtle: #1E293B;
+  --border-strong: #334155;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
 }
 
 .diff-modal-panel {
@@ -661,20 +1247,103 @@ mark.diff-inline-ins {
   gap: 8px;
 }
 
-@media (max-width: 1023px) {
+html[data-channel="vscode"].is-vscode-diff-panel .diff-overlay {
+  z-index: 60;
+}
+
+/* ==========================================================================
+   中幅（769px〜1100px: VS Code 分割ペイン・半画面デスクトップ）
+   2 列並置を維持しつつ、目次はオーバーレイドロワーで開閉可能にする
+   ========================================================================== */
+@media (max-width: 1100px) {
   .diff-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
-  .diff-toc {
-    display: none;
+  .diff-workspace.is-toc-open .diff-toc {
+    display: flex;
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    max-width: 82vw;
+    z-index: 20;
+    box-shadow: 8px 0 28px rgba(0, 0, 0, 0.22);
+  }
+  .diff-workspace.is-toc-open .diff-toc-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    background: rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* ==========================================================================
+   狭幅（768px 以下: モバイル縦積み）
+   変更なしブロックは重複表示せず片側のみ、変更ありブロックは変更前/変更後ピルを明示
+   ========================================================================== */
+@media (max-width: 768px) {
+  .diff-topbar {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .diff-topbar-controls {
+    width: 100%;
+    gap: 4px;
+  }
+  .diff-nav-group {
+    padding-left: 0;
+    border-left: none;
+  }
+  .diff-title {
+    max-width: 100%;
+    font-size: 12px;
+  }
+  .diff-btn {
+    height: 26px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .diff-pane-headers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .diff-pane-header.is-left {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .diff-main-scroll {
+    padding: 8px;
+  }
+  .diff-pane-cell {
+    padding: 10px 12px;
+  }
+  .diff-pane-cell.has-heading-chip {
+    padding-right: 84px;
   }
   .diff-pair-row,
-  .diff-pane-headers,
   .diff-split-independent {
     grid-template-columns: minmax(0, 1fr);
   }
-  .diff-pane-cell.is-left,
-  .diff-pane-header.is-left {
+  .diff-pane-cell.is-left {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .diff-pair-row.is-equal .diff-pane-cell.is-left {
+    display: none;
+  }
+  .diff-pair-row.is-added .diff-pane-cell.is-left.is-empty,
+  .diff-pair-row.is-removed .diff-pane-cell.is-right.is-empty {
+    display: none;
+  }
+  .diff-code-line.is-placeholder,
+  .diff-table-row-placeholder {
+    display: none;
+  }
+  .diff-side-pill {
+    display: inline-flex;
+  }
+  .diff-indep-pane.is-left {
     border-right: none;
     border-bottom: 1px solid var(--border-subtle);
   }

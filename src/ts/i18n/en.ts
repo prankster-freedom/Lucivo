@@ -569,5 +569,10 @@ export const en: I18nDict = {
   'diff.modalUseCurrent': 'Use current doc',
   'diff.modalUnselected': 'Not selected',
   'diff.modalCancel': 'Cancel',
-  'diff.modalStart': 'Compare'
+  'diff.modalStart': 'Compare',
+  'diff.frontMatter': 'YAML Front Matter',
+  'diff.sideBefore': 'Before',
+  'diff.sideAfter': 'After',
+  'diff.formatOnlyBlock': 'Formatting change only (strict)',
+  'diff.movedSectionNote': 'Section moved (original position: #{pos})'
 };

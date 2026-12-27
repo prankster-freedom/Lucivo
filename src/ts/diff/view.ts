@@ -8,6 +8,8 @@ import {
   statusBadgeLabel
 } from './view-render';
 
+const NARROW_TOC_BREAKPOINT = 1100;
+
 export class DiffViewController {
   private host: DiffHost | null = null;
   private overlay: HTMLElement | null = null;
@@ -20,6 +22,7 @@ export class DiffViewController {
   private tocOpen = true;
   private activeChangeIdx = -1;
   private renderSeq = 0;
+  private resizeObserver: ResizeObserver | null = null;
 
   configure(host: DiffHost): void {
     this.host = host;
@@ -40,6 +43,8 @@ export class DiffViewController {
     this.currentInput = input;
     this.activeChangeIdx = -1;
     this.openState = true;
+    // 狭幅・VS Code 分割ペインでは初期状態で目次を閉じ、2 列表示の可読幅を確保する
+    this.tocOpen = typeof window !== 'undefined' ? window.innerWidth > NARROW_TOC_BREAKPOINT : true;
     const overlay = this.getOverlay();
     if (overlay) {
       overlay.classList.remove('hidden');
@@ -63,6 +68,7 @@ export class DiffViewController {
     this.currentInput = null;
     this.lastResult = null;
     this.activeChangeIdx = -1;
+    this.disconnectResizeObserver();
     const overlay = this.getOverlay();
     if (overlay) {
       overlay.classList.add('hidden');
@@ -82,12 +88,48 @@ export class DiffViewController {
     void this.render(true);
   }
 
+  private disconnectResizeObserver(): void {
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+  }
+
+  /**
+   * 左右独立した <table> の対応する <tr> の高さを揃え、横方向のズレを防ぐ。
+   * 1 列縦積み（768px 以下）では固定高さを解除する。
+   */
+  private syncTableRowHeights(scope: HTMLElement): void {
+    const stacked = typeof window !== 'undefined' && window.innerWidth <= 768;
+    const tableRows = scope.querySelectorAll<HTMLElement>('.diff-pair-row.is-table-diff');
+    tableRows.forEach(pairRow => {
+      const leftTrs = Array.from(pairRow.querySelectorAll<HTMLTableRowElement>('.diff-pane-cell.is-left .diff-table tr'));
+      const rightTrs = Array.from(pairRow.querySelectorAll<HTMLTableRowElement>('.diff-pane-cell.is-right .diff-table tr'));
+      const count = Math.min(leftTrs.length, rightTrs.length);
+      for (let i = 0; i < count; i++) {
+        leftTrs[i].style.height = '';
+        rightTrs[i].style.height = '';
+      }
+      if (stacked || count === 0) return;
+      for (let i = 0; i < count; i++) {
+        const lh = leftTrs[i].getBoundingClientRect().height;
+        const rh = rightTrs[i].getBoundingClientRect().height;
+        const maxH = Math.ceil(Math.max(lh, rh));
+        if (maxH > 0) {
+          leftTrs[i].style.height = `${maxH}px`;
+          rightTrs[i].style.height = `${maxH}px`;
+        }
+      }
+    });
+  }
+
   private async render(preserveScroll: boolean): Promise<void> {
     const overlay = this.getOverlay();
     const host = this.host;
     const input = this.currentInput;
     if (!overlay || !host || !input) return;
 
+    this.disconnectResizeObserver();
     const mySeq = ++this.renderSeq;
     const prevScroller = overlay.querySelector<HTMLElement>('.diff-main-scroll');
     const prevScrollTop = preserveScroll && prevScroller ? prevScroller.scrollTop : 0;
@@ -126,8 +168,23 @@ export class DiffViewController {
     }
 
     const workspace = document.createElement('div');
-    workspace.className = `diff-workspace${this.tocOpen ? '' : ' is-toc-hidden'}`;
+    workspace.className = `diff-workspace${this.tocOpen ? ' is-toc-open' : ' is-toc-hidden'}`;
     workspace.appendChild(this.buildToc(host, result));
+
+    // 狭幅ドロワー時の背面タップで目次を閉じるためのバックドロップ
+    const tocBackdrop = document.createElement('div');
+    tocBackdrop.className = 'diff-toc-backdrop';
+    tocBackdrop.onclick = () => {
+      this.tocOpen = false;
+      workspace.classList.remove('is-toc-open');
+      workspace.classList.add('is-toc-hidden');
+      const tocBtn = overlay.querySelector<HTMLButtonElement>('#diff-btn-toc');
+      if (tocBtn) {
+        tocBtn.classList.remove('is-active');
+        tocBtn.setAttribute('aria-pressed', 'false');
+      }
+    };
+    workspace.appendChild(tocBackdrop);
 
     const contentWrap = document.createElement('div');
     contentWrap.className = 'diff-content-wrap';
@@ -164,12 +221,24 @@ export class DiffViewController {
 
     this.syncJumpCounter();
 
-    // 描画後処理（数式・絵文字・図表遅延レンダリング）
+    // 描画後処理（数式・絵文字・表行高さ同期・図表遅延レンダリング）
     host.renderMath(mainScroll);
     host.renderEmoji(mainScroll);
+    this.syncTableRowHeights(mainScroll);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        if (this.openState && mainScroll.isConnected) {
+          this.syncTableRowHeights(mainScroll);
+        }
+      });
+      this.resizeObserver.observe(mainScroll);
+    }
+
     if (diagramSlots.length > 0) {
       await host.renderDiagrams(mainScroll, diagramSlots);
       if (mySeq !== this.renderSeq) return;
+      this.syncTableRowHeights(mainScroll);
     }
     if (preserveScroll && prevScrollTop > 0) {
       mainScroll.scrollTop = prevScrollTop;
@@ -185,7 +254,28 @@ export class DiffViewController {
       const secEl = document.createElement('section');
       secEl.className = `diff-section is-${sec.status}`;
       secEl.dataset.diffSectionId = sec.id;
-      if (sec.status !== 'equal') {
+
+      const visiblePairs = sec.pairs.filter(pair => !this.changedOnly || pair.status !== 'equal');
+      const firstIsHeading = visiblePairs.length > 0
+        && (visiblePairs[0].left?.kind === 'heading' || visiblePairs[0].right?.kind === 'heading');
+
+      // 移動章のとき、または見出しを持たない冒頭セクション・変更のみ表示で見出しが省かれたときだけコンパクトバナーを表示する
+      if (sec.status === 'moved') {
+        const secHead = document.createElement('div');
+        secHead.className = 'diff-section-banner is-moved';
+        const badge = document.createElement('span');
+        badge.className = 'diff-change-chip is-moved';
+        badge.textContent = statusBadgeLabel(ctx.host, 'moved');
+        const note = document.createElement('span');
+        note.className = 'diff-section-banner-title';
+        const pos = (sec.movedFromIndex ?? 0) + 1;
+        const movedHeading = !firstIsHeading ? (sec.rightHeading || sec.leftHeading) : '';
+        note.textContent = movedHeading
+          ? `${movedHeading} — ${ctx.host.t('diff.movedSectionNote', { pos })}`
+          : ctx.host.t('diff.movedSectionNote', { pos });
+        secHead.append(badge, note);
+        secEl.appendChild(secHead);
+      } else if (sec.status !== 'equal' && !firstIsHeading) {
         const secHead = document.createElement('div');
         secHead.className = 'diff-section-banner';
         const badge = document.createElement('span');
@@ -197,10 +287,13 @@ export class DiffViewController {
         secHead.append(badge, title);
         secEl.appendChild(secHead);
       }
-      for (const pair of sec.pairs) {
-        if (this.changedOnly && pair.status === 'equal') continue;
-        secEl.appendChild(renderBlockPairRow(pair, ctx));
-      }
+
+      visiblePairs.forEach((pair, idx) => {
+        const chip = idx === 0 && firstIsHeading && sec.status !== 'equal' && sec.status !== 'moved'
+          ? { status: sec.status, changeCount: sec.changeCount }
+          : undefined;
+        secEl.appendChild(renderBlockPairRow(pair, ctx, chip));
+      });
       container.appendChild(secEl);
     }
   }
@@ -224,27 +317,49 @@ export class DiffViewController {
       const rSec = document.createElement('section');
       rSec.className = `diff-section is-${sec.status}`;
       rSec.dataset.diffSectionId = `${sec.id}-r`;
-      for (const pair of sec.pairs) {
-        if (this.changedOnly && pair.status === 'equal') continue;
-        const rowWrap = renderBlockPairRow(pair, ctx);
+
+      const visiblePairs = sec.pairs.filter(pair => !this.changedOnly || pair.status !== 'equal');
+      const firstIsHeading = visiblePairs.length > 0
+        && (visiblePairs[0].left?.kind === 'heading' || visiblePairs[0].right?.kind === 'heading');
+
+      let lCount = 0;
+      let rCount = 0;
+      visiblePairs.forEach((pair, idx) => {
+        const chip = idx === 0 && firstIsHeading && sec.status !== 'equal'
+          ? { status: sec.status, changeCount: sec.changeCount }
+          : undefined;
+        const rowWrap = renderBlockPairRow(pair, ctx, chip);
+        const pairRow = rowWrap.querySelector<HTMLElement>('.diff-pair-row');
+        const extraClasses = [
+          pairRow?.classList.contains('is-table-diff') ? 'is-table-diff' : '',
+          pairRow?.classList.contains('is-structured-diff') ? 'is-structured-diff' : '',
+          pairRow?.classList.contains('is-format-only-pair') ? 'is-format-only-pair' : ''
+        ].filter(Boolean).join(' ');
+        const extraSuffix = extraClasses ? ` ${extraClasses}` : '';
         const leftCell = rowWrap.querySelector<HTMLElement>('.diff-pane-cell.is-left');
         const rightCell = rowWrap.querySelector<HTMLElement>('.diff-pane-cell.is-right');
-        if (leftCell) {
+        const detailsEl = rowWrap.querySelector<HTMLElement>('details.diff-source-details');
+
+        if (leftCell && !leftCell.classList.contains('is-empty')) {
           const item = document.createElement('div');
-          item.className = `diff-indep-item is-${pair.status}`;
+          item.className = `diff-indep-item is-${pair.status} is-left-side${extraSuffix}`;
           if (pair.status !== 'equal') item.dataset.diffChange = '1';
           item.appendChild(leftCell);
           lSec.appendChild(item);
+          lCount++;
         }
-        if (rightCell) {
+        if (rightCell && !rightCell.classList.contains('is-empty')) {
           const item = document.createElement('div');
-          item.className = `diff-indep-item is-${pair.status}`;
+          item.className = `diff-indep-item is-${pair.status} is-right-side${extraSuffix}`;
+          if (pair.status === 'added') item.dataset.diffChange = '1';
           item.appendChild(rightCell);
+          if (detailsEl) item.appendChild(detailsEl);
           rSec.appendChild(item);
+          rCount++;
         }
-      }
-      leftCol.appendChild(lSec);
-      rightCol.appendChild(rSec);
+      });
+      if (lCount > 0) leftCol.appendChild(lSec);
+      if (rCount > 0) rightCol.appendChild(rSec);
     }
     split.append(leftCol, rightCol);
     container.appendChild(split);
@@ -259,6 +374,7 @@ export class DiffViewController {
     const titleEl = document.createElement('strong');
     titleEl.className = 'diff-title';
     titleEl.textContent = input.title || `${input.left.label} ↔ ${input.right.label}`;
+    titleEl.title = titleEl.textContent;
     leftGroup.appendChild(titleEl);
 
     const summary = document.createElement('div');
@@ -295,27 +411,39 @@ export class DiffViewController {
       return b;
     };
 
-    controls.appendChild(mkBtn('diff-btn-toc', host.t('diff.tocBtn'), () => {
+    const toggleGroup = document.createElement('div');
+    toggleGroup.className = 'diff-btn-group';
+    toggleGroup.appendChild(mkBtn('diff-btn-toc', host.t('diff.tocBtn'), () => {
       this.tocOpen = !this.tocOpen;
-      void this.render(true);
+      const ws = this.getOverlay()?.querySelector<HTMLElement>('.diff-workspace');
+      const btn = this.getOverlay()?.querySelector<HTMLButtonElement>('#diff-btn-toc');
+      if (ws && btn) {
+        ws.classList.toggle('is-toc-open', this.tocOpen);
+        ws.classList.toggle('is-toc-hidden', !this.tocOpen);
+        btn.classList.toggle('is-active', this.tocOpen);
+        btn.setAttribute('aria-pressed', String(this.tocOpen));
+      } else {
+        void this.render(true);
+      }
     }, this.tocOpen));
 
-    controls.appendChild(mkBtn('diff-toggle-changed-only', host.t('diff.changedOnly'), () => {
+    toggleGroup.appendChild(mkBtn('diff-toggle-changed-only', host.t('diff.changedOnly'), () => {
       this.changedOnly = !this.changedOnly;
       this.activeChangeIdx = -1;
       void this.render(false);
     }, this.changedOnly));
 
-    controls.appendChild(mkBtn('diff-toggle-ignore-fmt', host.t('diff.ignoreFormatting'), () => {
+    toggleGroup.appendChild(mkBtn('diff-toggle-ignore-fmt', host.t('diff.ignoreFormatting'), () => {
       this.ignoreFormatting = !this.ignoreFormatting;
       this.activeChangeIdx = -1;
       void this.render(true);
     }, this.ignoreFormatting));
 
-    controls.appendChild(mkBtn('diff-toggle-sync-scroll', host.t('diff.syncScroll'), () => {
+    toggleGroup.appendChild(mkBtn('diff-toggle-sync-scroll', host.t('diff.syncScroll'), () => {
       this.syncScroll = !this.syncScroll;
       void this.render(false);
     }, this.syncScroll));
+    controls.appendChild(toggleGroup);
 
     const navWrap = document.createElement('div');
     navWrap.className = 'diff-nav-group';
@@ -353,10 +481,13 @@ export class DiffViewController {
     const mkSide = (side: 'left' | 'right', label: string, sub?: string) => {
       const box = document.createElement('div');
       box.className = `diff-pane-header is-${side}`;
+      const dot = document.createElement('span');
+      dot.className = `diff-pane-dot is-${side}`;
       const main = document.createElement('span');
       main.className = 'diff-pane-label';
       main.textContent = label;
-      box.appendChild(main);
+      main.title = label;
+      box.append(dot, main);
       if (sub) {
         const subEl = document.createElement('span');
         subEl.className = 'diff-pane-sublabel';
@@ -394,7 +525,9 @@ export class DiffViewController {
       badge.textContent = sec.status === 'added' ? '+' : sec.status === 'removed' ? '-' : sec.status === 'modified' ? '~' : sec.status === 'moved' ? '⇄' : '·';
       const label = document.createElement('span');
       label.className = 'diff-toc-label';
-      label.textContent = sec.rightHeading || sec.leftHeading || host.t('diff.preamble');
+      const labelText = sec.rightHeading || sec.leftHeading || host.t('diff.preamble');
+      label.textContent = labelText;
+      label.title = labelText;
       btn.append(badge, label);
       if (sec.changeCount > 0) {
         const cnt = document.createElement('span');
@@ -403,8 +536,22 @@ export class DiffViewController {
         btn.appendChild(cnt);
       }
       btn.onclick = () => {
-        const target = this.getOverlay()?.querySelector<HTMLElement>(`[data-diff-section-id="${sec.id}"]`);
+        const overlay = this.getOverlay();
+        const target = overlay?.querySelector<HTMLElement>(`[data-diff-section-id="${sec.id}"]`)
+          ?? overlay?.querySelector<HTMLElement>(`[data-diff-section-id="${sec.id}-r"]`);
         target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // 狭幅ドロワー時は項目選択後に自動で閉じる
+        if (typeof window !== 'undefined' && window.innerWidth <= NARROW_TOC_BREAKPOINT) {
+          this.tocOpen = false;
+          const ws = overlay?.querySelector<HTMLElement>('.diff-workspace');
+          const tocBtn = overlay?.querySelector<HTMLButtonElement>('#diff-btn-toc');
+          if (ws && tocBtn) {
+            ws.classList.remove('is-toc-open');
+            ws.classList.add('is-toc-hidden');
+            tocBtn.classList.remove('is-active');
+            tocBtn.setAttribute('aria-pressed', 'false');
+          }
+        }
       };
       list.appendChild(btn);
     }
