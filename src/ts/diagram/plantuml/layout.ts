@@ -218,6 +218,7 @@ export function placeActorColumn(
       else if (rel.to === a.id && centerCyMap.has(rel.from)) connectedYs.push(centerCyMap.get(rel.from)!);
     }
     const desiredCy = connectedYs.length > 0
+      // safe-div: 直前の connectedYs.length > 0 で正の整数であることを確認済み
       ? connectedYs.reduce((s, v) => s + v, 0) / connectedYs.length
       : totalH / 2;
     return { actor: a, m, desiredCy, y: Math.round(desiredCy - m.height / 2) };

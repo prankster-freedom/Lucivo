@@ -1,5 +1,6 @@
 // ミュージアム・ウォーク 3D 空間の純粋な幾何・霞み・可視性・フレーム状態計算（DOM 非依存）。
 // world.ts から分離し、L1 単体テストで決定論的に境界・状態遷移を検証可能にする（DD-PRESENTMODE-015, DTP-MWLK-020〜070）。
+import { safePositiveDiv } from '../../utils/safe-math';
 import { TINTS, type PartKind } from './layout';
 import { clamp, lerp, smooth } from './camera';
 
@@ -73,11 +74,11 @@ export interface StandGeometry {
 
 export function computeFogAlpha(d: number, fog0: number, fog1: number): number {
   const span = Math.max(1, fog1 - fog0);
-  const t = clamp((d - fog0) / span, 0, 1);
+  const t = clamp(safePositiveDiv(d - fog0, span, 0), 0, 1);
   for (let i = 1; i < FOG_STOPS.length; i++) {
     const [t0, a0] = FOG_STOPS[i - 1];
     const [t1, a1] = FOG_STOPS[i];
-    if (t <= t1) return lerp(a0, a1, (t - t0) / (t1 - t0));
+    if (t <= t1) return lerp(a0, a1, safePositiveDiv(t - t0, t1 - t0, 0));
   }
   return 1;
 }
@@ -91,7 +92,7 @@ export function standGeometry(fig: { width: number; height: number }): StandGeom
   // 0・負数・非有限値の画像寸法で 0 除算や NaN が波及しないよう最小 1px でガードする
   const safeW = Number.isFinite(fig.width) && fig.width > 0 ? fig.width : 1;
   const safeH = Number.isFinite(fig.height) && fig.height > 0 ? fig.height : 1;
-  const k = Math.min(STAND.maxW / safeW, STAND.maxH / safeH);
+  const k = Math.min(safePositiveDiv(STAND.maxW, safeW, 1), safePositiveDiv(STAND.maxH, safeH, 1));
   const iw = safeW * k;
   const ih = safeH * k;
   const fw = iw + STAND.padX * 2;
@@ -101,7 +102,7 @@ export function standGeometry(fig: { width: number; height: number }): StandGeom
 
 export function standLayerTransform(g: { x: number; top: number }, baseZ: number, dz: number, elev: number): string {
   // 手前に浮く層はカメラから近く大きく見えるため、基準鑑賞距離（refDist）での透視拡大を打ち消す倍率 m で縮小配置する（#387）
-  const m = dz > 0 ? (STAND.refDist - dz) / STAND.refDist : 1;
+  const m = dz > 0 ? safePositiveDiv(STAND.refDist - dz, STAND.refDist, 1) : 1;
   const s = 0.5 * m;
   return `translate3d(${(g.x * m).toFixed(2)}px, ${(g.top * m + elev).toFixed(2)}px, ${baseZ + dz}px) scale(${s.toFixed(6)})`;
 }
@@ -124,7 +125,7 @@ export function computeStillWorkSize(iw: number, ih: number, dpr: number): { wid
   const safeIw = Math.max(1, Number.isFinite(iw) ? iw : 1);
   const safeIh = Math.max(1, Number.isFinite(ih) ? ih : 1);
   const safeDpr = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
-  const k = Math.min(Math.min(2, safeDpr), STILL_MAX_PX / safeIw);
+  const k = Math.min(Math.min(2, safeDpr), safePositiveDiv(STILL_MAX_PX, safeIw, 1));
   return {
     width: Math.max(1, Math.round(safeIw * k)),
     height: Math.max(1, Math.round(safeIh * k))
@@ -153,7 +154,7 @@ export function computeEmotionSpherePos(
 
 export function computeProgressRatio(start: number, end: number, camZ: number): number {
   const denom = Math.max(1, start - end - 520);
-  return clamp((start - camZ) / denom, 0, 1);
+  return clamp(safePositiveDiv(start - camZ, denom, 0), 0, 1);
 }
 
 export function computeGateFlash(
@@ -211,7 +212,7 @@ export function computeTileFrameState(
   if (!vis) return { vis: false, key: -1 };
   const dist = camZ - (t.near + t.far) * 0.5;
   const safeFlat = Math.max(1, flat);
-  const key = Math.round(computeFogAlpha(t.flat ? dist * (fog1 / safeFlat) : dist, fog0, fog1) * 40);
+  const key = Math.round(computeFogAlpha(t.flat ? dist * safePositiveDiv(fog1, safeFlat, 1) : dist, fog0, fog1) * 40);
   return { vis: true, key };
 }
 

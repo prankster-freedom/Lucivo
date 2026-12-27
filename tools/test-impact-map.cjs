@@ -27,7 +27,6 @@ const E2E_SKIP_ONLY_PATTERNS = [
   /^tests\/run-unit\.cjs$/,
   /^tools\/build-color-tone-tables\.cjs$/,
   /^tools\/check-(?:control-chars|doc-quality|traceability|test-map|modes|tones|scheduled-gate|architecture-health|safe-division)\.cjs$/,
-  /^tools\/safe-division-baseline\.json$/,
   /^tools\/quality-patrol-brief\.cjs$/,
   /^tools\/doc-id-refs\.cjs$/,
   /^tools\/(?:version|release-body)\.cjs$/,
@@ -524,7 +523,7 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
     {
       id: 'check-safe-division',
       domain: 'TOOLS',
-      match: /^tools\/(?:check-safe-division\.cjs|safe-division-baseline\.json)$/,
+      match: /^tools\/check-safe-division\.cjs$/,
       unitTests: ['tests/check-safe-division.test.cjs'],
       suites: () => []
     },

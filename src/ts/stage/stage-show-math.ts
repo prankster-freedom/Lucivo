@@ -1,5 +1,6 @@
 // ステージ発表モードの純粋な状態遷移・境界計算ロジック（DOM 非依存）。
 // stage/index.ts から分離し、L1 単体テストでシーン遷移・スワイプ判定・滞在時間・ページ倍率を検証する。
+import { isPositiveNumber } from '../utils/safe-math';
 
 export const AUTO_DWELL = { scene: 7000, build: 2400, afterLight: 800 } as const;
 export const SWIPE = { minDx: 50, ratio: 1.5, clickGuardMs: 600 } as const;
@@ -90,6 +91,7 @@ export function computePageStageScale(
   viewportW: number,
   viewportH: number
 ): number | null {
-  if (sceneW <= 0 || sceneH <= 0 || viewportW <= 0 || viewportH <= 0) return null;
+  if (!isPositiveNumber(sceneW) || !isPositiveNumber(sceneH) || !isPositiveNumber(viewportW) || !isPositiveNumber(viewportH)) return null;
+  // safe-div: 直前の isPositiveNumber により sceneW, sceneH が正の有限値であることを保証済み
   return Math.min((viewportW * 0.88) / sceneW, (viewportH * 0.85) / sceneH);
 }

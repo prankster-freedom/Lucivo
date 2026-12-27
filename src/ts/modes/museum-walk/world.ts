@@ -1,6 +1,7 @@
 // 割り付けから 3D の空間（DOM）を組み立て、毎フレーム更新する（DD-PRESENTMODE-015、DTP-MWLK-020〜070）。
 // 歩いている間に書き換えるのは、世界全体の transform、各要素の opacity と display、近づくと現れるパーツの transform だけで、
 // 値が変わったときだけ書く。壁・床・天井のタイルは、子要素と疑似要素を持たない 1 枚の要素にし、大きさと背景は 1 度だけ設定する。
+import { safeMod } from '../../utils/safe-math';
 import { FLOOR, TINTS, rampLengthFor, tintAt, zoneAt, type Plan, type PartKind, type Measure } from './layout';
 import { smooth, sectionAt, type Cam } from './camera';
 import type { Outline } from './outline';
@@ -357,7 +358,7 @@ export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[
     world,
     isEn ? '<b>END</b><span>R to Entrance / Esc to Exit</span>' : '<b>おわり</b><span>R で入口へ戻る ／ Esc で終える</span>'
   );
-  end.style.cssText = `transform:translate3d(${-last.half}px, ${last.ceil + last.elev}px, ${plan.end}px);width:${last.half * 2}px;height:${FLOOR - last.ceil}px;--tint:${TINTS[zoneAt(plan, plan.end) % TINTS.length]}`;
+  end.style.cssText = `transform:translate3d(${-last.half}px, ${last.ceil + last.elev}px, ${plan.end}px);width:${last.half * 2}px;height:${FLOOR - last.ceil}px;--tint:${TINTS[safeMod(zoneAt(plan, plan.end), TINTS.length, 0)]}`;
 
   // 壁のパーツ
   const parts: PartRef[] = plan.parts.map(p => {
@@ -373,7 +374,7 @@ export function buildWorld(root: HTMLElement, plan: Plan, figures: FigureImages[
     const s = sectionAt(plan, g.z);
     const gh = 776;
     const gy = FLOOR + s.elev - gh - 2;
-    const tint = TINTS[(i + 1) % TINTS.length];
+    const tint = TINTS[safeMod(i + 1, TINTS.length, 0)];
     const node = el(`mw-gate${g.cover ? ' is-cover' : ''}`, world, '<div class="mw-scrim"></div><div class="mw-label"><div class="mw-no"></div><div class="mw-title"></div></div>');
     (node.querySelector('.mw-no') as HTMLElement).textContent = g.no;
     const title = node.querySelector('.mw-title') as HTMLElement;
@@ -511,7 +512,7 @@ export function updateWorld(refs: WorldRefs, plan: Plan, cam: Cam, P: number, re
   const zoneNo = zoneAt(plan, cam.z);
   if (zoneNo !== refs.zoneKey) {
     refs.zoneKey = zoneNo;
-    refs.bar.style.background = `rgb(${TINTS[zoneNo % TINTS.length]})`;
+    refs.bar.style.background = `rgb(${TINTS[safeMod(zoneNo, TINTS.length, 0)]})`;
     const g = plan.gates[zoneNo - 1];
     refs.zone.textContent = g ? (g.cover ? g.title : `${g.no}  ${g.title}`) : '';
   }

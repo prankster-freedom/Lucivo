@@ -108,9 +108,11 @@ test('ベースライン超過はエラー、削減時は reducible 報告', () 
   }
 });
 
-test('現在のリポジトリ全体がベースラインに収まっていること', () => {
+test('現在のリポジトリ全体がベースラインなしで完全準拠（違反 0 件）であること', () => {
   const res = checkSafeDivision();
-  assert.deepStrictEqual(res.errors, [], `安全除算チェックに超過があります:\n${res.errors.join('\n')}`);
+  assert.strictEqual(res.baselineUsed, false, 'ベースラインは撤廃済みであること');
+  assert.strictEqual(res.totalFindings, 0, `残存違反があります: ${res.totalFindings} 件`);
+  assert.deepStrictEqual(res.errors, [], `安全除算チェックに違反があります:\n${res.errors.join('\n')}`);
   assert.ok(res.filesChecked >= 200, `検査ファイル数が期待未満: ${res.filesChecked}`);
 });
 

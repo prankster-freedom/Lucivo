@@ -4,6 +4,7 @@
    で ViewLayout を生成し、すべての座標を絶対座標へ正規化する。
    ========================================================================== */
 import ELK from 'elkjs/lib/elk.bundled.js';
+import { safePositiveDiv } from '../../../utils/safe-math';
 import type {
   AutoLayoutDirection,
   BoxRect,
@@ -219,7 +220,7 @@ function polylineMidpoint(points: Point[]): Point | undefined {
   let target = total / 2;
   for (let i = 0; i < segs.length; i += 1) {
     if (target <= segs[i] || i === segs.length - 1) {
-      const ratio = segs[i] > 0 ? target / segs[i] : 0.5;
+      const ratio = safePositiveDiv(target, segs[i], 0.5);
       return {
         x: Math.round(points[i].x + (points[i + 1].x - points[i].x) * ratio),
         y: Math.round(points[i].y + (points[i + 1].y - points[i].y) * ratio)

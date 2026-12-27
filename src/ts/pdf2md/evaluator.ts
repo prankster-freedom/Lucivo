@@ -28,6 +28,7 @@ import {
   normalizeBBox,
   roundCoord,
 } from './geometry';
+import { safePositiveDiv } from '../utils/safe-math';
 import type {
   BBox,
   IrBlock,
@@ -284,7 +285,7 @@ export function evaluatePage(raw: RawPageData, options: EvaluatorOptions): PageI
 
   // スキャンページ検知: ページ面積の 55% 以上を占めるラスタ画像があり、正常テキストがほぼ無い場合
   const largeRasters = significantVisuals.filter(
-    v => v.kind === 'raster' && bboxArea(v.bbox) / pageArea >= 0.55
+    v => v.kind === 'raster' && safePositiveDiv(bboxArea(v.bbox), pageArea, 0) >= 0.55
   );
   const allJoinedText = raw.textLines.map(l => l.text).join(' ').trim();
   const pageGarbled = computeGarbledRatio(allJoinedText);

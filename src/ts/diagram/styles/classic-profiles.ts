@@ -4,6 +4,7 @@
      Swiss Grid / Neon Horizon / Deco Gold
    ========================================================================== */
 // @ts-nocheck
+import { safeMod } from '../../utils/safe-math';
 import {
   CIRCLE_DARK_TEXT_FILLS,
   getEffectiveVisualPalette,
@@ -137,7 +138,10 @@ export function decorateVisualCardNode(g: Element, _uid: string, capGradients: s
   cap.setAttribute('height', String(capH));
   cap.setAttribute('rx', '12');
   cap.setAttribute('ry', '12');
-  cap.style.setProperty('fill', capGradients[idx % capGradients.length], 'important');
+  const capFill = capGradients[safeMod(idx, capGradients.length, 0)];
+  if (capFill) {
+    cap.style.setProperty('fill', capFill, 'important');
+  }
   cap.style.setProperty('stroke', 'none', 'important');
   cap.style.setProperty('pointer-events', 'none');
   g.appendChild(cap);
@@ -193,7 +197,7 @@ export function decorateVisualCircles(svg, uid) {
 
   svg.querySelectorAll('g.node:not(.statediagram-cluster)').forEach((g, idx) => {
     const rect = g.querySelector('rect.basic, rect.label-container') || g.querySelector('rect');
-    const color = circlePalette[idx % circlePalette.length];
+    const color = circlePalette[safeMod(idx, circlePalette.length, 0)];
 
     if (rect) {
       rect.setAttribute('rx', '9999');
@@ -231,7 +235,7 @@ export function decorateVisualCircles(svg, uid) {
 
   svg.querySelectorAll('.edgePath path.path, path.flowchart-link, path.transition').forEach((p, idx) => {
     if (!hasUserStyle(p, 'stroke')) {
-      const color = circlePalette[idx % circlePalette.length];
+      const color = circlePalette[safeMod(idx, circlePalette.length, 0)];
       p.style.setProperty('stroke', color, 'important');
       p.style.setProperty('stroke-width', '4px', 'important');
       p.style.setProperty('stroke-linecap', 'round', 'important');

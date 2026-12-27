@@ -295,6 +295,7 @@ export function buildCoverHtml(title, meta, agenda, figureCount = 0) {
   if (agenda.length >= min && agenda.length <= max) {
     // 印刷物の目次と同じく、列の上から下へ読む順に並べる（DTP-VTPL-100）
     const cols = agenda.length <= 6 ? 2 : 3;
+    // safe-div: cols は直前で 2 または 3 に確定している
     const rows = Math.ceil(agenda.length / cols);
     agendaHtml = `<ol class="vs-cover-agenda" style="--vs-rows: ${rows};" aria-label="${escapeHtml(t('render.coverAgendaAria'))}">${agenda.map(a => {
       const target = a.target ?? a.no ?? '';

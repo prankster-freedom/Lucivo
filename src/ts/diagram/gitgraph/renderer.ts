@@ -10,6 +10,7 @@
    ========================================================================== */
 import { escapeHtml } from '../../utils/escape';
 import { mixHex } from '../../utils/color';
+import { safeMod } from '../../utils/safe-math';
 import { getDiagramSpec } from '../mermaid-config';
 import { state } from '../../ui/state';
 import { computeReachableCommits } from './engine';
@@ -84,7 +85,7 @@ function estimateBadgeWidth(text: string, extra = 22): number {
 }
 
 function getTrackColor(palette: GitGraphPalette, idx: number): string {
-  return palette.tracks[Math.abs(idx) % palette.tracks.length];
+  return palette.tracks[safeMod(Math.abs(idx), palette.tracks.length, 0)] ?? LIGHT_TRACK_PALETTE[0];
 }
 
 interface PositionedNode extends GitCommit {

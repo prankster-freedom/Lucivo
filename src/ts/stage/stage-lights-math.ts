@@ -1,5 +1,6 @@
 // ステージ信号光の純粋計算ロジック（DOM・Canvas 非依存）。
 // stage-lights.ts から分離し、L1 単体テストでグラフ探索・シーケンス時刻・コメット区間・点灯判定を検証する。
+import { isPositiveNumber, safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
 import type { StageLightEdge, StageLightPlan } from './contract';
 
 export interface NodeRect {
@@ -42,7 +43,7 @@ export function nearestNode(rects: ReadonlyArray<NodeRect>, x: number, y: number
 // 根のノードを起点に、光が結線を伝わって届く順に出発の時刻を決める（最短到達時間）。
 // 閉路で起点のない結線は、残った結線の先頭を起点にする。閉路の戻りの結線は流すが、届いたノードからは再び伝わらない
 export function scheduleGraph(edges: StageLightEdge[], speed: number = LIGHT_TIMING.speed): Map<number, number> {
-  const safeSpeed = speed > 0 ? speed : LIGHT_TIMING.speed;
+  const safeSpeed = toPositiveNumber(speed, LIGHT_TIMING.speed);
   const targets = new Set(edges.map(e => e.to));
   const arrival = new Map<number, number>();
   const depth = new Map<number, number>();
@@ -73,7 +74,7 @@ export function scheduleGraph(edges: StageLightEdge[], speed: number = LIGHT_TIM
     pending.delete(chosen);
     chosen.start = nextStart;
     chosen.depth = chosen.from < 0 ? 0 : (depth.get(chosen.from) ?? 0);
-    const reached = nextStart + chosen.length / safeSpeed;
+    const reached = nextStart + safePositiveDiv(chosen.length, safeSpeed, 0);
     const prevArrival = arrival.get(chosen.to);
     if (chosen.to >= 0 && (prevArrival === undefined || prevArrival > reached)) {
       arrival.set(chosen.to, reached);
@@ -88,28 +89,29 @@ export function scheduleSequence(
   speed: number = LIGHT_TIMING.speed,
   sequenceGap: number = LIGHT_TIMING.sequenceGap
 ): void {
-  const safeSpeed = speed > 0 ? speed : LIGHT_TIMING.speed;
+  const safeSpeed = toPositiveNumber(speed, LIGHT_TIMING.speed);
   let clock = 0;
   edges.forEach((e, i) => {
     e.start = clock;
     e.depth = i;
-    clock += e.length / safeSpeed + sequenceGap;
+    clock += safePositiveDiv(e.length, safeSpeed, 0) + sequenceGap;
   });
 }
 
-// 光の現在位置。走っていないとき、または不正寸法（0/負数）のときは null
+// 光の現在位置。走っていないとき、または不正寸法（0/負数/非有限）のときは null
 export function cometSpan(e: StageLightEdge, t: number): CometSpan | null {
-  if (e.length <= 0 || e.count <= 0 || e.tail <= 0 || e.speed <= 0) return null;
+  if (!isPositiveNumber(e.length) || !isPositiveNumber(e.count) || !isPositiveNumber(e.tail) || !isPositiveNumber(e.speed)) return null;
   const travelled = (t - e.start) * e.speed;
   if (travelled <= 0 || travelled - e.tail >= e.length) return null;
-  const step = e.length / e.count;
+  const step = safePositiveDiv(e.length, e.count, 0);
+  if (step <= 0) return null;
   return {
     travelled,
     step,
-    first: Math.ceil(Math.max(0, travelled - e.tail) / step),
-    last: Math.floor(Math.min(travelled, e.length) / step),
+    first: Math.ceil(safePositiveDiv(Math.max(0, travelled - e.tail), step, 0)),
+    last: Math.floor(safePositiveDiv(Math.min(travelled, e.length), step, 0)),
     // 終点に着いた後は、尾がノードに吸い込まれるように弱まる
-    strength: travelled > e.length ? 1 - (travelled - e.length) / e.tail : 1
+    strength: travelled > e.length ? 1 - safePositiveDiv(travelled - e.length, e.tail, 1) : 1
   };
 }
 

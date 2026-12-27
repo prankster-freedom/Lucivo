@@ -1,6 +1,7 @@
 /* ==========================================================================
    図のドラッグ移動と Ctrl + ホイールの拡大・縮小（FR-MERMAID-007, FR-MERMAID-008）
    ========================================================================== */
+import { safePositiveDiv, toPositiveNumber } from '../utils/safe-math';
 import { clearScaleMode } from './scale-mode';
 
 export const DIAGRAM_VIEWPORT_SELECTOR = '.diagram-viewport, .exhibition-viewport';
@@ -32,7 +33,7 @@ export function updatePannable(vp: HTMLElement | null): void {
 // ポインタの移動量（画面の px）を表示枠のスクロール量（組みの px）に直すときに使う
 export function visualScaleOf(el: HTMLElement): number {
   const w = el.offsetWidth;
-  const k = w ? el.getBoundingClientRect().width / w : 1;
+  const k = safePositiveDiv(el.getBoundingClientRect().width, w, 1);
   return k > 0 ? k : 1;
 }
 
@@ -65,13 +66,15 @@ export function zoomDiagram(vp: HTMLElement, event: WheelEvent, onUpdateSplit?: 
   const before = svg.getBoundingClientRect();
   if (!before.width) return;
   const k = visualScaleOf(vp);
-  const current = vp.classList.contains('is-zoomed') ? parseFloat(vp.dataset.zoom || '1') : before.width / k / viewBox.width;
+  const current = vp.classList.contains('is-zoomed')
+    ? toPositiveNumber(vp.dataset.zoom, 1)
+    : safePositiveDiv(safePositiveDiv(before.width, k, before.width), viewBox.width, 1);
   const deltaPx = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
   const next = Math.min(DIAGRAM_ZOOM_MAX, Math.max(DIAGRAM_ZOOM_MIN, current * Math.exp(-deltaPx * DIAGRAM_ZOOM_SENSITIVITY)));
   if (Math.abs(next - current) < 0.001) return;
   // カーソルの下にある図の点（図の幅・高さに対する比）
-  const fx = (event.clientX - before.left) / before.width;
-  const fy = (event.clientY - before.top) / before.height;
+  const fx = safePositiveDiv(event.clientX - before.left, before.width, 0);
+  const fy = safePositiveDiv(event.clientY - before.top, before.height, 0);
 
   const frame = vp.closest('[id^="diagram-frame-"]');
   clearScaleMode(vp, frame ? frame.querySelector('.scale-picker') : null);
@@ -91,7 +94,7 @@ export function zoomDiagram(vp: HTMLElement, event: WheelEvent, onUpdateSplit?: 
 
   // 拡大・縮小の後も、同じ図の点がカーソルの下に来るようにスクロールする
   const after = svg.getBoundingClientRect();
-  vp.scrollLeft += (after.left + fx * after.width - event.clientX) / k;
+  vp.scrollLeft += safePositiveDiv(after.left + fx * after.width - event.clientX, k, 0);
   const scroller = findScrollParent(vp);
   if (scroller) scroller.scrollTop += after.top + fy * after.height - event.clientY;
   updatePannable(vp);
@@ -137,8 +140,8 @@ export function setupDiagramPanZoom(_onUpdateSplit?: (split: Element | null) => 
     const dx = event.clientX - pan.x;
     const dy = event.clientY - pan.y;
     if (Math.hypot(dx, dy) > PAN_CLICK_TOLERANCE_PX) pan.moved = true;
-    pan.vp.scrollLeft = pan.left - dx / pan.k;
-    pan.vp.scrollTop = pan.top - dy / pan.k;
+    pan.vp.scrollLeft = pan.left - safePositiveDiv(dx, pan.k, dx);
+    pan.vp.scrollTop = pan.top - safePositiveDiv(dy, pan.k, dy);
   };
   const endPan = (event: PointerEvent) => {
     if (!pan.vp || event.pointerId !== pan.pointerId) return;

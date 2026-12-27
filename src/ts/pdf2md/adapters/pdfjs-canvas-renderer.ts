@@ -1,6 +1,7 @@
 // Stage 3a 補助: Browser Canvas 2D / OffscreenCanvas 領域レンダリングと Worker 安全ファクトリ（DD-PDF2MD-040）
 
 import type { BBox, RgbaBitmap } from '../types';
+import { safePositiveDiv } from '../../utils/safe-math';
 
 export interface SingleRegionRenderPlan {
   originX: number;
@@ -66,7 +67,7 @@ export function computeSingleRegionRenderPlan(
   const ptH = Math.max(4, Math.min(pageH - originY, bbox[3] - bbox[1] + padPt * 2));
 
   const requestedScale = Math.max(1, dpi / 72);
-  const scale = Math.min(requestedScale, maxDim / Math.max(ptW, ptH));
+  const scale = Math.min(requestedScale, safePositiveDiv(maxDim, Math.max(ptW, ptH), requestedScale));
   const width = Math.max(8, Math.round(ptW * scale));
   const height = Math.max(8, Math.round(ptH * scale));
   return { originX, originY, ptW, ptH, scale, width, height };

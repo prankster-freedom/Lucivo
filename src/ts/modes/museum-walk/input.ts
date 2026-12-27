@@ -1,5 +1,6 @@
 // ミュージアム・ウォークの入力（DD-PRESENTMODE-017）。ホイール・キー・ポインターを受け、カメラの位置と速さを動かす。
 // キーは document の捕捉の段階で受け、扱ったキーは本体のショートカットに渡さない。
+import { safePositiveDiv } from '../../utils/safe-math';
 import { clamp, lerp, type Cam, type CameraValues } from './camera';
 
 // 発表用のリモコンは → と PageDown を送る。1 回押しで歩幅だけ進む
@@ -116,7 +117,7 @@ export function attachInput(root: HTMLElement, h: InputHandlers): Input {
     if (pinch && fingers.size >= 2) {
       // 指の間隔の比に比例させる（log2）。広げると近寄り、狭めると離れる
       const C = h.camera();
-      cam.zoomTarget = clamp(pinch.z0 + Math.log2(spread() / pinch.d0) * C.zoomPinch, C.zoomMin, C.zoomMax);
+      cam.zoomTarget = clamp(pinch.z0 + Math.log2(safePositiveDiv(spread(), pinch.d0, 1)) * C.zoomPinch, C.zoomMin, C.zoomMax);
       return;
     }
     if (!drag || drag.id !== e.pointerId) return;
@@ -136,7 +137,7 @@ export function attachInput(root: HTMLElement, h: InputHandlers): Input {
       cam.zoomTarget = 0;
       const step = -dy * C.swipeWalk;
       cam.z -= step;
-      cam.vel = lerp(cam.vel, clamp(step / dt, -1500, 1500), 0.5);
+      cam.vel = lerp(cam.vel, clamp(safePositiveDiv(step, dt, 0), -1500, 1500), 0.5);
     }
   };
   const onUp = (e: PointerEvent) => {

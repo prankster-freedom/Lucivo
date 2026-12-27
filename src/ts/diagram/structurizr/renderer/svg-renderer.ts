@@ -4,6 +4,7 @@
    描画順（奥→手前）: <defs> -> g.layer-boundaries -> g.layer-edges -> g.layer-nodes
    ========================================================================== */
 import { escapeHtml } from '../../../utils/escape';
+import { safePositiveDiv } from '../../../utils/safe-math';
 import type {
   BoxRect,
   EdgeLayout,
@@ -71,10 +72,10 @@ function buildEdgePath(points: Point[], routing: 'Direct' | 'Orthogonal' | 'Curv
       d += ` L ${curr.x} ${curr.y}`;
       continue;
     }
-    const p1x = curr.x - (v1x / len1) * r;
-    const p1y = curr.y - (v1y / len1) * r;
-    const p2x = curr.x + (v2x / len2) * r;
-    const p2y = curr.y + (v2y / len2) * r;
+    const p1x = curr.x - safePositiveDiv(v1x, len1, 0) * r;
+    const p1y = curr.y - safePositiveDiv(v1y, len1, 0) * r;
+    const p2x = curr.x + safePositiveDiv(v2x, len2, 0) * r;
+    const p2y = curr.y + safePositiveDiv(v2y, len2, 0) * r;
     d += ` L ${p1x.toFixed(1)} ${p1y.toFixed(1)} Q ${curr.x} ${curr.y} ${p2x.toFixed(1)} ${p2y.toFixed(1)}`;
   }
   const last = points[points.length - 1];
@@ -95,7 +96,7 @@ function midpointOnPolyline(points: Point[]): Point {
   let target = total / 2;
   for (let i = 0; i < segs.length; i++) {
     if (target <= segs[i] || i === segs.length - 1) {
-      const ratio = segs[i] > 0 ? target / segs[i] : 0.5;
+      const ratio = safePositiveDiv(target, segs[i], 0.5);
       return {
         x: Math.round(points[i].x + (points[i + 1].x - points[i].x) * ratio),
         y: Math.round(points[i].y + (points[i + 1].y - points[i].y) * ratio)

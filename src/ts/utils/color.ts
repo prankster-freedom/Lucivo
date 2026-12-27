@@ -27,6 +27,7 @@ export function contrastRatio(hexA: string, hexB: string): number {
   const l2 = relativeLuminance(hexB);
   const hi = Math.max(l1, l2);
   const lo = Math.min(l1, l2);
+  // safe-div: relativeLuminance は 0〜1 を返すため lo + 0.05 >= 0.05
   return (hi + 0.05) / (lo + 0.05);
 }
 

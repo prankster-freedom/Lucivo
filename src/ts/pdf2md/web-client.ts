@@ -136,9 +136,11 @@ function updateProgressModal(
 
   if (progress.phase === 'parsing') {
     statusText = host.t('pdf2md.phaseParsing', { current, total });
+    // safe-div: 三項演算子で total > 0 を検証済み
     ratio = total > 0 ? Math.min(0.92, ((current - 0.5) / total) * 0.9) : 0.2;
   } else if (progress.phase === 'encoding') {
     statusText = host.t('pdf2md.phaseEncoding', { current, total });
+    // safe-div: 三項演算子で total > 0 を検証済み
     ratio = total > 0 ? Math.min(0.95, (current / total) * 0.92) : 0.6;
   } else if (progress.phase === 'building' || progress.phase === 'done') {
     statusText = host.t('pdf2md.phaseBuilding');

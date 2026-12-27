@@ -86,7 +86,8 @@ export function downloadDiagramPng(svgEl: SVGElement, idx: string) {
 
 function applyZoomModalSvgMetrics(zoomSvg: SVGSVGElement | null, zoomCanvas: HTMLElement) {
   const viewBox = zoomSvg && zoomSvg.viewBox && zoomSvg.viewBox.baseVal;
-  if (viewBox && viewBox.width && viewBox.height) {
+  if (viewBox && Number.isFinite(viewBox.width) && Number.isFinite(viewBox.height) && viewBox.width > 0 && viewBox.height > 0) {
+    // safe-div: viewBox.height は直前で正の有限値であることを検証済み
     zoomSvg.style.setProperty('--fit-aspect', (viewBox.width / viewBox.height).toFixed(4));
     zoomSvg.style.setProperty('--natural-width', `${Math.ceil(viewBox.width)}px`);
   }

@@ -9,6 +9,7 @@ import type {
   LucivoEdgeLayoutV1,
   Point
 } from '../layout-core/types';
+import { safePositiveDiv } from '../../utils/safe-math';
 import { rectFromCenter } from '../layout-core/geometry';
 import {
   deriveLucivoLayoutFileName,
@@ -100,7 +101,7 @@ export function distToSegment(p: Point, a: Point, b: Point): number {
   const dy = b.y - a.y;
   const lenSq = dx * dx + dy * dy;
   if (lenSq < 1e-6) return Math.hypot(p.x - a.x, p.y - a.y);
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+  const t = Math.max(0, Math.min(1, safePositiveDiv((p.x - a.x) * dx + (p.y - a.y) * dy, lenSq, 0)));
   return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
 }
 
