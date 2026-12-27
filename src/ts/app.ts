@@ -126,6 +126,7 @@ import {
 } from './ui/view-controls';
 import { renderApp } from './ui/render-pipeline';
 import { setupVscodeBridge } from './ui/vscode-bridge';
+import { setupDiffUi, closeDiffView, refreshDiffLang, openMarkdownDiff } from './ui/diff-host';
 
 export { PREVIEW_SCROLL_MARGIN, scrollBehavior, previewScrollTopOf };
 
@@ -498,6 +499,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setupAboutModal();
   setupMuseumLightSetting();
   setupFormatter();
+  setupDiffUi();
   setupDocumentLinks();
   syncCssTokens();
   setupMarkedMath();
@@ -520,6 +522,7 @@ window.addEventListener('DOMContentLoaded', () => {
     applyUpdateCheckState();
     updateRecentFolderMenu();
     renderFolderList();
+    refreshDiffLang();
     syncUrlFromState();
     const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement | null;
     const isUnmodified = Boolean(editor && editor.value === runtime.lastLoadedMarkdown);
@@ -546,6 +549,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (rawUrl) {
         void loadMarkdownFromUrlParam().finally(() => { runtime.urlSyncReady = true; });
       } else {
+        closeDiffView();
         resetToEmptyGuide();
         runtime.urlSyncReady = true;
       }
@@ -559,6 +563,7 @@ window.addEventListener('DOMContentLoaded', () => {
 (window as any).state = state;
 (window as any).renderApp = renderApp;
 (window as any).closeFileMenu = closeFileMenu;
+(window as any).openMarkdownDiff = openMarkdownDiff;
 
 Object.defineProperty(window, 'openedFolder', {
   get() { return runtime.openedFolder; },

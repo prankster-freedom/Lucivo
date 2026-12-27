@@ -74,7 +74,9 @@ export const LIBRARIES: Record<string, LibrarySpec> = {
   // PDF to Markdown 変換クライアント（FR-PDF2MD-004〜007, ARC-PDF2MD-005）。Web 版のみで初回 PDF 変換時に遅延読み込みする
   pdf2md: { script: './js/pdf2md.js', global: 'LucivoPdf2Md' },
   // JPEG XL フォールバックデコーダ（FR-PDF2MD-002）。非対応ブラウザで .jxl 画像の表示が失敗したときだけ遅延読み込みする
-  jxlDecoder: { script: './js/jxl-decoder.js', global: 'LucivoJxlDecoder' }
+  jxlDecoder: { script: './js/jxl-decoder.js', global: 'LucivoJxlDecoder' },
+  // 意味的 Markdown 差分比較エンジン & UI（FR-DIFF-001〜008, ARC-DIFF-001）。差分起動時のみ遅延読み込みする
+  diff: { script: './js/diff.js', global: 'LucivoDiff' }
 };
 export const libraryLoads = new Map<string, Promise<boolean>>();
 

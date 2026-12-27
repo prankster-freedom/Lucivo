@@ -163,7 +163,7 @@ export function setupLocalImages(resolver: LocalImageResolver): void {
   // error は泡立たないため、キャプチャの段階で受け取る
   document.addEventListener('error', event => {
     const img = event.target;
-    if (!(img instanceof HTMLImageElement) || !img.closest('#preview-scroll')) return;
+    if (!(img instanceof HTMLImageElement) || !img.closest('#preview-scroll, #diff-overlay')) return;
     const displaySrc = img.getAttribute('data-folder-src')
       || img.getAttribute('data-original-src')
       || img.getAttribute('src')

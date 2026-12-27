@@ -12,6 +12,7 @@
 @import './visual-stage.css';
 @import './visual-widgets.css';
 @import './components.css';
+@import './diff.css';
 @import './visual-page.css';
 @import './print.css';
 @import './channel-vscode.css';

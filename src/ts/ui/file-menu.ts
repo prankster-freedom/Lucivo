@@ -39,6 +39,7 @@ import {
   loadMarkdownFromPublicUrl,
   syncPdf2MdSaveMenuVisibility
 } from './folder-browser';
+import { openCompareModal, openLocalFilesDiff } from './diff-host';
 
 export { closeFileMenu, loadBundledSample };
 
@@ -387,6 +388,7 @@ export function setupMobileMenus() {
   document.getElementById('mobile-menu-open-folder')?.addEventListener('click', () => document.getElementById('menu-open-folder')?.click());
   document.getElementById('mobile-menu-open-recent-folder')?.addEventListener('click', () => document.getElementById('menu-open-recent-folder')?.click());
   document.getElementById('mobile-menu-open-pdf')?.addEventListener('click', () => document.getElementById('menu-open-pdf')?.click());
+  document.getElementById('mobile-menu-compare-files')?.addEventListener('click', () => document.getElementById('menu-compare-files')?.click());
   document.getElementById('mobile-menu-save-markdown')?.addEventListener('click', () => document.getElementById('btn-save-markdown')?.click());
   document.getElementById('mobile-menu-save-pdf2md-zip')?.addEventListener('click', () => document.getElementById('btn-save-pdf2md-zip')?.click());
   document.getElementById('mobile-menu-print')?.addEventListener('click', () => document.getElementById('menu-print')?.click());
@@ -480,6 +482,10 @@ export function setupFileMenu() {
   document.getElementById('menu-open-pdf')?.addEventListener('click', () => {
     closeHeaderMenus();
     if (pdfInput) pdfInput.click();
+  });
+  document.getElementById('menu-compare-files')?.addEventListener('click', () => {
+    closeHeaderMenus();
+    openCompareModal();
   });
   document.querySelectorAll<HTMLButtonElement>('[data-pdf2md-format]').forEach(btn => {
     btn.onclick = event => {
@@ -682,8 +688,12 @@ export async function handleDroppedDataTransfer(dt: DataTransfer) {
     return;
   }
 
-  const fileIdx = droppedFiles.findIndex(f => DROPPABLE_FILE_PATTERN.test(f.name));
-  const file = fileIdx >= 0 ? droppedFiles[fileIdx] : null;
+  const mdFiles = droppedFiles.filter(f => DROPPABLE_FILE_PATTERN.test(f.name));
+  if (mdFiles.length === 2) {
+    await openLocalFilesDiff(mdFiles[0], mdFiles[1]);
+    return;
+  }
+  const file = mdFiles.length > 0 ? mdFiles[0] : null;
   if (!file) {
     if (isWebPdf2MdEnabled()) {
       const pdfFile = droppedFiles.find(f => PDF_FILE_PATTERN.test(f.name));
