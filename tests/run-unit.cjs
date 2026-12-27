@@ -25,6 +25,10 @@ const {
 } = require('../tools/test-impact-map.cjs');
 const { resolveAffectedUnitTests } = require('../tools/resolve-affected-suites.cjs');
 const { aggregateV8Coverage } = require('./helpers/v8-coverage-report.cjs');
+const {
+  evaluateUnitIntegrationReport,
+  renderEvaluationMarkdown
+} = require('./helpers/quality-gate-criteria.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const TESTS_DIR = path.join(ROOT, 'tests');
@@ -123,6 +127,7 @@ function selectTests(opts) {
       encoding: 'utf8'
     });
     const files = diffOut.split('\n').map(s => s.trim()).filter(Boolean);
+    opts.changedFiles = files;
     const res = resolveAffectedUnitTests(files, { stage: opts.stage, level: opts.level });
     console.log(`Unit affected selection: mode=${res.mode} (${res.tests.length} files)`);
     candidates = res.tests;
@@ -202,7 +207,7 @@ function runOne(relFile, extraEnv = {}) {
   });
 }
 
-function writeReportArtifacts({ reportDir, stageLabel, selected, results, entryMap, totalSec, workers, coverage }) {
+function writeReportArtifacts({ reportDir, stageLabel, selected, results, entryMap, totalSec, workers, coverage, changedFiles }) {
   const absReportDir = path.resolve(ROOT, reportDir);
   fs.mkdirSync(absReportDir, { recursive: true });
 
@@ -220,11 +225,13 @@ function writeReportArtifacts({ reportDir, stageLabel, selected, results, entryM
   let passedFiles = 0;
   let failedFiles = 0;
   let totalReportedCases = 0;
+  let hasL2 = false;
 
   for (const f of selected) {
     const r = results.get(f);
     const e = entryMap.get(f);
     const stage = getUnitTestStage(e ? e.level : 'L1');
+    if (stage === 'L2') hasL2 = true;
     const domain = e ? e.domain : 'OTHER';
     const aspects = inferAspects(e, stage);
     const stats = extractTestCaseStats(r.stdout);
@@ -263,17 +270,29 @@ function writeReportArtifacts({ reportDir, stageLabel, selected, results, entryM
     .map(d => ({ ...d, aspects: Array.from(d.aspects).sort() }))
     .sort((a, b) => a.domain.localeCompare(b.domain));
 
+  const summary = {
+    filesTotal: selected.length,
+    filesPassed: passedFiles,
+    filesFailed: failedFiles,
+    reportedCases: totalReportedCases
+  };
+
+  const evaluation = evaluateUnitIntegrationReport({
+    summary,
+    aspectCounts,
+    totalSec: Number(totalSec),
+    coverage,
+    hasL2,
+    changedFiles
+  });
+
   const reportObj = {
     generatedAt: new Date().toISOString(),
     stageLabel: stageLabel.trim() || 'ALL',
     workers,
     totalSec: Number(totalSec),
-    summary: {
-      filesTotal: selected.length,
-      filesPassed: passedFiles,
-      filesFailed: failedFiles,
-      reportedCases: totalReportedCases
-    },
+    evaluation,
+    summary,
     aspectCounts,
     byDomain: domainRows,
     files: fileRows,
@@ -291,7 +310,8 @@ function writeReportArtifacts({ reportDir, stageLabel, selected, results, entryM
     '',
     `- 結果: ファイル合格 **${passedFiles}/${selected.length}**（不合格 ${failedFiles}） / 検出ケース数集計 ${totalReportedCases}+ / 所要時間 ${totalSec}s (workers=${workers})`,
     `- 設計技法カバー（ファイル数）: 分岐網羅 \`${aspectCounts.branch}\` / 境界値 \`${aspectCounts.boundary}\` / 状態遷移 \`${aspectCounts['state-transition']}\` / I/F 境界 \`${aspectCounts['if-boundary']}\` / シーケンス例外 \`${aspectCounts['sequence-exception']}\` / 契約 \`${aspectCounts.contract}\``,
-    ''
+    '',
+    ...renderEvaluationMarkdown(evaluation)
   ];
 
   if (coverage) {
@@ -440,7 +460,8 @@ async function main() {
       entryMap,
       totalSec,
       workers,
-      coverage
+      coverage,
+      changedFiles: opts.changedFiles || null
     });
   }
 
