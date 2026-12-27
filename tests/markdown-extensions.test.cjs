@@ -133,4 +133,22 @@ const localImg = loadTsModule('src/ts/markdown/local-images.ts', {
   }
 }
 
+// ---- 7. emoji.ts（Marked 18.4+ URL 内ショートコード非変換回帰: TC-MARKDOWN-028）----
+{
+  const { Marked } = require('marked');
+  const emojiMod = loadTsModule('src/ts/markdown/emoji.ts', {
+    globals: {
+      window: { LucivoEmoji: { lookup: name => (name === 'rocket' ? '🚀' : name === '+1' ? '👍' : null) } }
+    }
+  });
+  const m = new Marked();
+  m.use({ extensions: [emojiMod.emojiExtension] });
+  const html = m.parseInline('コード `:rocket:` と URL https://example.com/a:rocket:b の後に :rocket: と :+1: と時刻 10:30:15。');
+  assert.ok(html.includes('<code>:rocket:</code>'), 'インラインコード内ショートコードが維持されること');
+  assert.ok(html.includes('<a href="https://example.com/a:rocket:b">https://example.com/a:rocket:b</a>'), 'URL 内の :rocket: がオートリンクのまま維持されること');
+  assert.ok(html.includes('aria-label="rocket">🚀</span>'), 'URL 外の :rocket: が絵文字へ変換されること');
+  assert.ok(html.includes('aria-label="+1">👍</span>'), '数値系ショートコード :+1: が絵文字へ変換されること');
+  assert.ok(html.includes('10:30:15'), '時刻の :30: が維持されること');
+}
+
 console.log('markdown-extensions.test.cjs: all assertions passed');

@@ -423,9 +423,8 @@ const WEBKIT_SUITE_NAMES = new Set([
   const suiteStats = [];
   const runSuiteTracked = async (suite, browser) => {
     const t0 = Date.now();
-    const beforeLen = results.length;
     await runSuite(suite, browser);
-    const slice = results.slice(beforeLen);
+    const slice = results.filter(r => r.suite === suite.name);
     suiteStats.push({
       name: suite.name,
       durationSec: +((Date.now() - t0) / 1000).toFixed(1),
