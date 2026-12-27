@@ -252,22 +252,23 @@ async function testVscodeWebview(browser) {
     await page.waitForFunction(() => document.querySelector('#visual-stage-container svg.lucivo-c4-svg'), null, { timeout: 20000 });
 
     const c4Before = await page.evaluate(() => {
-      const tabs = Array.from(document.querySelectorAll('#visual-stage-container .lucivo-c4-view-btn'));
+      const tabs = Array.from(document.querySelectorAll('#visual-stage-container .c4-view-tab'));
+      const svg = document.querySelector('#visual-stage-container svg.lucivo-c4-svg');
       return {
         hasGlobal: Boolean(window.LucivoStructurizr),
-        hasSvg: Boolean(document.querySelector('#visual-stage-container svg.lucivo-c4-svg')),
+        hasSvg: Boolean(svg),
         tabCount: tabs.length,
-        activeKey: tabs.find(b => b.getAttribute('aria-selected') === 'true')?.dataset.viewKey || null
+        activeKey: svg ? svg.getAttribute('data-c4-view-key') : null
       };
     });
-    const secondTab = page.locator('#visual-stage-container .lucivo-c4-view-btn').nth(1);
+    const secondTab = page.locator('#visual-stage-container .c4-view-tab').nth(1);
     if (await secondTab.count()) await secondTab.click();
     await page.waitForFunction(() => {
-      const active = document.querySelector('#visual-stage-container .lucivo-c4-view-btn[aria-selected="true"]');
-      return active && active.dataset.viewKey === 'Containers';
+      const svg = document.querySelector('#visual-stage-container svg.lucivo-c4-svg');
+      return svg && svg.getAttribute('data-c4-view-key') === 'Containers';
     }, null, { timeout: 10000 }).catch(() => {});
     const c4AfterKey = await page.evaluate(() =>
-      document.querySelector('#visual-stage-container .lucivo-c4-view-btn[aria-selected="true"]')?.dataset.viewKey || null
+      document.querySelector('#visual-stage-container svg.lucivo-c4-svg')?.getAttribute('data-c4-view-key') || null
     );
 
     // スタイル別見出し書体（circles・editorial）の遅延読み込み確認
