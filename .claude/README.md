@@ -158,6 +158,7 @@ flowchart LR
 
 #### 未リリース
 
+- doc: `test` スキル（`SKILL.md`・`references/test-strategy.md`・`references/quality-guidelines.md`・`spec_template.md`・`template.md`）に、バグ検出効率（件数÷費用・期間）を最大化するレベル別の体系的テスト設計技法（L1 分岐カバレッジ・境界値、L2 I/F 境界値・シーケンス例外、L3 Feature 毎の要件ベース・実環境境界値・高負荷の Track 分担）と、テストアーティファクト（JSON・`summary.md`・Job Summary）による客観指標（分岐カバレッジ・区分別件数・潜在バグ検出件数）の可視化基準を追記する
 - doc: `test` スキル（`SKILL.md`・`references/quality-guidelines.md`・`template.md`）および `doc` スキル（`references/storage.md`）で、テスト結果の `work/test_result/` への記録を作業中の一時記録と位置づけ、最終的なレビュー容易性確保のため GitHub 上の PR 本文（レベル別サマリー・省略根拠・失敗切り分け・残リスク）および GitHub Actions Artifact（・Job Summary）から参照可能にする規則を明記する
 - doc: `branch-strategy`（`references/ci-test-gates.md` 新設、`SKILL.md`・`github.md`・`canary-auto-merge.yml`・`self-approve.yml` 更新）と `test`（`references/test-strategy.md` 5 章追加）に、4 トラック品質保証（適時 Fail-Fast ゲート・日次変更規模ゲート付き定期フル回帰／アーキテクチャ健全性計測・巡回内部品質チェック）と `maintenance/v*` 対応・必須チェック素通り防止ガードを反映する
 - doc: `AGENTS.md` 1.1 の記載量原則に、プロンプト画面の応答文（最終報告・途中経過・確認質問を含む）も必要十分な記載のみとする旨を明記する
