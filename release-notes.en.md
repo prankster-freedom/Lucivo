@@ -2,6 +2,15 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.14.0 (2026-12-27)
+
+- feat(vscode): Added bidirectional scroll and position sync between the VS Code text editor and the Lucivo preview, including jumping to the corresponding source line from the preview
+- feat(vscode): Unified the VS Code Extension under a single extension ID so you can switch between Stable and Pre-Release versions directly from the marketplace
+- fix(pdf2md): Reduced excessive full-page image fallbacks and garbled-text false positives on technical manuals, and added nested table-of-contents formatting, ordered-list start-number preservation, heading-level normalization, and repeated header/footer removal
+- fix(visual): Fixed page-break shifts caused by zoom level in paginated layout, removed automatic numbering on headings without leading numbers, and fixed an issue where the "Minimalism" style failed to load on initial open in the VS Code Extension
+- fix(core): Fixed URL shortcodes splitting autolinks and resolved edge-case calculation and rendering bugs across diagrams and view layouts
+- doc(manual): Streamlined the README into a concise overview and organized detailed usage guides and syntax references into a dedicated User Manual
+
 ## 1.13.0 (2026-12-26)
 
 - feat(pdf2md): Added an option to choose between document page labels and physical page numbers when specifying a page range for PDFs with front matter

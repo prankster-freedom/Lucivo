@@ -151,13 +151,18 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.14.0 (2026-12-27)
+
+- feat(vscode): Added bidirectional scroll and position sync between the VS Code text editor and the Lucivo preview, including jumping to the corresponding source line from the preview
+- feat(vscode): Unified the VS Code Extension under a single extension ID so you can switch between Stable and Pre-Release versions directly from the marketplace
+- fix(pdf2md): Reduced excessive full-page image fallbacks and garbled-text false positives on technical manuals, and added nested table-of-contents formatting, ordered-list start-number preservation, heading-level normalization, and repeated header/footer removal
+- fix(visual): Fixed page-break shifts caused by zoom level in paginated layout, removed automatic numbering on headings without leading numbers, and fixed an issue where the "Minimalism" style failed to load on initial open in the VS Code Extension
+- fix(core): Fixed URL shortcodes splitting autolinks and resolved edge-case calculation and rendering bugs across diagrams and view layouts
+- doc(manual): Streamlined the README into a concise overview and organized detailed usage guides and syntax references into a dedicated User Manual
+
 ### 1.13.0 (2026-12-26)
 
 - feat(pdf2md): Added an option to choose between document page labels and physical page numbers when specifying a page range for PDFs with front matter
 - feat(pdf2md): Moved the extracted PDF image format option (JPEG XL / WebP) into the conversion dialog and added matching support in the VS Code Extension settings
 - fix(pdf2md): Fixed missing pages and excessive full-page image fallbacks during PDF conversion, and improved stability for large PDFs
 - fix(ui): Pinned modal headers and close buttons while scrolling and fixed line wrapping in conversion progress counters
-
-### 1.12.1 (2026-12-24)
-
-- perf(pdf2md): Significantly accelerated PDF to Markdown conversion on both the Web Edition and VS Code Extension by optimizing lossless image encoding and page rendering and introducing parallel multi-worker processing, reducing wait times for multi-page and figure-rich PDFs
