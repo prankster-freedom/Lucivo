@@ -29,6 +29,11 @@ const {
   normalizeSyncScrollMode,
   DEFAULT_SYNC_SCROLL_MODE
 } = require('./editor-sync-host.cjs');
+const {
+  DIFF_VIEW_TYPE,
+  LucivoDiffPreview,
+  resolveDiffUrisForCommand
+} = require('./diff-host.cjs');
 
 const VIEW_TYPE = 'lucivo.preview';
 const CUSTOM_VIEW_TYPE = 'lucivo.customPreview';
@@ -548,6 +553,15 @@ function activate(context) {
   const editorSync = createEditorSyncController({ getSyncMode: getSyncScrollMode });
   const preview = new LucivoPreview(context, stageZen, stylePackCache, styleCacheRoot, editorSync);
   const customEditorProvider = new LucivoCustomEditorProvider(context, stageZen, stylePackCache, styleCacheRoot, editorSync);
+  const diffPreview = new LucivoDiffPreview({
+    vscode,
+    context,
+    stylePackCache,
+    styleCacheRoot,
+    buildHtml,
+    handleStylePackMessage,
+    handleDecodeJxlMessage
+  });
 
   const targetDocument = async uri => {
     if (uri instanceof vscode.Uri) return vscode.workspace.openTextDocument(uri);
@@ -563,6 +577,22 @@ function activate(context) {
     }
     const active = vscode.window.activeTextEditor?.viewColumn;
     preview.show(document, sideBySide ? vscode.ViewColumn.Beside : (active || vscode.ViewColumn.Active));
+  };
+
+  const openDiff = sideBySide => async (arg, extraArgs) => {
+    const pair = await resolveDiffUrisForCommand(arg, extraArgs, vscode);
+    if (!pair) {
+      vscode.window.showInformationMessage(
+        vscode.l10n.t('Lucivo: Open a Markdown diff editor or select two Markdown files.')
+      );
+      return;
+    }
+    const active = vscode.window.activeTextEditor?.viewColumn;
+    await diffPreview.show(
+      pair.original,
+      pair.modified,
+      sideBySide ? vscode.ViewColumn.Beside : (active || vscode.ViewColumn.Active)
+    );
   };
 
   const downloadAllStylesCommand = async () => {
@@ -772,6 +802,9 @@ function activate(context) {
   const disposables = [
     vscode.commands.registerCommand('lucivo.showPreviewToSide', open(true)),
     vscode.commands.registerCommand('lucivo.showPreview', open(false)),
+    vscode.commands.registerCommand('lucivo.showDiffPreviewToSide', openDiff(true)),
+    vscode.commands.registerCommand('lucivo.showDiffPreview', openDiff(false)),
+    vscode.commands.registerCommand('lucivo.compareMarkdownFiles', openDiff(true)),
     vscode.commands.registerCommand('lucivo.convertPdfToMarkdown', convertPdf),
     vscode.commands.registerCommand('lucivo.downloadAllStyles', downloadAllStylesCommand),
     vscode.commands.registerCommand('lucivo.clearStyleCache', clearStyleCacheCommand),
@@ -779,7 +812,10 @@ function activate(context) {
       webviewOptions: { retainContextWhenHidden: true },
       supportsMultipleEditorsPerDocument: false
     }),
-    vscode.workspace.onDidChangeTextDocument(event => preview.scheduleUpdate(event.document)),
+    vscode.workspace.onDidChangeTextDocument(event => {
+      preview.scheduleUpdate(event.document);
+      diffPreview.scheduleUpdate(event.document);
+    }),
     vscode.window.onDidChangeActiveTextEditor(editor => {
       if (preview.panel && editor && isMarkdown(editor.document)) preview.setDocument(editor.document);
     })
@@ -818,7 +854,7 @@ function activate(context) {
   context.subscriptions.push(...disposables);
 
   // 拡張のテスト（tests/vscode-extension/）から、プレビューの状態を確かめるための入口
-  return { preview, customEditorProvider, stageZen, stylePackCache, editorSync };
+  return { preview, diffPreview, customEditorProvider, stageZen, stylePackCache, editorSync };
 }
 
 function handleApplyDiagramLayoutMessage(webview, document, message) {
@@ -831,6 +867,7 @@ module.exports = {
   activate,
   deactivate,
   VIEW_TYPE,
+  DIFF_VIEW_TYPE,
   CUSTOM_VIEW_TYPE,
   findMermaidBlockReplacement,
   handleApplyDiagramLayoutMessage

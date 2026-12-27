@@ -58,6 +58,22 @@
         "command": "lucivo.clearStyleCache",
         "title": "%command.clearStyleCache%",
         "category": "Lucivo"
+      },
+      {
+        "command": "lucivo.showDiffPreviewToSide",
+        "title": "%command.showDiffPreviewToSide%",
+        "category": "Lucivo",
+        "icon": "$(diff-single)"
+      },
+      {
+        "command": "lucivo.showDiffPreview",
+        "title": "%command.showDiffPreview%",
+        "category": "Lucivo"
+      },
+      {
+        "command": "lucivo.compareMarkdownFiles",
+        "title": "%command.compareMarkdownFiles%",
+        "category": "Lucivo"
       }
     ],
     "menus": {
@@ -66,11 +82,28 @@
           "command": "lucivo.showPreviewToSide",
           "when": "editorLangId == markdown && !notebookEditorFocused",
           "group": "navigation"
+        },
+        {
+          "command": "lucivo.showDiffPreviewToSide",
+          "when": "isInDiffEditor && editorLangId == markdown && !notebookEditorFocused",
+          "group": "navigation"
+        }
+      ],
+      "scm/resourceState/context": [
+        {
+          "command": "lucivo.showDiffPreview",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mkd|mdx)$/i || resourceLangId == markdown",
+          "group": "inline"
         }
       ],
       "explorer/context": [
         {
           "command": "lucivo.showPreviewToSide",
+          "when": "resourceLangId == markdown",
+          "group": "navigation"
+        },
+        {
+          "command": "lucivo.compareMarkdownFiles",
           "when": "resourceLangId == markdown",
           "group": "navigation"
         },
@@ -88,6 +121,18 @@
         {
           "command": "lucivo.showPreview",
           "when": "editorLangId == markdown"
+        },
+        {
+          "command": "lucivo.showDiffPreviewToSide",
+          "when": "isInDiffEditor && editorLangId == markdown"
+        },
+        {
+          "command": "lucivo.showDiffPreview",
+          "when": "isInDiffEditor && editorLangId == markdown"
+        },
+        {
+          "command": "lucivo.compareMarkdownFiles",
+          "when": "true"
         },
         {
           "command": "lucivo.convertPdfToMarkdown",
