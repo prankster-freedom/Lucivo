@@ -60,10 +60,11 @@
 ## 6. ブランチ運用・4 トラック品質保証（`branch-strategy` スキル補足）
 
 - **Canary 経由の厳守（`feature/*` → `canary` → 正式リリース時に履歴整理 → `main` → `release/vX.Y.Z`）**: 個別の機能開発・修正は `feature/*` / `fix/*` から **`main` へ直接 PR を出さず、まず `canary` ブランチへ PR 統合して Canary リリースを行う**。`main` への昇格は正式リリースのタイミング（またはユーザー指示時）に行う。
-- **Track 1（ブランチ別 PR ゲート）**:
-  - `feature/*` / `fix/*` → `canary`: L0 → L1/L2 → L3 Chromium **影響部分**（WebKit 既定スキップ。必要時は PR ラベル `ci:webkit` または `ci:full-e2e`）。
-  - `canary` → `main` および `*` → `maintenance/*`: L0 → L1/L2 → L3 **影響部分＋主要スモークの 2 エンジン**（共通基盤・ビルド・依存変更や `ci:full-e2e` は全件。文書/版番号/非配布ツールのみは L3 スキップ）。`canary` → `main` は 4 チェック通過で `canary-auto-merge.yml` が自動 FF マージ＆ブランチ削除。
-  - `release/vX.Y.Z` → `main` / `maintenance/vX.Y`: L0 → L1/L2 のみ（L3 スキップ）。`/self-approve` コメントで FF マージ → `release.yml` → `deploy.yml`・`canary-release.yml` → `deploy.yml` が連鎖実行。
+- **Track 1（push 影響実行＋ブランチ別 PR ゲート）**:
+  - **push 時（`unit-push.yml`）**: `feature/*` / `fix/*`（OPEN PR 未作成時）および `canary` / `maintenance/*` への push ごとに `resolveAffectedUnitTests` で影響 L1/L2 のみ自動実行（共通基盤・テスト基盤変更は全件、影響 0 件・OPEN PR 済みはスキップ）。
+  - `feature/*` / `fix/*` → `canary`: L0 → L1/L2 **影響部分**（共通基盤・テスト基盤変更や `ci:full-e2e` は全件）→ L3 Chromium **影響部分**（WebKit 既定スキップ。必要時は PR ラベル `ci:webkit` または `ci:full-e2e`）。
+  - `canary` → `main` および `*` → `maintenance/*`: L0 → L1/L2 **全件** → L3 **影響部分＋主要スモークの 2 エンジン**（共通基盤・ビルド・依存変更や `ci:full-e2e` は全件。文書/版番号/非配布ツールのみは L3 スキップ）。`canary` → `main` は 4 チェック通過で `canary-auto-merge.yml` が自動 FF マージ＆ブランチ削除。
+  - `release/vX.Y.Z` → `main` / `maintenance/vX.Y`: L0 → L1/L2 **全件**（L3 スキップ）。`/self-approve` コメントで FF マージ → `release.yml` → `deploy.yml`・`canary-release.yml` → `deploy.yml` が連鎖実行。
 - **Track 2〜4（定期検証・アーキテクチャ健全性・巡回内部品質）**: `scheduled-regression.yml`（毎日 04:00 JST 変更規模ゲート）と `scheduled-quality.yml`（毎日 04:15 JST 変更規模ゲート）、9 パート巡回の運用手順と閾値は **[doc/9.運用資料_定期品質チェック計画.md](doc/9.運用資料_定期品質チェック計画.md)** を参照する。
 - **ツール別個別ブランチ名**: 進行中の `canary`（なければ `origin/main`）から分岐し、Claude Code は `feature/Claude-Code-<変更内容>`、Antigravity（Gemini）は `feature/Gemini-<変更内容>`（ケバブケース）とする。
 - 当面関係者はユーザー本人のみのため、整合が取れていれば `canary` や feature ブランチの履歴書き換え可。

@@ -59,6 +59,7 @@ jobs:
     outputs:
       tier: ${{ steps.filter.outputs.tier }}
       unit: ${{ steps.filter.outputs.unit }}
+      unit_mode: ${{ steps.filter.outputs.unit_mode }}
       e2e: ${{ steps.filter.outputs.e2e }}
       e2e_mode: ${{ steps.filter.outputs.e2e_mode }}
       suites: ${{ steps.filter.outputs.suites }}
@@ -92,16 +93,17 @@ jobs:
       run: |
         if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
           UNIT=false
+          UNIT_MODE=skip
           E2E=false
           WEBKIT=false
           E2E_MODE=skip
           case "$DISPATCH_LEVEL" in
             all)
-              UNIT=true; E2E=true; WEBKIT=true; E2E_MODE=manual ;;
+              UNIT=true; UNIT_MODE=full; E2E=true; WEBKIT=true; E2E_MODE=manual ;;
             static)
               ;;
             unit-integration)
-              UNIT=true ;;
+              UNIT=true; UNIT_MODE=full ;;
             e2e-chromium)
               E2E=true; E2E_MODE=manual ;;
             e2e-webkit)
@@ -110,6 +112,7 @@ jobs:
           {
             echo "tier=manual-dispatch"
             echo "unit=$UNIT"
+            echo "unit_mode=$UNIT_MODE"
             echo "e2e=$E2E"
             echo "e2e_mode=$E2E_MODE"
             echo "suites=$DISPATCH_SUITES"
@@ -133,9 +136,9 @@ jobs:
       run: |
         echo "::error::Upstream stage failed (changes=${{ needs.changes.result }}, lint=${{ needs.lint.result }})."
         exit 1
-    - name: Skip L1/L2 if only pure docs changed
+    - name: Skip L1/L2 if no affected unit/integration tests
       if: ${{ needs.changes.outputs.unit == 'false' }}
-      run: echo "Skipping L1/L2 tests (reason=${{ needs.changes.outputs.reason }})."
+      run: echo "Skipping L1/L2 tests (unit_mode=${{ needs.changes.outputs.unit_mode }}, reason=${{ needs.changes.outputs.reason }})."
     - uses: actions/checkout@v7.0.1
       if: ${{ needs.changes.outputs.unit != 'false' }}
       with:
@@ -149,11 +152,17 @@ jobs:
     - name: Install dependencies
       if: ${{ needs.changes.outputs.unit != 'false' }}
       run: npm ci
+    - name: Run affected unit tests (L1) with coverage
+      if: ${{ needs.changes.outputs.unit != 'false' && needs.changes.outputs.unit_mode == 'affected' && github.event_name == 'pull_request' }}
+      run: node tests/run-unit.cjs --stage=L1 --affected "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" --coverage --report-dir=work/unit-integration/l1
+    - name: Run affected integration tests (L2) with coverage
+      if: ${{ needs.changes.outputs.unit != 'false' && needs.changes.outputs.unit_mode == 'affected' && github.event_name == 'pull_request' }}
+      run: node tests/run-unit.cjs --stage=L2 --affected "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" --coverage --report-dir=work/unit-integration/l2
     - name: Run unit tests (L1) with coverage
-      if: ${{ needs.changes.outputs.unit != 'false' }}
+      if: ${{ needs.changes.outputs.unit != 'false' && (needs.changes.outputs.unit_mode != 'affected' || github.event_name != 'pull_request') }}
       run: node tests/run-unit.cjs --stage=L1 --coverage --report-dir=work/unit-integration/l1
     - name: Run integration tests (L2) with coverage
-      if: ${{ needs.changes.outputs.unit != 'false' }}
+      if: ${{ needs.changes.outputs.unit != 'false' && (needs.changes.outputs.unit_mode != 'affected' || github.event_name != 'pull_request') }}
       run: node tests/run-unit.cjs --stage=L2 --coverage --report-dir=work/unit-integration/l2
     - name: Publish unit/integration objective summary
       if: ${{ !cancelled() && needs.changes.outputs.unit != 'false' }}

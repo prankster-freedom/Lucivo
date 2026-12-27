@@ -19,6 +19,7 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 const {
   resolveAffectedSuites,
+  resolveAffectedUnitTests,
   isPureDocFile,
   isDocFile,
   PURE_DOC_PATTERNS,
@@ -226,6 +227,24 @@ async function evaluateE2E({ base, head, before, repo, token, requiredNames }) {
   return { e2e: true, reason: 'code-changes-present' };
 }
 
+function resolveUnitPlanForPolicy({ policy, pureDocs, files, reverseGraph }) {
+  if (pureDocs) {
+    return { unit: false, unitMode: 'skip', unitTests: [] };
+  }
+  // main / maintenance 昇格や ci:full-e2e、差分取得不能時は安全のため L1/L2 全件実行
+  if (policy.tier !== 'canary-feature' || policy.e2eStrategy === 'full' || !Array.isArray(files)) {
+    return { unit: true, unitMode: 'full', unitTests: [] };
+  }
+  const resolved = resolveAffectedUnitTests(files, {}, reverseGraph);
+  if (resolved.mode === 'all') {
+    return { unit: true, unitMode: 'full', unitTests: [] };
+  }
+  if (resolved.mode === 'partial') {
+    return { unit: true, unitMode: 'affected', unitTests: resolved.tests };
+  }
+  return { unit: false, unitMode: 'skip', unitTests: [] };
+}
+
 async function evaluateCiPlan({
   base,
   head,
@@ -248,6 +267,8 @@ async function evaluateCiPlan({
     return {
       tier: policy.tier,
       unit: true,
+      unitMode: 'full',
+      unitTests: [],
       e2e: true,
       e2eMode: 'full',
       suites: [],
@@ -257,10 +278,20 @@ async function evaluateCiPlan({
     };
   }
 
+  let files = Array.isArray(changedFiles) ? changedFiles : null;
+  if (!files && base && head) {
+    try {
+      files = listDiffFiles(base, head);
+    } catch (err) {
+      console.warn(`Failed to list diff files: ${err.message}`);
+      files = null;
+    }
+  }
+
   const pureDocs = typeof allPureDocs === 'boolean'
     ? allPureDocs
-    : (Array.isArray(changedFiles) ? changedFiles.every(isPureDocPath) : areAllFilesPureDocs(base, head));
-  const unit = !pureDocs;
+    : (Array.isArray(files) ? files.every(isPureDocPath) : areAllFilesPureDocs(base, head));
+  const unitPlan = resolveUnitPlanForPolicy({ policy, pureDocs, files, reverseGraph });
 
   const overallDocsOnly = typeof allDocsOrVersion === 'boolean'
     ? allDocsOrVersion
@@ -269,7 +300,9 @@ async function evaluateCiPlan({
   if (overallDocsOnly) {
     return {
       tier: policy.tier,
-      unit,
+      unit: unitPlan.unit,
+      unitMode: unitPlan.unitMode,
+      unitTests: unitPlan.unitTests,
       e2e: false,
       e2eMode: 'skip',
       suites: [],
@@ -290,7 +323,9 @@ async function evaluateCiPlan({
       if (prevOk) {
         return {
           tier: policy.tier,
-          unit,
+          unit: unitPlan.unit,
+          unitMode: unitPlan.unitMode,
+          unitTests: unitPlan.unitTests,
           e2e: false,
           e2eMode: 'skip',
           suites: [],
@@ -302,23 +337,19 @@ async function evaluateCiPlan({
     }
   }
 
-  let files = changedFiles;
   if (!Array.isArray(files)) {
-    try {
-      files = listDiffFiles(base, head);
-    } catch (err) {
-      console.warn(`Failed to list diff files, falling back to full E2E: ${err.message}`);
-      return {
-        tier: policy.tier,
-        unit: true,
-        e2e: true,
-        e2eMode: 'full',
-        suites: [],
-        webkit: policy.webkitStrategy !== 'skip',
-        webkitSuites: [],
-        reason: 'diff-failed-fallback-full'
-      };
-    }
+    return {
+      tier: policy.tier,
+      unit: true,
+      unitMode: 'full',
+      unitTests: [],
+      e2e: true,
+      e2eMode: 'full',
+      suites: [],
+      webkit: policy.webkitStrategy !== 'skip',
+      webkitSuites: [],
+      reason: 'diff-failed-fallback-full'
+    };
   }
 
   const resolved = resolveAffectedSuites(files, reverseGraph);
@@ -326,7 +357,9 @@ async function evaluateCiPlan({
     const webkit = policy.webkitStrategy !== 'skip';
     return {
       tier: policy.tier,
-      unit,
+      unit: unitPlan.unit,
+      unitMode: unitPlan.unitMode,
+      unitTests: unitPlan.unitTests,
       e2e: true,
       e2eMode: 'full',
       suites: [],
@@ -343,7 +376,9 @@ async function evaluateCiPlan({
 
   return {
     tier: policy.tier,
-    unit,
+    unit: unitPlan.unit,
+    unitMode: unitPlan.unitMode,
+    unitTests: unitPlan.unitTests,
     e2e: true,
     e2eMode: policy.includeSmoke ? 'affected-with-smoke' : 'affected',
     suites: mergedSuites,
@@ -354,6 +389,9 @@ async function evaluateCiPlan({
 }
 
 function formatPlanSummary(plan, baseRef, headRef) {
+  const unitText = !plan.unit
+    ? 'SKIP'
+    : (plan.unitMode === 'affected' ? `affected（${plan.unitTests.length} 本）` : 'full（全件）');
   const suitesText = plan.e2e
     ? (plan.suites.length > 0 ? `${plan.suites.length} スイート` : '全スイート')
     : 'スキップ';
@@ -367,7 +405,7 @@ function formatPlanSummary(plan, baseRef, headRef) {
     '| :--- | :-- |',
     `| ブランチ遷移 | \`${headRef || '-'}\` → \`${baseRef || '-'}\` |`,
     `| ゲート区分 | \`${plan.tier}\` |`,
-    `| L1/L2（unit-integration） | \`${plan.unit ? 'RUN' : 'SKIP'}\` |`,
+    `| L1/L2（unit-integration） | \`${plan.unit ? 'RUN' : 'SKIP'}\`（${unitText}） |`,
     `| L3 Chromium（test） | \`${plan.e2eMode}\`（${suitesText}） |`,
     `| L3 WebKit（test-webkit） | \`${plan.webkit ? 'RUN' : 'SKIP'}\`（${webkitText}） |`,
     `| 判定根拠 | \`${plan.reason}\` |`,
@@ -375,7 +413,220 @@ function formatPlanSummary(plan, baseRef, headRef) {
   ].join('\n');
 }
 
+function commitExists(sha) {
+  if (!sha || /^0+$/.test(sha)) return false;
+  try {
+    execSync(`git cat-file -e "${sha}^{commit}"`, { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolvePushBaseSha(before, head = 'HEAD') {
+  if (commitExists(before) && before !== head) return before;
+  for (const ref of ['origin/canary', 'origin/main']) {
+    try {
+      const mb = execSync(`git merge-base "${ref}" "${head}"`, {
+        encoding: 'utf8',
+        stdio: ['pipe', 'pipe', 'ignore']
+      }).trim();
+      if (mb && mb !== head) return mb;
+    } catch {
+      // 次の候補へ
+    }
+  }
+  try {
+    const parent = execSync(`git rev-parse "${head}^"`, {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'ignore']
+    }).trim();
+    if (parent && parent !== head) return parent;
+  } catch {
+    // 初回コミット等
+  }
+  return '';
+}
+
+async function hasOpenPrForBranch({ repo, refName, token, fetchImpl = fetch }) {
+  if (!repo || !refName || !token) return false;
+  const owner = repo.split('/')[0];
+  if (!owner) return false;
+  try {
+    const url = `https://api.github.com/repos/${repo}/pulls?state=open&head=${encodeURIComponent(`${owner}:${refName}`)}&per_page=1`;
+    const res = await fetchImpl(url, {
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${token}`,
+        'User-Agent': 'lucivo-push-unit-plan'
+      }
+    });
+    if (!res.ok) {
+      console.warn(`pulls API returned HTTP ${res.status}`);
+      return false;
+    }
+    const pulls = await res.json();
+    return Array.isArray(pulls) && pulls.length > 0;
+  } catch (err) {
+    console.warn(`Failed to check open PRs: ${err.message}`);
+    return false;
+  }
+}
+
+/**
+ * push イベント（unit-push.yml）向けに、影響する L1/L2 単体・結合テストの実行計画を判定する。
+ */
+async function evaluatePushUnitPlan({
+  before = '',
+  head = 'HEAD',
+  refName = '',
+  repo = '',
+  token = '',
+  changedFiles = null,
+  hasOpenPrFn = null,
+  resolveBaseFn = null,
+  reverseGraph = null
+}) {
+  const isFeatureBranch = /^(?:feature|fix)\//.test(String(refName || ''));
+  if (isFeatureBranch) {
+    const checker = hasOpenPrFn || hasOpenPrForBranch;
+    const hasPr = await checker({ repo, refName, token });
+    if (hasPr) {
+      return {
+        run: false,
+        mode: 'skip',
+        base: '',
+        head,
+        tests: [],
+        reason: 'open-pr-handled-by-e2e-workflow'
+      };
+    }
+  }
+
+  let base = '';
+  let files = Array.isArray(changedFiles) ? changedFiles : null;
+  if (!files) {
+    base = (resolveBaseFn || resolvePushBaseSha)(before, head);
+    if (!base) {
+      return {
+        run: true,
+        mode: 'full',
+        base: '',
+        head,
+        tests: [],
+        reason: 'base-unavailable-fallback-full'
+      };
+    }
+    try {
+      files = listDiffFiles(base, head);
+    } catch (err) {
+      console.warn(`Failed to list push diff files: ${err.message}`);
+      return {
+        run: true,
+        mode: 'full',
+        base,
+        head,
+        tests: [],
+        reason: 'diff-failed-fallback-full'
+      };
+    }
+  } else {
+    base = before && !/^0+$/.test(before) ? before : '';
+  }
+
+  if (files.length === 0) {
+    return {
+      run: false,
+      mode: 'skip',
+      base,
+      head,
+      tests: [],
+      reason: 'no-changed-files'
+    };
+  }
+
+  const resolved = resolveAffectedUnitTests(files, {}, reverseGraph);
+  if (resolved.mode === 'none') {
+    return {
+      run: false,
+      mode: 'skip',
+      base,
+      head,
+      tests: [],
+      reason: 'no-affected-unit-tests'
+    };
+  }
+  if (resolved.mode === 'all') {
+    return {
+      run: true,
+      mode: 'full',
+      base,
+      head,
+      tests: resolved.tests,
+      reason: 'unit-force-all'
+    };
+  }
+  return {
+    run: true,
+    mode: 'affected',
+    base,
+    head,
+    tests: resolved.tests,
+    reason: 'affected-unit-tests-resolved'
+  };
+}
+
+function formatPushUnitSummary(plan, refName) {
+  const modeText = !plan.run
+    ? 'SKIP'
+    : (plan.mode === 'affected' ? `affected（${plan.tests.length} 本）` : 'full（全件）');
+  return [
+    '## Push 影響単体・結合テスト計画（Affected Unit Tests）',
+    '',
+    '| 項目 | 値 |',
+    '| :--- | :-- |',
+    `| ブランチ | \`${refName || '-'}\` |`,
+    `| 比較範囲 | \`${plan.base ? plan.base.slice(0, 7) : '-'}\`..\`${String(plan.head || '').slice(0, 7)}\` |`,
+    `| 実行判定 | \`${plan.run ? 'RUN' : 'SKIP'}\`（${modeText}） |`,
+    `| 判定根拠 | \`${plan.reason}\` |`,
+    ''
+  ].join('\n');
+}
+
+async function runPushUnitCli() {
+  const before = process.env.BEFORE || '';
+  const head = process.env.HEAD || process.env.GITHUB_SHA || 'HEAD';
+  const refName = process.env.REF_NAME || process.env.GITHUB_REF_NAME || '';
+  const repo = process.env.GITHUB_REPOSITORY || '';
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+
+  const plan = await evaluatePushUnitPlan({ before, head, refName, repo, token });
+  const summary = formatPushUnitSummary(plan, refName);
+  console.log(summary);
+  console.log(`PushUnitPlan: run=${plan.run} mode=${plan.mode} tests=${plan.tests.length} (${plan.reason})`);
+
+  if (process.env.GITHUB_OUTPUT) {
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      [
+        `run=${plan.run}`,
+        `mode=${plan.mode}`,
+        `base=${plan.base}`,
+        `head=${plan.head}`,
+        `reason=${plan.reason}`
+      ].join('\n') + '\n'
+    );
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+  }
+}
+
 async function main() {
+  if (process.argv.includes('--push-unit')) {
+    await runPushUnitCli();
+    return;
+  }
   const base = process.env.BASE || process.argv[2];
   const head = process.env.HEAD || process.env.GITHUB_SHA || process.argv[3] || 'HEAD';
   const before = process.env.BEFORE || process.argv[4] || '';
@@ -400,7 +651,7 @@ async function main() {
   const webkitSuitesOutput = plan.webkitSuites.join(' ');
   const summary = formatPlanSummary(plan, baseRef, headRef);
   console.log(summary);
-  console.log(`Result: tier=${plan.tier} unit=${plan.unit} e2e=${plan.e2e} e2e_mode=${plan.e2eMode} webkit=${plan.webkit} (${plan.reason})`);
+  console.log(`Result: tier=${plan.tier} unit=${plan.unit} unit_mode=${plan.unitMode} e2e=${plan.e2e} e2e_mode=${plan.e2eMode} webkit=${plan.webkit} (${plan.reason})`);
 
   if (process.env.GITHUB_OUTPUT) {
     fs.appendFileSync(
@@ -408,6 +659,7 @@ async function main() {
       [
         `tier=${plan.tier}`,
         `unit=${plan.unit}`,
+        `unit_mode=${plan.unitMode}`,
         `e2e=${plan.e2e}`,
         `e2e_mode=${plan.e2eMode}`,
         `suites=${suitesOutput}`,
@@ -426,10 +678,10 @@ if (require.main === module) {
   main().catch(err => {
     console.error('Unexpected error in check-ci-changes:', err);
     if (process.env.GITHUB_OUTPUT) {
-      fs.appendFileSync(
-        process.env.GITHUB_OUTPUT,
-        'tier=error-fallback\nunit=true\ne2e=true\ne2e_mode=full\nsuites=\nwebkit=true\nwebkit_suites=\nreason=error-fallback\n'
-      );
+      const fallback = process.argv.includes('--push-unit')
+        ? 'run=true\nmode=full\nbase=\nhead=HEAD\nreason=error-fallback\n'
+        : 'tier=error-fallback\nunit=true\nunit_mode=full\ne2e=true\ne2e_mode=full\nsuites=\nwebkit=true\nwebkit_suites=\nreason=error-fallback\n';
+      fs.appendFileSync(process.env.GITHUB_OUTPUT, fallback);
     }
     process.exit(0); // 判定失敗時もワークフロー自体を落とさず安全側に倒す
   });
@@ -450,5 +702,9 @@ module.exports = {
   getBranchTestPolicy,
   evaluateE2E,
   evaluateCiPlan,
-  formatPlanSummary
+  formatPlanSummary,
+  resolvePushBaseSha,
+  hasOpenPrForBranch,
+  evaluatePushUnitPlan,
+  formatPushUnitSummary
 };

@@ -10,12 +10,13 @@ const { checkTestMap, extractAdsSection35 } = require('../tools/check-test-map.c
 const { resolveAffectedUnitTests } = require('../tools/resolve-affected-suites.cjs');
 const { UNIT_TEST_ENTRIES, getUnitTestStage } = require('../tools/test-impact-map.cjs');
 
-// 1. 現在のリポジトリ全体でテスト依存マップ整合が 0 エラーであること
+// 1. 現在のリポジトリ全体でテスト依存マップ整合・ソース網羅性が 0 エラーであること
 {
   const res = checkTestMap();
   assert.deepStrictEqual(res.errors, [], `テスト依存マップに不整合があります:\n${res.errors.join('\n')}`);
   assert.ok(res.stats.unitTests >= 24, `単体テスト数が期待未満: ${res.stats.unitTests}`);
   assert.ok(res.stats.e2eSuites >= 70, `E2E スイート数が期待未満: ${res.stats.e2eSuites}`);
+  assert.ok(res.stats.sourceFiles >= 200, `検査ソースファイル数が期待未満: ${res.stats.sourceFiles}`);
 }
 
 // 2. extractAdsSection35 の切り出し確認

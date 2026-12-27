@@ -20,10 +20,11 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 
 ## ブランチ別 CI ゲート・定期検証（Track 1〜4）
 
-- **Track 1（PR / リリース・`e2e.yml`）**: `changes`・`lint`（L0）→ `unit-integration`（L1→L2）→ `test`・`test-webkit`（L3）の 4 段階 Fail-Fast。
-  - `feature/*` / `fix/*` → `canary`: L0 → L1/L2 → Chromium 影響部分（WebKit は既定スキップ。必要時は PR ラベル `ci:webkit` / `ci:full-e2e`）。
-  - `canary` → `main` / `*` → `maintenance/*`: L0 → L1/L2 → 影響部分＋主要スモークの 2 エンジン（共通基盤・ビルド・依存変更や `ci:full-e2e` は全件）。
-  - `release/vX.Y.Z` → `main` / `maintenance/*`: L0 → L1/L2 のみ（L3 スキップ）。
+- **Track 1（push 影響実行 `unit-push.yml` ＋ PR / リリース `e2e.yml`）**:
+  - `push` 時（`unit-push.yml`）: `feature/*` / `fix/*`（OPEN PR 未作成時）および `canary` / `maintenance/*` への push ごとに `git diff` から影響 L1/L2 を自動実行（共通基盤・テスト基盤変更は全件、影響 0 件・OPEN PR 済みは重複スキップ）。全ソースファイルのマッピング網羅性は L0（`tools/check-test-map.cjs`）で常時検証する。
+  - `feature/*` / `fix/*` → `canary`: L0 → L1/L2 **影響部分**（共通基盤・テスト基盤変更や `ci:full-e2e` は全件）→ Chromium 影響部分（WebKit は既定スキップ。必要時は PR ラベル `ci:webkit` / `ci:full-e2e`）。
+  - `canary` → `main` / `*` → `maintenance/*`: L0 → L1/L2 **全件** → 影響部分＋主要スモークの 2 エンジン（共通基盤・ビルド・依存変更や `ci:full-e2e` は全件）。
+  - `release/vX.Y.Z` → `main` / `maintenance/*`: L0 → L1/L2 **全件**（L3 スキップ）。
 - **Track 2〜4（定期検証・健全性・巡回点検）**: `scheduled-regression.yml`・`scheduled-quality.yml`・9 パート巡回の閾値と運用手順は [doc/9.運用資料_定期品質チェック計画.md](../9.運用資料_定期品質チェック計画.md) を正とする。
 
 ## ドメイン別テスト仕様一覧

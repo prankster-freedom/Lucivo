@@ -12,7 +12,7 @@
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 const { FORCE_ALL_EXACT, FORCE_ALL_PATTERNS } = require('./test-impact-map.cjs');
-const { isPureDocFile } = require('./resolve-affected-suites.cjs');
+const { isPureDocFile, isDocFile } = require('./resolve-affected-suites.cjs');
 
 const TRACK_THRESHOLDS = {
   regression: {
@@ -22,6 +22,7 @@ const TRACK_THRESHOLDS = {
     minChangedLines: 200,
     triggerOnCore: true,
     triggerOnStructural: false,
+    ignoreNonE2E: true,
     maxDaysWithCommits: 14,
     maxDaysIdle: 30
   },
@@ -32,6 +33,7 @@ const TRACK_THRESHOLDS = {
     minChangedLines: 100,
     triggerOnCore: false,
     triggerOnStructural: true,
+    ignoreNonE2E: false,
     maxDaysWithCommits: 14,
     maxDaysIdle: 30
   }
@@ -50,7 +52,7 @@ function isStructuralTarget(filePath) {
   return norm.startsWith('src/') || norm.startsWith('vscode-extension/src/') || norm.startsWith('tools/');
 }
 
-function parseNumstatOutput(output) {
+function parseNumstatOutput(output, { ignoreNonE2E = false } = {}) {
   let codeFiles = 0;
   let changedLines = 0;
   let coreTouched = false;
@@ -67,7 +69,8 @@ function parseNumstatOutput(output) {
     files.push(filePath);
 
     if (isCoreFile(filePath)) coreTouched = true;
-    if (isPureDocFile(filePath)) continue;
+    // Track 2 (regression) は push/PR で検証済みの単体テスト・非配布ツールのみの変更で無駄にフル E2E を発火させない
+    if (ignoreNonE2E ? isDocFile(filePath) : isPureDocFile(filePath)) continue;
     codeFiles += 1;
     if (filePath !== 'package-lock.json') {
       changedLines += added + deleted;
@@ -97,7 +100,7 @@ function parseNameStatusOutput(output) {
   return { structuralChange };
 }
 
-function computeDiffStats(baseSha, headSha = 'HEAD', daysSinceLast = 0) {
+function computeDiffStats(baseSha, headSha = 'HEAD', daysSinceLast = 0, { ignoreNonE2E = false } = {}) {
   const commitsRaw = execFileSync('git', ['rev-list', '--count', `${baseSha}..${headSha}`], {
     encoding: 'utf8'
   }).trim();
@@ -110,7 +113,7 @@ function computeDiffStats(baseSha, headSha = 'HEAD', daysSinceLast = 0) {
     encoding: 'utf8'
   });
 
-  const num = parseNumstatOutput(numstatOut);
+  const num = parseNumstatOutput(numstatOut, { ignoreNonE2E });
   const ns = parseNameStatusOutput(nameStatusOut);
 
   return {
@@ -279,7 +282,9 @@ async function main() {
       daysSinceLast = Math.max(0, (Date.now() - Date.parse(lastRun.completedAt)) / 86400000);
     }
     try {
-      const stats = computeDiffStats(lastRun.headSha, 'HEAD', daysSinceLast);
+      const stats = computeDiffStats(lastRun.headSha, 'HEAD', daysSinceLast, {
+        ignoreNonE2E: Boolean(cfg.ignoreNonE2E)
+      });
       result = evaluateScheduledGate({ track, force: false, hasLastRun: true, stats, thresholds: cfg });
     } catch (err) {
       console.warn(`Failed to compute diff from ${lastRun.headSha}: ${err.message}`);

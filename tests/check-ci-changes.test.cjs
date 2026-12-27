@@ -205,6 +205,7 @@ async function runTests() {
     reverseGraph: emptyGraph
   });
   assert.strictEqual(incPass.e2e, false);
+  assert.strictEqual(incPass.unitMode, 'affected');
   assert.strictEqual(incPass.reason, 'incremental-docs-only-and-prev-test-passed');
 
   const incFail = await evaluateCiPlan({
@@ -220,7 +221,102 @@ async function runTests() {
   });
   assert.strictEqual(incFail.e2e, true);
   assert.deepStrictEqual(incFail.suites, ['testPlantUml']);
+
+  // canary PR: unitMode の判定（局所 -> affected、共通基盤 -> full、DOM 除外のみ -> skip）
+  assert.strictEqual(canaryLocal.unitMode, 'affected');
+  assert.deepStrictEqual(canaryLocal.unitTests, ['tests/plantuml-core.test.cjs', 'tests/plantuml-layout-and-math.test.cjs']);
+  assert.strictEqual(canaryFull.unitMode, 'full');
+  assert.strictEqual(mainLocal.unitMode, 'full');
+  assert.strictEqual(mainPureDocs.unitMode, 'skip');
+  assert.strictEqual(unitOnly.unitMode, 'affected');
+
+  const canaryExemptOnly = await evaluateCiPlan({
+    baseRef: 'canary',
+    changedFiles: ['src/ts/ui/file-watch.ts'],
+    reverseGraph: emptyGraph
+  });
+  assert.strictEqual(canaryExemptOnly.unit, false);
+  assert.strictEqual(canaryExemptOnly.unitMode, 'skip');
+  assert.strictEqual(canaryExemptOnly.e2e, true);
   console.log('  -> evaluateCiPlan passed.');
+
+  console.log('Testing evaluatePushUnitPlan...');
+  const { evaluatePushUnitPlan } = require('../tools/check-ci-changes.cjs');
+  // feature/* に OPEN PR あり -> 重複回避でスキップ
+  const pushOpenPr = await evaluatePushUnitPlan({
+    before: 'aaa1111',
+    head: 'bbb2222',
+    refName: 'feature/my-work',
+    changedFiles: ['src/ts/diagram/plantuml/parser.ts'],
+    hasOpenPrFn: async () => true,
+    reverseGraph: emptyGraph
+  });
+  assert.strictEqual(pushOpenPr.run, false);
+  assert.strictEqual(pushOpenPr.mode, 'skip');
+  assert.strictEqual(pushOpenPr.reason, 'open-pr-handled-by-e2e-workflow');
+
+  // feature/* に OPEN PR なし -> 影響単体テストのみ実行
+  const pushAffected = await evaluatePushUnitPlan({
+    before: 'aaa1111',
+    head: 'bbb2222',
+    refName: 'feature/my-work',
+    changedFiles: ['src/ts/diagram/plantuml/parser.ts'],
+    hasOpenPrFn: async () => false,
+    reverseGraph: emptyGraph
+  });
+  assert.strictEqual(pushAffected.run, true);
+  assert.strictEqual(pushAffected.mode, 'affected');
+  assert.deepStrictEqual(pushAffected.tests, ['tests/plantuml-core.test.cjs', 'tests/plantuml-layout-and-math.test.cjs']);
+
+  // canary への統合 push -> OPEN PR 確認をせずそのまま影響単体テストを実行
+  let prCheckedOnCanary = false;
+  const pushCanary = await evaluatePushUnitPlan({
+    before: 'aaa1111',
+    head: 'bbb2222',
+    refName: 'canary',
+    changedFiles: ['src/ts/i18n/index.ts'],
+    hasOpenPrFn: async () => { prCheckedOnCanary = true; return true; },
+    reverseGraph: emptyGraph
+  });
+  assert.strictEqual(prCheckedOnCanary, false);
+  assert.strictEqual(pushCanary.run, true);
+  assert.strictEqual(pushCanary.mode, 'affected');
+
+  // 共通基盤・テスト基盤変更 -> full 実行
+  const pushCore = await evaluatePushUnitPlan({
+    before: 'aaa1111',
+    head: 'bbb2222',
+    refName: 'feature/core',
+    changedFiles: ['tests/run-unit.cjs'],
+    hasOpenPrFn: async () => false,
+    reverseGraph: emptyGraph
+  });
+  assert.strictEqual(pushCore.run, true);
+  assert.strictEqual(pushCore.mode, 'full');
+
+  // 純文書・影響なし -> skip
+  const pushDocs = await evaluatePushUnitPlan({
+    before: 'aaa1111',
+    head: 'bbb2222',
+    refName: 'feature/docs',
+    changedFiles: ['doc/1.SRS.md'],
+    hasOpenPrFn: async () => false,
+    reverseGraph: emptyGraph
+  });
+  assert.strictEqual(pushDocs.run, false);
+  assert.strictEqual(pushDocs.mode, 'skip');
+
+  // base 解決不可 -> 安全側で full 実行
+  const pushNoBase = await evaluatePushUnitPlan({
+    before: '',
+    head: 'bbb2222',
+    refName: 'canary',
+    resolveBaseFn: () => '',
+    reverseGraph: emptyGraph
+  });
+  assert.strictEqual(pushNoBase.run, true);
+  assert.strictEqual(pushNoBase.mode, 'full');
+  console.log('  -> evaluatePushUnitPlan passed.');
 
   // 以降は過去のコミット（f56470a・e0a099d など）を参照する。浅いクローン（shallow clone）では
   // それらが存在せず失敗するため、CI の外（手元・AI のクラウド環境など）では履歴に依存するテストを省略する。

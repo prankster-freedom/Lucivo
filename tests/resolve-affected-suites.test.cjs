@@ -176,5 +176,33 @@ const graph = buildReverseDependencyGraph();
   assert.ok(out.includes('testPlantUml'), `testPlantUml が含まれること: ${out}`);
 }
 
+// 15. 回帰テスト (#668): matchesUnitTarget のブレース内カンマ分割と逆依存伝播
+{
+  const layout = resolveAffectedUnitTests(['src/ts/modes/museum-walk/layout.ts'], {}, graph);
+  assert.strictEqual(layout.mode, 'partial');
+  assert.deepStrictEqual(layout.tests, ['tests/museum-walk-core.test.cjs']);
+
+  const camera = resolveAffectedUnitTests(['src/ts/modes/museum-walk/camera.ts'], {}, graph);
+  assert.strictEqual(camera.mode, 'partial');
+  assert.deepStrictEqual(camera.tests, ['tests/museum-walk-core.test.cjs']);
+
+  // outline.ts は layout.ts に import されるため逆依存グラフ経由で museum-walk-core へ到達する
+  const outline = resolveAffectedUnitTests(['src/ts/modes/museum-walk/outline.ts'], {}, graph);
+  assert.strictEqual(outline.mode, 'partial');
+  assert.deepStrictEqual(outline.tests, ['tests/museum-walk-core.test.cjs']);
+
+  // escape.ts / hash.ts は共通ユーティリティとして全単体テストへ波及する
+  assert.strictEqual(resolveAffectedUnitTests(['src/ts/utils/escape.ts'], {}, graph).mode, 'all');
+  assert.strictEqual(resolveAffectedUnitTests(['src/ts/utils/hash.ts'], {}, graph).mode, 'all');
+}
+
+// 16. UNIT_FORCE_ALL (#668): 単体テストランナー・ヘルパー変更は L1/L2 全件だが E2E 全件には波及させない
+{
+  assert.strictEqual(resolveAffectedUnitTests(['tests/run-unit.cjs']).mode, 'all');
+  assert.strictEqual(resolveAffectedUnitTests(['tests/helpers/quality-gate-criteria.cjs']).mode, 'all');
+  assert.strictEqual(isDocPath('tests/run-unit.cjs'), true);
+  assert.strictEqual(isDocPath('tests/helpers/quality-gate-criteria.cjs'), true);
+}
+
 console.log('resolve-affected-suites.test.cjs: all assertions passed');
 
