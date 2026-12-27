@@ -15,8 +15,35 @@
 const fs = require('fs');
 const path = require('path');
 const { UNIT_TEST_ENTRIES, GATE_SUITES, createDirectSuiteMap } = require('./test-impact-map.cjs');
+const {
+  resolveAffectedUnitTests,
+  isUnitTestExemptFile,
+  buildReverseDependencyGraph
+} = require('./resolve-affected-suites.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
+
+function walkFiles(dir, predicate, rootDir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) {
+      walkFiles(full, predicate, rootDir, out);
+    } else if (ent.isFile()) {
+      const rel = path.relative(rootDir, full).replace(/\\/g, '/');
+      if (predicate(rel)) out.push(rel);
+    }
+  }
+  return out;
+}
+
+function listSourceFilesForUnitMap(rootDir = ROOT) {
+  return [
+    ...walkFiles(path.join(rootDir, 'src', 'ts'), f => f.endsWith('.ts') && !f.endsWith('.d.ts'), rootDir),
+    ...walkFiles(path.join(rootDir, 'vscode-extension', 'src'), f => f.endsWith('.cjs') || f.endsWith('.ts'), rootDir),
+    ...walkFiles(path.join(rootDir, 'tools'), f => f.endsWith('.cjs'), rootDir)
+  ].sort();
+}
 
 function listDiskUnitTests(rootDir = ROOT) {
   const testsDir = path.join(rootDir, 'tests');
@@ -183,12 +210,29 @@ function checkTestMap(rootDir = ROOT) {
     }
   }
 
+  // 4. 全ソースファイル（src/ts・vscode-extension/src・tools）の単体テスト影響マップ網羅性検査（テスト漏れ防止）
+  const sourceFiles = listSourceFilesForUnitMap(rootDir);
+  const reverseGraph = rootDir === ROOT ? buildReverseDependencyGraph() : new Map();
+  let exemptSourceCount = 0;
+  for (const srcFile of sourceFiles) {
+    const resolved = resolveAffectedUnitTests([srcFile], {}, reverseGraph);
+    const exempt = isUnitTestExemptFile(srcFile);
+    if (resolved.mode === 'none' && !exempt) {
+      errors.push(`[source-unit-unmapped] ${srcFile} がどの単体・結合テストにもマップされていません（tools/test-impact-map.cjs の DIRECT_SUITE_MAP / UNIT_TEST_ENTRIES / UNIT_TEST_EXEMPT_FILES へ登録してください）`);
+    } else if (resolved.mode !== 'none' && exempt) {
+      errors.push(`[source-unit-exempt-stale] ${srcFile} は単体テストへマップ済み（mode=${resolved.mode}）ですが UNIT_TEST_EXEMPT_FILES に残っています`);
+    }
+    if (exempt) exemptSourceCount += 1;
+  }
+
   return {
     errors,
     stats: {
       unitTests: diskUnitTests.length,
       e2eSuites: registeredSuites.size,
-      impactRules: directRules.length
+      impactRules: directRules.length,
+      sourceFiles: sourceFiles.length,
+      exemptSourceFiles: exemptSourceCount
     }
   };
 }
@@ -200,10 +244,11 @@ if (require.main === module) {
     console.error(`テスト依存マップ不整合 ${errors.length} 件`);
     process.exit(1);
   }
-  console.log(`テスト依存マップ整合 OK（単体テスト: ${stats.unitTests} 件, E2E スイート: ${stats.e2eSuites} 件, 影響ルール: ${stats.impactRules} 件）`);
+  console.log(`テスト依存マップ整合 OK（単体テスト: ${stats.unitTests} 件, E2E スイート: ${stats.e2eSuites} 件, 影響ルール: ${stats.impactRules} 件, ソース網羅: ${stats.sourceFiles - stats.exemptSourceFiles}/${stats.sourceFiles} 件 [明示除外 ${stats.exemptSourceFiles} 件]）`);
 }
 
 module.exports = {
+  listSourceFilesForUnitMap,
   listDiskUnitTests,
   extractE2ESuites,
   extractAdsSection35,

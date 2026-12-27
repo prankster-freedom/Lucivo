@@ -17,6 +17,9 @@ const {
   SMOKE_SUITES,
   FORCE_ALL_EXACT,
   FORCE_ALL_PATTERNS,
+  UNIT_FORCE_ALL_EXACT,
+  UNIT_FORCE_ALL_PATTERNS,
+  UNIT_TEST_EXEMPT_FILES,
   UNIT_TEST_ENTRIES,
   normalizeLevelToken,
   getUnitTestStage,
@@ -42,6 +45,24 @@ function isDocFile(filePath) {
   return DOC_PATTERNS.some(re => re.test(toPosix(filePath)));
 }
 
+function splitTopLevelComma(spec) {
+  const out = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of String(spec || '')) {
+    if (ch === '{') depth += 1;
+    else if (ch === '}') depth = Math.max(0, depth - 1);
+    if (ch === ',' && depth === 0) {
+      if (cur.trim()) out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
 function expandBraces(pattern) {
   const m = pattern.match(/\{([^{}]+)\}/);
   if (!m) return [pattern];
@@ -50,7 +71,7 @@ function expandBraces(pattern) {
 }
 
 function matchesUnitTarget(normFile, targetSpec) {
-  const tokens = String(targetSpec || '').split(',').map(s => s.trim()).filter(Boolean);
+  const tokens = splitTopLevelComma(targetSpec);
   for (const tok of tokens) {
     for (const expanded of expandBraces(tok)) {
       const escaped = expanded
@@ -207,6 +228,16 @@ function isForceAllFile(norm) {
   return FORCE_ALL_PATTERNS.some(re => re.test(norm));
 }
 
+function isUnitForceAllFile(norm) {
+  if (isForceAllFile(norm)) return true;
+  if (UNIT_FORCE_ALL_EXACT.has(norm)) return true;
+  return UNIT_FORCE_ALL_PATTERNS.some(re => re.test(norm));
+}
+
+function isUnitTestExemptFile(norm) {
+  return UNIT_TEST_EXEMPT_FILES.some(rule => rule.match.test(norm));
+}
+
 function filterUnitEntriesByOptions(entries, options = {}) {
   const stageFilter = options.stage
     ? (Array.isArray(options.stage) ? options.stage : String(options.stage).split(','))
@@ -254,26 +285,64 @@ function resolveSuitesByDomain(domains) {
 
 /**
  * 変更ファイル一覧から影響を受ける単体テスト（L0/L1/L2）を算出する。
+ * 直接マッピングのない src/ts モジュール（明示除外対象を除く）は逆依存グラフを辿り、
+ * 利用元モジュールの単体テストへ伝播させる（共通基盤到達時は全件実行）。
  * @param {string[]} changedFiles
  * @param {{ stage?: string|string[], level?: string|string[] }} [options]
+ * @param {Map<string, Set<string>>} [reverseGraph]
  * @returns {{ mode: 'all'|'partial'|'none', tests: string[] }}
  */
-function resolveAffectedUnitTests(changedFiles, options = {}) {
+function resolveAffectedUnitTests(changedFiles, options = {}, reverseGraph) {
   const normFiles = changedFiles.map(toPosix).filter(Boolean);
   if (normFiles.length === 0) return { mode: 'none', tests: [] };
   const entryMap = new Map(UNIT_TEST_ENTRIES.map(e => [e.file, e]));
   const selected = new Set();
+  let graph = reverseGraph || null;
+
   for (const file of normFiles) {
-    if (isForceAllFile(file)) {
+    if (isUnitForceAllFile(file)) {
       return {
         mode: 'all',
         tests: filterUnitEntriesByOptions(UNIT_TEST_ENTRIES, options).map(e => e.file)
       };
     }
-    for (const u of getDirectUnitTestsForFile(file)) {
-      selected.add(u);
+    const direct = getDirectUnitTestsForFile(file);
+    if (direct.length > 0) {
+      for (const u of direct) selected.add(u);
+      continue;
+    }
+
+    // 直接単体テストがない src/ts モジュールは、明示的な単体テスト除外対象を除き逆依存グラフを辿る
+    if (/^src\/ts\/.*\.ts$/.test(file) && !file.endsWith('.d.ts') && !isUnitTestExemptFile(file)) {
+      if (!graph) graph = buildReverseDependencyGraph();
+      const visited = new Set([file]);
+      const queue = [file];
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        const importers = graph.get(cur);
+        if (!importers) continue;
+        for (const imp of importers) {
+          if (isUnitForceAllFile(imp)) {
+            return {
+              mode: 'all',
+              tests: filterUnitEntriesByOptions(UNIT_TEST_ENTRIES, options).map(e => e.file)
+            };
+          }
+          if (!visited.has(imp)) {
+            visited.add(imp);
+            queue.push(imp);
+          }
+        }
+      }
+      for (const mod of visited) {
+        if (mod === file) continue;
+        for (const u of getDirectUnitTestsForFile(mod)) {
+          selected.add(u);
+        }
+      }
     }
   }
+
   if (selected.size === 0) return { mode: 'none', tests: [] };
   const matchedEntries = Array.from(selected)
     .map(file => entryMap.get(file) || { file, level: 'L1' });
@@ -390,6 +459,9 @@ module.exports = {
   MAX_AFFECTED_MODULES,
   isPureDocFile,
   isDocFile,
+  isUnitForceAllFile,
+  isUnitTestExemptFile,
+  splitTopLevelComma,
   matchesUnitTarget,
   buildReverseDependencyGraph,
   resolveSuitesByDomain,
