@@ -1,12 +1,12 @@
 ---
 title: Lucivo 詳細設計書 目次
-description: Lucivo の詳細設計（9 ドメイン＋配布）の一覧、DD の ID 体系、旧 ID との対応表。
+description: Lucivo の詳細設計（12 ドメイン＋配布）の一覧、DD の ID 体系、旧 ID との対応表。
 tags: ["Lucivo", "詳細設計"]
 ---
 
 # 詳細設計書 目次
 
-詳細設計は、要求・アーキテクチャと同じ 9 ドメインで分ける（`doc/README.md` 4.2）。各書の冒頭に、`design` スキルの 5 要素（Functional Responsibilities / Encapsulated Knowledge / Subdomain Classification / Integration Contracts / Change Vectors）を置く。結合度の評価は [2.ARCHITECTURE.md](../2.ARCHITECTURE.md) 4.2 を正本とし、詳細設計では再評価しない。
+詳細設計は、要求・アーキテクチャと同じ 12 ドメインで分ける（`doc/README.md` 4.2）。各書の冒頭に、`design` スキルの 5 要素（Functional Responsibilities / Encapsulated Knowledge / Subdomain Classification / Integration Contracts / Change Vectors）を置く。結合度の評価は [2.ARCHITECTURE.md](../2.ARCHITECTURE.md) 4.2 を正本とし、詳細設計では再評価しない。
 
 | ドメイン      | 詳細設計書                                                      | 対応する要求                                       | サブドメイン |
 | :------------ | :-------------------------------------------------------------- | :------------------------------------------------- | :----------- |
@@ -21,6 +21,7 @@ tags: ["Lucivo", "詳細設計"]
 | `STAGE`       | [stage.md](features/stage.md)                                   | [stage.md](../1.SRS/features/stage.md)             | Core         |
 | `PRESENTMODE` | [modes/README.md](features/modes/README.md)                     | [modes/README.md](../1.SRS/features/modes/README.md) | Core / プラグイン |
 | `I18N`        | [i18n.md](features/i18n.md)                                     | [i18n.md](../1.SRS/features/i18n.md)               | Generic      |
+| `DIFF`        | [diff.md](features/diff.md)                                     | [diff.md](../1.SRS/features/diff.md)               | Core         |
 | `DELIVERY`（横断） | [delivery.md](features/delivery.md)                        | `NFR-008`（[1.SRS.md](../1.SRS.md)）               | 横断         |
 
 - 全体要求仕様書: [1.SRS.md](../1.SRS.md)

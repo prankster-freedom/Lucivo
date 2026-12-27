@@ -1,12 +1,12 @@
 ---
 title: Lucivo テスト仕様 目次
-description: Lucivo の 11 ドメイン＋横断 2 領域のテスト仕様一覧、L0〜L4 テストレベル定義、単体テスト案内、および E2E テストの実行方法・実装上の注意。
+description: Lucivo の 12 ドメイン＋横断 2 領域のテスト仕様一覧、L0〜L4 テストレベル定義、単体テスト案内、および E2E テストの実行方法・実装上の注意。
 tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 ---
 
 # テスト仕様 目次
 
-テスト仕様は、要求・アーキテクチャ・詳細設計と同じ **11 ドメイン＋横断 2 領域（`DELIVERY`・`PERFORMANCE`）** で分ける（[doc/README.md](../README.md) 4.2）。各テストケースには L0〜L4 テストレベル（`Static` / `Unit` / `Integration` / `E2E` / `Manual`）および上流 ID（`FR-*` / `NFR-*` / `ARC-*` / `DD-*` / `DTP-*`）を紐付ける。変更時の影響分析は [doc/2.ARCHITECTURE.md](../2.ARCHITECTURE.md#35-テスト構成とプロダクトテスト依存責務マップl0l3) の 3.5 節（依存・責務マップ）を 1 次起点とする。
+テスト仕様は、要求・アーキテクチャ・詳細設計と同じ **12 ドメイン＋横断 2 領域（`DELIVERY`・`PERFORMANCE`）** で分ける（[doc/README.md](../README.md) 4.2）。各テストケースには L0〜L4 テストレベル（`Static` / `Unit` / `Integration` / `E2E` / `Manual`）および上流 ID（`FR-*` / `NFR-*` / `ARC-*` / `DD-*` / `DTP-*`）を紐付ける。変更時の影響分析は [doc/2.ARCHITECTURE.md](../2.ARCHITECTURE.md#35-テスト構成とプロダクトテスト依存責務マップl0l3) の 3.5 節（依存・責務マップ）を 1 次起点とする。
 
 ## テストレベル定義（L0〜L4）と段階ゲート
 
@@ -42,6 +42,7 @@ tags: ["Lucivo", "テスト仕様", "E2E", "単体テスト"]
 | `STAGE`               | [stage.md](stage.md)               | [stage.md](../3.sw_design_notes/features/stage.md)                | `tests/stage-host.test.cjs`, `tests/e2e/stage/*.cjs` |
 | `PRESENTMODE`         | [modes/README.md](modes/README.md) | [modes/README.md](../3.sw_design_notes/features/modes/README.md)  | `tests/museum-walk-core.test.cjs`, `tests/e2e/present-modes.cjs`, `tests/e2e/modes/*.cjs` |
 | `I18N`                | [i18n.md](i18n.md)                 | [i18n.md](../3.sw_design_notes/features/i18n.md)                  | `tests/build-html-pages.test.cjs`, `tests/i18n.test.cjs`, `tests/e2e/i18n.cjs` |
+| `DIFF`                | [diff.md](diff.md)                 | [diff.md](../3.sw_design_notes/features/diff.md)                  | `tests/diff-engine.test.cjs`, `tests/github-diff-url.test.cjs`, `tests/vscode-diff-host.test.cjs`, `tests/e2e/diff.cjs` |
 | `DELIVERY`（横断）    | [delivery.md](delivery.md)         | [delivery.md](../3.sw_design_notes/features/delivery.md)          | `tests/build-color-tone-tables.test.cjs`, `tests/check-doc-quality.test.cjs`, `tests/check-traceability.test.cjs`, `tests/third-party-licenses.test.cjs`, `tests/vscode-extension.test.cjs`, `tests/style-pack-cache.test.cjs`, `tests/release-tools.test.cjs`, `tests/e2e/delivery.cjs`, `tests/e2e/vscode-webview.cjs` |
 | `PERFORMANCE`（横断） | [performance.md](performance.md)   | [workspace.md](../3.sw_design_notes/features/workspace.md), [markdown.md](../3.sw_design_notes/features/markdown.md) | `tests/e2e/performance/*.cjs` |
 
