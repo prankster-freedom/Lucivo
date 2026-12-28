@@ -225,6 +225,16 @@ export function ensureSlabVisibilityTracking(root: Element | null): void {
   }, true);
 }
 
+export function updateTwoColWideTablesInScope(root: Element | null, includeSkipped = false): void {
+  if (!root) return;
+  if (document.documentElement.dataset.pageRatio) includeSkipped = true;
+  updateTwoColWideTables(root, slab => {
+    if (includeSkipped || !skippedSlabs.has(slab)) return false;
+    dirtyTableSlabs.add(slab);
+    return true;
+  });
+}
+
 // includeSkipped: 画面外に省略中の章も、後回しにせずその場で決める。版面の比率のページ（html[data-page-ratio]）では、いつもそうする。
 // page-fit.ts が画面外の章も測ってページを割るため、後回しにしても軽くならず、画面に入ったときに判定が変わると、
 // スクロールの途中でページ割りが変わって章の位置が動く（DD-VISUAL-106）
@@ -269,11 +279,7 @@ export function updateAllSlabSplits(container, includeSkipped = false) {
       }
     }
   }
-  updateTwoColWideTables(container, slab => {
-    if (includeSkipped || !skippedSlabs.has(slab)) return false;
-    dirtyTableSlabs.add(slab);
-    return true;
-  });
+  updateTwoColWideTablesInScope(container, includeSkipped);
   fitTwoColMath(container, slab => {
     if (includeSkipped || !skippedSlabs.has(slab)) return false;
     dirtyMathSlabs.add(slab);

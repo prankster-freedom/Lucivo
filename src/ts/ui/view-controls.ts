@@ -675,6 +675,9 @@ function ensureStylePackWithReflow(style: string) {
   void ensureStylePack(style).then(ok => {
     if (!ok || alreadyLoaded) return;
     if (state.isVisualMode && state.infographicStyle === style) {
+      if (!isPageBoxActive()) {
+        updateAllSlabSplits(document.getElementById('visual-stage-container'));
+      }
       requestPageFit('all');
     }
   });
