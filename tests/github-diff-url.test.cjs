@@ -71,7 +71,30 @@ async function run() {
   assert.strictEqual(cmpSpec.base, 'main');
   assert.strictEqual(cmpSpec.head, 'feature/diff-test');
 
-  // PR files / PR commits
+  // ハッシュなしコミット URL
+  const plainCommit = parseGitHubDiffUrl(new URL('https://github.com/prankster-freedom/Lucivo/commit/3474affc02d747494781826fd0abbdc3559d47d6'));
+  assert.strictEqual(plainCommit.kind, 'commit');
+  assert.strictEqual(plainCommit.sha, '3474affc02d747494781826fd0abbdc3559d47d6');
+  assert.strictEqual(plainCommit.diffHash, null);
+
+  // PR トップ URL / PR changes / PR files / PR commits
+  const prTop = parseGitHubDiffUrl(new URL('https://github.com/prankster-freedom/Lucivo/pull/712'));
+  assert.strictEqual(prTop.kind, 'pr');
+  assert.strictEqual(prTop.pullNumber, 712);
+  assert.strictEqual(prTop.commitSha, null);
+  assert.strictEqual(prTop.diffHash, null);
+
+  const prChanges = parseGitHubDiffUrl(new URL('https://github.com/prankster-freedom/Lucivo/pull/712/changes'));
+  assert.strictEqual(prChanges.kind, 'pr');
+  assert.strictEqual(prChanges.pullNumber, 712);
+  assert.strictEqual(prChanges.commitSha, null);
+  assert.strictEqual(prChanges.diffHash, null);
+
+  const prChangesHash = parseGitHubDiffUrl(new URL('https://github.com/prankster-freedom/Lucivo/pull/712/changes#diff-c3ed619128d967273264ed8c4468210161db487bc6311f408ced0c1cdfe2a8f2'));
+  assert.strictEqual(prChangesHash.kind, 'pr');
+  assert.strictEqual(prChangesHash.pullNumber, 712);
+  assert.strictEqual(prChangesHash.diffHash, 'c3ed619128d967273264ed8c4468210161db487bc6311f408ced0c1cdfe2a8f2');
+
   const prFiles = parseGitHubDiffUrl(new URL('https://github.com/o/r/pull/26/files#diff-c3ed619128d967273264ed8c4468210161db487bc6311f408ced0c1cdfe2a8f2'));
   assert.strictEqual(prFiles.kind, 'pr');
   assert.strictEqual(prFiles.pullNumber, 26);

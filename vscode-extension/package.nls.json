@@ -8,7 +8,6 @@
   "command.clearStyleCache": "Clear Design Style Cache",
   "command.showDiffPreviewToSide": "Open Diff Preview to the Side",
   "command.showDiffPreview": "Open Diff Preview",
-  "command.compareMarkdownFiles": "Compare Markdown Files",
   "config.styleCacheMaxSizeMB": "Maximum cache size in MB for dynamically downloaded Visual design styles (0 = unlimited).",
   "config.pdf2mdImageFormat": "Image format for fallback regions extracted during PDF to Markdown conversion (jxl: JPEG XL, webp: lossless WebP).",
   "config.syncScroll": "Synchronize position between the Markdown text editor and Lucivo preview.",

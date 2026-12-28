@@ -30,22 +30,44 @@ function formatErrSuffix(page) {
 }
 
 async function testDiff(browser) {
-  // TC-DIFF-010: js/diff.js 遅延ロード・比較モーダル起動・Esc 復帰
+  // TC-DIFF-010: js/diff.js 遅延ロード・比較モーダル廃止・メインヘッダー維持・見出しバッジ非重なり・Esc 復帰
   {
     const page = await openApp(browser);
     try {
       const diffLoadedInitially = await page.evaluate(() =>
         Array.from(document.querySelectorAll('script[src]')).some(s => /diff\.js/.test(s.getAttribute('src') || ''))
       );
-      await setDocument(page, '# Current Doc\n\nHello world.');
-      await page.click('#btn-file-menu');
-      await page.click('#menu-compare-files');
-      await page.waitForSelector('#diff-compare-modal:not(.hidden)', { timeout: 5000 });
-      await page.click('#diff-left-use-current');
-      await page.click('#diff-right-use-current');
-      await page.click('#diff-compare-start-btn');
-      await page.waitForSelector('#diff-overlay:not(.hidden) .diff-shell', { timeout: 10000 });
-      const diffLoadedAfter = await page.evaluate(() => Boolean(window.LucivoDiff && window.LucivoDiff.isOpen()));
+      const modalAndMenuRemoved = await page.evaluate(() => (
+        !document.getElementById('menu-compare-files')
+        && !document.getElementById('mobile-menu-compare-files')
+        && !document.getElementById('diff-compare-modal')
+      ));
+      await openDiffViaApi(
+        page,
+        '# Long Heading Title For Badge Overlap Regression Check\n\nOld text.\n',
+        '# Long Heading Title For Badge Overlap Regression Check\n\nNew text.\n'
+      );
+      const layoutCheck = await page.evaluate(() => {
+        const header = document.getElementById('main-header');
+        const logo = document.getElementById('header-brand-logo');
+        const overlay = document.getElementById('diff-overlay');
+        const headingEl = overlay?.querySelector('.diff-pane-cell.has-heading-chip .diff-md-content');
+        const chipEl = overlay?.querySelector('.diff-heading-status-chip');
+        const hRect = header ? header.getBoundingClientRect() : null;
+        const lRect = logo ? logo.getBoundingClientRect() : null;
+        const oRect = overlay ? overlay.getBoundingClientRect() : null;
+        const hdRect = headingEl ? headingEl.getBoundingClientRect() : null;
+        const chRect = chipEl ? chipEl.getBoundingClientRect() : null;
+        const headerVisible = Boolean(hRect && hRect.height >= 40 && lRect && lRect.width > 0);
+        const overlayBelowHeader = Boolean(hRect && oRect && oRect.top >= hRect.bottom - 1);
+        const chipNotOverlapping = Boolean(hdRect && chRect && hdRect.right <= chRect.left + 1);
+        return {
+          diffLoadedAfter: Boolean(window.LucivoDiff && window.LucivoDiff.isOpen()),
+          headerVisible,
+          overlayBelowHeader,
+          chipNotOverlapping
+        };
+      });
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => {
         const el = document.getElementById('diff-overlay');
@@ -54,8 +76,9 @@ async function testDiff(browser) {
       const noErr = page.consoleErrors.length === 0;
       record(
         'TC-DIFF-010',
-        !diffLoadedInitially && diffLoadedAfter && noErr,
-        `初期未読込=${!diffLoadedInitially}, 起動後読込=${diffLoadedAfter}${formatErrSuffix(page)}`
+        !diffLoadedInitially && modalAndMenuRemoved && layoutCheck.diffLoadedAfter
+          && layoutCheck.headerVisible && layoutCheck.overlayBelowHeader && layoutCheck.chipNotOverlapping && noErr,
+        `初期未読込=${!diffLoadedInitially}, モーダル廃止=${modalAndMenuRemoved}, ${JSON.stringify(layoutCheck)}${formatErrSuffix(page)}`
       );
     } finally {
       await page.close();
