@@ -12,7 +12,8 @@ import {
   applyReadableFit,
   batchUpdateSlabSplits,
   createDiagramCard,
-  diagramPlaceholderHtml
+  diagramPlaceholderHtml,
+  updateTwoColWideTablesInScope
 } from '../diagram/svg-postprocess';
 
 export const SANITIZE_OPTIONS = {
@@ -96,6 +97,7 @@ export interface ConnectedScopeContext {
  */
 export function postProcessConnectedScope(scope: HTMLElement, ctx: ConnectedScopeContext): void {
   resolveFolderImages(scope);
+  updateTwoColWideTablesInScope(scope);
   if (ctx.forceMathEmoji || !window.katex) renderMath(scope);
   if (ctx.forceMathEmoji || !window.LucivoEmoji) renderEmoji(scope);
   if (ctx.cachedKeys.size === 0) return;
