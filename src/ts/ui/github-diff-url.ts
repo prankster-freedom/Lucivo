@@ -175,10 +175,10 @@ export function parseGitHubDiffUrl(url: URL): GitHubDiffUrlSpec | null {
     return null;
   }
 
-  if (kind === 'pull' && segments.length >= 5) {
+  if (kind === 'pull' && segments.length >= 4) {
     const pullNumber = Number(segments[3]);
     if (!Number.isInteger(pullNumber) || pullNumber <= 0) return null;
-    if (segments[4] === 'files') {
+    if (segments.length === 4 || segments[4] === 'files' || segments[4] === 'changes') {
       return { kind: 'pr', owner, repo, pullNumber, commitSha: null, diffHash, originalUrl };
     }
     if (segments[4] === 'commits' && segments.length >= 6) {

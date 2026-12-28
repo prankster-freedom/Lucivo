@@ -14,7 +14,7 @@ import { postProcessSvg } from '../diagram/svg-postprocess';
 import type { DiffDiagramSlot, DiffHost, DiffInput, LucivoDiffApi } from '../diff/contract';
 import { sanitizeMarkdownHtml } from './fragment-renderer';
 import { registerEscapeHandler } from './keymap';
-import { DROPPABLE_FILE_PATTERN, loadLibrary, runtime, setModalOpen, state } from './state';
+import { loadLibrary, runtime, state } from './state';
 import { showToast } from './toast';
 import { syncBrowserUrl } from './url-loader';
 import {
@@ -26,17 +26,6 @@ import {
 } from './github-diff-url';
 
 declare const mermaid: { render: (id: string, code: string) => Promise<{ svg: string }> } | undefined;
-
-interface SelectedLocalSide {
-  file: File | null;
-  text: string | null;
-  name: string;
-}
-
-const compareDraft: { left: SelectedLocalSide; right: SelectedLocalSide } = {
-  left: { file: null, text: null, name: '' },
-  right: { file: null, text: null, name: '' }
-};
 
 let lastInput: DiffInput | null = null;
 let configuredInstance: LucivoDiffApi | null = null;
@@ -196,7 +185,6 @@ const diffHost: DiffHost = {
   },
   onSelectFile: path => selectGitHubDiffFile(path),
   onSwapSides: () => swapLocalDiffSides(),
-  onOpenCompareDialog: () => openCompareModal(),
   onOpenTextDiff: () => vscodeOpenTextDiffHandler?.(),
   isVscodeChannel
 };
@@ -359,114 +347,7 @@ export async function openGitHubDiffFromUrl(
   }
 }
 
-function updateCompareModalUi(): void {
-  const leftName = document.getElementById('diff-left-filename');
-  const rightName = document.getElementById('diff-right-filename');
-  const startBtn = document.getElementById('diff-compare-start-btn') as HTMLButtonElement | null;
-  if (leftName) leftName.textContent = compareDraft.left.name || t('diff.modalUnselected');
-  if (rightName) rightName.textContent = compareDraft.right.name || t('diff.modalUnselected');
-  const hasLeft = Boolean(compareDraft.left.file || compareDraft.left.text !== null);
-  const hasRight = Boolean(compareDraft.right.file || compareDraft.right.text !== null);
-  if (startBtn) startBtn.disabled = !(hasLeft && hasRight);
-}
-
-export function openCompareModal(): void {
-  updateCompareModalUi();
-  setModalOpen('diff-compare-modal', true);
-}
-
-function closeCompareModal(): void {
-  setModalOpen('diff-compare-modal', false);
-}
-
-async function resolveDraftSide(side: SelectedLocalSide): Promise<{ text: string; name: string; encoding: string }> {
-  if (side.file) {
-    const buf = await side.file.arrayBuffer();
-    const decoded = decodeMarkdown(buf);
-    return { text: decoded.text, name: side.file.name, encoding: decoded.encoding };
-  }
-  return { text: side.text ?? '', name: side.name || 'untitled.md', encoding: 'UTF-8' };
-}
-
 export function setupDiffUi(): void {
-  const leftInput = document.getElementById('diff-left-file-input') as HTMLInputElement | null;
-  const rightInput = document.getElementById('diff-right-file-input') as HTMLInputElement | null;
-  const leftCurrentBtn = document.getElementById('diff-left-use-current');
-  const rightCurrentBtn = document.getElementById('diff-right-use-current');
-  const swapBtn = document.getElementById('diff-compare-swap-btn');
-  const startBtn = document.getElementById('diff-compare-start-btn');
-  const cancelBtn = document.getElementById('diff-compare-cancel-btn');
-  const closeBtn = document.getElementById('diff-compare-close-btn');
-
-  const bindFile = (inputEl: HTMLInputElement | null, sideKey: 'left' | 'right') => {
-    inputEl?.addEventListener('change', () => {
-      const file = inputEl.files?.[0];
-      inputEl.value = '';
-      if (!file) return;
-      if (!DROPPABLE_FILE_PATTERN.test(file.name)) {
-        showToast(t('drop.invalidFileToast'));
-        return;
-      }
-      compareDraft[sideKey] = { file, text: null, name: file.name };
-      updateCompareModalUi();
-    });
-  };
-  bindFile(leftInput, 'left');
-  bindFile(rightInput, 'right');
-
-  const bindUseCurrent = (btn: HTMLElement | null, sideKey: 'left' | 'right') => {
-    btn?.addEventListener('click', () => {
-      const editor = document.getElementById('markdown-editor') as HTMLTextAreaElement | null;
-      compareDraft[sideKey] = {
-        file: null,
-        text: editor?.value ?? '',
-        name: runtime.currentFileName || 'untitled.md'
-      };
-      updateCompareModalUi();
-    });
-  };
-  bindUseCurrent(leftCurrentBtn, 'left');
-  bindUseCurrent(rightCurrentBtn, 'right');
-
-  swapBtn?.addEventListener('click', () => {
-    const tmp = compareDraft.left;
-    compareDraft.left = compareDraft.right;
-    compareDraft.right = tmp;
-    updateCompareModalUi();
-  });
-
-  startBtn?.addEventListener('click', async () => {
-    try {
-      const [left, right] = await Promise.all([
-        resolveDraftSide(compareDraft.left),
-        resolveDraftSide(compareDraft.right)
-      ]);
-      closeCompareModal();
-      activeGitHubMeta = null;
-      await openMarkdownDiff({
-        sourceKind: 'local',
-        title: `${left.name} ↔ ${right.name}`,
-        left: { text: left.text, label: left.name, subLabel: left.encoding, baseUrl: null },
-        right: { text: right.text, label: right.name, subLabel: right.encoding, baseUrl: null }
-      });
-    } catch (err) {
-      console.error('Failed to open local diff:', err);
-      showToast(t('diff.readFailedToast'), 4500);
-    }
-  });
-
-  cancelBtn?.addEventListener('click', closeCompareModal);
-  closeBtn?.addEventListener('click', closeCompareModal);
-
-  registerEscapeHandler('diff-compare-modal', 94, () => {
-    const modal = document.getElementById('diff-compare-modal');
-    if (modal && !modal.classList.contains('hidden')) {
-      closeCompareModal();
-      return true;
-    }
-    return false;
-  });
-
   registerEscapeHandler('diff-overlay', 85, () => {
     if (isDiffViewOpen() && !document.documentElement.classList.contains('is-vscode-diff-panel')) {
       closeDiffView();

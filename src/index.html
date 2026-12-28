@@ -67,7 +67,6 @@
           <button id="mobile-menu-open-markdown" type="button" role="menuitem" class="file-menu-item" data-i18n="menu.openMarkdown">ファイルを開く…</button>
           <button id="mobile-menu-open-folder" type="button" role="menuitem" class="file-menu-item" data-i18n="menu.openFolder">フォルダを開く…</button>
           <button id="mobile-menu-open-recent-folder" type="button" role="menuitem" class="file-menu-item hidden"></button>
-          <button id="mobile-menu-compare-files" type="button" role="menuitem" class="file-menu-item" data-i18n="menu.compareFiles">2 つのファイルを比較…</button>
           <button id="mobile-menu-open-pdf" type="button" role="menuitem" class="file-menu-item hidden" data-i18n="menu.openPdf">PDF を変換して開く…</button>
           <div class="file-menu-divider" role="separator"></div>
           <div class="file-menu-section-label" data-i18n="menu.bundledSamples">同梱サンプル</div>
@@ -118,7 +117,6 @@
           <button id="menu-open-markdown" type="button" role="menuitem" class="file-menu-item" data-i18n="menu.openMarkdown">ファイルを開く…</button>
           <button id="menu-open-folder" type="button" role="menuitem" class="file-menu-item" data-i18n="menu.openFolder">フォルダを開く…</button>
           <button id="menu-open-recent-folder" type="button" role="menuitem" class="file-menu-item hidden"></button>
-          <button id="menu-compare-files" type="button" role="menuitem" class="file-menu-item" data-i18n="menu.compareFiles">2 つのファイルを比較…</button>
           <button id="menu-open-pdf" type="button" role="menuitem" class="file-menu-item hidden" data-i18n="menu.openPdf">PDF を変換して開く…</button>
           <div class="file-menu-divider" role="separator"></div>
           <div class="file-menu-section-label" data-i18n="menu.bundledSamples">同梱サンプル</div>
@@ -793,44 +791,8 @@
     </div>
   </div>
 
-  <!-- ==================== Markdown 差分比較オーバーレイ & 比較モーダル（FR-DIFF-001〜007） ==================== -->
+  <!-- ==================== Markdown 差分比較オーバーレイ（FR-DIFF-001〜007） ==================== -->
   <div id="diff-overlay" class="diff-overlay hidden" role="region" aria-label="Markdown Diff"></div>
-
-  <div id="diff-compare-modal" class="diff-modal hidden" role="dialog" aria-modal="true" aria-labelledby="diff-compare-modal-title">
-    <div class="diff-modal-panel">
-      <div class="flex items-center justify-between gap-2 border-b lucivo-modal-header" style="border-color: var(--border-subtle);">
-        <h3 id="diff-compare-modal-title" class="font-display font-bold text-sm tracking-tight" style="color: var(--text-primary);" data-i18n="diff.modalTitle">2 つの Markdown ファイルを比較</h3>
-        <button id="diff-compare-close-btn" type="button" class="diff-btn" data-i18n-aria-label="modal.close" aria-label="閉じる">✕</button>
-      </div>
-      <div class="diff-modal-body">
-        <div class="diff-modal-side">
-          <div class="diff-modal-side-title" data-i18n="diff.modalLeftLabel">変更前（左）</div>
-          <div class="diff-modal-side-row">
-            <label for="diff-left-file-input" class="diff-btn" style="display:inline-flex;align-items:center;" data-i18n="diff.modalChooseFile">ファイルを選択…</label>
-            <input id="diff-left-file-input" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" class="hidden" />
-            <button id="diff-left-use-current" type="button" class="diff-btn" data-i18n="diff.modalUseCurrent">現在の文書を使う</button>
-            <span id="diff-left-filename" class="diff-modal-file-name" data-i18n="diff.modalUnselected">未選択</span>
-          </div>
-        </div>
-        <div class="diff-modal-side">
-          <div class="diff-modal-side-title" data-i18n="diff.modalRightLabel">変更後（右）</div>
-          <div class="diff-modal-side-row">
-            <label for="diff-right-file-input" class="diff-btn" style="display:inline-flex;align-items:center;" data-i18n="diff.modalChooseFile">ファイルを選択…</label>
-            <input id="diff-right-file-input" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" class="hidden" />
-            <button id="diff-right-use-current" type="button" class="diff-btn" data-i18n="diff.modalUseCurrent">現在の文書を使う</button>
-            <span id="diff-right-filename" class="diff-modal-file-name" data-i18n="diff.modalUnselected">未選択</span>
-          </div>
-        </div>
-        <div class="diff-modal-actions">
-          <button id="diff-compare-swap-btn" type="button" class="diff-btn" data-i18n="diff.swapSides">左右入替</button>
-          <div class="diff-modal-actions-right">
-            <button id="diff-compare-cancel-btn" type="button" class="diff-btn" data-i18n="diff.modalCancel">キャンセル</button>
-            <button id="diff-compare-start-btn" type="button" class="diff-btn diff-btn-primary" disabled data-i18n="diff.modalStart">比較を開始</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- ==================== ファイルのドロップの受け付け（DTP-007, DD-FILEIO-016） ==================== -->
   <div id="drop-overlay" aria-hidden="true">

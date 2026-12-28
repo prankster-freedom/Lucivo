@@ -12,6 +12,142 @@ function extractDiffUrisFromTabInput(tabInput) {
   return { original: tabInput.original, modified: tabInput.modified };
 }
 
+function uriKey(uri) {
+  if (!uri) return '';
+  if (typeof uri.toString === 'function') return uri.toString();
+  return String(uri);
+}
+
+function diffPairKey(leftUri, rightUri) {
+  return `${uriKey(leftUri)}\n${uriKey(rightUri)}`;
+}
+
+/**
+ * tabGroups の中から、指定ドキュメント URI を original または modified に持つ差分タブを探す。
+ * アクティブタブを最優先で返す。
+ */
+function findDiffTabForDocument(documentUri, tabGroups) {
+  const targetKey = uriKey(documentUri);
+  if (!targetKey || !tabGroups) return null;
+
+  const groups = Array.isArray(tabGroups.all)
+    ? tabGroups.all
+    : (tabGroups.activeTabGroup ? [tabGroups.activeTabGroup] : []);
+
+  let fallback = null;
+  for (const group of groups) {
+    if (!group || !Array.isArray(group.tabs)) continue;
+    for (const tab of group.tabs) {
+      const pair = extractDiffUrisFromTabInput(tab && tab.input);
+      if (!pair) continue;
+      if (uriKey(pair.original) !== targetKey && uriKey(pair.modified) !== targetKey) continue;
+      const found = {
+        tab,
+        original: pair.original,
+        modified: pair.modified,
+        viewColumn: group.viewColumn
+      };
+      if (tab.isActive) return found;
+      if (!fallback) fallback = found;
+    }
+  }
+  return fallback;
+}
+
+/**
+ * VS Code の差分エディター上でカスタムエディター（lucivo.customPreview）が選択されたとき、
+ * 左右 2 つの resolveCustomTextEditor 呼び出し（または tabGroups 上の差分タブ）を検知して
+ * 統合型 Lucivo Diff へ引き継ぐためのペア検知器。
+ */
+function createCustomDiffPairDetector(options = {}) {
+  const windowMs = Number.isFinite(options.windowMs) ? options.windowMs : 600;
+  const nowFn = typeof options.now === 'function' ? options.now : () => Date.now();
+  const pending = [];
+  const handledPairs = new Map();
+
+  const prune = now => {
+    for (let i = pending.length - 1; i >= 0; i--) {
+      if (now - pending[i].ts > windowMs) pending.splice(i, 1);
+    }
+    for (const [k, ts] of handledPairs.entries()) {
+      if (now - ts > windowMs * 2) handledPairs.delete(k);
+    }
+  };
+
+  const orderPair = (a, b) => {
+    const aIsFile = a.uri && a.uri.scheme === 'file';
+    const bIsFile = b.uri && b.uri.scheme === 'file';
+    if (!aIsFile && bIsFile) return { original: a, modified: b };
+    if (aIsFile && !bIsFile) return { original: b, modified: a };
+    return { original: a, modified: b };
+  };
+
+  const register = entry => {
+    const now = nowFn();
+    prune(now);
+
+    const key = uriKey(entry.uri);
+    if (!key) return null;
+
+    // 1. tabGroups から直接差分タブが特定できた場合
+    const fromTab = findDiffTabForDocument(entry.uri, entry.tabGroups);
+    if (fromTab) {
+      const pairKey = diffPairKey(fromTab.original, fromTab.modified);
+      const alreadyHandled = handledPairs.has(pairKey);
+      handledPairs.set(pairKey, now);
+      return {
+        original: fromTab.original,
+        modified: fromTab.modified,
+        viewColumn: fromTab.viewColumn ?? entry.viewColumn,
+        tab: fromTab.tab,
+        panels: entry.panel ? [entry.panel] : [],
+        duplicate: alreadyHandled
+      };
+    }
+
+    // 2. フォールバック: 同一 ViewColumn かつ短時間内に異なる URI で 2 回呼ばれた場合
+    const matchIdx = pending.findIndex(item => (
+      uriKey(item.uri) !== key
+      && (item.viewColumn === entry.viewColumn || item.viewColumn == null || entry.viewColumn == null)
+    ));
+    if (matchIdx >= 0) {
+      const other = pending.splice(matchIdx, 1)[0];
+      const ordered = orderPair(other, entry);
+      const pairKey = diffPairKey(ordered.original.uri, ordered.modified.uri);
+      const alreadyHandled = handledPairs.has(pairKey);
+      handledPairs.set(pairKey, now);
+      const panels = [];
+      if (ordered.original.panel) panels.push(ordered.original.panel);
+      if (ordered.modified.panel) panels.push(ordered.modified.panel);
+      return {
+        original: ordered.original.uri,
+        modified: ordered.modified.uri,
+        viewColumn: ordered.modified.viewColumn ?? ordered.original.viewColumn,
+        tab: null,
+        panels,
+        duplicate: alreadyHandled
+      };
+    }
+
+    pending.push({
+      uri: entry.uri,
+      viewColumn: entry.viewColumn,
+      panel: entry.panel || null,
+      ts: now
+    });
+    return null;
+  };
+
+  const removePanel = panel => {
+    if (!panel) return;
+    for (let i = pending.length - 1; i >= 0; i--) {
+      if (pending[i].panel === panel) pending.splice(i, 1);
+    }
+  };
+
+  return { register, removePanel };
+}
+
 function formatDiffLabel(uri) {
   if (!uri) return 'untitled.md';
   const rawPath = typeof uri.path === 'string' ? uri.path : '';
@@ -183,6 +319,22 @@ class LucivoDiffPreview {
     this.timer = null;
     this.rootsKey = '';
     this.lastRendered = null;
+    this.bypassPairs = new Map();
+  }
+
+  markBypassCustomDiff(leftUri, rightUri, durationMs = 4000) {
+    const expireAt = Date.now() + durationMs;
+    this.bypassPairs.set(diffPairKey(leftUri, rightUri), expireAt);
+    this.bypassPairs.set(diffPairKey(rightUri, leftUri), expireAt);
+  }
+
+  shouldBypassCustomDiff(leftUri, rightUri) {
+    const now = Date.now();
+    for (const [k, exp] of this.bypassPairs.entries()) {
+      if (exp <= now) this.bypassPairs.delete(k);
+    }
+    const exp = this.bypassPairs.get(diffPairKey(leftUri, rightUri));
+    return Boolean(exp && exp > now);
   }
 
   async openDocuments(leftUri, rightUri) {
@@ -261,8 +413,21 @@ class LucivoDiffPreview {
     if (!this.panel || !this.ready || !this.leftUri || !this.rightUri) return;
     const webview = this.panel.webview;
     const toBaseUrl = (uri, doc) => {
-      if (!uri || !doc || uri.scheme !== 'file') return null;
-      return webview.asWebviewUri(uri).toString();
+      if (!uri || !doc) return null;
+      if (uri.scheme === 'file') {
+        return webview.asWebviewUri(uri).toString();
+      }
+      if (uri.scheme === 'git' && typeof uri.query === 'string' && uri.query && this.vscode.Uri && typeof this.vscode.Uri.file === 'function') {
+        try {
+          const parsed = JSON.parse(uri.query);
+          if (parsed && typeof parsed.path === 'string' && parsed.path) {
+            return webview.asWebviewUri(this.vscode.Uri.file(parsed.path)).toString();
+          }
+        } catch (_) {
+          // query が JSON でない場合は基準 URL なしにフォールバックする
+        }
+      }
+      return null;
     };
     const msg = buildDiffDocumentMessage({
       leftUri: this.leftUri,
@@ -314,6 +479,7 @@ class LucivoDiffPreview {
     }
     if (message.type === 'openTextDiff' && this.leftUri && this.rightUri) {
       const title = `${formatDiffLabel(this.leftUri)} ↔ ${formatDiffLabel(this.rightUri)}`;
+      this.markBypassCustomDiff(this.leftUri, this.rightUri);
       await this.vscode.commands.executeCommand('vscode.diff', this.leftUri, this.rightUri, title);
       return;
     }
@@ -341,6 +507,8 @@ class LucivoDiffPreview {
 module.exports = {
   DIFF_VIEW_TYPE,
   extractDiffUrisFromTabInput,
+  findDiffTabForDocument,
+  createCustomDiffPairDetector,
   formatDiffLabel,
   formatDiffSubLabel,
   computeDiffResourceRoots,

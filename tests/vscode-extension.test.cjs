@@ -56,7 +56,6 @@ const template = readTemplate();
     commands.sort(),
     [
       'lucivo.clearStyleCache',
-      'lucivo.compareMarkdownFiles',
       'lucivo.convertPdfToMarkdown',
       'lucivo.downloadAllStyles',
       'lucivo.showDiffPreview',
@@ -64,8 +63,10 @@ const template = readTemplate();
       'lucivo.showPreview',
       'lucivo.showPreviewToSide'
     ],
-    'コマンドは 8 つ'
+    'コマンドは 7 つ'
   );
+  const explorerCmds = (extPackage.contributes.menus['explorer/context'] || []).map(m => m.command);
+  assert.ok(!explorerCmds.includes('lucivo.compareMarkdownFiles'), 'エクスプローラーに独自比較メニューを出さない');
   assert.ok(
     extPackage.contributes.configuration &&
       extPackage.contributes.configuration.properties &&
@@ -106,7 +107,6 @@ const template = readTemplate();
     assert.ok(nls['command.convertPdfToMarkdown'], `${file} に PDF 変換コマンドの表示名がある`);
     assert.ok(nls['command.showDiffPreviewToSide'], `${file} に差分プレビュー（横）コマンドの表示名がある`);
     assert.ok(nls['command.showDiffPreview'], `${file} に差分プレビューコマンドの表示名がある`);
-    assert.ok(nls['command.compareMarkdownFiles'], `${file} にファイル比較コマンドの表示名がある`);
   }
   const officialReadme = stagedReadme({ canary: false });
   const canaryReadme = stagedReadme({ canary: true });

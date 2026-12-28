@@ -69,11 +69,6 @@
         "command": "lucivo.showDiffPreview",
         "title": "%command.showDiffPreview%",
         "category": "Lucivo"
-      },
-      {
-        "command": "lucivo.compareMarkdownFiles",
-        "title": "%command.compareMarkdownFiles%",
-        "category": "Lucivo"
       }
     ],
     "menus": {
@@ -103,11 +98,6 @@
           "group": "navigation"
         },
         {
-          "command": "lucivo.compareMarkdownFiles",
-          "when": "resourceLangId == markdown",
-          "group": "navigation"
-        },
-        {
           "command": "lucivo.convertPdfToMarkdown",
           "when": "resourceExtname == .pdf",
           "group": "navigation"
@@ -129,10 +119,6 @@
         {
           "command": "lucivo.showDiffPreview",
           "when": "isInDiffEditor && editorLangId == markdown"
-        },
-        {
-          "command": "lucivo.compareMarkdownFiles",
-          "when": "true"
         },
         {
           "command": "lucivo.convertPdfToMarkdown",

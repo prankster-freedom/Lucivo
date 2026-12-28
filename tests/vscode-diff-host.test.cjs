@@ -4,6 +4,8 @@ const path = require('path');
 const {
   DIFF_VIEW_TYPE,
   extractDiffUrisFromTabInput,
+  findDiffTabForDocument,
+  createCustomDiffPairDetector,
   formatDiffLabel,
   formatDiffSubLabel,
   computeDiffResourceRoots,
@@ -173,6 +175,7 @@ async function run() {
   await messageHandler({ type: 'openTextDiff' });
   assert.strictEqual(executedCommands.length, 1);
   assert.strictEqual(executedCommands[0].cmd, 'vscode.diff');
+  assert.strictEqual(diffPreview.shouldBypassCustomDiff(orig, mod), true, 'openTextDiff 直後は自動切替をバイパスする');
 
   await messageHandler({ type: 'decodeJxl', requestId: 1, side: 'right', src: 'a.jxl' });
   assert.strictEqual(decodedDocs.length, 1);
@@ -180,6 +183,38 @@ async function run() {
 
   disposeHandler();
   assert.strictEqual(diffPreview.panel, null);
+
+  // 7. findDiffTabForDocument と createCustomDiffPairDetector（差分エディターからの Lucivo プレビュー切替）
+  const activeDiffTab = { isActive: true, input: { original: orig, modified: mod } };
+  const tabGroups = {
+    all: [{ viewColumn: 1, tabs: [activeDiffTab] }]
+  };
+  const foundTab = findDiffTabForDocument(mod, tabGroups);
+  assert.ok(foundTab, 'tabGroups から modified 側の差分タブを特定できる');
+  assert.strictEqual(foundTab.original, orig);
+  assert.strictEqual(foundTab.modified, mod);
+  assert.strictEqual(foundTab.viewColumn, 1);
+  assert.strictEqual(findDiffTabForDocument(otherFile, tabGroups), null, '無関係な URI は null');
+
+  let clock = 1000;
+  const detector = createCustomDiffPairDetector({ windowMs: 600, now: () => clock });
+  // tabGroups 経由: 1 回目は duplicate=false、2 回目（もう片側）は duplicate=true
+  const firstTabDetect = detector.register({ uri: orig, viewColumn: 1, panel: { id: 'p1' }, tabGroups });
+  assert.ok(firstTabDetect && !firstTabDetect.duplicate);
+  const secondTabDetect = detector.register({ uri: mod, viewColumn: 1, panel: { id: 'p2' }, tabGroups });
+  assert.ok(secondTabDetect && secondTabDetect.duplicate, '同じ差分タブの 2 回目は重複としてマークされる');
+
+  // フォールバック（tabGroups なし・短時間ペア検知・非 file スキームを original に揃える）
+  clock = 5000;
+  const pLeft = { id: 'left' };
+  const pRight = { id: 'right' };
+  assert.strictEqual(detector.register({ uri: mod, viewColumn: 2, panel: pRight, tabGroups: null }), null);
+  clock = 5100;
+  const pairDetect = detector.register({ uri: orig, viewColumn: 2, panel: pLeft, tabGroups: null });
+  assert.ok(pairDetect && !pairDetect.duplicate, '同一 ViewColumn の連続 2 回呼び出しを差分ペアとして検知する');
+  assert.strictEqual(pairDetect.original, orig, 'git スキーム側を original に配置する');
+  assert.strictEqual(pairDetect.modified, mod, 'file スキーム側を modified に配置する');
+  assert.strictEqual(pairDetect.panels.length, 2);
 
   console.log('ALL vscode-diff-host tests PASSED (TC-DIFF-007)');
 }

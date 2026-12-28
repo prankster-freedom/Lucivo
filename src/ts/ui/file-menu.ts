@@ -39,7 +39,7 @@ import {
   loadMarkdownFromPublicUrl,
   syncPdf2MdSaveMenuVisibility
 } from './folder-browser';
-import { openCompareModal, openLocalFilesDiff } from './diff-host';
+import { closeDiffView, openLocalFilesDiff } from './diff-host';
 
 export { closeFileMenu, loadBundledSample };
 
@@ -388,7 +388,6 @@ export function setupMobileMenus() {
   document.getElementById('mobile-menu-open-folder')?.addEventListener('click', () => document.getElementById('menu-open-folder')?.click());
   document.getElementById('mobile-menu-open-recent-folder')?.addEventListener('click', () => document.getElementById('menu-open-recent-folder')?.click());
   document.getElementById('mobile-menu-open-pdf')?.addEventListener('click', () => document.getElementById('menu-open-pdf')?.click());
-  document.getElementById('mobile-menu-compare-files')?.addEventListener('click', () => document.getElementById('menu-compare-files')?.click());
   document.getElementById('mobile-menu-save-markdown')?.addEventListener('click', () => document.getElementById('btn-save-markdown')?.click());
   document.getElementById('mobile-menu-save-pdf2md-zip')?.addEventListener('click', () => document.getElementById('btn-save-pdf2md-zip')?.click());
   document.getElementById('mobile-menu-print')?.addEventListener('click', () => document.getElementById('menu-print')?.click());
@@ -469,23 +468,23 @@ export function setupFileMenu() {
   const fileMenu = document.getElementById('file-menu');
   document.getElementById('menu-open-markdown').onclick = () => {
     closeHeaderMenus();
+    closeDiffView();
     void openMarkdownFileWithPicker(input);
   };
   document.getElementById('menu-open-folder').onclick = () => {
     closeHeaderMenus();
+    closeDiffView();
     openFolder();
   };
   document.getElementById('menu-open-recent-folder').onclick = () => {
     closeHeaderMenus();
+    closeDiffView();
     reopenRecentFolder();
   };
   document.getElementById('menu-open-pdf')?.addEventListener('click', () => {
     closeHeaderMenus();
+    closeDiffView();
     if (pdfInput) pdfInput.click();
-  });
-  document.getElementById('menu-compare-files')?.addEventListener('click', () => {
-    closeHeaderMenus();
-    openCompareModal();
   });
   document.querySelectorAll<HTMLButtonElement>('[data-pdf2md-format]').forEach(btn => {
     btn.onclick = event => {
@@ -498,6 +497,7 @@ export function setupFileMenu() {
     btn.onclick = () => {
       const fileName = btn.getAttribute('data-sample-file');
       closeHeaderMenus();
+      closeDiffView();
       if (fileName) loadBundledSample(fileName);
     };
   });
