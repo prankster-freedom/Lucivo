@@ -711,49 +711,44 @@ body[data-appearance="dark"] .vs-cover-deck { color: #CBD5E1; }
 .exhibition-wrap tbody tr {
   transition: background-color 0.2s ease;
 }
-/* 評価記号 1 文字だけのセルを色付きバッジにする（#215） */
+/* 評価記号 1 文字だけのセルを色付きバッジにする（#215）。
+   丸枠は ○・◎ の輪郭と重なって二重丸に見えるため枠線なしの角丸四角とし、配色はカラートーン（--vs-c1 / --vs-c2 / --vs-tone）に連動させる */
 .exhibition-wrap .vs-symbol-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.75em;
+  min-width: 1.85em;
   height: 1.75em;
-  padding: 0 0.45em;
-  border-radius: 9999px;
+  padding: 0 0.4em;
+  border-radius: 6px;
   font-weight: 700;
   font-size: 0.92em;
   line-height: 1;
-  border: 1px solid transparent;
+  border: none;
 }
 .exhibition-wrap .vs-symbol-badge[data-vs-badge="good"] {
-  color: #15803d;
-  background: #dcfce7;
-  border-color: #86efac;
+  color: color-mix(in oklab, var(--vs-c1) 72%, var(--vs-tone));
+  background: color-mix(in oklab, var(--vs-c1) 15%, transparent);
 }
 .exhibition-wrap .vs-symbol-badge[data-vs-badge="warn"] {
-  color: #a16207;
-  background: #fef9c3;
-  border-color: #fde047;
+  color: color-mix(in oklab, var(--vs-c2) 72%, var(--vs-tone));
+  background: color-mix(in oklab, var(--vs-c2) 18%, transparent);
 }
 .exhibition-wrap .vs-symbol-badge[data-vs-badge="bad"] {
-  color: #b91c1c;
-  background: #fee2e2;
-  border-color: #fca5a5;
+  color: color-mix(in oklab, var(--vs-tone) 58%, transparent);
+  background: color-mix(in oklab, var(--vs-tone) 7%, transparent);
 }
 body[data-appearance="dark"] .exhibition-wrap .vs-symbol-badge[data-vs-badge="good"] {
-  color: #86efac;
-  background: rgba(22, 163, 74, 0.22);
-  border-color: rgba(134, 239, 172, 0.4);
+  color: color-mix(in oklab, var(--vs-c1) 82%, var(--vs-tone));
+  background: color-mix(in oklab, var(--vs-c1) 22%, transparent);
 }
 body[data-appearance="dark"] .exhibition-wrap .vs-symbol-badge[data-vs-badge="warn"] {
-  color: #fde047;
-  background: rgba(202, 138, 4, 0.22);
-  border-color: rgba(253, 224, 71, 0.4);
+  color: color-mix(in oklab, var(--vs-c2) 82%, var(--vs-tone));
+  background: color-mix(in oklab, var(--vs-c2) 24%, transparent);
 }
 body[data-appearance="dark"] .exhibition-wrap .vs-symbol-badge[data-vs-badge="bad"] {
-  color: #fca5a5;
-  background: rgba(220, 38, 38, 0.22);
-  border-color: rgba(252, 165, 165, 0.4);
+  color: color-mix(in oklab, var(--vs-tone) 65%, transparent);
+  background: color-mix(in oklab, var(--vs-tone) 10%, transparent);
 }
 .exhibition-wrap tbody tr:hover {
   background: color-mix(in oklab, var(--vs-c1) 7%, transparent);

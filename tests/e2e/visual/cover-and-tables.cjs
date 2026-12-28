@@ -1082,34 +1082,44 @@ async function testCoverAndTables(browser) {
     '| :--- | :-: | :-: | :--- |',
     '| 速度 | ○ | × | △ |',
     '| 安定 | ◎ | ✓ | ✗ |',
+    '| 汎用 | ◯ | そのまま | — |',
     '| 備考 | ○（注記あり） | そのまま | — |'
   ].join('\n');
   await setMode(page, { style: 'shapes', appearance: 'light' });
   await setDocument(page, badgeMd);
   const readBadges = () => page.evaluate(() => {
-    const badges = Array.from(document.querySelectorAll('#visual-stage-container .vs-symbol-badge')).map(el => ({
-      text: el.textContent,
-      kind: el.getAttribute('data-vs-badge'),
-      radius: parseFloat(getComputedStyle(el).borderRadius),
-      bg: getComputedStyle(el).backgroundColor,
-      color: getComputedStyle(el).color
-    }));
+    const badges = Array.from(document.querySelectorAll('#visual-stage-container .vs-symbol-badge')).map(el => {
+      const cs = getComputedStyle(el);
+      return {
+        text: el.textContent,
+        kind: el.getAttribute('data-vs-badge'),
+        radius: parseFloat(cs.borderRadius),
+        borderWidth: parseFloat(cs.borderTopWidth),
+        bg: cs.backgroundColor,
+        color: cs.color
+      };
+    });
     const noteCell = Array.from(document.querySelectorAll('#visual-stage-container td')).find(td => td.textContent.includes('注記あり'));
     return { badges, noteHasBadge: Boolean(noteCell && noteCell.querySelector('.vs-symbol-badge')) };
   });
   const badgeLight = await readBadges();
+  await page.evaluate(() => document.querySelector('#tone-menu .tone-menu-item[data-tone-id="cobalt-workshop"]')?.click());
+  const badgeTone = await readBadges();
+  await page.evaluate(() => document.querySelector('#tone-menu .tone-menu-item[data-tone-id="default"]')?.click());
   await setMode(page, { style: 'shapes', appearance: 'dark' });
   const badgeDark = await readBadges();
   await setMode(page, { style: 'std', appearance: 'light' });
   const badgeFastCount = await page.evaluate(() => document.querySelectorAll('#standard-doc-container .vs-symbol-badge').length);
-  const badgeOk = badgeLight.badges.length === 6
-    && badgeLight.badges.map(b => `${b.text}:${b.kind}`).join(',') === '○:good,×:bad,△:warn,◎:good,✓:good,✗:bad'
-    && badgeLight.badges.every(b => b.radius >= 999)
+  const badgeOk = badgeLight.badges.length === 7
+    && badgeLight.badges.map(b => `${b.text}:${b.kind}`).join(',') === '○:good,×:bad,△:warn,◎:good,✓:good,✗:bad,◯:good'
+    && badgeLight.badges.every(b => b.radius > 0 && b.radius <= 12 && b.borderWidth === 0)
     && !badgeLight.noteHasBadge
-    && badgeDark.badges.length === 6
+    && badgeTone.badges[0].bg !== badgeLight.badges[0].bg
+    && badgeTone.badges[0].color !== badgeLight.badges[0].color
+    && badgeDark.badges.length === 7
     && badgeDark.badges[0].bg !== badgeLight.badges[0].bg
     && badgeFastCount === 0;
-  record('TC-VISUAL-042', badgeOk, JSON.stringify({ badgeLight: { count: badgeLight.badges.length, noteHasBadge: badgeLight.noteHasBadge, sample: badgeLight.badges[0] }, badgeDarkSample: badgeDark.badges[0], badgeFastCount }));
+  record('TC-VISUAL-042', badgeOk, JSON.stringify({ badgeLight: { count: badgeLight.badges.length, noteHasBadge: badgeLight.noteHasBadge, sample: badgeLight.badges[0] }, badgeToneSample: badgeTone.badges[0], badgeDarkSample: badgeDark.badges[0], badgeFastCount }));
 
   // TC-VISUAL-043 長い標準章の 2 段組み（FR-VISUAL-014, DD-VISUAL-059, #233, #263, #352）
   const longPara = 'これは本文が長い標準章の段組み表示を検証するための日本語の段落です。広い画面では 2 段組みに切り替えて 1 行を短くし、左右の視線移動を減らして読みやすくします。'.repeat(2);

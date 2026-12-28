@@ -286,7 +286,7 @@ body[data-appearance="dark"] .exhibition-wrap.vs-theme-wabisabi[data-style-pack=
   border-bottom: 1.5px solid var(--ws-kintsugi);
 }
 .exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .vs-symbol-badge {
-  border-radius: 56% 44% 50% 50%;
+  border-radius: 6px 2px 7px 3px;
 }
 .exhibition-wrap.vs-theme-wabisabi[data-style-pack="wabisabi"] .exhibition-slab pre.vs-code-block {
   border-radius: 12px 3px 14px 4px;
