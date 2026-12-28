@@ -2,6 +2,13 @@
 
 Complete release history for Lucivo. The two most recent releases are also listed in [README.en.md](README.en.md#release-notes). ([日本語](release-notes.md))
 
+## 1.16.0 (2026-12-29)
+
+- feat(diff): Added semantic side-by-side Markdown diff viewing directly on rendered documents, including a section change outline, cell-level table diffs, inline code/math/task-list/diagram highlighting, and a formatting-noise ignore toggle
+- feat(diff): Added support for opening GitHub commit, compare, and Pull Request URLs (top-level, `/files`, `/changes`, and individual commits) directly in the semantic Markdown diff view
+- feat(vscode): Added semantic Markdown diff preview integration in the VS Code Extension, switching automatically from the Diff Editor viewer selector and working seamlessly with standard VS Code compare menus and the Source Control panel
+- fix(visual): Fixed wide tables overflowing in 2-column vertical scroll layout on initial document open, and refined evaluation symbol badges to borderless rounded rectangles harmonized with the active color tone
+
 ## 1.15.0 (2026-12-28)
 
 - feat(vscode): Enabled style-specific heading fonts (Rounded, Serif, IBM Plex Sans JP) and Structurizr DSL C4 diagram rendering with view switching in the VS Code Extension

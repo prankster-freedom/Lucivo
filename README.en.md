@@ -13,7 +13,7 @@ tags: ["Lucivo", "Markdown", "Mermaid", "PlantUML", "Structurizr DSL", "C4 Model
 
 # Lucivo Markdown Presenter — Exhibition-Grade Markdown Viewer —
 
-- **Version**: `1.15.0`
+- **Version**: `1.16.0`
 - **Language**: [日本語](README.md) | English
 - **User Manual**: [User Manual Index](public/manual/README.en.md)
 
@@ -151,17 +151,15 @@ Licensed under the [MIT License](LICENSE). See [public/THIRD_PARTY_LICENSES.txt]
 
 The two most recent releases are listed below. For the complete version history, see [release-notes.en.md](release-notes.en.md).
 
+### 1.16.0 (2026-12-29)
+
+- feat(diff): Added semantic side-by-side Markdown diff viewing directly on rendered documents, including a section change outline, cell-level table diffs, inline code/math/task-list/diagram highlighting, and a formatting-noise ignore toggle
+- feat(diff): Added support for opening GitHub commit, compare, and Pull Request URLs (top-level, `/files`, `/changes`, and individual commits) directly in the semantic Markdown diff view
+- feat(vscode): Added semantic Markdown diff preview integration in the VS Code Extension, switching automatically from the Diff Editor viewer selector and working seamlessly with standard VS Code compare menus and the Source Control panel
+- fix(visual): Fixed wide tables overflowing in 2-column vertical scroll layout on initial document open, and refined evaluation symbol badges to borderless rounded rectangles harmonized with the active color tone
+
 ### 1.15.0 (2026-12-28)
 
 - feat(vscode): Enabled style-specific heading fonts (Rounded, Serif, IBM Plex Sans JP) and Structurizr DSL C4 diagram rendering with view switching in the VS Code Extension
 - fix(ui): Fixed an issue where the VS Code-only design style cache settings section appeared in the Settings dialog on the Web and Standalone Editions
 - fix(vscode): Fixed an issue where editor-to-preview scroll sync in the VS Code Extension could occasionally fail to scroll right after loading a document
-
-### 1.14.0 (2026-12-27)
-
-- feat(vscode): Added bidirectional scroll and position sync between the VS Code text editor and the Lucivo preview, including jumping to the corresponding source line from the preview
-- feat(vscode): Unified the VS Code Extension under a single extension ID so you can switch between Stable and Pre-Release versions directly from the marketplace
-- fix(pdf2md): Reduced excessive full-page image fallbacks and garbled-text false positives on technical manuals, and added nested table-of-contents formatting, ordered-list start-number preservation, heading-level normalization, and repeated header/footer removal
-- fix(visual): Fixed page-break shifts caused by zoom level in paginated layout, removed automatic numbering on headings without leading numbers, and fixed an issue where the "Minimalism" style failed to load on initial open in the VS Code Extension
-- fix(core): Fixed URL shortcodes splitting autolinks and resolved edge-case calculation and rendering bugs across diagrams and view layouts
-- doc(manual): Streamlined the README into a concise overview and organized detailed usage guides and syntax references into a dedicated User Manual
