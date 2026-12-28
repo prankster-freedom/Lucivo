@@ -29,6 +29,13 @@ const {
   normalizeSyncScrollMode,
   DEFAULT_SYNC_SCROLL_MODE
 } = require('./editor-sync-host.cjs');
+const {
+  DIFF_VIEW_TYPE,
+  LucivoDiffPreview,
+  createCustomDiffPairDetector,
+  findDiffTabForDocument,
+  resolveDiffUrisForCommand
+} = require('./diff-host.cjs');
 
 const VIEW_TYPE = 'lucivo.preview';
 const CUSTOM_VIEW_TYPE = 'lucivo.customPreview';
@@ -394,12 +401,14 @@ class LucivoPreview {
 }
 
 class LucivoCustomEditorProvider {
-  constructor(context, stageZen, stylePackCache, styleCacheRoot, editorSync) {
+  constructor(context, stageZen, stylePackCache, styleCacheRoot, editorSync, diffPreview) {
     this.context = context;
     this.stageZen = stageZen;
     this.stylePackCache = stylePackCache;
     this.styleCacheRoot = styleCacheRoot;
     this.editorSync = editorSync;
+    this.diffPreview = diffPreview || null;
+    this.diffPairDetector = createCustomDiffPairDetector();
     this.appRoot = vscode.Uri.joinPath(context.extensionUri, 'media', 'app');
     this.seq = 0;
     this.lastRendered = null;
@@ -410,12 +419,61 @@ class LucivoCustomEditorProvider {
     for (const send of this.activeSyncSenders) send();
   }
 
+  redirectToSemanticDiff(detected, fallbackColumn) {
+    if (!this.diffPreview || !detected) return false;
+    if (this.diffPreview.shouldBypassCustomDiff(detected.original, detected.modified)) {
+      return false;
+    }
+    const targetColumn = detected.viewColumn || fallbackColumn || vscode.ViewColumn.Active;
+    if (!detected.duplicate) {
+      void this.diffPreview.show(detected.original, detected.modified, targetColumn);
+    }
+    if (detected.tab && vscode.window.tabGroups && typeof vscode.window.tabGroups.close === 'function') {
+      void Promise.resolve(vscode.window.tabGroups.close(detected.tab, true)).catch(() => {});
+    } else if (Array.isArray(detected.panels)) {
+      setTimeout(() => {
+        for (const p of detected.panels) {
+          try { p.dispose(); } catch (_) { /* 既に破棄済み */ }
+        }
+      }, 0);
+    }
+    return true;
+  }
+
   resolveCustomTextEditor(document, webviewPanel) {
     const panelId = `${CUSTOM_VIEW_TYPE}:${++this.seq}`;
     let ready = false;
     let timer = null;
     let syncTimer = null;
+    let diffCheckTimer = null;
     const docUriKey = document.uri.toString();
+
+    if (this.diffPreview) {
+      const detected = this.diffPairDetector.register({
+        uri: document.uri,
+        viewColumn: webviewPanel.viewColumn,
+        panel: webviewPanel,
+        tabGroups: vscode.window.tabGroups
+      });
+      if (detected && this.redirectToSemanticDiff(detected, webviewPanel.viewColumn)) {
+        return;
+      }
+      // VS Code が tabGroups へ差分タブを反映するタイミング差を吸収するため次ティックでも再確認する
+      diffCheckTimer = setTimeout(() => {
+        diffCheckTimer = null;
+        const fromTab = findDiffTabForDocument(document.uri, vscode.window.tabGroups);
+        if (!fromTab) return;
+        const lateDetected = this.diffPairDetector.register({
+          uri: document.uri,
+          viewColumn: fromTab.viewColumn ?? webviewPanel.viewColumn,
+          panel: webviewPanel,
+          tabGroups: vscode.window.tabGroups
+        });
+        if (lateDetected) {
+          this.redirectToSemanticDiff(lateDetected, webviewPanel.viewColumn);
+        }
+      }, 20);
+    }
 
     webviewPanel.webview.options = {
       enableScripts: true,
@@ -519,6 +577,8 @@ class LucivoCustomEditorProvider {
     webviewPanel.onDidDispose(() => {
       clearTimeout(timer);
       clearTimeout(syncTimer);
+      clearTimeout(diffCheckTimer);
+      this.diffPairDetector.removePanel(webviewPanel);
       this.activeSyncSenders.delete(postSyncConfig);
       changeSub.dispose();
       if (selectionSub) selectionSub.dispose();
@@ -547,7 +607,23 @@ function activate(context) {
   const stageZen = createStageZenController(command => vscode.commands.executeCommand(command));
   const editorSync = createEditorSyncController({ getSyncMode: getSyncScrollMode });
   const preview = new LucivoPreview(context, stageZen, stylePackCache, styleCacheRoot, editorSync);
-  const customEditorProvider = new LucivoCustomEditorProvider(context, stageZen, stylePackCache, styleCacheRoot, editorSync);
+  const diffPreview = new LucivoDiffPreview({
+    vscode,
+    context,
+    stylePackCache,
+    styleCacheRoot,
+    buildHtml,
+    handleStylePackMessage,
+    handleDecodeJxlMessage
+  });
+  const customEditorProvider = new LucivoCustomEditorProvider(
+    context,
+    stageZen,
+    stylePackCache,
+    styleCacheRoot,
+    editorSync,
+    diffPreview
+  );
 
   const targetDocument = async uri => {
     if (uri instanceof vscode.Uri) return vscode.workspace.openTextDocument(uri);
@@ -563,6 +639,22 @@ function activate(context) {
     }
     const active = vscode.window.activeTextEditor?.viewColumn;
     preview.show(document, sideBySide ? vscode.ViewColumn.Beside : (active || vscode.ViewColumn.Active));
+  };
+
+  const openDiff = sideBySide => async (arg, extraArgs) => {
+    const pair = await resolveDiffUrisForCommand(arg, extraArgs, vscode);
+    if (!pair) {
+      vscode.window.showInformationMessage(
+        vscode.l10n.t('Lucivo: Open a Markdown diff editor or select two Markdown files.')
+      );
+      return;
+    }
+    const active = vscode.window.activeTextEditor?.viewColumn;
+    await diffPreview.show(
+      pair.original,
+      pair.modified,
+      sideBySide ? vscode.ViewColumn.Beside : (active || vscode.ViewColumn.Active)
+    );
   };
 
   const downloadAllStylesCommand = async () => {
@@ -772,6 +864,8 @@ function activate(context) {
   const disposables = [
     vscode.commands.registerCommand('lucivo.showPreviewToSide', open(true)),
     vscode.commands.registerCommand('lucivo.showPreview', open(false)),
+    vscode.commands.registerCommand('lucivo.showDiffPreviewToSide', openDiff(true)),
+    vscode.commands.registerCommand('lucivo.showDiffPreview', openDiff(false)),
     vscode.commands.registerCommand('lucivo.convertPdfToMarkdown', convertPdf),
     vscode.commands.registerCommand('lucivo.downloadAllStyles', downloadAllStylesCommand),
     vscode.commands.registerCommand('lucivo.clearStyleCache', clearStyleCacheCommand),
@@ -779,7 +873,10 @@ function activate(context) {
       webviewOptions: { retainContextWhenHidden: true },
       supportsMultipleEditorsPerDocument: false
     }),
-    vscode.workspace.onDidChangeTextDocument(event => preview.scheduleUpdate(event.document)),
+    vscode.workspace.onDidChangeTextDocument(event => {
+      preview.scheduleUpdate(event.document);
+      diffPreview.scheduleUpdate(event.document);
+    }),
     vscode.window.onDidChangeActiveTextEditor(editor => {
       if (preview.panel && editor && isMarkdown(editor.document)) preview.setDocument(editor.document);
     })
@@ -818,7 +915,7 @@ function activate(context) {
   context.subscriptions.push(...disposables);
 
   // 拡張のテスト（tests/vscode-extension/）から、プレビューの状態を確かめるための入口
-  return { preview, customEditorProvider, stageZen, stylePackCache, editorSync };
+  return { preview, diffPreview, customEditorProvider, stageZen, stylePackCache, editorSync };
 }
 
 function handleApplyDiagramLayoutMessage(webview, document, message) {
@@ -831,6 +928,7 @@ module.exports = {
   activate,
   deactivate,
   VIEW_TYPE,
+  DIFF_VIEW_TYPE,
   CUSTOM_VIEW_TYPE,
   findMermaidBlockReplacement,
   handleApplyDiagramLayoutMessage

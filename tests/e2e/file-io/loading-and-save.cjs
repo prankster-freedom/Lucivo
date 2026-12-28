@@ -433,7 +433,8 @@ async function testTitleAndDrop(browser) {
     return o.classList.contains('is-shown') && o.getAttribute('aria-hidden') === 'false';
   });
   const dropped = '# ドロップした文書\n\n本文\n';
-  const dt = await makeTransfer([{ name: 'dropped.md', type: 'text/markdown', text: dropped }, { name: 'second.md', type: 'text/markdown', text: '# 2 つ目\n' }]);
+  // ちょうど 2 ファイルの同時ドロップは FR-DIFF-005（TC-DIFF-015）で差分モードを起動するため、ここでは 3 ファイルで先頭開きを検証する
+  const dt = await makeTransfer([{ name: 'dropped.md', type: 'text/markdown', text: dropped }, { name: 'second.md', type: 'text/markdown', text: '# 2 つ目\n' }, { name: 'third.md', type: 'text/markdown', text: '# 3 つ目\n' }]);
   await page.dispatchEvent('#preview-scroll', 'dragenter', { dataTransfer: dt });
   // 子要素へ移ったとき（dragenter → dragleave の順に起きる）も、表示を消さない
   await page.dispatchEvent('#markdown-editor', 'dragenter', { dataTransfer: dt });

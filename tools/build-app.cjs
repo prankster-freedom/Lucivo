@@ -114,7 +114,9 @@ const LAZY_ENTRIES = [
   // PlantUML ユースケース図描画エンジン（FR-PLANTUML-001, ARC-PLANTUML-002）。依存ゼロのため Web 版・スタンドアロン版の双方でビルドする
   { entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'plantuml', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'plantuml.js') },
   // Mermaid 手動レイアウト調整・二層保存エンジン（FR-MERMAID-011, ARC-MERMAID-008）。依存ゼロのため全 3 チャネルでビルドする
-  { entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'mermaid', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'mermaid-layout.js') }
+  { entry: path.join(ROOT_DIR, 'src', 'ts', 'diagram', 'mermaid', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'mermaid-layout.js') },
+  // 意味的 Markdown 差分エンジン & UI（FR-DIFF-001〜008, ARC-DIFF-001）。依存ゼロのため全 3 チャネルでビルドする
+  { entry: path.join(ROOT_DIR, 'src', 'ts', 'diff', 'index.ts'), outfile: path.join(OUT_DIR, 'js', 'diff.js') }
 ];
 
 const PDF2MD_PACKAGES = ['pdfjs-dist', '@jsquash/webp', '@jsquash/jxl'];

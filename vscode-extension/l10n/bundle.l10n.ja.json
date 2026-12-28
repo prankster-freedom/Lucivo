@@ -13,5 +13,9 @@
   "Physical PDF page index (from page 1)": "PDF 先頭からの通し番号（物理ページ）",
   "Physical pages {0} ({1}/{2} pages)": "物理ページ {0}（計 {1}/{2} ページ）",
   "Select which page numbering basis to use for \"{0}\"": "「{0}」をどのページ番号基準で解釈するか選択してください",
-  "Lucivo: The specified page range is out of bounds for \"{0}\".": "Lucivo: 「{0}」のページ数に対して指定されたページ範囲が対象外です。"
+  "Lucivo: The specified page range is out of bounds for \"{0}\".": "Lucivo: 「{0}」のページ数に対して指定されたページ範囲が対象外です。",
+  "Lucivo: Open a Markdown diff editor or select two Markdown files.": "Lucivo: Markdown の差分エディターを開くか、2 つの Markdown ファイルを選択してください。",
+  "Lucivo: Select a Markdown file to compare with \"{0}\"": "Lucivo: 「{0}」と比較する Markdown ファイルを選択してください",
+  "Lucivo: Select 2 Markdown files to compare": "Lucivo: 比較する 2 つの Markdown ファイルを選択してください",
+  "Lucivo: Could not read either side of the diff.": "Lucivo: 差分の左右いずれの文書も読み込めませんでした。"
 }

@@ -187,7 +187,10 @@ const UNIT_TEST_ENTRIES = [
   { file: 'tests/quality-gate-criteria.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tests/helpers/quality-gate-criteria.cjs', aspects: ['branch', 'boundary'] },
   { file: 'tests/ui-visual-and-assets.test.cjs', domain: 'VISUAL', level: 'L1', target: 'src/ts/ui/visual-stage.ts, src/ts/ui/asset-url.ts', aspects: ['branch', 'boundary'] },
   { file: 'tests/safe-math.test.cjs', domain: 'WORKSPACE', level: 'L1', target: 'src/ts/utils/safe-math.ts', aspects: ['branch', 'boundary'] },
-  { file: 'tests/check-safe-division.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-safe-division.cjs', aspects: ['branch', 'boundary'] }
+  { file: 'tests/check-safe-division.test.cjs', domain: 'TOOLS', level: 'L1', target: 'tools/check-safe-division.cjs', aspects: ['branch', 'boundary'] },
+  { file: 'tests/diff-engine.test.cjs', domain: 'DIFF', level: 'L1', target: 'src/ts/diff/*', aspects: ['branch', 'boundary'] },
+  { file: 'tests/github-diff-url.test.cjs', domain: 'DIFF', level: 'L1', target: 'src/ts/ui/github-diff-url.ts', aspects: ['branch', 'boundary'] },
+  { file: 'tests/vscode-diff-host.test.cjs', domain: 'DIFF', level: 'L2', target: 'vscode-extension/src/diff-host.cjs', aspects: ['branch', 'contract'] }
 ];
 
 const LEVEL_ALIAS_MAP = {
@@ -256,10 +259,12 @@ const PATROL_PARTS = [
   },
   {
     id: 2,
-    name: 'FILEIO + DELIVERY',
-    domains: ['FILEIO', 'DELIVERY', 'TOOLS'],
+    name: 'FILEIO + DELIVERY + DIFF',
+    domains: ['FILEIO', 'DELIVERY', 'DIFF', 'TOOLS'],
     sourceMatchers: [
-      /^src\/ts\/ui\/(?:file-menu|document-session|file-watch|folder-.*|url-loader|vscode-bridge)\.ts$/,
+      /^src\/ts\/ui\/(?:file-menu|document-session|file-watch|folder-.*|url-loader|vscode-bridge|diff-host|github-diff-url)\.ts$/,
+      /^src\/ts\/diff\//,
+      /^src\/css\/diff\.css$/,
       /^src\/ts\/formatter\//,
       /^src\/ts\/utils\//,
       /^src\/css\/channel-vscode\.css$/,
@@ -270,6 +275,9 @@ const PATROL_PARTS = [
       'doc/1.SRS/features/file-io.md',
       'doc/3.sw_design_notes/features/file-io.md',
       'doc/4.test_spec/file-io.md',
+      'doc/1.SRS/features/diff.md',
+      'doc/3.sw_design_notes/features/diff.md',
+      'doc/4.test_spec/diff.md',
       'doc/3.sw_design_notes/features/delivery.md',
       'doc/4.test_spec/delivery.md'
     ]
@@ -497,14 +505,14 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       domain: 'FILEIO',
       match: /^src\/ts\/ui\/(?:folder-search|folder-browser|folder-store)\.ts$/,
       unitTests: ['tests/folder-logic.test.cjs'],
-      suites: () => ['testFolder', 'testSampleLinks', 'testUrlLoading']
+      suites: () => ['testFolder', 'testSampleLinks', 'testUrlLoading', 'testDiff']
     },
     {
       id: 'file-menu-session',
       domain: 'FILEIO',
       match: /^src\/ts\/ui\/(?:file-menu|document-session)\.ts$/,
       unitTests: ['tests/text-decode-and-formatter.test.cjs'],
-      suites: () => ['testFileLoading', 'testTitleAndDrop', 'testEncoding', 'testAutoReload', 'testFolder', 'testSampleLinks', 'testUrlLoading', 'testUrlHistory', 'testFormatter', 'testVscodeWebview']
+      suites: () => ['testFileLoading', 'testTitleAndDrop', 'testEncoding', 'testAutoReload', 'testFolder', 'testSampleLinks', 'testUrlLoading', 'testUrlHistory', 'testFormatter', 'testVscodeWebview', 'testDiff']
     },
     {
       id: 'text-decode',
@@ -580,8 +588,15 @@ function createDirectSuiteMap({ getAllModeSuites, getModeSuitesById }) {
       id: 'vscode-bridge',
       domain: 'DELIVERY',
       match: /^src\/ts\/ui\/vscode-bridge\.ts$|^src\/css\/channel-vscode\.css$|^vscode-extension\/src\//,
-      unitTests: ['tests/vscode-extension.test.cjs', 'tests/style-pack-cache.test.cjs'],
+      unitTests: ['tests/vscode-extension.test.cjs', 'tests/style-pack-cache.test.cjs', 'tests/vscode-diff-host.test.cjs'],
       suites: () => ['testVscodeWebview']
+    },
+    {
+      id: 'diff',
+      domain: 'DIFF',
+      match: /^src\/ts\/diff\/|^src\/ts\/ui\/(?:diff-host|github-diff-url)\.ts$|^src\/css\/diff\.css$/,
+      unitTests: ['tests/diff-engine.test.cjs', 'tests/github-diff-url.test.cjs'],
+      suites: () => ['testDiff']
     },
     {
       id: 'display-settings',

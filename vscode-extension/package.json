@@ -58,6 +58,17 @@
         "command": "lucivo.clearStyleCache",
         "title": "%command.clearStyleCache%",
         "category": "Lucivo"
+      },
+      {
+        "command": "lucivo.showDiffPreviewToSide",
+        "title": "%command.showDiffPreviewToSide%",
+        "category": "Lucivo",
+        "icon": "$(diff-single)"
+      },
+      {
+        "command": "lucivo.showDiffPreview",
+        "title": "%command.showDiffPreview%",
+        "category": "Lucivo"
       }
     ],
     "menus": {
@@ -66,6 +77,18 @@
           "command": "lucivo.showPreviewToSide",
           "when": "editorLangId == markdown && !notebookEditorFocused",
           "group": "navigation"
+        },
+        {
+          "command": "lucivo.showDiffPreviewToSide",
+          "when": "isInDiffEditor && editorLangId == markdown && !notebookEditorFocused",
+          "group": "navigation"
+        }
+      ],
+      "scm/resourceState/context": [
+        {
+          "command": "lucivo.showDiffPreview",
+          "when": "resourceExtname =~ /^\\.(md|markdown|mkd|mdx)$/i || resourceLangId == markdown",
+          "group": "inline"
         }
       ],
       "explorer/context": [
@@ -88,6 +111,14 @@
         {
           "command": "lucivo.showPreview",
           "when": "editorLangId == markdown"
+        },
+        {
+          "command": "lucivo.showDiffPreviewToSide",
+          "when": "isInDiffEditor && editorLangId == markdown"
+        },
+        {
+          "command": "lucivo.showDiffPreview",
+          "when": "isInDiffEditor && editorLangId == markdown"
         },
         {
           "command": "lucivo.convertPdfToMarkdown",

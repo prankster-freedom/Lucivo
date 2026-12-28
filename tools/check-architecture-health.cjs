@@ -182,6 +182,7 @@ function classifyDomainGroup(relPath) {
   if (p.startsWith('src/ts/pdf2md/')) return 'PDF2MD';
   if (p.startsWith('src/ts/markdown/') || p.startsWith('src/ts/emoji/') || p.startsWith('src/ts/jxl/')) return 'MARKDOWN';
   if (p.startsWith('src/ts/stage/')) return 'STAGE';
+  if (p.startsWith('src/ts/diff/')) return 'DIFF';
   if (p.startsWith('src/ts/modes/')) return 'PRESENTMODE';
   if (p.startsWith('src/ts/i18n/')) return 'I18N';
   if (p.startsWith('src/ts/math/')) return 'VISUAL';

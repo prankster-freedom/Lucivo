@@ -131,6 +131,7 @@ const { testI18n, testLangPages } = require('./e2e/i18n.cjs');
 const { testOffline } = require('./e2e/delivery.cjs');
 const { testVscodeWebview } = require('./e2e/vscode-webview.cjs');
 const { testPdf2Md } = require('./e2e/pdf2md.cjs');
+const { testDiff } = require('./e2e/diff.cjs');
 
 const { testStartupAndCache } = require('./e2e/performance/startup-and-cache.cjs');
 const { testPerfBudget } = require('./e2e/performance/budget.cjs');
@@ -211,6 +212,7 @@ const SUITES = [
   { name: 'testDiagramPanZoom', tcPrefix: ['TC-MERMAID-046', 'TC-MERMAID-047', 'TC-MERMAID-048'], fn: testDiagramPanZoom },
   { name: 'testStructurizr', tcPrefix: ['TC-STRUCTURIZR-01', 'TC-STRUCTURIZR-03'], fn: testStructurizr },
   { name: 'testPlantUml', tcPrefix: ['TC-PLANTUML-01'], fn: testPlantUml },
+  { name: 'testDiff', tcPrefix: ['TC-DIFF-010', 'TC-DIFF-011', 'TC-DIFF-012', 'TC-DIFF-013', 'TC-DIFF-014', 'TC-DIFF-015', 'TC-DIFF-016'], fn: testDiff, timeoutMs: 150000 },
   // 時間を測るスイートと、アニメーションの終わりを決め打ちの時間で待つスイート（testStageShow、testMuseumWalk）は serial: true にし、
   // 並列の分が終わった後に 1 つずつ流す（他のスイートの負荷で値が乱れたり、アニメーションが待ち時間内に終わらなかったりしないようにする）
   { name: 'testStartupAndCache', tcPrefix: ['TC-PERFORMANCE-001', 'TC-PERFORMANCE-002', 'TC-PERFORMANCE-003', 'TC-PERFORMANCE-004', 'TC-PERFORMANCE-005', 'TC-PERFORMANCE-006', 'TC-PERFORMANCE-007'], fn: testStartupAndCache, serial: true },
@@ -315,7 +317,8 @@ const WEBKIT_SUITE_NAMES = new Set([
   'testResponsiveAndWebUi',
   'testInteractionDetails',
   'testOffline',
-  'testPdf2Md'
+  'testPdf2Md',
+  'testDiff'
 ]);
 
 (async () => {

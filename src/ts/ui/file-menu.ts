@@ -39,6 +39,7 @@ import {
   loadMarkdownFromPublicUrl,
   syncPdf2MdSaveMenuVisibility
 } from './folder-browser';
+import { closeDiffView, openLocalFilesDiff } from './diff-host';
 
 export { closeFileMenu, loadBundledSample };
 
@@ -467,18 +468,22 @@ export function setupFileMenu() {
   const fileMenu = document.getElementById('file-menu');
   document.getElementById('menu-open-markdown').onclick = () => {
     closeHeaderMenus();
+    closeDiffView();
     void openMarkdownFileWithPicker(input);
   };
   document.getElementById('menu-open-folder').onclick = () => {
     closeHeaderMenus();
+    closeDiffView();
     openFolder();
   };
   document.getElementById('menu-open-recent-folder').onclick = () => {
     closeHeaderMenus();
+    closeDiffView();
     reopenRecentFolder();
   };
   document.getElementById('menu-open-pdf')?.addEventListener('click', () => {
     closeHeaderMenus();
+    closeDiffView();
     if (pdfInput) pdfInput.click();
   });
   document.querySelectorAll<HTMLButtonElement>('[data-pdf2md-format]').forEach(btn => {
@@ -492,6 +497,7 @@ export function setupFileMenu() {
     btn.onclick = () => {
       const fileName = btn.getAttribute('data-sample-file');
       closeHeaderMenus();
+      closeDiffView();
       if (fileName) loadBundledSample(fileName);
     };
   });
@@ -682,8 +688,12 @@ export async function handleDroppedDataTransfer(dt: DataTransfer) {
     return;
   }
 
-  const fileIdx = droppedFiles.findIndex(f => DROPPABLE_FILE_PATTERN.test(f.name));
-  const file = fileIdx >= 0 ? droppedFiles[fileIdx] : null;
+  const mdFiles = droppedFiles.filter(f => DROPPABLE_FILE_PATTERN.test(f.name));
+  if (mdFiles.length === 2) {
+    await openLocalFilesDiff(mdFiles[0], mdFiles[1]);
+    return;
+  }
+  const file = mdFiles.length > 0 ? mdFiles[0] : null;
   if (!file) {
     if (isWebPdf2MdEnabled()) {
       const pdfFile = droppedFiles.find(f => PDF_FILE_PATTERN.test(f.name));
