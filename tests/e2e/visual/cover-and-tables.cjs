@@ -1199,6 +1199,14 @@ async function testCoverAndTables(browser) {
   await page.click('.view-mode-btn[data-view-mode="canvas"]');
   await waitFrames(page, 2);
   const twoColWideCanvas = await readTwoCol();
+  // #707: 1600px・Canvas・縦スクロールのまま別文書を開いた直後（リサイズ・誌面切替なし）でも幅広の表が即座に 1 段へ戻ること
+  await setMode(page, { style: 'minimalism', appearance: 'light' });
+  await setDocument(page, '# 仮文書\n\n短い本文。');
+  await waitFrames(page, 1);
+  await setDocument(page, twoColMd);
+  await waitFrames(page, 2);
+  const twoColImmediateOpen = await readTwoCol();
+  await setMode(page, { style: 'shapes', appearance: 'light' });
   await page.setViewportSize({ width: 1280, height: 800 });
   await waitFrames(page, 2);
   const twoColNarrowCanvas = await readTwoCol();
@@ -1222,13 +1230,15 @@ async function testCoverAndTables(browser) {
     && twoColWideCanvas.wideTableHasClass && twoColWideCanvas.wideTableColCount === 'auto'
     && !twoColWideCanvas.narrowTableHasClass && twoColWideCanvas.narrowTableColCount === '2'
     && twoColWideCanvas.narrowTableFits
+    && twoColImmediateOpen.wideTableHasClass && twoColImmediateOpen.wideTableColCount === 'auto'
+    && !twoColImmediateOpen.narrowTableHasClass && twoColImmediateOpen.narrowTableColCount === '2'
     && twoColNarrowCanvas.columnCount === 'auto'
     && !twoColNarrowCanvas.wideTableHasClass
     && twoColWideSplit.columnCount === 'auto'
     && twoColPrint.columnCount === 'auto'
     && twoColPaged.columnCount === 'auto'
     && twoColFastCount === 0;
-  record('TC-VISUAL-043', twoColOk, JSON.stringify({ twoColWideCanvas, twoColNarrowCanvas, twoColWideSplit, twoColPrint, twoColPaged, twoColFastCount }));
+  record('TC-VISUAL-043', twoColOk, JSON.stringify({ twoColWideCanvas, twoColImmediateOpen, twoColNarrowCanvas, twoColWideSplit, twoColPrint, twoColPaged, twoColFastCount }));
 
   if (page.consoleErrors.length) record('TC-VISUAL-CONSOLE2', false, JSON.stringify(page.consoleErrors));
   await page.context().close();
