@@ -348,7 +348,7 @@ export function markTableColumns(table) {
 }
 
 const SYMBOL_BADGE_MAP: Record<string, string> = {
-  '◎': 'good', '○': 'good', '〇': 'good', '✓': 'good', '✔': 'good',
+  '◎': 'good', '○': 'good', '〇': 'good', '◯': 'good', '✓': 'good', '✔': 'good',
   '△': 'warn', '▲': 'warn',
   '×': 'bad', '✕': 'bad', '✗': 'bad', '✘': 'bad'
 };
