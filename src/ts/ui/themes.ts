@@ -524,8 +524,8 @@ export const COLOR_TONES: ColorToneSpec[] = [
     id: 'coral-shallows',
     analyticsId: '204-coral-shallows',
     label: '珊瑚と浅瀬',
-    light: { c1: '#E29578', c2: '#EBB453', c3: '#6CC4C9', c4: '#9CCB86', canvasBg: '#E6F2F0', cardBg: '#FFFFFF', edge: '#64748B', text: '#1E293B', glow: '#0EA5B7' },
-    dark: { c1: '#FF8C6B', c2: '#FFC44D', c3: '#4ADCEB', c4: '#7FE07E', canvasBg: '#10262A', cardBg: '#16302F', edge: '#7C9DA1', text: '#E6F4F3', glow: '#4FD8E8' }
+    light: { c1: '#E29578', c2: '#EBB453', c3: '#6CC4C9', c4: '#7DA2DB', canvasBg: '#E6F2F0', cardBg: '#FFFFFF', edge: '#64748B', text: '#1E293B', glow: '#0EA5B7' },
+    dark: { c1: '#FF8C6B', c2: '#FFC44D', c3: '#4ADCEB', c4: '#7CAEF5', canvasBg: '#10262A', cardBg: '#16302F', edge: '#7C9DA1', text: '#E6F4F3', glow: '#4FD8E8' }
   },
   {
     id: 'cotton-candy',
@@ -553,8 +553,8 @@ export const COLOR_TONES: ColorToneSpec[] = [
     id: 'charcoal-study',
     analyticsId: '008-charcoal-study',
     label: '炭とインクの書斎',
-    light: { c1: '#4F3C3F', c2: '#524B39', c3: '#3A4A40', c4: '#3A4150', canvasBg: '#EAE9E6', cardBg: '#F5F4F2', edge: '#917E81', text: '#352D12', glow: '#64748B' },
-    dark: { c1: '#9E8185', c2: '#918871', c3: '#748E7E', c4: '#7C89A2', canvasBg: '#16181D', cardBg: '#32353D', edge: '#8E7B7D', text: '#CFD7EC', glow: '#94A3B8' }
+    light: { c1: '#4F3C3F', c2: '#524B39', c3: '#463E54', c4: '#3A4150', canvasBg: '#EAE9E6', cardBg: '#F5F4F2', edge: '#917E81', text: '#352D12', glow: '#64748B' },
+    dark: { c1: '#9E8185', c2: '#918871', c3: '#8F84A3', c4: '#7C89A2', canvasBg: '#16181D', cardBg: '#32353D', edge: '#8E7B7D', text: '#CFD7EC', glow: '#94A3B8' }
   },
   {
     id: 'oxford-shirt',
@@ -581,8 +581,8 @@ export const COLOR_TONES: ColorToneSpec[] = [
     id: 'foggy-harbor',
     analyticsId: '006-foggy-harbor',
     label: '霧の港町',
-    light: { c1: '#8E7376', c2: '#948A70', c3: '#71857A', c4: '#6F7A8C', canvasBg: '#E7ECF1', cardBg: '#F2F5F8', edge: '#948183', text: '#3E566E', glow: '#7EA6BF' },
-    dark: { c1: '#AF9396', c2: '#B3A98F', c3: '#91A69A', c4: '#919DB0', canvasBg: '#232B36', cardBg: '#394453', edge: '#8E7B7D', text: '#C0D0E5', glow: '#A5C7DC' }
+    light: { c1: '#688794', c2: '#847B96', c3: '#71857A', c4: '#6F7A8C', canvasBg: '#E7ECF1', cardBg: '#F2F5F8', edge: '#7C8794', text: '#3E566E', glow: '#7EA6BF' },
+    dark: { c1: '#8AAAB8', c2: '#A69CB8', c3: '#91A69A', c4: '#919DB0', canvasBg: '#232B36', cardBg: '#394453', edge: '#7D8591', text: '#C0D0E5', glow: '#A5C7DC' }
   },
   {
     id: 'spring-ribbon',
@@ -631,15 +631,15 @@ export const COLOR_TONES: ColorToneSpec[] = [
     id: 'poppy-mobile',
     analyticsId: '206-poppy-mobile',
     label: '朱と水色のモビール',
-    light: { c1: '#D45D53', c2: '#7EA6BF', c3: '#ECB674', c4: '#7D9763', canvasBg: '#F4F6F8', cardBg: '#FFFFFF', edge: '#5B656E', text: '#2B2D42', glow: '#E0483D' },
-    dark: { c1: '#FF7D70', c2: '#7AC4F5', c3: '#FFC166', c4: '#9CD868', canvasBg: '#111418', cardBg: '#1A2029', edge: '#8B95A1', text: '#EEF2F6', glow: '#FF8A7A' }
+    light: { c1: '#D45D53', c2: '#7EA6BF', c3: '#ECB674', c4: '#967B9E', canvasBg: '#F4F6F8', cardBg: '#FFFFFF', edge: '#5B656E', text: '#2B2D42', glow: '#E0483D' },
+    dark: { c1: '#FF7D70', c2: '#7AC4F5', c3: '#FFC166', c4: '#BF9ECC', canvasBg: '#111418', cardBg: '#1A2029', edge: '#8B95A1', text: '#EEF2F6', glow: '#FF8A7A' }
   },
   {
     id: 'parchment-sage',
     analyticsId: '207-parchment-sage',
     label: '羊皮紙とセージ',
-    light: { c1: '#D68C8C', c2: '#8FA876', c3: '#C9A66B', c4: '#8FA3B8', canvasBg: '#EDE9DF', cardBg: '#FFFDF7', edge: '#758068', text: '#2B2D42', glow: '#C95F5F' },
-    dark: { c1: '#F09B9B', c2: '#A9CF87', c3: '#E6BE6E', c4: '#9CC0E6', canvasBg: '#17140F', cardBg: '#2A251C', edge: '#969E8E', text: '#EFECE4', glow: '#F0A6A6' }
+    light: { c1: '#D68C8C', c2: '#8FA876', c3: '#C9A66B', c4: '#9F8EA8', canvasBg: '#EDE9DF', cardBg: '#FFFDF7', edge: '#758068', text: '#2B2D42', glow: '#C95F5F' },
+    dark: { c1: '#F09B9B', c2: '#A9CF87', c3: '#E6BE6E', c4: '#C4B0CF', canvasBg: '#17140F', cardBg: '#2A251C', edge: '#969E8E', text: '#EFECE4', glow: '#F0A6A6' }
   },
   {
     id: 'vermilion-press',
@@ -659,8 +659,8 @@ export const COLOR_TONES: ColorToneSpec[] = [
     id: 'gilded-navy',
     analyticsId: '210-gilded-navy',
     label: '金箔と紺青',
-    light: { c1: '#1B2A4A', c2: '#B08D3C', c3: '#1F5C4A', c4: '#8A2F3E', canvasBg: '#EFE8D8', cardBg: '#FFFDF7', edge: '#8F7B4E', text: '#1B2A4A', glow: '#B08D3C' },
-    dark: { c1: '#8FA8E0', c2: '#E3C06B', c3: '#5FC4A0', c4: '#E07A8A', canvasBg: '#0C0F15', cardBg: '#141922', edge: '#A89057', text: '#F5EFE0', glow: '#E3C06B' }
+    light: { c1: '#1B2A4A', c2: '#B08D3C', c3: '#4B3363', c4: '#8A2F3E', canvasBg: '#EFE8D8', cardBg: '#FFFDF7', edge: '#8F7B4E', text: '#1B2A4A', glow: '#B08D3C' },
+    dark: { c1: '#8FA8E0', c2: '#E3C06B', c3: '#A88AD1', c4: '#E07A8A', canvasBg: '#0C0F15', cardBg: '#141922', edge: '#A89057', text: '#F5EFE0', glow: '#E3C06B' }
   },
   {
     id: 'lavender-apricot',
@@ -708,8 +708,8 @@ export const COLOR_TONES: ColorToneSpec[] = [
     id: 'cobalt-workshop',
     analyticsId: '010-cobalt-workshop',
     label: '晴天の工作舎',
-    light: { c1: '#D42A44', c2: '#E0B414', c3: '#22A046', c4: '#2266CC', canvasBg: '#ECF3FB', cardBg: '#F7FAFE', edge: '#9A7E7E', text: '#173B5F', glow: '#38BDF8' },
-    dark: { c1: '#EB576D', c2: '#ECC63E', c3: '#45BD68', c4: '#4D8AE6', canvasBg: '#101B30', cardBg: '#2A3854', edge: '#877B8F', text: '#C3D6F7', glow: '#7DD3FC' }
+    light: { c1: '#1E64C8', c2: '#E0B414', c3: '#0B7A91', c4: '#4E5BC4', canvasBg: '#ECF3FB', cardBg: '#F7FAFE', edge: '#6F8299', text: '#173B5F', glow: '#38BDF8' },
+    dark: { c1: '#5494F0', c2: '#ECC63E', c3: '#4AC4DC', c4: '#838EEB', canvasBg: '#101B30', cardBg: '#2A3854', edge: '#877B8F', text: '#C3D6F7', glow: '#7DD3FC' }
   },
   {
     id: 'blush-chambray',
@@ -764,8 +764,8 @@ export const COLOR_TONES: ColorToneSpec[] = [
     id: 'midnight-library',
     analyticsId: '007-midnight-library',
     label: '夜を編む図書館',
-    light: { c1: '#6E2A35', c2: '#6E5C1F', c3: '#265A35', c4: '#26406A', canvasBg: '#ECE7DC', cardBg: '#F6F3EC', edge: '#9A7E80', text: '#4C3800', glow: '#D4AF37' },
-    dark: { c1: '#CC6B79', c2: '#C2A64B', c3: '#549E6A', c4: '#6389C6', canvasBg: '#121826', cardBg: '#2D3548', edge: '#877B8F', text: '#BBCBEE', glow: '#F3D56B' }
+    light: { c1: '#6E2A35', c2: '#6E5C1F', c3: '#4A356B', c4: '#26406A', canvasBg: '#ECE7DC', cardBg: '#F6F3EC', edge: '#9A7E80', text: '#4C3800', glow: '#D4AF37' },
+    dark: { c1: '#CC6B79', c2: '#C2A64B', c3: '#9A80C9', c4: '#6389C6', canvasBg: '#121826', cardBg: '#2D3548', edge: '#877B8F', text: '#BBCBEE', glow: '#F3D56B' }
   },
   {
     id: 'black-blossom',

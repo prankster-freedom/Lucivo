@@ -59,7 +59,7 @@ export const EMOTION_TONES: EmotionTone[] = [
   { ja: 'テラコッタの中庭', en: 'Terracotta Courtyard', x: 0.33, y: 0.69, z: 0.26, c1: '#E48670', c2: '#FF9D80' },
   { ja: '黒と白い花', en: 'Black Blossom', x: 0.17, y: 0.85, z: 0.30, c1: '#FFB99E', c2: '#FFE4D6' },
   { ja: '夜を編む図書館', en: 'Midnight Library', x: 0.41, y: 0.82, z: 0.70, c1: '#CC6B79', c2: '#F3D56B' },
-  { ja: '晴天の工作舎', en: 'Cobalt Workshop', x: 0.64, y: 0.64, z: 0.32, c1: '#EB576D', c2: '#7DD3FC' },
+  { ja: '晴天の工作舎', en: 'Cobalt Workshop', x: 0.64, y: 0.64, z: 0.32, c1: '#5494F0', c2: '#7DD3FC' },
   { ja: '分光プリズムと黒曜石', en: 'Cyber Prism', x: 0.84, y: 0.78, z: 0.66, c1: '#38BDF8', c2: '#A5F3FC' }
 ];
 
