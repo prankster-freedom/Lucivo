@@ -538,15 +538,15 @@ export const COLOR_TONES: ColorToneSpec[] = [
     id: 'morning-window',
     analyticsId: '001-morning-window',
     label: '朝の窓辺',
-    light: { c1: '#F3A7B0', c2: '#F6E08E', c3: '#A8DBB0', c4: '#A9C4EC', canvasBg: '#EEF5FB', cardBg: '#F9FCFE', edge: '#997E81', text: '#25577B', glow: '#7DD3FC' },
-    dark: { c1: '#F5B7BF', c2: '#F8E7A6', c3: '#B8E3BF', c4: '#B9CFF0', canvasBg: '#263345', cardBg: '#3C4D64', edge: '#9BB0CC', text: '#BCD4F5', glow: '#BAE6FD' }
+    light: { c1: '#94D8DE', c2: '#CBBCEB', c3: '#A8DBB0', c4: '#A9C4EC', canvasBg: '#EEF5FB', cardBg: '#F9FCFE', edge: '#788E91', text: '#25577B', glow: '#7DD3FC' },
+    dark: { c1: '#ACE2E8', c2: '#D5C8F0', c3: '#B8E3BF', c4: '#B9CFF0', canvasBg: '#263345', cardBg: '#3C4D64', edge: '#9BB0CC', text: '#BCD4F5', glow: '#BAE6FD' }
   },
   {
     id: 'spring-mist',
     analyticsId: '002-spring-mist',
     label: '春霞のさくら',
-    light: { c1: '#F2D7DA', c2: '#F4ECD2', c3: '#D9EADC', c4: '#D8E2F0', canvasBg: '#FBF0F2', cardBg: '#FFF8F9', edge: '#997E81', text: '#8B4F5D', glow: '#F4B8C4' },
-    dark: { c1: '#E8BCC2', c2: '#E6DBB5', c3: '#BCE0C3', c4: '#BCCCE6', canvasBg: '#42363D', cardBg: '#5D4D56', edge: '#93787B', text: '#EFC7DE', glow: '#F9D5DC' }
+    light: { c1: '#F2D7DA', c2: '#F4ECD2', c3: '#E3D9EE', c4: '#D8E2F0', canvasBg: '#FBF0F2', cardBg: '#FFF8F9', edge: '#997E81', text: '#8B4F5D', glow: '#F4B8C4' },
+    dark: { c1: '#E8BCC2', c2: '#E6DBB5', c3: '#D2C0E6', c4: '#BCCCE6', canvasBg: '#42363D', cardBg: '#5D4D56', edge: '#93787B', text: '#EFC7DE', glow: '#F9D5DC' }
   },
   // 1. 新規追加（ビジネス・シック系 5 種 + フェミニン・ボタニカル系 5 種）
   {

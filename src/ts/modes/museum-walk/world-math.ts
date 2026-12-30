@@ -51,7 +51,7 @@ export const EMOTION_TONES: EmotionTone[] = [
   { ja: 'レモンメレンゲ', en: 'Lemon Meringue', x: 0.29, y: 0.11, z: 0.68, c1: '#DCD900', c2: '#FEF08A' },
   { ja: '綿菓子', en: 'Cotton Candy', x: 0.39, y: 0.33, z: 0.20, c1: '#B6A9E3', c2: '#F1CCB1' },
   { ja: '抹茶と和三盆', en: 'Matcha & Wasanbon', x: 0.42, y: 0.44, z: 0.62, c1: '#99B37F', c2: '#B8E0A4' },
-  { ja: '朝の窓辺', en: 'Morning Window', x: 0.59, y: 0.19, z: 0.28, c1: '#F5B7BF', c2: '#BAE6FD' },
+  { ja: '朝の窓辺', en: 'Morning Window', x: 0.59, y: 0.19, z: 0.28, c1: '#ACE2E8', c2: '#BAE6FD' },
   { ja: 'ライラックと雪', en: 'Lilac Snow', x: 0.77, y: 0.11, z: 0.68, c1: '#E2C9E5', c2: '#F5EEFA' },
   { ja: '北欧の霜柱', en: 'Nordic Frost', x: 0.89, y: 0.32, z: 0.24, c1: '#9EC1D6', c2: '#CFFAFE' },
   { ja: 'シーグラスの浜辺', en: 'Sea Glass Shore', x: 0.67, y: 0.37, z: 0.60, c1: '#8297FD', c2: '#4FD8E8' },
