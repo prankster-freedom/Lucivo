@@ -35,9 +35,9 @@ Selecting a style automatically applies its recommended appearance (Light or Dar
 | 10 | Swiss Grid | `swiss` | Light | Sharp-cornered Swiss typographic grid with red accent |
 | 11 | Cottagecore | `cottagecore` | Light | Warm botanical palette, JXL texture pack |
 | 12 | Editorial Cream | `editorial` | Light | Magazine editorial tone, serif heading font (Web) |
-| 13 | Japandi | `japandi` | Light | Harmonized Japanese-Scandinavian minimalism, JXL texture pack |
+| 13 | Hinoki & Linen | `japandi` | Light | Harmonized Japanese-Scandinavian minimalism, JXL texture pack |
 | 14 | Pixel Art | `pixel` | Light | Crisp retro pixel aesthetic, JXL texture pack |
-| 15 | Wabi-Sabi | `wabisabi` | Light | Subtle washi paper texture, JXL texture pack |
+| 15 | Washi & Seal | `wabisabi` | Light | Subtle washi paper texture, JXL texture pack |
 | 16 | Vibrant Circles | `circles` | Light | 5-color circles & dotted connectors, rounded heading font (Web) |
 
 - **Color Tones**: Choose from `default` (style native) plus 37 curated tones (**38 total**). Fast Mode provides 4 accent palettes (Cobalt, Emerald, Amber, Royal).
