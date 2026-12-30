@@ -35,9 +35,9 @@ Visualモードに切り替えると上部にスタイルバーが現れ、**16 
 | 10 | スイス・グリッド / Swiss Grid | `swiss` | Light | 角丸なし・白黒＋赤アクセントのグリッド様式 |
 | 11 | コテージコア / Cottagecore | `cottagecore` | Light | 温かみのある自然調・質感テクスチャ対応 |
 | 12 | クリームチャート / Editorial Cream | `editorial` | Light | 雑誌誌面調・Web 版見出し書体（明朝） |
-| 13 | ジャパンディ / Japandi | `japandi` | Light | 和と北欧の調和・質感テクスチャ対応 |
+| 13 | 桧とリネン / Hinoki & Linen | `japandi` | Light | 和と北欧の調和・質感テクスチャ対応 |
 | 14 | ピクセルアート / Pixel Art | `pixel` | Light | ドット調表現・質感テクスチャ対応 |
-| 15 | わびさび / Wabi-Sabi | `wabisabi` | Light | 落ち着いた和紙調・質感テクスチャ対応 |
+| 15 | 和紙と落款 / Washi & Seal | `wabisabi` | Light | 落ち着いた和紙調・質感テクスチャ対応 |
 | 16 | 5色サークル / Vibrant Circles | `circles` | Light | 5 色サークル＆ドット結線・Web 版見出し書体（丸ゴシック） |
 
 - **カラートーン**: `default`（スタイル準拠）＋ 37 種の計 **38 種**を設定モーダル・スタイルバーから選択できます（高速モードは Cobalt / Emerald / Amber / Royal の 4 パレット）。
