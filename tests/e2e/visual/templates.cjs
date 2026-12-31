@@ -220,17 +220,17 @@ const VTPL_COLORS = {
   neumorphism: ['#5B7CFA', '#469DA0', '#D47E66', '#8872D6'],
   cyberpunk: ['#18A4BC', '#D63A7E', '#8A4FD4', '#D6952E'],
   cottagecore: ['#7A9468', '#C87D65', '#CCA254', '#9682A4'],
-  pixel: ['#D44B3A', '#3A6FD4', '#38995C', '#D49E32'],
+  pixel: ['#D44B3A', '#3A6FD4', '#9B45BE', '#D49E32'],
   minimalism: ['#18181B', '#52525B', '#8E8E98', '#C4C4CC'],
   japandi: ['#5C6E58', '#B08968', '#3D3C38', '#D4BC9E'],
   wabisabi: ['#5E6B52', '#8C6248', '#3B3834', '#B5523C'],
-  shapes: ['#E29578', '#EBB453', '#6CC4C9', '#9CCB86'],
+  shapes: ['#E29578', '#EBB453', '#6CC4C9', '#7DA2DB'],
   cards: ['#E29578', '#E6B34B', '#A3B4E4', '#6DB1B4'],
-  circles: ['#D45D53', '#7EA6BF', '#ECB674', '#7D9763'],
-  editorial: ['#D68C8C', '#8FA876', '#C9A66B', '#8FA3B8'],
+  circles: ['#D45D53', '#7EA6BF', '#ECB674', '#967B9E'],
+  editorial: ['#D68C8C', '#8FA876', '#C9A66B', '#9F8EA8'],
   swiss: ['#D52B1E', '#1A1A1A', '#2F6DB5', '#D9A21F'],
   synthwave: ['#D6249F', '#7B2FF7', '#0E8FB0', '#F2702A'],
-  deco: ['#1B2A4A', '#B08D3C', '#1F5C4A', '#8A2F3E']
+  deco: ['#1B2A4A', '#B08D3C', '#745399', '#8A2F3E']
 };
 
 async function testVisualTemplates(browser) {

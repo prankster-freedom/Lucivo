@@ -471,25 +471,25 @@ export const TIGHT_VIEWBOX_TYPES = ['timeline', 'journey'];
 // マインドマップなどの枝ごとの色（cScale）と円グラフの色（pie）（DD-MERMAID-045）
 export const DARK_SECTION_HUES = [215, 172, 262, 32, 145, 330, 195, 12, 95, 285, 50, 240];
 
-// スタイルごとの 4 色（CSS の --vs-c1〜c4 と同じ値。DTP-VTPL-070）
+// スタイルごとの 4 色（CSS の --vs-c1〜c4 と同じ値。DTP-VTPL-070）。赤・黄・緑・青を 4 色とも揃えない（DTP-003）
 export const VISUAL_STYLE_PALETTES: Record<string, string[]> = {
   glassmorphism: ['#5B5CE6', '#22A8C4', '#D95B96', '#8B6CE0'],
   bento: ['#3B6FD8', '#2A9AC4', '#2F9E78', '#D69A32'],
   neumorphism: ['#5B7CFA', '#469DA0', '#D47E66', '#8872D6'],
   cyberpunk: ['#18A4BC', '#D63A7E', '#8A4FD4', '#D6952E'],
   cottagecore: ['#7A9468', '#C87D65', '#CCA254', '#9682A4'],
-  pixel: ['#D44B3A', '#3A6FD4', '#38995C', '#D49E32'],
+  pixel: ['#D44B3A', '#3A6FD4', '#9B45BE', '#D49E32'],
   minimalism: ['#18181B', '#52525B', '#8E8E98', '#C4C4CC'],
   japandi: ['#5C6E58', '#B08968', '#3D3C38', '#D4BC9E'],
   wabisabi: ['#5E6B52', '#8C6248', '#3B3834', '#B5523C'],
-  shapes: ['#E29578', '#EBB453', '#6CC4C9', '#9CCB86'],
+  shapes: ['#E29578', '#EBB453', '#6CC4C9', '#7DA2DB'],
   cards: ['#E29578', '#E6B34B', '#A3B4E4', '#6DB1B4'],
-  circles: ['#D45D53', '#7EA6BF', '#ECB674', '#7D9763'],
-  editorial: ['#D68C8C', '#8FA876', '#C9A66B', '#8FA3B8'],
+  circles: ['#D45D53', '#7EA6BF', '#ECB674', '#967B9E'],
+  editorial: ['#D68C8C', '#8FA876', '#C9A66B', '#9F8EA8'],
   // 黄は誌面の淡い調子に合わせ、枝の塗りの彩度（TC-MERMAID-027）が 0.5 以下に収まる明度・彩度にする
   swiss: ['#D52B1E', '#1A1A1A', '#2F6DB5', '#D9A21F'],
   synthwave: ['#D6249F', '#7B2FF7', '#0E8FB0', '#F2702A'],
-  deco: ['#1B2A4A', '#B08D3C', '#1F5C4A', '#8A2F3E']
+  deco: ['#1B2A4A', '#B08D3C', '#745399', '#8A2F3E']
 };
 
 // 採用カラートーン（AST-145 より選定、#221）。'default' はスタイル準拠
@@ -659,8 +659,8 @@ export const COLOR_TONES: ColorToneSpec[] = [
     id: 'gilded-navy',
     analyticsId: '210-gilded-navy',
     label: '金箔と紺青',
-    light: { c1: '#1B2A4A', c2: '#B08D3C', c3: '#4B3363', c4: '#8A2F3E', canvasBg: '#EFE8D8', cardBg: '#FFFDF7', edge: '#8F7B4E', text: '#1B2A4A', glow: '#B08D3C' },
-    dark: { c1: '#8FA8E0', c2: '#E3C06B', c3: '#A88AD1', c4: '#E07A8A', canvasBg: '#0C0F15', cardBg: '#141922', edge: '#A89057', text: '#F5EFE0', glow: '#E3C06B' }
+    light: { c1: '#1B2A4A', c2: '#B08D3C', c3: '#745399', c4: '#8A2F3E', canvasBg: '#EFE8D8', cardBg: '#FFFDF7', edge: '#8F7B4E', text: '#1B2A4A', glow: '#B08D3C' },
+    dark: { c1: '#8FA8E0', c2: '#E3C06B', c3: '#C08AE0', c4: '#E07A8A', canvasBg: '#0C0F15', cardBg: '#141922', edge: '#A89057', text: '#F5EFE0', glow: '#E3C06B' }
   },
   {
     id: 'lavender-apricot',
@@ -789,17 +789,17 @@ export const VISUAL_STYLE_PALETTES_DARK: Record<string, string[]> = {
   neumorphism: ['#7C9BFF', '#4FD1C5', '#F4978E', '#A78BFA'],
   cyberpunk: ['#00F0FF', '#FF2A85', '#C77DFF', '#FFD60A'],
   cottagecore: ['#9EC086', '#E29B84', '#E8C479', '#BDA6CA'],
-  pixel: ['#FF5C48', '#5894FF', '#48D070', '#FFD040'],
+  pixel: ['#FF5C48', '#5894FF', '#C878FF', '#FFD040'],
   minimalism: ['#F4F4F5', '#A1A1AA', '#71717A', '#D4D4D8'],
   japandi: ['#8FA889', '#D4B08C', '#C8C4BC', '#B89878'],
   wabisabi: ['#8CA07A', '#BD9274', '#C8C0B4', '#D97862'],
-  shapes: ['#FF8C6B', '#FFC44D', '#4ADCEB', '#7FE07E'],
+  shapes: ['#FF8C6B', '#FFC44D', '#4ADCEB', '#7CAEF5'],
   cards: ['#FF9472', '#FFC857', '#96B0FF', '#56DDD0'],
-  circles: ['#FF7D70', '#7AC4F5', '#FFC166', '#9CD868'],
-  editorial: ['#F09B9B', '#A9CF87', '#E6BE6E', '#9CC0E6'],
+  circles: ['#FF7D70', '#7AC4F5', '#FFC166', '#BF9ECC'],
+  editorial: ['#F09B9B', '#A9CF87', '#E6BE6E', '#C4B0CF'],
   swiss: ['#FF5A4E', '#F2F2F2', '#6FA8F0', '#FFC94D'],
   synthwave: ['#FF4FD8', '#B48CFF', '#22E1FF', '#FFB347'],
-  deco: ['#8FA8E0', '#E3C06B', '#5FC4A0', '#E07A8A']
+  deco: ['#8FA8E0', '#E3C06B', '#C08AE0', '#E07A8A']
 };
 
 export function findToneEntry(toneId = 'default'): ColorToneSpec {

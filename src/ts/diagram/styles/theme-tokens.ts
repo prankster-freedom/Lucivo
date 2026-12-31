@@ -50,7 +50,7 @@ export function addVisualDefs(svg: Element): string {
   const gAmber = hasCustomTone ? softGrad(palette[0]) : (isDark ? ['#F59E0B', '#FDE047'] : ['#E89B27', '#F7D05C']);
   const gAqua = hasCustomTone ? softGrad(palette[1]) : (isDark ? ['#22D3EE', '#A5F3FC'] : ['#73E8F4', '#DAEDFA']);
   const gCoral = hasCustomTone ? softGrad(palette[2]) : (isDark ? ['#FB7185', '#FDA4AF'] : ['#E87C6C', '#F6CBC3']);
-  const gLime = hasCustomTone ? softGrad(palette[3]) : (isDark ? ['#4ADE80', '#BEF264'] : ['#8CEE97', '#CEF65B']);
+  const gSky = hasCustomTone ? softGrad(palette[3]) : (isDark ? ['#60A5FA', '#BFDBFE'] : ['#8DB4F0', '#D3E2FA']);
   const capCoral = hasCustomTone ? capGrad(palette[0]) : (isDark ? ['#F08060', '#FFA388'] : ['#E29578', '#ECAC94']);
   const capGold = hasCustomTone ? capGrad(palette[1]) : (isDark ? ['#F0B429', '#FFD466'] : ['#E5AD35', '#F3C868']);
   const capViolet = hasCustomTone ? capGrad(palette[2]) : (isDark ? ['#8CA6F8', '#B4C6FF'] : ['#9AAEE4', '#BAC7EC']);
@@ -76,9 +76,9 @@ export function addVisualDefs(svg: Element): string {
       <stop offset="0%" stop-color="${gCoral[0]}" />
       <stop offset="100%" stop-color="${gCoral[1]}" />
     </linearGradient>
-    <linearGradient id="vis-g-lime-${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="${gLime[0]}" />
-      <stop offset="100%" stop-color="${gLime[1]}" />
+    <linearGradient id="vis-g-sky-${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="${gSky[0]}" />
+      <stop offset="100%" stop-color="${gSky[1]}" />
     </linearGradient>
 
     <linearGradient id="vis-cap-coral-${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
