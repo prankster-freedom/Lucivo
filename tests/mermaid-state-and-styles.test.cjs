@@ -798,7 +798,7 @@ test('classic-profiles regression (Bug 11a & 11b): polygon whitespace split & Na
   assert.strictEqual(poly4.style.getPropertyValue('fill'), 'url(#vis-g-aqua-u1)');
   assert.strictEqual(poly6.style.getPropertyValue('fill'), 'url(#vis-g-coral-u1)');
   assert.strictEqual(gStart.querySelector('rect').style.getPropertyValue('fill'), '#FFFFFF');
-  assert.strictEqual(gEnd.querySelector('rect').style.getPropertyValue('fill'), 'url(#vis-g-lime-u1)');
+  assert.strictEqual(gEnd.querySelector('rect').style.getPropertyValue('fill'), 'url(#vis-g-sky-u1)');
   assert.strictEqual(gMid.querySelector('rect').style.getPropertyValue('fill'), 'url(#vis-g-amber-u1)');
 
   // Bug 11b: width="NaN" / height="auto" / x="bad" では cap や stepText を生成せず早期リターンすること

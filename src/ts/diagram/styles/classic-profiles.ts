@@ -53,7 +53,7 @@ export function decorateVisualShapes(svg, uid) {
         } else if (text.includes('terminal') || text.includes('landing') || text.includes('end') || text.includes('終了')) {
           rect.setAttribute('rx', '9999');
           rect.setAttribute('ry', '9999');
-          rect.style.setProperty('fill', `url(#vis-g-lime-${uid})`, 'important');
+          rect.style.setProperty('fill', `url(#vis-g-sky-${uid})`, 'important');
         } else {
           rect.setAttribute('rx', '10');
           rect.setAttribute('ry', '10');
@@ -192,7 +192,8 @@ export function decorateVisualCards(svg, uid) {
 
 // スタイル 3: Vibrant Circles & Dots
 export function decorateVisualCircles(svg, uid) {
-  const circlePalette = ['#D45D53', '#7EA6BF', '#ECB674', '#7D9763', '#6D597A', '#3D464D'];
+  // 鳩羽紫（4 色目）と深い紫（6 色目）が隣り合うと見分けにくいため、間に墨色を挟む
+  const circlePalette = ['#D45D53', '#7EA6BF', '#ECB674', '#967B9E', '#3D464D', '#6D597A'];
   const shadowNodes = new Set<Element>();
 
   svg.querySelectorAll('g.node:not(.statediagram-cluster)').forEach((g, idx) => {

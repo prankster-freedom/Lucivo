@@ -21,7 +21,7 @@ export function decorateVisualSequence(svg, styleMode, visualSpec, uid) {
       rect.style.setProperty('fill', `url(#vis-g-amber-${uid})`, 'important');
       rect.style.setProperty('stroke', 'none', 'important');
     } else if (styleMode === 'circles') {
-      rect.style.setProperty('fill', ['#7EA6BF', '#D45D53', '#7D9763', '#ECB674'][idx % 4], 'important');
+      rect.style.setProperty('fill', ['#7EA6BF', '#D45D53', '#967B9E', '#ECB674'][idx % 4], 'important');
       rect.style.setProperty('stroke', '#FFFFFF', 'important');
       rect.style.setProperty('stroke-width', '2px', 'important');
     } else if (styleMode === 'swiss' || styleMode === 'pixel' || styleMode === 'minimalism') {
